@@ -1,166 +1,147 @@
-# Keyora — Next-Generation Cryptographic Toolkit
+# Keyora
 
-Keyora is a modern, client-first cryptographic toolkit for developers and security enthusiasts. It provides professional-grade operations for hashing, encoding/decoding, ciphers, and a powerful recipe builder to chain transformations. All operations are performed client-side for speed and privacy.
+<div align="center">
 
-Live site (configurable): https://keyora.vercel.app
+![Keyora](https://img.shields.io/badge/Keyora-Cryptographic%20Toolkit-blueviolet?style=for-the-badge)
+![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-blue?style=flat-square&logo=typescript)
+![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
 
-## Features
+**Next-Generation Cryptographic Toolkit**
 
-- Client-side cryptographic operations (privacy-first)
-- Recipe Builder to compose multi-step transformations
-- Real-time results and smooth UX with keyboard shortcuts
-- Hashing via `hash-wasm`, encoding/decoding helpers, and more
-- Accessible UI with Radix primitives and Tailwind CSS
-- Dark mode, theming, and responsive layout
-- Shareable links and export of results/configurations
-- Fuzzy search with intent parsing (e.g., "convert base64 to hex")
+*Perform Secure Hashing, Encoding/Decoding, and Cipher Operations — all in your browser.*
 
-## Tech Stack
+[Live Demo](https://keyora.vercel.app) • [Report Bug](https://github.com/cypher-21/Keyora/issues) • [Request Feature](https://github.com/cypher-21/Keyora/issues)
 
-- Next.js 15 (App Router)
-- React 19 + TypeScript
-- Tailwind CSS v4
-- Radix UI + Lucide icons
-- Framer Motion for subtle animations
-- hash-wasm, Web APIs (e.g., Clipboard, Blob)
-- Vitest for unit tests
+</div>
 
-## Getting Started
+---
 
-Prerequisites:
+## ✨ Features
 
-- Node.js 18+ (recommend LTS)
-- npm (or pnpm/yarn/bun)
+- 🔐 **100+ Cryptographic Tools** - Hashing, encoding, ciphers, generators, and more
+- 🌐 **100% Client-Side** - Your data never leaves your browser
+- 🎨 **Modern UI** - Dark/Light themes with beautiful animations
+- ⚡ **Real-Time Processing** - Results as you type
+- 📱 **Responsive Design** - Works on desktop, tablet, and mobile
+- 🔍 **Magic Bar** - Auto-detect input format and suggest tools
+- 📋 **Recipes** - Chain multiple operations into reusable workflows
+- ⌨️ **Keyboard Shortcuts** - Power user features (Ctrl+K for command palette)
+- ⭐ **Favorites & Recents** - Quick access to your most-used tools
 
-Install dependencies:
+## 🛠️ Tool Categories
+
+| Category | Tools |
+|----------|-------|
+| **Hash** | MD5, SHA-1, SHA-256, SHA-512, bcrypt, PBKDF2, scrypt, Argon2, HMAC |
+| **Encoding** | Base64, Hex, Binary, URL, HTML, Unicode, Morse Code, Brainfuck |
+| **Ciphers** | AES, DES, 3DES, ROT13, Caesar, Vigenère, XOR, Atbash |
+| **Generators** | UUID, ULID, Password, Random Bytes, BIP39 Mnemonic |
+| **Text** | Case conversion, Diff, Levenshtein, Word count, Lorem Ipsum |
+| **Developer** | JSON formatter, Minify/Beautify, Regex tester, Color converter |
+| **Parsers** | JWT decoder, URL parser, JSON Schema validator |
+| **Networking** | IP info, User-Agent parser, HTTP status codes |
+| **Forensics** | File magic, EXIF reader, QR/Barcode scanner |
+| **Certificates** | RSA/ECDSA key generation, X.509 parser, SSH keys |
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+- Node.js 18+ 
+- npm or yarn
+
+### Installation
 
 ```bash
+# Clone the repository
+git clone https://github.com/cypher-21/Keyora.git
+cd Keyora
+
+# Install dependencies
 npm install
-```
 
-Run the development server (Turbopack):
-
-```bash
+# Start development server
 npm run dev
 ```
 
-Build and start production:
+Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+### Production Build
 
 ```bash
 npm run build
 npm start
 ```
 
-## Available Scripts
+## 📖 Usage
 
-- dev: next dev --turbopack
-- build: next build --turbopack
-- start: next start
-- lint: eslint
-- typecheck: tsc --noEmit
-- test: vitest run
-- check: lint + typecheck + test + build
+### Magic Bar
+Paste any data into the Magic Bar and Keyora will automatically detect the format and suggest appropriate tools.
 
-See `package.json` for exact definitions.
+### Recipes
+Create multi-step workflows by chaining tools together:
+1. Go to **Recipes** page
+2. Click **Create Recipe**
+3. Add operations by searching and clicking tools
+4. Drag to reorder, configure parameters
+5. Save and share your recipe
 
-## Environment Variables
+### Keyboard Shortcuts
 
-- NEXT_PUBLIC_APP_URL: Base URL for metadata (default: https://keyora.app)
-- GOOGLE_SITE_VERIFICATION: Optional Google site verification token
+| Shortcut | Action |
+|----------|--------|
+| `Ctrl+K` | Open command palette |
+| `Ctrl+/` | Toggle sidebar |
+| `Ctrl+T` | Toggle theme |
+| `Escape` | Close dialogs |
 
-Create a `.env.local` if needed:
+## 🔒 Privacy
 
-```bash
-NEXT_PUBLIC_APP_URL=https://localhost:3000
-GOOGLE_SITE_VERIFICATION=your_token
-```
+- **No server-side processing** - All operations run in your browser
+- **No data collection** - We don't track, log, or store any data
+- **No external requests** - No analytics, no third-party scripts
 
-## Project Structure
+## 🛡️ Security
 
-- `src/app/` — Next.js App Router pages and layout
-- `src/components/` — UI components (e.g., `theme-provider`, `toaster`, `hydration-fix`)
-- `src/hooks/` — custom hooks (favorites, keyboard shortcuts, toast, etc.)
-- `src/lib/` — core logic, crypto helpers, workers
-- `tests/` — Vitest unit tests
+Keyora uses industry-standard cryptographic libraries:
+- `@noble/hashes` - Audited hash implementations
+- `@scure/bip32` & `@scure/bip39` - Secure BIP32/BIP39 implementations
+- `bcryptjs` - Password hashing
+- Web Crypto API - Native browser cryptography
 
-Notable routes:
+## 📦 Tech Stack
 
-- `src/app/recipes/page.tsx` — Recipe Cookbook and Builder
-- `src/app/layout.tsx` — Global metadata, theming, toasters, footer
+- **Framework**: Next.js 16 with App Router
+- **Language**: TypeScript 5
+- **Styling**: Tailwind CSS 4
+- **UI Components**: Radix UI, Framer Motion
+- **State Management**: React hooks
 
-## Testing
+## 🤝 Contributing
 
-Run unit tests with Vitest:
+Contributions are welcome! Please feel free to submit a Pull Request.
 
-```bash
-npm run test
-```
+1. Fork the repository
+2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
+3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
+4. Push to the branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request
 
-## Deployment
+## 📄 License
 
-This is a static-friendly Next.js app that can be deployed to Vercel, Netlify, or any Node hosting.
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
-1. Ensure `NEXT_PUBLIC_APP_URL` is set for correct metadata links.
-2. Build with `npm run build`.
-3. Start with `npm start` (Node) or use your platform’s adapter.
+## ☕ Support
 
-## Accessibility & Performance
+If you find Keyora useful, consider buying me a coffee!
 
-- Uses Radix UI, semantic HTML, and keyboard navigation helpers
-- Server-conscious rendering and client-side processing for responsiveness
+[![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-Support-orange?style=for-the-badge&logo=buy-me-a-coffee)](https://buymeacoffee.com/cypher_21)
 
-## Keyboard Shortcuts
+---
 
-- Ctrl + K: Focus search/command palette
-- Ctrl + /: Toggle sidebar (if available)
-- Ctrl + T: Toggle theme
-- F1: Open Help
-- Esc: Close dialogs/modals
-- Tool context: Ctrl + Enter (Execute), Ctrl + C (Copy output), Ctrl + L (Clear), Ctrl + D (Download), Ctrl + F (Favorite)
+<div align="center">
 
-## Export & Sharing
+Made with ❤️ by [cypher-21](https://github.com/cypher-21)
 
-- Export current tool output as Markdown report (Tool screen → Output → Export)
-- Export current tool configuration as JSON (Tool screen → Output → Export Config)
-- Copy shareable link with prefilled tool and inputs (Tool screen → Output → Share)
-
-## Advanced Search
-
-- Start typing in the command palette to see fuzzy results with typo tolerance
-- Intent examples:
-  - "convert base64 to hex"
-  - "encode to base64"
-  - "decode hex"
-- Results consider tool names, descriptions, keywords, and category
-
-## Quick Examples (One‑liners)
-
-- Base64 Encode: type "hello" → aGVsbG8=
-- Base64 Decode: paste aGVsbG8= → "hello"
-- Hex Encode: type "Hi" → 4869
-- Hex Decode: paste 48656c6c6f → "Hello"
-- URL Encode: "hello world" → hello%20world
-- URL Decode: "hello%20world" → hello world
-
-Most tools show results instantly as you type. Parameters (like algorithm or radix) appear in the Parameters section.
-
-## Security Notes
-
-- Client-side processing only; no inputs/results are sent to a server
-- Strict security headers (CSP, HSTS, etc.)
-- Safe rendering of outputs to mitigate XSS
-- Validation on inputs to catch formatting errors early (hex/base64/url...)
-
-## License
-
-MIT. See `docs/license.md`.
-
-## Credits
-
-- Developed by Parosh. Footer link available in the app.
-- Buy me a coffee: https://buymeacoffee.com/cypher_21
-
-## Feedback
-
-Issues and PRs are welcome. If you have ideas for new tools or recipes, please open an issue.
-
+</div>
