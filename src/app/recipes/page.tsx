@@ -1,0 +1,434 @@
+"use client";
+
+import { useState, useEffect, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
+import Link from 'next/link';
+import { RecipeBuilder } from '@/components/recipe-builder';
+import { Recipe } from '@/types';
+import { RecipeEngine } from '@/core/recipe';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Plus, BookOpen, Download, Search, Loader, Upload } from 'lucide-react';
+
+import { Input } from '@/components/ui/input';
+import { motion } from 'framer-motion';
+import { useToast } from '@/hooks/use-toast';
+
+// Inner component that uses useSearchParams
+function RecipesPageContent() {
+  const [currentRecipe, setCurrentRecipe] = useState<Recipe | null>(null);
+  const [savedRecipes, setSavedRecipes] = useState<Recipe[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showBuilder, setShowBuilder] = useState(false);
+
+  const { toast } = useToast();
+  const searchParams = useSearchParams();
+
+  // Load saved recipes from localStorage
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('kiyora-recipes');
+      if (saved) {
+        setSavedRecipes(JSON.parse(saved));
+      }
+    } catch (error) {
+      console.error('Failed to load saved recipes:', error);
+    }
+  }, []);
+
+  // Handle shared recipe from URL parameter
+  useEffect(() => {
+    const encodedRecipe = searchParams.get('r');
+    if (encodedRecipe) {
+      try {
+        const engine = RecipeEngine.getInstance();
+        const result = engine.deserializeFromUrl(encodedRecipe);
+        if (result) {
+          setCurrentRecipe(result.recipe);
+          setShowBuilder(true);
+          toast({
+            variant: "success",
+            title: "Recipe loaded",
+            description: `Loaded shared recipe: "${result.recipe.name}"`
+          });
+        } else {
+          toast({
+            variant: "destructive",
+            title: "Invalid recipe link",
+            description: "Could not parse the shared recipe"
+          });
+        }
+      } catch (error) {
+        console.error('Failed to load shared recipe:', error);
+        toast({
+          variant: "destructive",
+          title: "Failed to load recipe",
+          description: error instanceof Error ? error.message : "Unknown error"
+        });
+      }
+    }
+  }, [searchParams, toast]);
+
+  // Save recipes to localStorage
+  const saveRecipes = (recipes: Recipe[]) => {
+    try {
+      localStorage.setItem('kiyora-recipes', JSON.stringify(recipes));
+      setSavedRecipes(recipes);
+    } catch (error) {
+      console.error('Failed to save recipes:', error);
+      toast({
+        variant: "destructive",
+        title: "Save failed",
+        description: "Failed to save recipes to local storage"
+      });
+    }
+  };
+
+  const handleSaveRecipe = (recipe: Recipe) => {
+    const existingIndex = savedRecipes.findIndex(r => r.id === recipe.id);
+    let newRecipes: Recipe[];
+
+    if (existingIndex >= 0) {
+      // Update existing recipe
+      newRecipes = [...savedRecipes];
+      newRecipes[existingIndex] = recipe;
+    } else {
+      // Add new recipe
+      newRecipes = [...savedRecipes, recipe];
+    }
+
+    saveRecipes(newRecipes);
+    toast({
+      variant: "success",
+      title: "Recipe saved",
+      description: `"${recipe.name}" has been saved`
+    });
+  };
+
+  const handleDeleteRecipe = (recipeId: string) => {
+    const newRecipes = savedRecipes.filter(r => r.id !== recipeId);
+    saveRecipes(newRecipes);
+
+    // If the deleted recipe is currently open, close it
+    if (currentRecipe?.id === recipeId) {
+      setCurrentRecipe(null);
+      setShowBuilder(false);
+    }
+
+    toast({
+      variant: "success",
+      title: "Recipe deleted",
+      description: "Recipe has been removed"
+    });
+  };
+
+  const handleCreateNew = () => {
+    setCurrentRecipe(null);
+    setShowBuilder(true);
+  };
+
+  const handleImportRecipe = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json';
+    input.onchange = async (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (!file) return;
+
+      try {
+        const text = await file.text();
+        const imported = JSON.parse(text) as Recipe;
+
+        // Validate basic recipe structure
+        if (!imported.name || !imported.operations || !Array.isArray(imported.operations)) {
+          throw new Error('Invalid recipe format');
+        }
+
+        // Check if recipe already exists
+        const existingIndex = savedRecipes.findIndex(r => r.id === imported.id);
+        let newRecipes: Recipe[];
+
+        if (existingIndex >= 0) {
+          // Update existing
+          newRecipes = [...savedRecipes];
+          newRecipes[existingIndex] = imported;
+        } else {
+          // Add new
+          newRecipes = [...savedRecipes, imported];
+        }
+
+        saveRecipes(newRecipes);
+        toast({
+          variant: "success",
+          title: "Recipe imported",
+          description: `Successfully imported "${imported.name}"`
+        });
+      } catch (error) {
+        toast({
+          variant: "destructive",
+          title: "Import failed",
+          description: error instanceof Error ? error.message : "Invalid recipe file"
+        });
+      }
+    };
+    input.click();
+  };
+
+  const handleOpenRecipe = (recipe: Recipe) => {
+    setCurrentRecipe(recipe);
+    setShowBuilder(true);
+  };
+
+  const filteredRecipes = savedRecipes.filter(recipe =>
+    recipe.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    recipe.description?.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const formatIsoDate = (iso: string) => iso?.slice(0, 10);
+
+  if (showBuilder) {
+    return (
+      <div className="h-screen flex flex-col">
+        <div className="flex-1 p-4">
+          <RecipeBuilder
+            initialRecipe={currentRecipe || undefined}
+            onSave={handleSaveRecipe}
+            onBack={() => setShowBuilder(false)}
+            className="h-full"
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="h-screen bg-background overflow-auto">
+
+      <div className="container mx-auto p-4">
+        {/* Header */}
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-4">
+            <Button variant="ghost" size="sm" asChild>
+              <Link href="/">
+                <svg className="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                </svg>
+                Home
+              </Link>
+            </Button>
+            <div>
+              <h1 className="text-2xl font-bold">Recipes</h1>
+              <p className="text-sm text-muted-foreground">Create and manage multi-step data transformation workflows</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={handleImportRecipe} className="gap-2">
+              <Download className="h-4 w-4" />
+              Import
+            </Button>
+            <Button onClick={handleCreateNew} className="gap-2">
+              <Plus className="h-4 w-4" />
+              Create Recipe
+            </Button>
+          </div>
+        </div>
+
+        {/* Search and filters */}
+        <Card className="mb-6">
+          <CardContent className="pt-6">
+            <div className="flex items-center gap-4">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+                <Input
+                  placeholder="Search recipes..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-10"
+                />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Recipe grid */}
+        {filteredRecipes.length === 0 ? (
+          <Card className="text-center py-12">
+            <CardContent>
+              <BookOpen className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+              <h3 className="text-lg font-semibold mb-2">No recipes yet</h3>
+              <p className="text-muted-foreground mb-4">
+                {searchQuery
+                  ? "No recipes match your search."
+                  : "Create your first recipe to start building powerful data transformation workflows."
+                }
+              </p>
+              {!searchQuery && (
+                <Button onClick={handleCreateNew} className="gap-2">
+                  <Plus className="h-4 w-4" />
+                  Create Your First Recipe
+                </Button>
+              )}
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredRecipes.map((recipe, index) => (
+              <motion.div
+                key={recipe.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.1 }}
+              >
+                <Card className="hover:shadow-md transition-shadow cursor-pointer group">
+                  <CardHeader onClick={() => handleOpenRecipe(recipe)}>
+                    <CardTitle className="text-lg group-hover:text-primary transition-colors">
+                      {recipe.name}
+                    </CardTitle>
+                    {recipe.description && (
+                      <p className="text-sm text-muted-foreground line-clamp-2">
+                        {recipe.description}
+                      </p>
+                    )}
+                  </CardHeader>
+                  <CardContent>
+                    <div className="flex items-center justify-between text-sm text-muted-foreground mb-3">
+                      <span>{recipe.operations.length} operations</span>
+                      <span>Modified {formatIsoDate(recipe.metadata.modified)}</span>
+                    </div>
+
+                    {/* Operation preview */}
+                    {recipe.operations.length > 0 && (
+                      <div className="space-y-1 mb-4">
+                        {recipe.operations.slice(0, 3).map((op) => (
+                          <div key={op.id} className="flex items-center gap-2 text-xs">
+                            <div className="w-1 h-1 rounded-full bg-primary" />
+                            <span className="font-medium">{op.tool.name}</span>
+                          </div>
+                        ))}
+                        {recipe.operations.length > 3 && (
+                          <div className="text-xs text-muted-foreground">
+                            +{recipe.operations.length - 3} more operations
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleOpenRecipe(recipe);
+                        }}
+                        className="flex-1"
+                      >
+                        <BookOpen className="h-3 w-3 mr-1" />
+                        Open
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          // Export single recipe
+                          const json = JSON.stringify(recipe, null, 2);
+                          const blob = new Blob([json], { type: 'application/json' });
+                          const url = URL.createObjectURL(blob);
+                          const a = document.createElement('a');
+                          a.href = url;
+                          a.download = `${recipe.name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.json`;
+                          a.click();
+                          URL.revokeObjectURL(url);
+                        }}
+                      >
+                        <Upload className="h-3 w-3" />
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDeleteRecipe(recipe.id);
+                        }}
+                        className="text-destructive hover:text-destructive"
+                      >
+                        ×
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            ))}
+          </div>
+        )}
+
+        {/* Getting started tips */}
+        {savedRecipes.length === 0 && !searchQuery && (
+          <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-6">
+            <Card>
+              <CardContent className="pt-6">
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                    <Plus className="h-5 w-5 text-primary" />
+                  </div>
+                  <div className="space-y-1">
+                    <h3 className="font-semibold">Create Recipes</h3>
+                    <p className="text-sm text-muted-foreground">
+                      Combine multiple operations into powerful workflows. Drag and drop tools to build your recipe.
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="pt-6">
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                    <BookOpen className="h-5 w-5 text-primary" />
+                  </div>
+                  <div className="space-y-1">
+                    <h3 className="font-semibold">Auto Bake</h3>
+                    <p className="text-sm text-muted-foreground">
+                      Enable auto-bake to see results in real-time as you type or modify operations.
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="pt-6">
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                    <Download className="h-5 w-5 text-primary" />
+                  </div>
+                  <div className="space-y-1">
+                    <h3 className="font-semibold">Share & Export</h3>
+                    <p className="text-sm text-muted-foreground">
+                      Export recipes as JSON files to share with others or backup your workflows.
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// Export with Suspense wrapper for useSearchParams
+export default function RecipesPage() {
+  return (
+    <Suspense fallback={
+      <div className="h-screen flex items-center justify-center">
+        <Loader className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    }>
+      <RecipesPageContent />
+    </Suspense>
+  );
+}

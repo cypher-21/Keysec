@@ -1,0 +1,551 @@
+"use client";
+
+import { useState, useEffect } from 'react';
+import type { ComponentType } from 'react';
+
+// Theme import removed - unused
+import { Search, Hash, Code, Key, FileText, Moon, Sun, Sparkles, Star, BookOpen, FileCode, Globe, Package, Home, FileCheck, Lock, Layers, Palette, Terminal, Calculator, Wand2, Brain, Shield, Binary, Clock } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { useTheme } from '@/components/theme-provider';
+import { cn } from '@/lib/utils';
+import { Category, Tool } from '@/types';
+import { useFavorites } from '@/hooks/use-favorites';
+import { useKeyboardShortcuts, globalShortcuts } from '@/hooks/use-keyboard-shortcuts';
+import { HelpDialog } from '@/components/help-dialog';
+import Link from 'next/link';
+import { appVersion } from '@/lib/version';
+// fuzzySearchTools import removed - unused
+
+interface SidebarProps {
+  categories: Category[];
+  selectedTool?: Tool;
+  onToolSelect: (tool: Tool) => void;
+  onSearch: (query: string) => void;
+  onClose?: () => void;
+  onHome?: () => void;
+  recentTools?: Tool[];
+  favoriteTools?: Tool[];
+}
+
+const categoryIcons: Record<string, ComponentType<{ className?: string }>> = {
+  hash: Hash,
+  encoding: Code,
+  cipher: Key,
+  text: FileText,
+  compression: Package,
+  formats: FileCode,
+  parsers: BookOpen,
+  'password-hashing': Lock,
+  certificates: FileCheck,
+  blockchain: Layers,
+  color: Palette,
+  developer: Terminal,
+  math: Calculator,
+  generators: Sparkles,
+  networking: Globe,
+  magic: Wand2,
+  ai: Brain,
+  'security-analysis': Shield,
+  forensics: Binary,
+};
+
+export function Sidebar({ categories, selectedTool, onToolSelect, onSearch, onClose, onHome, recentTools = [], favoriteTools: propFavoriteTools }: SidebarProps) {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
+  const [manuallyExpandedCategories, setManuallyExpandedCategories] = useState<Set<string>>(new Set());
+  const { theme, setTheme } = useTheme();
+  const { getFavoriteTools } = useFavorites();
+
+  // Auto-expand categories with search results, collapse when search cleared
+  useEffect(() => {
+    if (searchQuery !== '') {
+      // When searching, auto-expand categories with matching tools
+      const categoriesToExpand = new Set(manuallyExpandedCategories);
+      categories.forEach(category => {
+        const hasMatchingTools = category.tools.some(tool =>
+          tool.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          tool.keywords.some(keyword =>
+            keyword.toLowerCase().includes(searchQuery.toLowerCase())
+          ) ||
+          tool.description.toLowerCase().includes(searchQuery.toLowerCase())
+        );
+
+        if (hasMatchingTools) {
+          categoriesToExpand.add(category.id);
+        }
+      });
+      setExpandedCategories(categoriesToExpand);
+    } else {
+      // When search is cleared, collapse to only manually-expanded categories
+      setExpandedCategories(new Set(manuallyExpandedCategories));
+    }
+  }, [searchQuery, categories, manuallyExpandedCategories]);
+
+  // Use favorites from props if provided, otherwise get from hook
+  const visibleTools = categories.flatMap((c) => c.tools);
+  const favoriteTools = propFavoriteTools ?? getFavoriteTools(visibleTools);
+
+  const handleSearch = (value: string) => {
+    setSearchQuery(value);
+    onSearch(value);
+  };
+
+  const toggleCategory = (categoryId: string) => {
+    // Accordion behavior: only one category open at a time
+    if (manuallyExpandedCategories.has(categoryId)) {
+      // Clicked on already-expanded category, so collapse it
+      setManuallyExpandedCategories(new Set());
+      setExpandedCategories(new Set());
+    } else {
+      // Expand this category, collapse all others
+      setManuallyExpandedCategories(new Set([categoryId]));
+      setExpandedCategories(new Set([categoryId]));
+    }
+  };
+
+  const getThemeIcon = () => {
+    return theme === 'dark' ? Moon : Sun;
+  };
+
+  const cycleTheme = () => {
+    setTheme(theme === 'dark' ? 'light' : 'dark');
+  };
+
+  // Keyboard shortcuts
+  useKeyboardShortcuts([
+    {
+      key: globalShortcuts.FOCUS_SEARCH,
+      ctrlKey: true,
+      description: 'Focus search',
+      action: () => {
+        const searchInput = document.querySelector('input[placeholder*="Search"]') as HTMLInputElement;
+        searchInput?.focus();
+      },
+      scope: 'global'
+    },
+    {
+      key: globalShortcuts.TOGGLE_THEME,
+      ctrlKey: true,
+      description: 'Toggle theme',
+      action: cycleTheme,
+      scope: 'global'
+    },
+  ]);
+
+  const ThemeIcon = getThemeIcon();
+
+
+
+  return (
+    <div className="flex flex-col h-full glass-card border-r border-border/50 transition-all duration-300 ease-in-out">
+      {/* Enhanced Header */}
+      <div className="p-4 border-b border-border/50 transition-all duration-300 ease-in-out">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center">
+              <Sparkles className="h-4 w-4 text-primary-foreground" />
+            </div>
+            <h1 className="text-xl font-bold">
+              <Link href="/" className="text-gradient inline-block hover:opacity-90 transition-opacity no-underline" onClick={(e) => { e.preventDefault(); onHome?.(); }}>Keyora</Link>
+            </h1>
+          </div>
+          <div className="flex items-center gap-1">
+            {/* Home only; Back removed */}
+            <Button asChild variant="ghost" size="icon" className="h-8 w-8 hover-lift transition-all duration-200" title="Home">
+              <Link href="/" onClick={(e) => { e.preventDefault(); onHome?.(); }}>
+                <Home className="h-4 w-4" />
+              </Link>
+            </Button>
+            <HelpDialog>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 hover-lift transition-all duration-200"
+                title="Help & Shortcuts"
+              >
+                <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </Button>
+            </HelpDialog>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={cycleTheme}
+              className="h-8 w-8 hover-lift transition-all duration-200"
+              title={`Switch to ${theme === 'light' ? 'dark' : theme === 'dark' ? 'system' : 'light'} theme`}
+            >
+              <ThemeIcon className="h-4 w-4" />
+            </Button>
+            {/* Mobile Close Button with better spacing */}
+            {onClose && (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={onClose}
+                className="h-8 w-8 lg:hidden hover-lift transition-all duration-200 mr-1"
+                aria-label="Close menu"
+              >
+                <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </Button>
+            )}
+          </div>
+        </div>
+
+        {/* Enhanced Search */}
+        <div className="relative group">
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground transition-colors group-focus-within:text-primary" />
+          <Input
+            placeholder="Search tools & algorithms..."
+            value={searchQuery}
+            onChange={(e) => handleSearch(e.target.value)}
+            className="pl-9 transition-all duration-200 focus:ring-2 focus:ring-primary/20"
+          />
+          {searchQuery && (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => handleSearch('')}
+              className="absolute right-1 top-1 h-6 w-6 hover:bg-muted"
+            >
+              <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </Button>
+          )}
+          {/* Recipes Button */}
+          <div className="mt-3 pt-3 border-t border-border/60">
+            <Button
+              asChild
+              variant="outline"
+              className="w-full justify-center gap-2 h-9 rounded-lg border-border/60 bg-muted/40 hover:bg-muted/60 text-sm px-4"
+            >
+              <Link href="/recipes" aria-label="Open Recipes" className="no-underline">
+                <BookOpen className="h-4 w-4" />
+                <span className="font-medium">Recipes</span>
+              </Link>
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* Enhanced Categories */}
+      <div className="flex-1 overflow-y-auto scrollbar-thin p-3 transition-all duration-300 ease-in-out">
+        <div className="space-y-3">
+          {/* Favorites Section - Always visible */}
+          <div className="animate-fade-in">
+            <button
+              onClick={() => toggleCategory('favorites')}
+              className={cn(
+                "w-full flex items-center justify-between px-3 py-2.5 text-left text-sm font-medium rounded-xl transition-all duration-200",
+                "hover:bg-accent/80 hover:text-accent-foreground hover-lift",
+                expandedCategories.has('favorites') && "bg-accent/50 text-accent-foreground shadow-sm"
+              )}
+            >
+              <div className="flex items-center gap-3">
+                <div className={cn(
+                  "p-1.5 rounded-lg transition-all duration-200",
+                  expandedCategories.has('favorites') ? "bg-warning text-warning-foreground" : "bg-muted"
+                )}>
+                  <Star className={cn("h-3.5 w-3.5", expandedCategories.has('favorites') ? "fill-current" : "text-warning")} />
+                </div>
+                <span>Favorites</span>
+                <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
+                  {favoriteTools.length}
+                </span>
+              </div>
+              <div className={cn(
+                "transition-transform duration-200 text-muted-foreground",
+                expandedCategories.has('favorites') ? "rotate-90" : "rotate-0"
+              )}>
+                <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                </svg>
+              </div>
+            </button>
+            {expandedCategories.has('favorites') && (
+              <div className="ml-6 mt-2 space-y-1 animate-slide-in-left">
+                {favoriteTools.length > 0 ? (
+                  favoriteTools.map((tool, index) => (
+                    <button
+                      key={tool.id}
+                      onClick={() => onToolSelect(tool)}
+                      className={cn(
+                        "w-full text-left px-3 py-2 text-sm rounded-lg transition-all duration-200 hover-lift group",
+                        "hover:bg-muted/80 hover:text-foreground",
+                        selectedTool?.id === tool.id && "bg-primary text-primary-foreground shadow-sm"
+                      )}
+                      style={{ animationDelay: `${index * 0.05}s` }}
+                    >
+                      <div className="flex items-center gap-2">
+                        <Star className="h-3 w-3 text-warning fill-current" />
+                        <div className="min-w-0 flex-1">
+                          <div className="font-medium truncate">{tool.name}</div>
+                          <div className="text-xs opacity-75 truncate">{tool.description}</div>
+                        </div>
+                      </div>
+                    </button>
+                  ))
+                ) : (
+                  <div className="px-3 py-2 text-sm text-muted-foreground">
+                    No favorites yet. Click the star icon on any tool to add it here.
+                  </div>
+                )}
+              </div>
+            )}
+            <div className="h-px bg-border my-3 mx-3" />
+          </div>
+
+          {/* Recent Tools Section */}
+          {recentTools.length > 0 && searchQuery === '' && (
+            <div className="animate-fade-in">
+              <button
+                onClick={() => toggleCategory('recent')}
+                className={cn(
+                  "w-full flex items-center justify-between px-3 py-2.5 text-left text-sm font-medium rounded-xl transition-all duration-200",
+                  "hover:bg-accent/80 hover:text-accent-foreground hover-lift",
+                  expandedCategories.has('recent') && "bg-accent/50 text-accent-foreground shadow-sm"
+                )}
+              >
+                <div className="flex items-center gap-3">
+                  <div className={cn(
+                    "p-1.5 rounded-lg transition-all duration-200",
+                    expandedCategories.has('recent') ? "bg-primary text-primary-foreground" : "bg-muted"
+                  )}>
+                    <Clock className={cn("h-3.5 w-3.5", !expandedCategories.has('recent') && "text-primary")} />
+                  </div>
+                  <span>Recent</span>
+                  <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
+                    {recentTools.length}
+                  </span>
+                </div>
+                <div className={cn(
+                  "transition-transform duration-200 text-muted-foreground",
+                  expandedCategories.has('recent') ? "rotate-90" : "rotate-0"
+                )}>
+                  <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                  </svg>
+                </div>
+              </button>
+              {expandedCategories.has('recent') && (
+                <div className="ml-6 mt-2 space-y-1 animate-slide-in-left">
+                  {recentTools.map((tool, index) => (
+                    <button
+                      key={tool.id}
+                      onClick={() => onToolSelect(tool)}
+                      className={cn(
+                        "w-full text-left px-3 py-2 text-sm rounded-lg transition-all duration-200 hover-lift group",
+                        "hover:bg-muted/80 hover:text-foreground",
+                        selectedTool?.id === tool.id && "bg-primary text-primary-foreground shadow-sm"
+                      )}
+                      style={{ animationDelay: `${index * 0.05}s` }}
+                    >
+                      <div className="flex items-center gap-2">
+                        <Clock className="h-3 w-3 text-muted-foreground" />
+                        <div className="min-w-0 flex-1">
+                          <div className="font-medium truncate">{tool.name}</div>
+                          <div className="text-xs opacity-75 truncate">{tool.description}</div>
+                        </div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="h-px bg-border my-3 mx-3" />
+            </div>
+          )}
+
+          {/* Direct Tool Search Results - Show when searching */}
+          {searchQuery !== '' && (() => {
+            const allFilteredTools = categories.flatMap(category =>
+              category.tools
+                .filter(tool =>
+                  tool.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                  tool.keywords.some(keyword =>
+                    keyword.toLowerCase().includes(searchQuery.toLowerCase())
+                  ) ||
+                  tool.description.toLowerCase().includes(searchQuery.toLowerCase())
+                )
+                .map(tool => ({ ...tool, categoryName: category.name, categoryId: category.id }))
+            );
+
+            if (allFilteredTools.length > 0) {
+              return (
+                <div className="animate-fade-in mb-4">
+                  <div className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-muted-foreground mb-2">
+                    <Search className="h-4 w-4 text-primary" />
+                    <span>Search Results ({allFilteredTools.length})</span>
+                  </div>
+                  <div className="space-y-1">
+                    {allFilteredTools.map((tool, index) => (
+                      <button
+                        key={tool.id}
+                        onClick={() => {
+                          onToolSelect(tool);
+                          // Auto-expand the category if not already expanded
+                          if (!expandedCategories.has(tool.categoryId)) {
+                            setExpandedCategories(prev => new Set([...prev, tool.categoryId]));
+                          }
+                        }}
+                        className={cn(
+                          "w-full text-left px-3 py-2.5 text-sm rounded-lg transition-all duration-200 hover-lift",
+                          "hover:bg-muted/80 hover:text-foreground border border-transparent hover:border-border/50",
+                          selectedTool?.id === tool.id && "bg-primary text-primary-foreground shadow-sm border-primary/20"
+                        )}
+                        style={{ animationDelay: `${index * 0.03}s` }}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex-1 min-w-0">
+                            <div className="font-medium truncate">{tool.name}</div>
+                            <div className="text-xs opacity-75 truncate mt-0.5 flex items-center gap-2">
+                              <span>{tool.description}</span>
+                              <span className="text-muted-foreground/60">•</span>
+                              <span className="text-muted-foreground/80">{tool.categoryName}</span>
+                            </div>
+                          </div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="h-px bg-border my-3 mx-3" />
+                </div>
+              );
+            }
+            return null;
+          })()}
+
+          {categories.map((category, categoryIndex) => {
+            const IconComponent = categoryIcons[category.id] || Hash;
+            const isExpanded = expandedCategories.has(category.id);
+            const filteredTools = category.tools.filter(tool =>
+              searchQuery === '' ||
+              tool.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+              tool.keywords.some(keyword =>
+                keyword.toLowerCase().includes(searchQuery.toLowerCase())
+              )
+            );
+
+            return (
+              <div key={category.id} className="animate-fade-in" style={{ animationDelay: `${categoryIndex * 0.1}s` }}>
+                <button
+                  onClick={() => toggleCategory(category.id)}
+                  className={cn(
+                    "w-full flex items-center justify-between px-3 py-2.5 text-left text-sm font-medium rounded-xl transition-all duration-200",
+                    "hover:bg-accent/80 hover:text-accent-foreground hover-lift",
+                    isExpanded && "bg-accent/50 text-accent-foreground shadow-sm"
+                  )}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className={cn(
+                      "p-1.5 rounded-lg transition-all duration-200",
+                      isExpanded ? "bg-primary text-primary-foreground" : "bg-muted"
+                    )}>
+                      <IconComponent className="h-3.5 w-3.5" />
+                    </div>
+                    <span>{category.name}</span>
+                    <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
+                      {filteredTools.length}
+                    </span>
+                  </div>
+                  <div className={cn(
+                    "transition-transform duration-200 text-muted-foreground",
+                    isExpanded ? "rotate-90" : "rotate-0"
+                  )}>
+                    <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                    </svg>
+                  </div>
+                </button>
+
+                {isExpanded && (
+                  <div className="ml-6 mt-2 space-y-1 animate-slide-in-left">
+                    {filteredTools.map((tool, toolIndex) => (
+                      <button
+                        key={tool.id}
+                        onClick={() => onToolSelect(tool)}
+                        className={cn(
+                          "w-full text-left px-3 py-2 text-sm rounded-lg transition-all duration-200 hover-lift",
+                          "hover:bg-muted/80 hover:text-foreground",
+                          selectedTool?.id === tool.id && "bg-primary text-primary-foreground shadow-sm"
+                        )}
+                        style={{ animationDelay: `${toolIndex * 0.05}s` }}
+                      >
+                        <div className="font-medium">{tool.name}</div>
+                        <div className="text-xs opacity-75 truncate mt-0.5">{tool.description}</div>
+                      </button>
+                    ))}
+
+
+                    {category.subcategories?.map((subcategory) => {
+                      const filteredSubTools = subcategory.tools.filter(tool =>
+                        searchQuery === '' ||
+                        tool.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                        tool.keywords.some(keyword =>
+                          keyword.toLowerCase().includes(searchQuery.toLowerCase())
+                        )
+                      );
+
+                      return filteredSubTools.length > 0 ? (
+                        <div key={subcategory.id} className="ml-3 mt-2">
+                          <div className="text-xs font-medium text-muted-foreground mb-2 px-2 py-1 bg-muted/50 rounded-md">
+                            {subcategory.name}
+                          </div>
+                          {filteredSubTools.map((tool) => (
+                            <button
+                              key={tool.id}
+                              onClick={() => onToolSelect(tool)}
+                              className={cn(
+                                "w-full text-left px-3 py-2 text-sm rounded-lg transition-all duration-200 hover-lift",
+                                "hover:bg-muted/80 hover:text-foreground",
+                                selectedTool?.id === tool.id && "bg-primary text-primary-foreground shadow-sm"
+                              )}
+                            >
+                              <div className="font-medium">{tool.name}</div>
+                              <div className="text-xs opacity-75 truncate mt-0.5">{tool.description}</div>
+                            </button>
+                          ))}
+                        </div>
+                      ) : null;
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Enhanced Footer */}
+      <div className="p-4 border-t border-border/50 bg-muted/30">
+        <div className="space-y-2 text-xs">
+          <div className="flex items-center justify-between">
+            <span className="font-medium text-foreground">Keyora</span>
+            <span className="text-muted-foreground">v{appVersion}</span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-muted-foreground">
+              {categories.reduce((sum, cat) => sum + cat.tools.length, 0)} tools
+            </span>
+            <div className="flex items-center gap-1">
+              <div className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
+              <span className="text-muted-foreground">Ready</span>
+            </div>
+          </div>
+        </div>
+        {/* Credits */}
+        <div className="mt-3 text-center space-y-2">
+          <Button asChild variant="outline" size="sm" className="rounded-full w-full sm:w-auto">
+            <Link href="https://buymeacoffee.com/cypher_21" target="_blank" rel="noopener noreferrer">
+              <span className="mr-1" role="img" aria-label="coffee">☕</span>
+              Buy me a coffee
+            </Link>
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

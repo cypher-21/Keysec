@@ -1,0 +1,526 @@
+export class ClassicalCiphers {
+  // ROT cipher (generalized Caesar with custom shift)
+  static rot(input: string, shift: number): string {
+    return input.replace(/[a-zA-Z]/g, (char) => {
+      const isUpperCase = char === char.toUpperCase();
+      const base = isUpperCase ? 65 : 97; // 'A' or 'a'
+      const shifted = ((char.charCodeAt(0) - base + shift) % 26 + 26) % 26;
+      return String.fromCharCode(shifted + base);
+    });
+  }
+
+  // Caesar Cipher (ROT with shift 3 by default, but customizable)
+  static caesar(input: string, shift: number = 3): string {
+    return this.rot(input, shift);
+  }
+
+  // ROT13 (special case of Caesar)
+  static rot13(input: string): string {
+    return this.rot(input, 13);
+  }
+
+  // Atbash Cipher (A=Z, B=Y, etc.)
+  static atbash(input: string): string {
+    return input.replace(/[a-zA-Z]/g, (char) => {
+      const isUpperCase = char === char.toUpperCase();
+      const base = isUpperCase ? 65 : 97;
+      const flipped = 25 - (char.charCodeAt(0) - base);
+      return String.fromCharCode(flipped + base);
+    });
+  }
+
+  // Vigenère Cipher
+  static vigenereEncrypt(input: string, key: string): string {
+    if (!key) throw new Error('Key is required for Vigenère cipher');
+    
+    const cleanKey = key.replace(/[^a-zA-Z]/g, '').toUpperCase();
+    if (cleanKey.length === 0) throw new Error('Key must contain at least one letter');
+    
+    let result = '';
+    let keyIndex = 0;
+    
+    for (let i = 0; i < input.length; i++) {
+      const char = input[i];
+      
+      if (/[a-zA-Z]/.test(char)) {
+        const isUpperCase = char === char.toUpperCase();
+        const charBase = isUpperCase ? 65 : 97;
+        const keyShift = cleanKey.charCodeAt(keyIndex % cleanKey.length) - 65;
+        
+        const shifted = ((char.charCodeAt(0) - charBase + keyShift) % 26 + 26) % 26;
+        result += String.fromCharCode(shifted + charBase);
+        keyIndex++;
+      } else {
+        result += char;
+      }
+    }
+    
+    return result;
+  }
+
+  static vigenereDecrypt(input: string, key: string): string {
+    if (!key) throw new Error('Key is required for Vigenère cipher');
+    
+    const cleanKey = key.replace(/[^a-zA-Z]/g, '').toUpperCase();
+    if (cleanKey.length === 0) throw new Error('Key must contain at least one letter');
+    
+    let result = '';
+    let keyIndex = 0;
+    
+    for (let i = 0; i < input.length; i++) {
+      const char = input[i];
+      
+      if (/[a-zA-Z]/.test(char)) {
+        const isUpperCase = char === char.toUpperCase();
+        const charBase = isUpperCase ? 65 : 97;
+        const keyShift = cleanKey.charCodeAt(keyIndex % cleanKey.length) - 65;
+        
+        const shifted = ((char.charCodeAt(0) - charBase - keyShift) % 26 + 26) % 26;
+        result += String.fromCharCode(shifted + charBase);
+        keyIndex++;
+      } else {
+        result += char;
+      }
+    }
+    
+    return result;
+  }
+
+  // Rail Fence Cipher (Transposition)
+  static railFenceEncrypt(input: string, rails: number): string {
+    if (rails <= 1) return input;
+    
+    const fence: string[][] = Array(rails).fill(null).map(() => []);
+    let rail = 0;
+    let direction = 1;
+    
+    for (let i = 0; i < input.length; i++) {
+      fence[rail].push(input[i]);
+      
+      rail += direction;
+      if (rail === rails - 1 || rail === 0) {
+        direction *= -1;
+      }
+    }
+    
+    return fence.map(row => row.join('')).join('');
+  }
+
+  static railFenceDecrypt(input: string, rails: number): string {
+    if (rails <= 1) return input;
+    
+    // Calculate the pattern
+    const pattern: number[] = [];
+    let rail = 0;
+    let direction = 1;
+    
+    for (let i = 0; i < input.length; i++) {
+      pattern.push(rail);
+      
+      rail += direction;
+      if (rail === rails - 1 || rail === 0) {
+        direction *= -1;
+      }
+    }
+    
+    // Count characters per rail
+    const railCounts = Array(rails).fill(0);
+    pattern.forEach(r => railCounts[r]++);
+    
+    // Fill the fence
+    const fence: string[] = Array(rails).fill('');
+    let index = 0;
+    
+    for (let r = 0; r < rails; r++) {
+      fence[r] = input.slice(index, index + railCounts[r]);
+      index += railCounts[r];
+    }
+    
+    // Read off the message
+    let result = '';
+    const railIndices = Array(rails).fill(0);
+    
+    for (const rail of pattern) {
+      result += fence[rail][railIndices[rail]];
+      railIndices[rail]++;
+    }
+    
+    return result;
+  }
+
+  // Columnar Transposition Cipher
+  static columnarTranspositionEncrypt(input: string, key: string): string {
+    if (!key) throw new Error('Key is required for columnar transposition');
+    
+    const cleanKey = key.replace(/[^a-zA-Z]/g, '').toUpperCase();
+    if (cleanKey.length === 0) throw new Error('Key must contain at least one letter');
+    
+    // Create column order based on alphabetical sorting of key
+    const keyOrder = Array.from(cleanKey)
+      .map((char, index) => ({ char, index }))
+      .sort((a, b) => a.char.localeCompare(b.char))
+      .map(item => item.index);
+    
+    const numCols = cleanKey.length;
+    const numRows = Math.ceil(input.length / numCols);
+    
+    // Fill the grid
+    const grid: string[][] = Array(numRows).fill(null).map(() => Array(numCols).fill(''));
+    
+    let index = 0;
+    for (let row = 0; row < numRows; row++) {
+      for (let col = 0; col < numCols && index < input.length; col++) {
+        grid[row][col] = input[index++];
+      }
+    }
+    
+    // Read columns in key order
+    let result = '';
+    keyOrder.forEach(colIndex => {
+      for (let row = 0; row < numRows; row++) {
+        if (grid[row][colIndex]) {
+          result += grid[row][colIndex];
+        }
+      }
+    });
+    
+    return result;
+  }
+
+  static columnarTranspositionDecrypt(input: string, key: string): string {
+    if (!key) throw new Error('Key is required for columnar transposition');
+    
+    const cleanKey = key.replace(/[^a-zA-Z]/g, '').toUpperCase();
+    if (cleanKey.length === 0) throw new Error('Key must contain at least one letter');
+    
+    const keyOrder = Array.from(cleanKey)
+      .map((char, index) => ({ char, index }))
+      .sort((a, b) => a.char.localeCompare(b.char))
+      .map(item => item.index);
+    
+    const numCols = cleanKey.length;
+    const numRows = Math.ceil(input.length / numCols);
+    const colLengths = Array(numCols).fill(numRows);
+    
+    // Adjust for incomplete last row
+    const remainder = input.length % numCols;
+    if (remainder > 0) {
+      for (let i = remainder; i < numCols; i++) {
+        colLengths[keyOrder[i]]--;
+      }
+    }
+    
+    // Fill columns
+    const grid: string[][] = Array(numRows).fill(null).map(() => Array(numCols).fill(''));
+    let index = 0;
+    
+    keyOrder.forEach(colIndex => {
+      for (let row = 0; row < colLengths[colIndex]; row++) {
+        grid[row][colIndex] = input[index++];
+      }
+    });
+    
+    // Read row by row
+    let result = '';
+    for (let row = 0; row < numRows; row++) {
+      for (let col = 0; col < numCols; col++) {
+        if (grid[row][col]) {
+          result += grid[row][col];
+        }
+      }
+    }
+    
+    return result;
+  }
+
+  // Simple XOR Stream Cipher
+  static xorCipher(input: string, key: string): string {
+    if (!key) throw new Error('Key is required for XOR cipher');
+    
+    let result = '';
+    for (let i = 0; i < input.length; i++) {
+      const inputChar = input.charCodeAt(i);
+      const keyChar = key.charCodeAt(i % key.length);
+      result += String.fromCharCode(inputChar ^ keyChar);
+    }
+    
+    return result;
+  }
+
+  // Playfair Cipher
+  static playfairEncrypt(input: string, key: string): string {
+    if (!key) throw new Error('Key is required for Playfair cipher');
+    
+    const matrix = this.createPlayfairMatrix(key);
+    const pairs = this.preparePlayfairText(input);
+    
+    let result = '';
+    for (const pair of pairs) {
+      result += this.encryptPlayfairPair(pair, matrix);
+    }
+    
+    return result;
+  }
+
+  static playfairDecrypt(input: string, key: string): string {
+    if (!key) throw new Error('Key is required for Playfair cipher');
+    
+    const matrix = this.createPlayfairMatrix(key);
+    const pairs = input.match(/../g) || [];
+    
+    let result = '';
+    for (const pair of pairs) {
+      result += this.decryptPlayfairPair(pair, matrix);
+    }
+    
+    return result.replace(/X/g, ''); // Remove padding
+  }
+
+  private static createPlayfairMatrix(key: string): string[][] {
+    const cleanKey = key.toUpperCase().replace(/[^A-Z]/g, '').replace(/J/g, 'I');
+    const alphabet = 'ABCDEFGHIKLMNOPQRSTUVWXYZ'; // No J
+    
+    let matrixString = '';
+    const used = new Set<string>();
+    
+    // Add key characters
+    for (const char of cleanKey) {
+      if (!used.has(char)) {
+        matrixString += char;
+        used.add(char);
+      }
+    }
+    
+    // Add remaining alphabet
+    for (const char of alphabet) {
+      if (!used.has(char)) {
+        matrixString += char;
+      }
+    }
+    
+    // Create 5x5 matrix
+    const matrix: string[][] = [];
+    for (let i = 0; i < 5; i++) {
+      matrix[i] = [];
+      for (let j = 0; j < 5; j++) {
+        matrix[i][j] = matrixString[i * 5 + j];
+      }
+    }
+    
+    return matrix;
+  }
+
+  private static preparePlayfairText(text: string): string[] {
+    const cleanText = text.toUpperCase().replace(/[^A-Z]/g, '').replace(/J/g, 'I');
+    const pairs: string[] = [];
+    
+    for (let i = 0; i < cleanText.length; i += 2) {
+      let pair = cleanText[i];
+      if (i + 1 < cleanText.length) {
+        if (cleanText[i] === cleanText[i + 1]) {
+          pair += 'X';
+          i--; // Process the same character again
+        } else {
+          pair += cleanText[i + 1];
+        }
+      } else {
+        pair += 'X'; // Pad with X if odd length
+      }
+      pairs.push(pair);
+    }
+    
+    return pairs;
+  }
+  
+  private static encryptPlayfairPair(pair: string, matrix: string[][]): string {
+    const [char1, char2] = pair;
+    let row1 = -1, col1 = -1, row2 = -1, col2 = -1;
+    
+    // Find positions in matrix
+    for (let i = 0; i < 5; i++) {
+      for (let j = 0; j < 5; j++) {
+        if (matrix[i][j] === char1) {
+          row1 = i;
+          col1 = j;
+        }
+        if (matrix[i][j] === char2) {
+          row2 = i;
+          col2 = j;
+        }
+      }
+    }
+    
+    if (row1 === row2) {
+      // Same row: move right
+      return matrix[row1][(col1 + 1) % 5] + matrix[row2][(col2 + 1) % 5];
+    } else if (col1 === col2) {
+      // Same column: move down
+      return matrix[(row1 + 1) % 5][col1] + matrix[(row2 + 1) % 5][col2];
+    } else {
+      // Rectangle: swap columns
+      return matrix[row1][col2] + matrix[row2][col1];
+    }
+  }
+  
+  private static decryptPlayfairPair(pair: string, matrix: string[][]): string {
+    const [char1, char2] = pair;
+    let row1 = -1, col1 = -1, row2 = -1, col2 = -1;
+    
+    // Find positions in matrix
+    for (let i = 0; i < 5; i++) {
+      for (let j = 0; j < 5; j++) {
+        if (matrix[i][j] === char1) {
+          row1 = i;
+          col1 = j;
+        }
+        if (matrix[i][j] === char2) {
+          row2 = i;
+          col2 = j;
+        }
+      }
+    }
+    
+    if (row1 === row2) {
+      // Same row: move left
+      return matrix[row1][(col1 + 4) % 5] + matrix[row2][(col2 + 4) % 5];
+    } else if (col1 === col2) {
+      // Same column: move up
+      return matrix[(row1 + 4) % 5][col1] + matrix[(row2 + 4) % 5][col2];
+    } else {
+      // Rectangle: swap columns
+      return matrix[row1][col2] + matrix[row2][col1];
+    }
+  }
+  
+  // Hill Cipher
+  static hillEncrypt(input: string, keyMatrix: number[][]): string {
+    const n = keyMatrix.length;
+    if (!keyMatrix.every(row => row.length === n)) {
+      throw new Error('Key matrix must be square');
+    }
+    
+    const cleanText = input.toUpperCase().replace(/[^A-Z]/g, '');
+    let result = '';
+    
+    // Pad text to multiple of n
+    let paddedText = cleanText;
+    while (paddedText.length % n !== 0) {
+      paddedText += 'X';
+    }
+    
+    for (let i = 0; i < paddedText.length; i += n) {
+      const block = paddedText.slice(i, i + n);
+      const vector = block.split('').map(char => char.charCodeAt(0) - 65);
+      
+      // Matrix multiplication
+      const resultVector = new Array(n).fill(0);
+      for (let j = 0; j < n; j++) {
+        for (let k = 0; k < n; k++) {
+          resultVector[j] = (resultVector[j] + keyMatrix[j][k] * vector[k]) % 26;
+        }
+      }
+      
+      result += resultVector.map(num => String.fromCharCode(num + 65)).join('');
+    }
+    
+    return result;
+  }
+  
+  static hillDecrypt(input: string, keyMatrix: number[][]): string {
+    const inverseMatrix = this.matrixInverse(keyMatrix);
+    return this.hillEncrypt(input, inverseMatrix);
+  }
+  
+  private static matrixInverse(matrix: number[][]): number[][] {
+    const det = this.matrixDeterminant(matrix) % 26;
+    const detInv = this.modInverse(det, 26);
+    
+    if (detInv === -1) {
+      throw new Error('Matrix is not invertible in mod 26');
+    }
+    
+    const adjugate = this.matrixAdjugate(matrix);
+    const inverse = adjugate.map(row => 
+      row.map(val => (val * detInv) % 26)
+    );
+    
+    return inverse;
+  }
+  
+  private static matrixDeterminant(matrix: number[][]): number {
+    const n = matrix.length;
+    if (n === 1) return matrix[0][0];
+    if (n === 2) return matrix[0][0] * matrix[1][1] - matrix[0][1] * matrix[1][0];
+    
+    let det = 0;
+    for (let i = 0; i < n; i++) {
+      const subMatrix = matrix.slice(1).map(row => 
+        row.filter((_, j) => j !== i)
+      );
+      det += Math.pow(-1, i) * matrix[0][i] * this.matrixDeterminant(subMatrix);
+    }
+    
+    return det;
+  }
+  
+  private static matrixAdjugate(matrix: number[][]): number[][] {
+    const n = matrix.length;
+    const adj: number[][] = Array(n).fill(null).map(() => Array(n).fill(0));
+    
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) {
+        const subMatrix = matrix
+          .filter((_, row) => row !== i)
+          .map(row => row.filter((_, col) => col !== j));
+        
+        adj[j][i] = Math.pow(-1, i + j) * this.matrixDeterminant(subMatrix);
+      }
+    }
+    
+    return adj;
+  }
+  
+  private static modInverse(a: number, m: number): number {
+    a = ((a % m) + m) % m;
+    for (let i = 1; i < m; i++) {
+      if ((a * i) % m === 1) {
+        return i;
+      }
+    }
+    return -1;
+  }
+  
+  // Affine Cipher
+  static affineEncrypt(input: string, a: number, b: number): string {
+    if (this.gcd(a, 26) !== 1) {
+      throw new Error('Parameter a must be coprime to 26');
+    }
+    
+    return input.replace(/[A-Za-z]/g, (char) => {
+      const isUpperCase = char === char.toUpperCase();
+      const base = isUpperCase ? 65 : 97;
+      const x = char.charCodeAt(0) - base;
+      const y = (a * x + b) % 26;
+      return String.fromCharCode(y + base);
+    });
+  }
+  
+  static affineDecrypt(input: string, a: number, b: number): string {
+    const aInv = this.modInverse(a, 26);
+    if (aInv === -1) {
+      throw new Error('Parameter a must be coprime to 26');
+    }
+    
+    return input.replace(/[A-Za-z]/g, (char) => {
+      const isUpperCase = char === char.toUpperCase();
+      const base = isUpperCase ? 65 : 97;
+      const y = char.charCodeAt(0) - base;
+      const x = (aInv * (y - b + 26)) % 26;
+      return String.fromCharCode(x + base);
+    });
+  }
+  
+  private static gcd(a: number, b: number): number {
+    return b === 0 ? a : this.gcd(b, a % b);
+  }
+}

@@ -1,0 +1,535 @@
+/**
+ * Developer Toolkit - Tool definitions
+ * Minification, beautification, markdown tables, JSON schema validation,
+ * regex explanation, diff viewing, and ULID generation
+ * 
+ * Migrated from lib/tools-developer.ts
+ */
+
+import { Tool } from '@/core/types';
+import { S, N, wrapTool } from '@/core/helpers';
+import {
+    minifyJavaScript,
+    minifyCSS,
+    minifyHTML,
+    beautifyCode,
+    csvToMarkdownTable,
+    arrayToMarkdownTable,
+    validateJSONSchema,
+    explainRegex,
+    generateULIDs,
+    extractULIDTimestamp,
+} from './utils';
+
+export const developerTools: Tool[] = [
+    // ==================== CODE MINIFIER ====================
+    {
+        id: 'code-minifier',
+        name: 'HTML/CSS/JS Minifier',
+        description: 'Minify code to reduce file size (lightweight, regex-based)',
+        category: 'developer',
+        keywords: ['minify', 'compress', 'javascript', 'css', 'html', 'reduce', 'size'],
+        inputs: [
+            {
+                name: 'code',
+                type: 'textarea',
+                label: 'Code to Minify',
+                placeholder: 'Paste your code here...',
+                required: true,
+            },
+            {
+                name: 'language',
+                type: 'select',
+                label: 'Language',
+                defaultValue: 'javascript',
+                options: [
+                    { label: 'JavaScript', value: 'javascript' },
+                    { label: 'CSS', value: 'css' },
+                    { label: 'HTML', value: 'html' },
+                ],
+            },
+        ],
+        execute: async (inputs) => {
+            return wrapTool(() => {
+                const code = S(inputs.code);
+                const language = S(inputs.language, 'javascript');
+
+                let minified = '';
+                switch (language) {
+                    case 'javascript':
+                        minified = minifyJavaScript(code);
+                        break;
+                    case 'css':
+                        minified = minifyCSS(code);
+                        break;
+                    case 'html':
+                        minified = minifyHTML(code);
+                        break;
+                    default:
+                        throw new Error(`Unsupported language: ${language}`);
+                }
+
+                const originalSize = new Blob([code]).size;
+                const minifiedSize = new Blob([minified]).size;
+                const reduction = ((originalSize - minifiedSize) / originalSize * 100).toFixed(1);
+
+                return `Minified Code:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+${minified}
+
+📊 Size Statistics:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+• Original:  ${originalSize.toLocaleString()} bytes
+• Minified:  ${minifiedSize.toLocaleString()} bytes
+• Reduction: ${reduction}%
+
+⚠️  Note: This is a lightweight minifier for quick results.
+   For production use, consider Terser (JS) or CleanCSS (CSS).`;
+            }, {
+                timeoutMs: 5000,
+                label: 'Minify Code',
+            });
+        },
+    },
+
+    // ==================== CODE BEAUTIFIER ====================
+    {
+        id: 'code-beautifier',
+        name: 'Code Beautifier',
+        description: 'Format and pretty-print JavaScript, HTML, CSS, and JSON',
+        category: 'developer',
+        keywords: ['beautify', 'format', 'pretty', 'javascript', 'html', 'css', 'json', 'indent'],
+        inputs: [
+            {
+                name: 'code',
+                type: 'textarea',
+                label: 'Code to Beautify',
+                placeholder: 'Paste your minified or messy code here...',
+                required: true,
+            },
+            {
+                name: 'language',
+                type: 'select',
+                label: 'Language',
+                defaultValue: 'javascript',
+                options: [
+                    { label: 'JavaScript', value: 'javascript' },
+                    { label: 'HTML', value: 'html' },
+                    { label: 'CSS', value: 'css' },
+                    { label: 'JSON', value: 'json' },
+                ],
+            },
+            {
+                name: 'indentSize',
+                type: 'select',
+                label: 'Indent Size',
+                defaultValue: '2',
+                options: [
+                    { label: '2 spaces', value: '2' },
+                    { label: '4 spaces', value: '4' },
+                    { label: 'Tab', value: 'tab' },
+                ],
+            },
+        ],
+        execute: async (inputs) => {
+            return wrapTool(async () => {
+                const code = S(inputs.code);
+                const language = S(inputs.language, 'javascript') as 'javascript' | 'html' | 'css' | 'json';
+                const indentChoice = S(inputs.indentSize, '2');
+
+                const options = {
+                    indentSize: indentChoice === 'tab' ? 2 : parseInt(indentChoice, 10),
+                    indentWithTabs: indentChoice === 'tab',
+                    preserveNewlines: true,
+                };
+
+                const beautified = await beautifyCode(code, language, options);
+
+                return `Beautified Code:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+${beautified}
+
+✓ Code formatted with ${indentChoice === 'tab' ? 'tabs' : indentChoice + ' spaces'}`;
+            }, {
+                timeoutMs: 5000,
+                label: 'Beautify Code',
+            });
+        },
+    },
+
+    // ==================== MARKDOWN TABLE GENERATOR ====================
+    {
+        id: 'markdown-table',
+        name: 'Markdown Table Generator',
+        description: 'Convert CSV or JSON data into Markdown tables',
+        category: 'developer',
+        keywords: ['markdown', 'table', 'csv', 'json', 'convert', 'generate'],
+        inputs: [
+            {
+                name: 'data',
+                type: 'textarea',
+                label: 'Input Data',
+                placeholder: 'CSV: Name,Age,City\\nAlice,30,NYC\\n\\nJSON: [{"name":"Alice","age":30}]',
+                required: true,
+            },
+            {
+                name: 'format',
+                type: 'select',
+                label: 'Input Format',
+                defaultValue: 'csv',
+                options: [
+                    { label: 'CSV', value: 'csv' },
+                    { label: 'JSON Array', value: 'json' },
+                ],
+            },
+            {
+                name: 'hasHeader',
+                type: 'checkbox',
+                label: 'First Row is Header (CSV only)',
+                defaultValue: true,
+            },
+            {
+                name: 'alignment',
+                type: 'select',
+                label: 'Column Alignment',
+                defaultValue: 'left',
+                options: [
+                    { label: 'Left', value: 'left' },
+                    { label: 'Center', value: 'center' },
+                    { label: 'Right', value: 'right' },
+                ],
+            },
+        ],
+        execute: async (inputs) => {
+            return wrapTool(() => {
+                const data = S(inputs.data);
+                const format = S(inputs.format, 'csv');
+                const hasHeader = Boolean(inputs.hasHeader);
+                const alignment = S(inputs.alignment, 'left') as 'left' | 'center' | 'right';
+
+                let table = '';
+
+                if (format === 'csv') {
+                    table = csvToMarkdownTable(data, { hasHeader, alignment });
+                } else if (format === 'json') {
+                    const jsonData = JSON.parse(data);
+                    if (!Array.isArray(jsonData)) {
+                        throw new Error('JSON must be an array of objects');
+                    }
+                    table = arrayToMarkdownTable(jsonData, undefined, alignment);
+                }
+
+                return `Markdown Table:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+${table}
+
+✓ Copy and paste into your Markdown file!`;
+            }, {
+                timeoutMs: 3000,
+                label: 'Generate Table',
+            });
+        },
+    },
+
+    // ==================== JSON SCHEMA VALIDATOR ====================
+    {
+        id: 'json-schema-validator',
+        name: 'JSON Schema Validator',
+        description: 'Validate JSON data against JSON Schema (AJV)',
+        category: 'developer',
+        keywords: ['json', 'schema', 'validate', 'ajv', 'validate', 'validation'],
+        inputs: [
+            {
+                name: 'data',
+                type: 'textarea',
+                label: 'JSON Data',
+                placeholder: '{"name":"Alice","age":30,"email":"alice@example.com"}',
+                required: true,
+            },
+            {
+                name: 'schema',
+                type: 'textarea',
+                label: 'JSON Schema',
+                placeholder: '{"type":"object","properties":{"name":{"type":"string"},"age":{"type":"number"}},"required":["name"]}',
+                required: true,
+            },
+        ],
+        execute: async (inputs) => {
+            return wrapTool(() => {
+                const data = S(inputs.data);
+                const schema = S(inputs.schema);
+
+                const result = validateJSONSchema(data, schema);
+
+                if (result.valid) {
+                    return `✅ VALID JSON
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+The JSON data conforms to the provided schema.`;
+                } else {
+                    let output = `❌ INVALID JSON
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+The JSON data does NOT conform to the schema.
+
+Validation Errors:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+`;
+
+                    for (const error of result.errors || []) {
+                        output += `\n• Path: ${error.path}\n`;
+                        output += `  Message: ${error.message}\n`;
+                        output += `  Keyword: ${error.keyword}\n`;
+                    }
+
+                    return output;
+                }
+            }, {
+                timeoutMs: 5000,
+                label: 'Validate JSON',
+            });
+        },
+    },
+
+    // ==================== REGEX EXPLAINER ====================
+    {
+        id: 'regex-explainer',
+        name: 'Regex Explainer',
+        description: 'Explain JavaScript regular expressions in plain English',
+        category: 'developer',
+        keywords: ['regex', 'regexp', 'explain', 'pattern', 'javascript', 'regular', 'expression'],
+        inputs: [
+            {
+                name: 'pattern',
+                type: 'text',
+                label: 'Regex Pattern',
+                placeholder: '^\\d{3}-\\d{4}$',
+                required: true,
+            },
+            {
+                name: 'flags',
+                type: 'text',
+                label: 'Flags (optional)',
+                placeholder: 'gi',
+            },
+            {
+                name: 'testString',
+                type: 'textarea',
+                label: 'Test String (optional)',
+                placeholder: 'Text to test the regex against...',
+            },
+        ],
+        execute: async (inputs) => {
+            return wrapTool(() => {
+                const pattern = S(inputs.pattern);
+                const flags = S(inputs.flags);
+                const testString = S(inputs.testString);
+
+                const explanation = explainRegex(pattern, flags);
+
+                let output = explanation;
+
+                if (testString) {
+                    output += '\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n';
+                    output += 'Test Results:\n';
+                    output += '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
+
+                    try {
+                        const regex = new RegExp(pattern, flags);
+                        const matches = testString.matchAll(regex);
+                        const matchArray = Array.from(matches);
+
+                        if (matchArray.length > 0) {
+                            output += `Found ${matchArray.length} match(es):\n\n`;
+                            for (let i = 0; i < Math.min(matchArray.length, 10); i++) {
+                                const match = matchArray[i];
+                                output += `Match ${i + 1}: "${match[0]}"\n`;
+                                if (match.length > 1) {
+                                    output += `  Groups: ${match.slice(1).join(', ')}\n`;
+                                }
+                            }
+                            if (matchArray.length > 10) {
+                                output += `\n... and ${matchArray.length - 10} more matches`;
+                            }
+                        } else {
+                            output += 'No matches found.';
+                        }
+                    } catch (error) {
+                        output += `Error testing regex: ${(error as Error).message}`;
+                    }
+                }
+
+                return output;
+            }, {
+                timeoutMs: 5000,
+                label: 'Explain Regex',
+            });
+        },
+    },
+
+    // ==================== ULID GENERATOR ====================
+    {
+        id: 'ulid-generator',
+        name: 'ULID Generator',
+        description: 'Generate ULIDs (Universally Unique Lexicographically Sortable IDs)',
+        category: 'generators',
+        keywords: ['ulid', 'uuid', 'id', 'unique', 'sortable', 'lexicographic', 'timestamp'],
+        inputs: [
+            {
+                name: 'count',
+                type: 'number',
+                label: 'Number of ULIDs',
+                defaultValue: 1,
+                validation: { required: true, type: 'number', min: 1, max: 100 },
+            },
+            {
+                name: 'showTimestamp',
+                type: 'checkbox',
+                label: 'Show Timestamp Breakdown',
+                defaultValue: true,
+            },
+        ],
+        execute: async (inputs) => {
+            return wrapTool(() => {
+                const count = N(inputs.count, 1);
+                const showTimestamp = Boolean(inputs.showTimestamp);
+
+                const ulids = generateULIDs(count);
+
+                let output = `Generated ${count} ULID${count > 1 ? 's' : ''}:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+${ulids.join('\n')}`;
+
+                if (showTimestamp && count > 0) {
+                    const timestamp = extractULIDTimestamp(ulids[0]);
+                    output += `\n\n📅 Timestamp (first ULID):
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+• Unix Timestamp: ${timestamp.timestamp}
+• Date/Time:      ${timestamp.date}`;
+                }
+
+                if (count > 1) {
+                    output += `\n\n✓ ULIDs are lexicographically sortable (already in order)
+✓ First 10 characters encode timestamp (millisecond precision)
+✓ Last 16 characters are cryptographically random`;
+                }
+
+                return output;
+            }, {
+                timeoutMs: 3000,
+                label: 'Generate ULID',
+            });
+        },
+    },
+    // ==================== INI PARSER ====================
+    {
+        id: 'ini-parser',
+        name: 'INI Parser',
+        description: 'Parse INI file to JSON',
+        category: 'developer',
+        keywords: ['ini', 'parse', 'json', 'config'],
+        inputs: [{ name: 'ini', type: 'textarea', label: 'INI File', placeholder: '[section]\nkey=value', required: true }],
+        execute: async (inputs) => {
+            return wrapTool(() => {
+                const ini = S(inputs.ini);
+                const result: Record<string, Record<string, string>> = {};
+                let currentSection = '';
+                for (const line of ini.split('\n')) {
+                    const trimmed = line.trim();
+                    if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+                        currentSection = trimmed.slice(1, -1);
+                        result[currentSection] = {};
+                    } else if (trimmed && !trimmed.startsWith('#') && !trimmed.startsWith(';')) {
+                        const [key, ...value] = trimmed.split('=');
+                        if (key) {
+                            const section = currentSection || '__root__';
+                            if (!result[section]) result[section] = {};
+                            result[section][key.trim()] = value.join('=').trim();
+                        }
+                    }
+                }
+                return JSON.stringify(result, null, 2);
+            }, { timeoutMs: 3000, label: 'Parse INI' });
+        },
+    },
+    // ==================== ENV PARSER ====================
+    {
+        id: 'env-parser',
+        name: '.env Parser',
+        description: 'Parse .env file to JSON',
+        category: 'developer',
+        keywords: ['env', 'parse', 'json', 'environment', 'dotenv'],
+        inputs: [{ name: 'env', type: 'textarea', label: '.env File', placeholder: 'KEY=value\nAPI_KEY=secret', required: true }],
+        execute: async (inputs) => {
+            return wrapTool(() => {
+                const env = S(inputs.env);
+                const result: Record<string, string> = {};
+                for (const line of env.split('\n')) {
+                    const trimmed = line.trim();
+                    if (trimmed && !trimmed.startsWith('#')) {
+                        const eqIndex = trimmed.indexOf('=');
+                        if (eqIndex > 0) {
+                            const key = trimmed.slice(0, eqIndex).trim();
+                            let value = trimmed.slice(eqIndex + 1).trim();
+                            if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+                                value = value.slice(1, -1);
+                            }
+                            result[key] = value;
+                        }
+                    }
+                }
+                return JSON.stringify(result, null, 2);
+            }, { timeoutMs: 2000, label: 'Parse .env' });
+        },
+    },
+    // ==================== USER-AGENT RANDOMIZER ====================
+    {
+        id: 'user-agent-randomizer',
+        name: 'User-Agent Randomizer',
+        description: 'Generate random or browser-specific User-Agent strings',
+        category: 'developer',
+        keywords: ['user-agent', 'ua', 'browser', 'randomizer', 'headers', 'http'],
+        inputs: [
+            {
+                name: 'browserType', type: 'select', label: 'Browser Type', defaultValue: 'chrome', options: [
+                    { value: 'chrome', label: 'Chrome (Desktop)' },
+                    { value: 'firefox', label: 'Firefox (Desktop)' },
+                    { value: 'safari', label: 'Safari (Desktop/Mobile)' },
+                    { value: 'edge', label: 'Microsoft Edge' },
+                    { value: 'mobile', label: 'Mobile (Random)' },
+                ],
+            },
+            { name: 'count', type: 'number', label: 'Number of UAs', defaultValue: 5, min: 1, max: 20 },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const browserType = S(inputs.browserType, 'chrome');
+            const count = Math.min(Math.max(N(inputs.count, 5), 1), 20);
+            const userAgents: Record<string, string[]> = {
+                chrome: [
+                    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                    'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                ],
+                firefox: [
+                    'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:121.0) Gecko/20100101 Firefox/121.0',
+                    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:121.0) Gecko/20100101 Firefox/121.0',
+                ],
+                safari: [
+                    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Safari/605.1.15',
+                    'Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Mobile/15E148 Safari/604.1',
+                ],
+                edge: ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 Edg/120.0.0.0'],
+                mobile: [
+                    'Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Mobile/15E148 Safari/604.1',
+                    'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.43 Mobile Safari/537.36',
+                ],
+            };
+            const agents = userAgents[browserType] || userAgents.chrome;
+            return Array.from({ length: count }, () => agents[Math.floor(Math.random() * agents.length)]).join('\n\n');
+        }, { timeoutMs: 3000, label: 'User-Agent Generation' }),
+    },
+];
