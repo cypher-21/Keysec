@@ -22,6 +22,7 @@ import { passwordHashingCategory } from '@/toolkits/password-hashing';
 import { compressionCategory } from '@/toolkits/compression';
 import { certificatesCategory } from '@/toolkits/certificates';
 import { parsersCategory } from '@/toolkits/parsers';
+import { jwtCategory } from '@/toolkits/jwt';
 
 /**
  * All registered categories
@@ -32,6 +33,7 @@ export const categories: Category[] = [
     encodingCategory,
     cipherCategory,
     compressionCategory,
+    jwtCategory,
     parsersCategory,
     generatorsCategory,
     passwordHashingCategory,

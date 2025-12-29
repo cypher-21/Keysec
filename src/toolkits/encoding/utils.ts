@@ -1,6 +1,6 @@
 /**
  * Encoding Toolkit - Utility functions
- * Morse Code, Base36, Base58Check, JSFuck, Brainfuck, and Unicode normalization
+ * Morse Code, Base36, Base58Check, Brainfuck, and Unicode normalization
  * 
  * Migrated from lib/encoding-utils.ts
  */
@@ -237,30 +237,6 @@ export async function base58CheckDecode(input: string): Promise<{ valid: boolean
             error: (error as Error).message
         };
     }
-}
-
-// ==================== JSFUCK ====================
-
-/**
- * Encode JavaScript to JSFuck (using only []()!+)
- */
-export function jsFuckEncode(code: string): string {
-    if (!code) return '';
-
-    // Basic character encoding (simplified version)
-    const encodeChar = (char: string): string => {
-        const charCode = char.charCodeAt(0);
-        // Simplified version - full JSFuck is much more complex
-        return `(+!+[]${'+!+[]'.repeat(charCode - 1)})`;
-    };
-
-    let result = '';
-    for (const char of code) {
-        const encoded = encodeChar(char);
-        result += encoded + '+';
-    }
-
-    return result.slice(0, -1) || '[]';
 }
 
 // ==================== BRAINFUCK ====================

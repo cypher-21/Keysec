@@ -74,7 +74,137 @@ export class Generators {
   }
 
   /**
-   * Generate UUID v5 (SHA-1 based)
+   * Generate UUID v1 (timestamp-based)
+   */
+  static generateUUIDv1(): string {
+    // Get current timestamp in 100-nanosecond intervals since Oct 15, 1582
+    const now = Date.now();
+    const gregorianOffset = 122192928000000000n; // Offset from Unix epoch to Gregorian
+    const timestamp = BigInt(now) * 10000n + gregorianOffset;
+
+    // Convert timestamp to hex parts
+    const timeLow = Number(timestamp & 0xffffffffn);
+    const timeMid = Number((timestamp >> 32n) & 0xffffn);
+    const timeHigh = Number((timestamp >> 48n) & 0x0fffn) | 0x1000; // Version 1
+
+    // Generate random clock sequence and node
+    const clockSeq = crypto.getRandomValues(new Uint16Array(1))[0];
+    const node = crypto.getRandomValues(new Uint8Array(6));
+
+    // Set variant bits
+    const clockSeqHi = ((clockSeq >> 8) & 0x3f) | 0x80;
+    const clockSeqLow = clockSeq & 0xff;
+
+    // Format UUID
+    const parts = [
+      timeLow.toString(16).padStart(8, '0'),
+      timeMid.toString(16).padStart(4, '0'),
+      timeHigh.toString(16).padStart(4, '0'),
+      clockSeqHi.toString(16).padStart(2, '0') + clockSeqLow.toString(16).padStart(2, '0'),
+      Array.from(node).map(b => b.toString(16).padStart(2, '0')).join('')
+    ];
+
+    return parts.join('-');
+  }
+
+  /**
+   * Generate UUID v3 (MD5-based deterministic)
+   */
+  static async generateUUIDv3(name: string, namespace: string = '6ba7b810-9dad-11d1-80b4-00c04fd430c8'): Promise<string> {
+    // Convert namespace UUID to bytes
+    const namespaceBytes = new Uint8Array(
+      namespace.replace(/-/g, '').match(/.{2}/g)!.map(byte => parseInt(byte, 16))
+    );
+
+    // Convert name to bytes
+    const encoder = new TextEncoder();
+    const nameBytes = encoder.encode(name);
+
+    // Concatenate namespace and name
+    const data = new Uint8Array(namespaceBytes.length + nameBytes.length);
+    data.set(namespaceBytes);
+    data.set(nameBytes, namespaceBytes.length);
+
+    // Generate MD5 hash (using SubtleCrypto is not available for MD5, use simple implementation)
+    const hash = await this.md5(data);
+    const bytes = new Uint8Array(hash);
+
+    // Set version (3) and variant bits
+    bytes[6] = (bytes[6] & 0x0f) | 0x30; // Version 3
+    bytes[8] = (bytes[8] & 0x3f) | 0x80; // Variant
+
+    const hex = Array.from(bytes)
+      .map(b => b.toString(16).padStart(2, '0'))
+      .join('');
+
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  }
+
+  /**
+   * Simple MD5 implementation for UUID v3
+   */
+  private static async md5(data: Uint8Array): Promise<ArrayBuffer> {
+    // Note: WebCrypto doesn't support MD5, so we use a simple implementation
+    // This is a simplified version for UUID generation purposes
+    const K = [
+      0xd76aa478, 0xe8c7b756, 0x242070db, 0xc1bdceee, 0xf57c0faf, 0x4787c62a, 0xa8304613, 0xfd469501,
+      0x698098d8, 0x8b44f7af, 0xffff5bb1, 0x895cd7be, 0x6b901122, 0xfd987193, 0xa679438e, 0x49b40821,
+      0xf61e2562, 0xc040b340, 0x265e5a51, 0xe9b6c7aa, 0xd62f105d, 0x02441453, 0xd8a1e681, 0xe7d3fbc8,
+      0x21e1cde6, 0xc33707d6, 0xf4d50d87, 0x455a14ed, 0xa9e3e905, 0xfcefa3f8, 0x676f02d9, 0x8d2a4c8a,
+      0xfffa3942, 0x8771f681, 0x6d9d6122, 0xfde5380c, 0xa4beea44, 0x4bdecfa9, 0xf6bb4b60, 0xbebfbc70,
+      0x289b7ec6, 0xeaa127fa, 0xd4ef3085, 0x04881d05, 0xd9d4d039, 0xe6db99e5, 0x1fa27cf8, 0xc4ac5665,
+      0xf4292244, 0x432aff97, 0xab9423a7, 0xfc93a039, 0x655b59c3, 0x8f0ccc92, 0xffeff47d, 0x85845dd1,
+      0x6fa87e4f, 0xfe2ce6e0, 0xa3014314, 0x4e0811a1, 0xf7537e82, 0xbd3af235, 0x2ad7d2bb, 0xeb86d391
+    ];
+    const S = [7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21];
+
+    let a0 = 0x67452301, b0 = 0xefcdab89, c0 = 0x98badcfe, d0 = 0x10325476;
+
+    // Pad message
+    const origLen = data.length;
+    const padLen = (56 - (origLen + 1) % 64 + 64) % 64;
+    const padded = new Uint8Array(origLen + 1 + padLen + 8);
+    padded.set(data);
+    padded[origLen] = 0x80;
+    const view = new DataView(padded.buffer);
+    view.setUint32(padded.length - 8, (origLen * 8) >>> 0, true);
+    view.setUint32(padded.length - 4, Math.floor(origLen * 8 / 0x100000000), true);
+
+    // Process blocks
+    for (let i = 0; i < padded.length; i += 64) {
+      const M = new Uint32Array(16);
+      for (let j = 0; j < 16; j++) {
+        M[j] = view.getUint32(i + j * 4, true);
+      }
+
+      let A = a0, B = b0, C = c0, D = d0;
+
+      for (let j = 0; j < 64; j++) {
+        let F: number, g: number;
+        if (j < 16) { F = (B & C) | (~B & D); g = j; }
+        else if (j < 32) { F = (D & B) | (~D & C); g = (5 * j + 1) % 16; }
+        else if (j < 48) { F = B ^ C ^ D; g = (3 * j + 5) % 16; }
+        else { F = C ^ (B | ~D); g = (7 * j) % 16; }
+
+        F = (F + A + K[j] + M[g]) >>> 0;
+        A = D; D = C; C = B;
+        B = (B + ((F << S[4 * Math.floor(j / 16) + (j % 4)]) | (F >>> (32 - S[4 * Math.floor(j / 16) + (j % 4)])))) >>> 0;
+      }
+
+      a0 = (a0 + A) >>> 0; b0 = (b0 + B) >>> 0; c0 = (c0 + C) >>> 0; d0 = (d0 + D) >>> 0;
+    }
+
+    const result = new Uint8Array(16);
+    new DataView(result.buffer).setUint32(0, a0, true);
+    new DataView(result.buffer).setUint32(4, b0, true);
+    new DataView(result.buffer).setUint32(8, c0, true);
+    new DataView(result.buffer).setUint32(12, d0, true);
+
+    return result.buffer;
+  }
+
+  /**
+   * Generate UUID v5 (SHA-1 based deterministic)
    */
   static async generateUUIDv5(name: string, namespace: string = '6ba7b810-9dad-11d1-80b4-00c04fd430c8'): Promise<string> {
     // Convert namespace UUID to bytes
@@ -100,6 +230,69 @@ export class Generators {
 
     // Set version (5) and variant bits
     bytes[6] = (bytes[6] & 0x0f) | 0x50; // Version 5
+    bytes[8] = (bytes[8] & 0x3f) | 0x80; // Variant
+
+    const hex = Array.from(bytes)
+      .map(b => b.toString(16).padStart(2, '0'))
+      .join('');
+
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  }
+
+  /**
+   * Generate UUID v6 (reordered timestamp - RFC 9562)
+   * Similar to v1 but with timestamp bits reordered for better sortability
+   */
+  static generateUUIDv6(): string {
+    const now = Date.now();
+    const gregorianOffset = 122192928000000000n;
+    const timestamp = BigInt(now) * 10000n + gregorianOffset;
+
+    // Reorder timestamp for sortability (high bits first)
+    const timeHigh = Number((timestamp >> 28n) & 0xffffffffn);
+    const timeMid = Number((timestamp >> 12n) & 0xffffn);
+    const timeLow = Number(timestamp & 0x0fffn) | 0x6000; // Version 6
+
+    // Generate random clock sequence and node
+    const clockSeq = crypto.getRandomValues(new Uint16Array(1))[0];
+    const node = crypto.getRandomValues(new Uint8Array(6));
+
+    const clockSeqHi = ((clockSeq >> 8) & 0x3f) | 0x80;
+    const clockSeqLow = clockSeq & 0xff;
+
+    const parts = [
+      timeHigh.toString(16).padStart(8, '0'),
+      timeMid.toString(16).padStart(4, '0'),
+      timeLow.toString(16).padStart(4, '0'),
+      clockSeqHi.toString(16).padStart(2, '0') + clockSeqLow.toString(16).padStart(2, '0'),
+      Array.from(node).map(b => b.toString(16).padStart(2, '0')).join('')
+    ];
+
+    return parts.join('-');
+  }
+
+  /**
+   * Generate UUID v7 (Unix timestamp with random - RFC 9562)
+   * Modern timestamp-based UUID, optimized for databases
+   */
+  static generateUUIDv7(): string {
+    const now = Date.now();
+    const bytes = new Uint8Array(16);
+
+    // First 48 bits: Unix timestamp in milliseconds
+    bytes[0] = (now >> 40) & 0xff;
+    bytes[1] = (now >> 32) & 0xff;
+    bytes[2] = (now >> 24) & 0xff;
+    bytes[3] = (now >> 16) & 0xff;
+    bytes[4] = (now >> 8) & 0xff;
+    bytes[5] = now & 0xff;
+
+    // Fill remaining bytes with random data
+    const randomBytes = crypto.getRandomValues(new Uint8Array(10));
+    bytes.set(randomBytes, 6);
+
+    // Set version (7) and variant bits
+    bytes[6] = (bytes[6] & 0x0f) | 0x70; // Version 7
     bytes[8] = (bytes[8] & 0x3f) | 0x80; // Variant
 
     const hex = Array.from(bytes)

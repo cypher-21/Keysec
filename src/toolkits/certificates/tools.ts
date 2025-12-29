@@ -1,14 +1,13 @@
 /**
  * Certificates Toolkit - Tool definitions
  * RSA and ECDSA key generation, encryption, signing, X.509, SSH
- * 
- * Migrated from lib/tools.ts certificateTools and newCertificateTools
  */
 
 import { Tool } from '@/core/types';
 import { S, N, wrapTool } from '@/core/helpers';
-import { PublicKeyCrypto } from '@/lib/crypto/public-key-crypto';
-import { CertificateUtils } from '@/lib/crypto/certificates';
+import { PublicKeyCrypto } from './public-key';
+import { CertificateUtils } from './utils';
+
 
 export const certificatesTools: Tool[] = [
     {

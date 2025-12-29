@@ -277,22 +277,80 @@ export class NetworkingUtils {
         description: string;
     } {
         const statusCodes: Record<number, { message: string; description: string }> = {
-            200: { message: 'OK', description: 'The request succeeded' },
-            201: { message: 'Created', description: 'The request succeeded and a new resource was created' },
-            204: { message: 'No Content', description: 'The request succeeded but returns no content' },
-            301: { message: 'Moved Permanently', description: 'The resource has been permanently moved' },
-            302: { message: 'Found', description: 'The resource has been temporarily moved' },
-            304: { message: 'Not Modified', description: 'The resource has not been modified' },
-            400: { message: 'Bad Request', description: 'The server cannot process the request' },
-            401: { message: 'Unauthorized', description: 'Authentication is required' },
-            403: { message: 'Forbidden', description: 'The server refuses to authorize the request' },
-            404: { message: 'Not Found', description: 'The requested resource was not found' },
-            500: { message: 'Internal Server Error', description: 'The server encountered an error' },
-            502: { message: 'Bad Gateway', description: 'The server received an invalid response' },
-            503: { message: 'Service Unavailable', description: 'The server is temporarily unavailable' },
+            // 1xx Informational
+            100: { message: 'Continue', description: 'The server has received the request headers and the client should proceed to send the request body' },
+            101: { message: 'Switching Protocols', description: 'The server is switching protocols as requested by the client' },
+            102: { message: 'Processing', description: 'The server is processing the request but no response is available yet (WebDAV)' },
+            103: { message: 'Early Hints', description: 'Used to return some response headers before final HTTP message' },
+
+            // 2xx Success
+            200: { message: 'OK', description: 'The request succeeded. The meaning depends on the HTTP method used' },
+            201: { message: 'Created', description: 'The request succeeded and a new resource was created as a result' },
+            202: { message: 'Accepted', description: 'The request has been received but not yet acted upon. Non-committal response' },
+            203: { message: 'Non-Authoritative Information', description: 'The returned metadata is from a local or third-party copy' },
+            204: { message: 'No Content', description: 'The request succeeded but there is no content to send back' },
+            205: { message: 'Reset Content', description: 'Tells the client to reset the document view' },
+            206: { message: 'Partial Content', description: 'Only part of the resource is sent due to a range header from the client' },
+            207: { message: 'Multi-Status', description: 'Conveys information about multiple resources (WebDAV)' },
+            208: { message: 'Already Reported', description: 'Members of a DAV binding have already been enumerated (WebDAV)' },
+            226: { message: 'IM Used', description: 'The server has fulfilled a GET request and applied instance manipulations' },
+
+            // 3xx Redirection
+            300: { message: 'Multiple Choices', description: 'The request has more than one possible response' },
+            301: { message: 'Moved Permanently', description: 'The URL of the requested resource has been changed permanently' },
+            302: { message: 'Found', description: 'The URI of the requested resource has been changed temporarily' },
+            303: { message: 'See Other', description: 'The server sent this response to direct the client to get the resource at another URI' },
+            304: { message: 'Not Modified', description: 'Used for caching. Response has not been modified, client can use cached version' },
+            305: { message: 'Use Proxy', description: 'The requested resource must be accessed through the proxy (deprecated)' },
+            307: { message: 'Temporary Redirect', description: 'Same as 302 but the HTTP method must not change when re-requesting' },
+            308: { message: 'Permanent Redirect', description: 'Same as 301 but the HTTP method must not change when re-requesting' },
+
+            // 4xx Client Errors
+            400: { message: 'Bad Request', description: 'The server cannot process the request due to client error (malformed syntax)' },
+            401: { message: 'Unauthorized', description: 'Authentication is required and has failed or has not been provided' },
+            402: { message: 'Payment Required', description: 'Reserved for future use. Originally for digital payment systems' },
+            403: { message: 'Forbidden', description: 'The client does not have access rights to the content' },
+            404: { message: 'Not Found', description: 'The server cannot find the requested resource' },
+            405: { message: 'Method Not Allowed', description: 'The request method is not supported for the requested resource' },
+            406: { message: 'Not Acceptable', description: 'The server cannot produce a response matching acceptable values' },
+            407: { message: 'Proxy Authentication Required', description: 'Authentication is required with the proxy' },
+            408: { message: 'Request Timeout', description: 'The server timed out waiting for the request' },
+            409: { message: 'Conflict', description: 'The request conflicts with the current state of the server' },
+            410: { message: 'Gone', description: 'The requested content has been permanently deleted from the server' },
+            411: { message: 'Length Required', description: 'The Content-Length header field is required but not defined' },
+            412: { message: 'Precondition Failed', description: 'The server does not meet a precondition in the request headers' },
+            413: { message: 'Payload Too Large', description: 'The request entity is larger than limits defined by the server' },
+            414: { message: 'URI Too Long', description: 'The URI requested by the client is longer than the server can interpret' },
+            415: { message: 'Unsupported Media Type', description: 'The media format of the requested data is not supported by the server' },
+            416: { message: 'Range Not Satisfiable', description: 'The range specified by the Range header cannot be fulfilled' },
+            417: { message: 'Expectation Failed', description: 'The expectation indicated by the Expect header cannot be met' },
+            418: { message: "I'm a Teapot", description: 'The server refuses to brew coffee because it is a teapot (April Fools joke, RFC 2324)' },
+            421: { message: 'Misdirected Request', description: 'The request was directed at a server that cannot produce a response' },
+            422: { message: 'Unprocessable Entity', description: 'The request was well-formed but contains semantic errors (WebDAV)' },
+            423: { message: 'Locked', description: 'The resource that is being accessed is locked (WebDAV)' },
+            424: { message: 'Failed Dependency', description: 'The request failed due to failure of a previous request (WebDAV)' },
+            425: { message: 'Too Early', description: 'The server is unwilling to risk processing a request that might be replayed' },
+            426: { message: 'Upgrade Required', description: 'The client should upgrade to a different protocol' },
+            428: { message: 'Precondition Required', description: 'The server requires the request to be conditional' },
+            429: { message: 'Too Many Requests', description: 'The user has sent too many requests in a given time (rate limiting)' },
+            431: { message: 'Request Header Fields Too Large', description: 'The server refuses to process due to header fields being too large' },
+            451: { message: 'Unavailable For Legal Reasons', description: 'The user requested a resource that cannot be legally provided' },
+
+            // 5xx Server Errors
+            500: { message: 'Internal Server Error', description: 'The server has encountered a situation it does not know how to handle' },
+            501: { message: 'Not Implemented', description: 'The request method is not supported by the server and cannot be handled' },
+            502: { message: 'Bad Gateway', description: 'The server received an invalid response while working as a gateway' },
+            503: { message: 'Service Unavailable', description: 'The server is not ready to handle the request (maintenance or overload)' },
+            504: { message: 'Gateway Timeout', description: 'The server acting as a gateway did not get a response in time' },
+            505: { message: 'HTTP Version Not Supported', description: 'The HTTP version used in the request is not supported by the server' },
+            506: { message: 'Variant Also Negotiates', description: 'The server has an internal configuration error' },
+            507: { message: 'Insufficient Storage', description: 'The server cannot store the representation needed to complete the request (WebDAV)' },
+            508: { message: 'Loop Detected', description: 'The server detected an infinite loop while processing the request (WebDAV)' },
+            510: { message: 'Not Extended', description: 'Further extensions to the request are required for the server to fulfill it' },
+            511: { message: 'Network Authentication Required', description: 'The client needs to authenticate to gain network access' },
         };
 
-        const info = statusCodes[code] || { message: 'Unknown', description: 'Unknown status code' };
+        const info = statusCodes[code] || { message: 'Unknown', description: 'This status code is not part of the HTTP standard specification' };
 
         let category = 'Unknown';
         if (code >= 100 && code < 200) category = 'Informational';

@@ -1,6 +1,6 @@
 /**
  * Encoding Toolkit - Tool definitions
- * Morse Code, Base36, Base58Check, JSFuck, Brainfuck, and Unicode normalization
+ * Morse Code, Base36, Base58Check, Brainfuck, and Unicode normalization
  * 
  * Migrated from lib/tools-encoding.ts
  */
@@ -37,13 +37,25 @@ export const encodingTools: Tool[] = [
                 placeholder: 'Enter text to encode to Morse code...',
                 required: true,
             },
-            { name: 'letterDelimiter', type: 'select', label: 'Letter Delimiter', defaultValue: ' ', options: delimiterOptions },
+            {
+                name: 'letterDelimiter', type: 'select', label: 'Letter Delimiter', defaultValue: ' ', options: [
+                    { label: 'Space', value: ' ' },
+                    { label: 'Comma', value: ',' },
+                    { label: 'Semicolon', value: ';' },
+                    { label: 'Colon', value: ':' },
+                    { label: 'Tab', value: '\t' },
+                    { label: 'Line Feed', value: '\n' },
+                    { label: 'None', value: '' },
+                ]
+            },
             {
                 name: 'wordDelimiter', type: 'select', label: 'Word Delimiter', defaultValue: ' / ', options: [
                     { label: 'Space-Slash-Space', value: ' / ' },
+                    { label: 'Slash Only', value: '/' },
                     { label: 'Double Slash', value: ' // ' },
                     { label: 'Pipe', value: ' | ' },
                     { label: 'Newline', value: '\n' },
+                    { label: 'Double Newline', value: '\n\n' },
                     { label: 'Tab', value: '\t' },
                 ]
             },
@@ -72,20 +84,64 @@ export const encodingTools: Tool[] = [
                 placeholder: 'Enter Morse code...',
                 required: true,
             },
-            { name: 'letterDelimiter', type: 'select', label: 'Letter Delimiter', defaultValue: ' ', options: delimiterOptions },
+            {
+                name: 'letterDelimiter', type: 'select', label: 'Letter Delimiter', defaultValue: ' ', options: [
+                    { label: 'Space', value: ' ' },
+                    { label: 'Comma', value: ',' },
+                    { label: 'Semicolon', value: ';' },
+                    { label: 'Colon', value: ':' },
+                    { label: 'Tab', value: '\t' },
+                    { label: 'Line Feed', value: '\n' },
+                    { label: 'Auto-Detect', value: 'auto' },
+                ]
+            },
             {
                 name: 'wordDelimiter', type: 'select', label: 'Word Delimiter', defaultValue: ' / ', options: [
                     { label: 'Space-Slash-Space', value: ' / ' },
+                    { label: 'Slash Only', value: '/' },
                     { label: 'Double Slash', value: ' // ' },
                     { label: 'Pipe', value: ' | ' },
                     { label: 'Newline', value: '\n' },
+                    { label: 'Double Newline', value: '\n\n' },
                     { label: 'Tab', value: '\t' },
+                    { label: 'Auto-Detect', value: 'auto' },
                 ]
             },
         ],
         execute: async (inputs) => {
             return wrapTool(() => {
-                return morseDecode(S(inputs.morse), S(inputs.letterDelimiter, ' '), S(inputs.wordDelimiter, ' / '));
+                const morse = S(inputs.morse);
+                let letterDelim = S(inputs.letterDelimiter, ' ');
+                let wordDelim = S(inputs.wordDelimiter, ' / ');
+
+                // Auto-detect word delimiter if set to 'auto' or if the default doesn't work
+                if (wordDelim === 'auto' || (wordDelim === ' / ' && !morse.includes(' / '))) {
+                    // Try common word delimiters in order of priority
+                    const wordDelimiters = [' / ', '/', ' // ', ' | ', '\n\n', '\n', '\t'];
+                    for (const delim of wordDelimiters) {
+                        if (morse.includes(delim)) {
+                            wordDelim = delim;
+                            break;
+                        }
+                    }
+                }
+
+                // Auto-detect letter delimiter if set to 'auto'
+                if (letterDelim === 'auto') {
+                    // Check for common letter delimiters
+                    const letterDelimiters = [' ', ',', ';', ':', '\t', '\n'];
+                    for (const delim of letterDelimiters) {
+                        // Make sure it's not the word delimiter
+                        if (delim !== wordDelim && morse.includes(delim)) {
+                            letterDelim = delim;
+                            break;
+                        }
+                    }
+                    // Default to space if nothing detected
+                    if (letterDelim === 'auto') letterDelim = ' ';
+                }
+
+                return morseDecode(morse, letterDelim, wordDelim);
             }, {
                 timeoutMs: 3000,
                 label: 'Morse Decode',
@@ -539,16 +595,6 @@ export const encodingTools: Tool[] = [
             txt.innerHTML = S(inputs.text);
             return txt.value;
         }, { label: 'HTML Decode' }),
-    },
-    // ==================== ROT47 ====================
-    {
-        id: 'rot47',
-        name: 'ROT47',
-        description: 'Rotate ASCII characters by 47 positions',
-        category: 'encoding',
-        keywords: ['rot47', 'cipher', 'obfuscate'],
-        inputs: [{ name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text...', required: true }],
-        execute: async (inputs) => wrapTool(() => S(inputs.text).replace(/[!-~]/g, c => String.fromCharCode(33 + ((c.charCodeAt(0) - 33 + 47) % 94))), { label: 'ROT47' }),
     },
     // ==================== OCTAL ====================
     {

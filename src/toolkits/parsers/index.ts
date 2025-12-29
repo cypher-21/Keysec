@@ -1,6 +1,6 @@
 /**
  * Parsers Toolkit
- * JWT decode/encode and structured data parsers
+ * Format conversion tools - JSON, YAML, XML, CSV, INI, TOML, ENV
  */
 
 export { parsersTools } from './tools';

@@ -1,16 +1,16 @@
- 
+
 // Cipher worker: offloads heavy cipher operations
-import { ModernCiphers } from '@/lib/crypto/modern-ciphers';
+import { ModernCiphers } from '@/toolkits/cipher/modern-ciphers';
 
 export type CipherWorkerRequest = {
   id: string;
   op:
-    | 'aes-encrypt'
-    | 'aes-decrypt'
-    | 'des-encrypt'
-    | 'des-decrypt'
-    | 'rc4-encrypt'
-    | 'rc4-decrypt';
+  | 'aes-encrypt'
+  | 'aes-decrypt'
+  | 'des-encrypt'
+  | 'des-decrypt'
+  | 'rc4-encrypt'
+  | 'rc4-decrypt';
   payload: { text: string; key: string; mode?: string };
 };
 

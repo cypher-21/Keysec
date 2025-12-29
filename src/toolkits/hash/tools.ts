@@ -1,14 +1,12 @@
 /**
  * Hash Toolkit - Tool definitions
  * MD5, SHA family, BLAKE2, HMAC, CRC32, and hash verification
- * 
- * Migrated from lib/tools.ts hash section
  */
 
 import { Tool } from '@/core/types';
 import { S, N, wrapTool } from '@/core/helpers';
 import { HashFunctions } from './utils';
-import { Checksum } from '@/lib/crypto/checksum';
+import { Checksum } from './checksum';
 
 export const hashTools: Tool[] = [
     {
@@ -260,5 +258,134 @@ export const hashTools: Tool[] = [
                 ? `✅ Hash verification PASSED\nInput matches the provided hash.`
                 : `❌ Hash verification FAILED\nInput does not match the provided hash.`;
         }, { label: 'Hash Verify' }),
+    },
+    {
+        id: 'hash-identifier',
+        name: 'Hash Identifier',
+        description: 'Identify hash type from hash string',
+        category: 'hash',
+        keywords: ['hash', 'identify', 'detect', 'type', 'md5', 'sha', 'bcrypt', 'analyze'],
+        inputs: [
+            { name: 'hash', type: 'textarea', label: 'Hash', placeholder: 'Paste hash to identify...', required: true },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const hash = S(inputs.hash).trim();
+            const len = hash.length;
+
+            interface HashType {
+                name: string;
+                confidence: number;
+                description: string;
+            }
+
+            const matches: HashType[] = [];
+
+            // Check hex-only pattern
+            const isHex = /^[a-fA-F0-9]+$/.test(hash);
+            const isBase64 = /^[A-Za-z0-9+/=]+$/.test(hash) && hash.length % 4 === 0;
+
+            if (isHex) {
+                switch (len) {
+                    case 32:
+                        matches.push({ name: 'MD5', confidence: 95, description: '128-bit (16 bytes)' });
+                        matches.push({ name: 'MD4', confidence: 30, description: '128-bit (legacy)' });
+                        break;
+                    case 40:
+                        matches.push({ name: 'SHA-1', confidence: 95, description: '160-bit (20 bytes)' });
+                        matches.push({ name: 'RIPEMD-160', confidence: 40, description: '160-bit' });
+                        break;
+                    case 56:
+                        matches.push({ name: 'SHA-224', confidence: 95, description: '224-bit (28 bytes)' });
+                        break;
+                    case 64:
+                        matches.push({ name: 'SHA-256', confidence: 90, description: '256-bit (32 bytes)' });
+                        matches.push({ name: 'SHA3-256', confidence: 30, description: '256-bit (Keccak)' });
+                        matches.push({ name: 'BLAKE2s', confidence: 25, description: '256-bit' });
+                        break;
+                    case 96:
+                        matches.push({ name: 'SHA-384', confidence: 95, description: '384-bit (48 bytes)' });
+                        break;
+                    case 128:
+                        matches.push({ name: 'SHA-512', confidence: 90, description: '512-bit (64 bytes)' });
+                        matches.push({ name: 'SHA3-512', confidence: 30, description: '512-bit (Keccak)' });
+                        matches.push({ name: 'BLAKE2b', confidence: 25, description: '512-bit' });
+                        matches.push({ name: 'Whirlpool', confidence: 20, description: '512-bit' });
+                        break;
+                    case 8:
+                        matches.push({ name: 'CRC32', confidence: 90, description: '32-bit checksum' });
+                        break;
+                }
+            }
+
+            // Bcrypt pattern
+            if (/^\$2[aby]?\$\d{2}\$[./A-Za-z0-9]{53}$/.test(hash)) {
+                matches.push({ name: 'bcrypt', confidence: 99, description: 'Blowfish-based, with salt' });
+            }
+
+            // Argon2 pattern
+            if (/^\$argon2(i|d|id)\$/.test(hash)) {
+                matches.push({ name: 'Argon2', confidence: 99, description: 'Modern password hash' });
+            }
+
+            // scrypt pattern
+            if (/^\$scrypt\$/.test(hash) || /^\$s0\$/.test(hash)) {
+                matches.push({ name: 'scrypt', confidence: 99, description: 'Memory-hard KDF' });
+            }
+
+            // PBKDF2 pattern
+            if (/^pbkdf2[:_]sha(1|256|512)\$/.test(hash)) {
+                matches.push({ name: 'PBKDF2', confidence: 95, description: 'Key derivation function' });
+            }
+
+            // Unix crypt formats
+            if (/^\$1\$/.test(hash)) {
+                matches.push({ name: 'MD5-crypt', confidence: 95, description: 'Unix MD5 crypt' });
+            }
+            if (/^\$5\$/.test(hash)) {
+                matches.push({ name: 'SHA-256-crypt', confidence: 95, description: 'Unix SHA-256 crypt' });
+            }
+            if (/^\$6\$/.test(hash)) {
+                matches.push({ name: 'SHA-512-crypt', confidence: 95, description: 'Unix SHA-512 crypt' });
+            }
+
+            // NTLM (32 hex, but no specific pattern)
+            if (isHex && len === 32) {
+                matches.push({ name: 'NTLM', confidence: 20, description: 'Windows NT hash' });
+            }
+
+            // MySQL old password
+            if (isHex && len === 16) {
+                matches.push({ name: 'MySQL (old)', confidence: 60, description: 'Legacy MySQL hash' });
+            }
+
+            // MySQL5 / SHA1
+            if (/^\*[A-F0-9]{40}$/.test(hash.toUpperCase())) {
+                matches.push({ name: 'MySQL5', confidence: 95, description: 'MySQL 5.x password' });
+            }
+
+            // Base64 encoded (might be bcrypt, JWT part, etc.)
+            if (isBase64 && len >= 20 && !isHex) {
+                matches.push({ name: 'Base64 encoded', confidence: 50, description: 'Could be encoded hash' });
+            }
+
+            if (matches.length === 0) {
+                return `❓ Unknown Hash Type\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nLength: ${len} characters\nHex only: ${isHex ? 'Yes' : 'No'}\nBase64: ${isBase64 ? 'Possibly' : 'No'}\n\nNo matching hash patterns found.`;
+            }
+
+            // Sort by confidence
+            matches.sort((a, b) => b.confidence - a.confidence);
+
+            let output = `🔍 Hash Identification\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nLength: ${len} characters\n\n`;
+            output += 'Possible Types:\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
+
+            for (const m of matches) {
+                const bar = '█'.repeat(Math.floor(m.confidence / 10)) + '░'.repeat(10 - Math.floor(m.confidence / 10));
+                output += `${m.name}\n`;
+                output += `  Confidence: ${bar} ${m.confidence}%\n`;
+                output += `  ${m.description}\n\n`;
+            }
+
+            return output.trim();
+        }, { timeoutMs: 3000, label: 'Hash Identifier' }),
     },
 ];

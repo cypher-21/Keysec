@@ -252,157 +252,349 @@ function modPow(base: bigint, exp: bigint, mod: bigint): bigint {
 
 type Matrix = number[][];
 
+/**
+ * Parse matrix from various input formats:
+ * - Text rows: "1 2 3\n4 5 6"
+ * - Semicolon separated: "1 2 3; 4 5 6"
+ * - Array syntax: [[1,2,3],[4,5,6]]
+ * - Comma/space separated values
+ */
 export function parseMatrix(input: string): Matrix {
-    let rows: string[] = [];
     const trimmed = input.trim();
 
-    // Check for Array-style input [[...], [...]]
-    if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
-        // Remove outer brackets if double wrapped [[...]]
-        let content = trimmed;
-        if (content.startsWith('[') && content.endsWith(']')) {
-            content = content.substring(1, content.length - 1);
-        }
-
-        // Match inner arrays [1, 2, 3]
-        const rowMatches = content.match(/\[.*?\]/g);
-
-        if (rowMatches) {
-            rows = rowMatches.map(r => r.replace(/[\[\]]/g, ''));
-        } else {
-            // Single row array [1, 2, 3]
-            rows = [content];
-        }
-    } else {
-        // Standard text input (newline or semicolon separated)
-        rows = trimmed.split(/[\n;]+/).map(r => r.trim()).filter(r => r.length > 0);
+    if (!trimmed) {
+        throw new Error('Matrix input is empty');
     }
 
-    if (rows.length === 0) return [];
+    let rows: string[];
+
+    // Detect array-style input [[...],[...]]
+    if (trimmed.startsWith('[') && trimmed.includes('[', 1)) {
+        // Array format: [[1,2],[3,4]]
+        const matches = trimmed.match(/\[([\d\s,.-]+)\]/g);
+        if (!matches || matches.length === 0) {
+            throw new Error('Invalid array format. Use [[1,2],[3,4]]');
+        }
+        rows = matches.map(m => m.replace(/[\[\]]/g, ''));
+    } else if (trimmed.startsWith('[')) {
+        // Single row array: [1,2,3]
+        rows = [trimmed.replace(/[\[\]]/g, '')];
+    } else {
+        // Text format: newlines or semicolons
+        rows = trimmed
+            .split(/[\n;]+/)
+            .map(r => r.trim())
+            .filter(r => r.length > 0);
+    }
+
+    if (rows.length === 0) {
+        throw new Error('No matrix rows found');
+    }
 
     const matrix: Matrix = [];
 
-    for (let i = 0; i < rows.length; i++) {
-        // Split values: comma or whitespace
-        const cleanRow = rows[i].replace(/[\[\]]/g, '');
-        const values = cleanRow.split(/[\s,]+/).filter(v => v.length > 0);
+    for (let rowIdx = 0; rowIdx < rows.length; rowIdx++) {
+        const rowStr = rows[rowIdx].trim();
+        if (!rowStr) continue;
 
-        if (values.length === 0) continue;
+        // Split by comma or whitespace
+        const values = rowStr
+            .split(/[\s,]+/)
+            .filter(v => v.length > 0)
+            .map(v => {
+                const num = parseFloat(v);
+                if (!Number.isFinite(num)) {
+                    throw new Error(`Invalid number "${v}" in row ${rowIdx + 1}`);
+                }
+                return num;
+            });
 
-        const row: number[] = [];
-
-        for (const v of values) {
-            const num = parseFloat(v);
-            if (!Number.isFinite(num)) {
-                throw new Error(`Invalid number found: "${v}"`);
-            }
-            row.push(num);
+        if (values.length > 0) {
+            matrix.push(values);
         }
-        matrix.push(row);
     }
 
-    if (matrix.length === 0) return [];
+    if (matrix.length === 0) {
+        throw new Error('Matrix has no valid rows');
+    }
 
-    // Validate dimensions (rectangular matrix)
-    const width = matrix[0].length;
+    // Validate: all rows must have same column count
+    const cols = matrix[0].length;
     for (let i = 1; i < matrix.length; i++) {
-        if (matrix[i].length !== width) {
-            throw new Error(`Row ${i + 1} has ${matrix[i].length} columns, expected ${width} (Ragged matrix)`);
+        if (matrix[i].length !== cols) {
+            throw new Error(`Row ${i + 1} has ${matrix[i].length} columns, expected ${cols}`);
         }
     }
 
     return matrix;
 }
 
+/**
+ * Format matrix for display
+ */
 export function formatMatrix(matrix: Matrix): string {
-    return matrix.map(row => row.map(val => Number.isInteger(val) ? val.toString() : val.toFixed(4)).join('\t')).join('\n');
+    if (matrix.length === 0) return '(empty matrix)';
+
+    // Find max width per column for alignment
+    const colWidths: number[] = [];
+    for (const row of matrix) {
+        for (let j = 0; j < row.length; j++) {
+            const formatted = formatNumber(row[j]);
+            colWidths[j] = Math.max(colWidths[j] || 0, formatted.length);
+        }
+    }
+
+    return matrix
+        .map(row =>
+            '│ ' + row.map((val, j) => formatNumber(val).padStart(colWidths[j])).join('  ') + ' │'
+        )
+        .join('\n');
 }
 
+function formatNumber(n: number): string {
+    if (Number.isInteger(n)) return n.toString();
+    // Round to 6 decimal places
+    const rounded = Math.round(n * 1000000) / 1000000;
+    return rounded.toString();
+}
+
+/**
+ * Main matrix calculation function
+ */
 export function calculateMatrix(
-    matrixA: string,
-    matrixB: string,
-    operation: 'add' | 'subtract' | 'multiply' | 'determinant' | 'transpose'
+    matrixAStr: string,
+    matrixBStr: string,
+    operation: 'add' | 'subtract' | 'multiply' | 'determinant' | 'transpose' | 'inverse' | 'trace' | 'rank'
 ): string {
-    try {
-        const A = parseMatrix(matrixA);
+    const A = parseMatrix(matrixAStr);
+    const rows = A.length;
+    const cols = A[0].length;
 
-        // Single matrix operations
-        if (operation === 'transpose') {
-            return formatMatrix(transpose(A));
-        }
-        if (operation === 'determinant') {
-            return determinant(A).toString();
-        }
+    // Single matrix operations
+    switch (operation) {
+        case 'transpose':
+            return `📐 Transpose of A (${rows}×${cols} → ${cols}×${rows}):\n\n${formatMatrix(transpose(A))}`;
 
-        // Double matrix operations
-        const B = parseMatrix(matrixB);
+        case 'determinant':
+            if (rows !== cols) {
+                throw new Error(`Determinant requires square matrix (got ${rows}×${cols})`);
+            }
+            const det = determinant(A);
+            return `🔢 Determinant of ${rows}×${rows} Matrix:\n\ndet(A) = ${formatNumber(det)}`;
 
-        switch (operation) {
-            case 'add':
-                return formatMatrix(addMatrices(A, B));
-            case 'subtract':
-                return formatMatrix(subtractMatrices(A, B));
-            case 'multiply':
-                return formatMatrix(multiplyMatrices(A, B));
-            default:
-                throw new Error(`Unknown operation: ${operation}`);
-        }
-    } catch (error) {
-        throw new Error(`Matrix error: ${(error as Error).message}`);
+        case 'trace':
+            if (rows !== cols) {
+                throw new Error(`Trace requires square matrix (got ${rows}×${cols})`);
+            }
+            const tr = trace(A);
+            return `➕ Trace of ${rows}×${rows} Matrix:\n\ntr(A) = ${formatNumber(tr)}`;
+
+        case 'inverse':
+            if (rows !== cols) {
+                throw new Error(`Inverse requires square matrix (got ${rows}×${cols})`);
+            }
+            const inv = inverse(A);
+            return `🔄 Inverse of ${rows}×${rows} Matrix:\n\n${formatMatrix(inv)}\n\n✓ A × A⁻¹ = I`;
+
+        case 'rank':
+            const r = rank(A);
+            return `📊 Rank of ${rows}×${cols} Matrix:\n\nrank(A) = ${r}`;
+    }
+
+    // Two-matrix operations
+    if (!matrixBStr || matrixBStr.trim() === '') {
+        throw new Error(`Matrix B is required for ${operation} operation`);
+    }
+
+    const B = parseMatrix(matrixBStr);
+    const bRows = B.length;
+    const bCols = B[0].length;
+
+    switch (operation) {
+        case 'add':
+            if (rows !== bRows || cols !== bCols) {
+                throw new Error(`Addition requires same dimensions: A(${rows}×${cols}) ≠ B(${bRows}×${bCols})`);
+            }
+            return `➕ Matrix Addition (${rows}×${cols}):\n\n${formatMatrix(addMatrices(A, B))}`;
+
+        case 'subtract':
+            if (rows !== bRows || cols !== bCols) {
+                throw new Error(`Subtraction requires same dimensions: A(${rows}×${cols}) ≠ B(${bRows}×${bCols})`);
+            }
+            return `➖ Matrix Subtraction (${rows}×${cols}):\n\n${formatMatrix(subtractMatrices(A, B))}`;
+
+        case 'multiply':
+            if (cols !== bRows) {
+                throw new Error(`Multiplication requires A cols = B rows: A(${rows}×${cols}) × B(${bRows}×${bCols}) - ${cols} ≠ ${bRows}`);
+            }
+            return `✖️ Matrix Multiplication (${rows}×${cols}) × (${bRows}×${bCols}) = (${rows}×${bCols}):\n\n${formatMatrix(multiplyMatrices(A, B))}`;
+
+        default:
+            throw new Error(`Unknown operation: ${operation}`);
     }
 }
 
+// Matrix Operations
+
 function transpose(A: Matrix): Matrix {
-    return A[0].map((_, colIndex) => A.map(row => row[colIndex]));
+    if (A.length === 0 || A[0].length === 0) return [];
+    return A[0].map((_, colIdx) => A.map(row => row[colIdx]));
 }
 
 function addMatrices(A: Matrix, B: Matrix): Matrix {
-    if (A.length !== B.length || A[0].length !== B[0].length) {
-        throw new Error('Matrices must have same dimensions');
-    }
     return A.map((row, i) => row.map((val, j) => val + B[i][j]));
 }
 
 function subtractMatrices(A: Matrix, B: Matrix): Matrix {
-    if (A.length !== B.length || A[0].length !== B[0].length) {
-        throw new Error('Matrices must have same dimensions');
-    }
     return A.map((row, i) => row.map((val, j) => val - B[i][j]));
 }
 
 function multiplyMatrices(A: Matrix, B: Matrix): Matrix {
-    if (A[0].length !== B.length) {
-        throw new Error(`Cannot multiply: A cols (${A[0].length}) != B rows (${B.length})`);
-    }
-
-    const result: Matrix = Array(A.length).fill(0).map(() => Array(B[0].length).fill(0));
-
+    const result: Matrix = [];
     for (let i = 0; i < A.length; i++) {
+        result[i] = [];
         for (let j = 0; j < B[0].length; j++) {
+            let sum = 0;
             for (let k = 0; k < A[0].length; k++) {
-                result[i][j] += A[i][k] * B[k][j];
+                sum += A[i][k] * B[k][j];
             }
+            result[i][j] = sum;
         }
     }
     return result;
 }
 
 function determinant(A: Matrix): number {
-    if (A.length !== A[0].length) throw new Error('Matrix must be square');
     const n = A.length;
 
     if (n === 1) return A[0][0];
     if (n === 2) return A[0][0] * A[1][1] - A[0][1] * A[1][0];
 
-    let det = 0;
+    // LU decomposition for larger matrices
+    let det = 1;
+    const LU = A.map(row => [...row]);
+
     for (let i = 0; i < n; i++) {
-        det += Math.pow(-1, i) * A[0][i] * determinant(getMinor(A, 0, i));
+        // Find pivot
+        let maxRow = i;
+        for (let k = i + 1; k < n; k++) {
+            if (Math.abs(LU[k][i]) > Math.abs(LU[maxRow][i])) {
+                maxRow = k;
+            }
+        }
+
+        if (Math.abs(LU[maxRow][i]) < 1e-10) {
+            return 0; // Singular matrix
+        }
+
+        // Swap rows
+        if (maxRow !== i) {
+            [LU[i], LU[maxRow]] = [LU[maxRow], LU[i]];
+            det *= -1;
+        }
+
+        det *= LU[i][i];
+
+        // Eliminate
+        for (let k = i + 1; k < n; k++) {
+            const factor = LU[k][i] / LU[i][i];
+            for (let j = i; j < n; j++) {
+                LU[k][j] -= factor * LU[i][j];
+            }
+        }
     }
+
     return det;
 }
 
-function getMinor(A: Matrix, row: number, col: number): Matrix {
-    return A.filter((_, i) => i !== row).map(r => r.filter((_, j) => j !== col));
+function trace(A: Matrix): number {
+    let sum = 0;
+    for (let i = 0; i < A.length; i++) {
+        sum += A[i][i];
+    }
+    return sum;
+}
+
+function inverse(A: Matrix): Matrix {
+    const n = A.length;
+    const det = determinant(A);
+
+    if (Math.abs(det) < 1e-10) {
+        throw new Error('Matrix is singular (determinant ≈ 0), inverse does not exist');
+    }
+
+    // Create augmented matrix [A | I]
+    const aug: Matrix = A.map((row, i) => {
+        const identity = Array(n).fill(0);
+        identity[i] = 1;
+        return [...row, ...identity];
+    });
+
+    // Gaussian elimination
+    for (let i = 0; i < n; i++) {
+        // Find pivot
+        let maxRow = i;
+        for (let k = i + 1; k < n; k++) {
+            if (Math.abs(aug[k][i]) > Math.abs(aug[maxRow][i])) {
+                maxRow = k;
+            }
+        }
+        [aug[i], aug[maxRow]] = [aug[maxRow], aug[i]];
+
+        // Scale pivot row
+        const scale = aug[i][i];
+        for (let j = 0; j < 2 * n; j++) {
+            aug[i][j] /= scale;
+        }
+
+        // Eliminate column
+        for (let k = 0; k < n; k++) {
+            if (k !== i) {
+                const factor = aug[k][i];
+                for (let j = 0; j < 2 * n; j++) {
+                    aug[k][j] -= factor * aug[i][j];
+                }
+            }
+        }
+    }
+
+    // Extract inverse from right half
+    return aug.map(row => row.slice(n));
+}
+
+function rank(A: Matrix): number {
+    const m = A.length;
+    const n = A[0].length;
+    const R = A.map(row => [...row]);
+
+    let r = 0;
+    for (let col = 0; col < n && r < m; col++) {
+        // Find pivot
+        let pivot = -1;
+        for (let row = r; row < m; row++) {
+            if (Math.abs(R[row][col]) > 1e-10) {
+                pivot = row;
+                break;
+            }
+        }
+
+        if (pivot === -1) continue;
+
+        // Swap
+        [R[r], R[pivot]] = [R[pivot], R[r]];
+
+        // Eliminate
+        for (let row = r + 1; row < m; row++) {
+            const factor = R[row][col] / R[r][col];
+            for (let j = col; j < n; j++) {
+                R[row][j] -= factor * R[r][j];
+            }
+        }
+
+        r++;
+    }
+
+    return r;
 }
 
 // ==================== BOOLEAN ALGEBRA ====================

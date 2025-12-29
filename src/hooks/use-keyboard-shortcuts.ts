@@ -92,52 +92,42 @@ export const toolShortcuts = {
 // Utility function to format shortcut display
 export function formatShortcut(shortcut: Omit<KeyboardShortcut, 'action' | 'description'>): string {
   const parts: string[] = [];
-  
+
   if (shortcut.ctrlKey) parts.push('Ctrl');
   if (shortcut.shiftKey) parts.push('Shift');
   if (shortcut.altKey) parts.push('Alt');
   if (shortcut.metaKey) parts.push('Cmd');
-  
+
   // Format key name
   let keyName = shortcut.key;
   if (keyName.startsWith('Key')) {
     keyName = keyName.replace('Key', '');
   }
   keyName = keyName.charAt(0).toUpperCase() + keyName.slice(1);
-  
+
   parts.push(keyName);
-  
+
   return parts.join(' + ');
 }
 
-// Keyboard shortcuts help data
+// Keyboard shortcuts help data - Only showing shortcuts that actually work
 export const keyboardShortcutsHelp = [
   {
-    category: 'Global',
+    category: 'Navigation',
     shortcuts: [
-      { key: 'Ctrl + K', description: 'Focus search bar' },
-      { key: 'Ctrl + /', description: 'Toggle sidebar' },
-      { key: 'Ctrl + T', description: 'Toggle theme' },
-      { key: 'F1', description: 'Show help' },
-      { key: 'Esc', description: 'Close dialogs/modals' },
+      { key: 'Ctrl + K', description: 'Open command palette (quick search)' },
+      { key: 'Ctrl + Shift + A', description: 'Browse all tools' },
+      { key: 'Esc', description: 'Close dialogs & modals' },
     ]
   },
   {
     category: 'Tool Operations',
     shortcuts: [
       { key: 'Ctrl + Enter', description: 'Execute tool' },
-      { key: 'Ctrl + Shift + C', description: 'Copy output' },
-      { key: 'Ctrl + Shift + L', description: 'Clear input' },
-      { key: 'Ctrl + Shift + D', description: 'Download output' },
-      { key: 'Ctrl + F', description: 'Toggle favorite' },
-    ]
-  },
-  {
-    category: 'Navigation',
-    shortcuts: [
-      { key: '↑ ↓', description: 'Navigate tools/suggestions' },
-      { key: 'Enter', description: 'Select tool' },
+      { key: 'Ctrl + Shift + C', description: 'Copy output to clipboard' },
+      { key: 'Enter', description: 'Select highlighted tool' },
+      { key: '↑ ↓', description: 'Navigate suggestions' },
       { key: 'Tab', description: 'Navigate form fields' },
     ]
-  }
+  },
 ];

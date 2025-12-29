@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import type { ComponentType } from 'react';
 
 // Theme import removed - unused
-import { Search, Hash, Code, Key, FileText, Moon, Sun, Sparkles, Star, BookOpen, FileCode, Globe, Package, Home, FileCheck, Lock, Layers, Palette, Terminal, Calculator, Wand2, Brain, Shield, Binary, Clock } from 'lucide-react';
+import { Search, Hash, Code, Key, FileText, Moon, Sun, Sparkles, Star, BookOpen, FileCode, Globe, Package, Home, FileCheck, Lock, Layers, Palette, Terminal, Calculator, Wand2, Brain, Shield, Binary, Clock, KeyRound } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useTheme } from '@/components/theme-provider';
@@ -35,7 +35,8 @@ const categoryIcons: Record<string, ComponentType<{ className?: string }>> = {
   text: FileText,
   compression: Package,
   formats: FileCode,
-  parsers: BookOpen,
+  parsers: FileCode,
+  jwt: KeyRound,
   'password-hashing': Lock,
   certificates: FileCheck,
   blockchain: Layers,

@@ -45,6 +45,7 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
   const isLoadingRef = useRef(isLoading);
   useEffect(() => { isLoadingRef.current = isLoading; }, [isLoading]);
   const executeSyncRef = useRef<((silent?: boolean) => Promise<void>) | null>(null);
+  const validationErrorsRef = useRef<Record<string, string[]>>({});
 
   // Use the tool's heavy flag to determine if auto-run should be disabled by default
   // or if we should show a heavy processing overlay
@@ -116,6 +117,7 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
       }
     });
     setValidationErrors(nextValidation);
+    validationErrorsRef.current = nextValidation;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tool, initialInputs, primaryInputName]); // Removed initialInput to prevent reset on typing
 
@@ -139,7 +141,7 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
     );
 
     // Block execution when any validation error exists
-    const anyValidationErrors = Object.values(validationErrors).some(arr => arr && arr.length > 0);
+    const anyValidationErrors = Object.values(validationErrorsRef.current).some(arr => arr && arr.length > 0);
 
     if (hasEmptyRequiredInput || anyValidationErrors) {
       // Mark all fields as touched to show errors
@@ -276,7 +278,7 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
         }
       }
     }
-  }, [inputs, tool, onResult, toast, isToolFavorite, incrementUsage, validationErrors]);
+  }, [inputs, tool, onResult, toast, isToolFavorite, incrementUsage]);
 
   // Keep a stable ref to the latest executeSync without causing re-subscribes
   executeSyncRef.current = executeSync;
@@ -339,15 +341,23 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
         }
       }
       const result = validateToolInput(value, rules);
-      setValidationErrors(prev => ({
-        ...prev,
-        [name]: result.valid ? [] : result.errors,
-      }));
+      setValidationErrors(prev => {
+        const next = {
+          ...prev,
+          [name]: result.valid ? [] : result.errors,
+        };
+        validationErrorsRef.current = next;
+        return next;
+      });
     } else {
-      setValidationErrors(prev => ({
-        ...prev,
-        [name]: [],
-      }));
+      setValidationErrors(prev => {
+        const next = {
+          ...prev,
+          [name]: [],
+        };
+        validationErrorsRef.current = next;
+        return next;
+      });
     }
   };
 
@@ -495,7 +505,11 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
               type="number"
               placeholder={inputConfig.placeholder}
               value={String(rawValue ?? '')}
-              onChange={(e) => handleInputChange(inputConfig.name, Number(e.target.value))}
+              onChange={(e) => {
+                const val = e.target.value;
+                // Keep empty string to let validation handle it, otherwise parse as number
+                handleInputChange(inputConfig.name, val === '' ? '' : Number(val));
+              }}
               onBlur={() => setTouched(prev => ({ ...prev, [inputConfig.name]: true }))}
               min={inputConfig.min}
               max={inputConfig.max}

@@ -3,7 +3,7 @@
  * Handles CPU-intensive operations off the main thread
  */
 
-import { EncodingFunctions, BASE64_ALPHABETS } from '@/lib/crypto/encoding';
+import { EncodingFunctions, BASE64_ALPHABETS } from '@/toolkits/encoding/encoding-functions';
 
 // Define the message types
 type WorkerRequest = {
@@ -24,7 +24,7 @@ type WorkerResponse = {
 // Listen for messages from the main thread
 self.addEventListener('message', async (event: MessageEvent<WorkerRequest>) => {
   const { id, action, input, options } = event.data;
-  
+
   try {
     // Determine alphabet to use
     const alphabet: string = options?.alphabet
@@ -74,4 +74,4 @@ self.addEventListener('message', async (event: MessageEvent<WorkerRequest>) => {
 });
 
 // Export empty type for TypeScript
-export {};
+export { };

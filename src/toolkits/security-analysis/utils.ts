@@ -46,15 +46,15 @@ export function sanitizeFilePath(input: string): string {
 
   // Remove null bytes
   let sanitized = input.replace(/\0/g, '');
-  
+
   // Remove directory traversal attempts
   sanitized = sanitized.replace(/\.\./g, '');
   sanitized = sanitized.replace(/\/\//g, '/');
-  
+
   // Remove protocol handlers and dangerous characters
   sanitized = sanitized.replace(/^(file|http|https|ftp|data):/i, '');
   sanitized = sanitized.replace(/[<>:"|?*\x00-\x1f]/g, '');
-  
+
   return sanitized.trim();
 }
 
@@ -86,7 +86,7 @@ export function sanitizeForDisplay(input: string): string {
   }
 
   const str = String(input);
-  
+
   // Remove script tags and event handlers
   return str
     .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
@@ -128,6 +128,8 @@ export function validateToolInput(
     type?: 'string' | 'number' | 'array' | 'object';
     minLength?: number;
     maxLength?: number;
+    min?: number;
+    max?: number;
     pattern?: RegExp;
     allowedChars?: string;
     sanitize?: boolean;
@@ -156,6 +158,20 @@ export function validateToolInput(
       errors.push(`Expected array, got ${typeof input}`);
     } else if (rules.type === 'object' && (typeof input !== 'object' || Array.isArray(input))) {
       errors.push(`Expected object, got ${typeof input}`);
+    }
+  }
+
+  // Number min/max validation
+  if (typeof input === 'number') {
+    if (Number.isNaN(input)) {
+      errors.push('Please enter a valid number');
+    } else {
+      if (rules.min !== undefined && input < rules.min) {
+        errors.push(`Minimum value is ${rules.min}`);
+      }
+      if (rules.max !== undefined && input > rules.max) {
+        errors.push(`Maximum value is ${rules.max}`);
+      }
     }
   }
 
@@ -242,20 +258,20 @@ export function isValidBase64(input: string): boolean {
  */
 export function sanitizeObject<T extends Record<string, unknown>>(obj: T): T {
   const sanitized: Record<string, unknown> = {};
-  
+
   for (const [key, value] of Object.entries(obj)) {
     // Prevent prototype pollution
     if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
       continue;
     }
-    
+
     if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
       sanitized[key] = sanitizeObject(value as Record<string, unknown>);
     } else {
       sanitized[key] = value;
     }
   }
-  
+
   return sanitized as T;
 }
 

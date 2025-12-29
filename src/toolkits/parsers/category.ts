@@ -8,7 +8,7 @@ import { parsersTools } from './tools';
 export const parsersCategory: Category = {
     id: 'parsers',
     name: 'Parsers',
-    description: 'JWT decode/encode and structured data parsers',
-    icon: 'book-open',
+    description: 'Format conversion tools - JSON, YAML, XML, CSV, INI, TOML, ENV',
+    icon: 'file-code',
     tools: parsersTools,
 };

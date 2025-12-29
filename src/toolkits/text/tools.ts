@@ -1,6 +1,6 @@
 /**
  * Text Toolkit - Tool definitions
- * String manipulation, slug generation, lorem ipsum, line sorting, and text analysis
+ * String manipulation, line sorting, and text analysis
  * 
  * Migrated from lib/tools-extended.ts stringTools and lib/tools.ts textTools
  */
@@ -13,30 +13,6 @@ import { ParseUtils } from '@/lib/parse';
 import { computeDiff, formatDiff, getDiffStats } from '@/toolkits/developer/utils';
 
 export const textTools: Tool[] = [
-    {
-        id: 'slug-generator',
-        name: 'Slug Generator',
-        description: 'Generate URL-safe slugs from text',
-        category: 'text',
-        keywords: ['slug', 'url', 'safe', 'generate'],
-        inputs: [
-            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'My Awesome Title!', required: true },
-            { name: 'separator', type: 'text', label: 'Separator', defaultValue: '-', placeholder: '-' }
-        ],
-        execute: async (inputs) => wrapTool(() => StringUtils.toSlug(S(inputs.text), S(inputs.separator, '-')), { timeoutMs: 2000, label: 'Slug' }),
-    },
-    {
-        id: 'lorem-ipsum',
-        name: 'Lorem Ipsum Generator',
-        description: 'Generate Lorem Ipsum placeholder text',
-        category: 'text',
-        keywords: ['lorem', 'ipsum', 'placeholder', 'dummy', 'text'],
-        inputs: [
-            { name: 'paragraphs', type: 'number', label: 'Paragraphs', defaultValue: 3, min: 1, max: 15 },
-            { name: 'wordsPerParagraph', type: 'number', label: 'Words per Paragraph', defaultValue: 50, min: 10, max: 500 }
-        ],
-        execute: async (inputs) => wrapTool(() => StringUtils.generateLoremIpsum(N(inputs.paragraphs, 3), N(inputs.wordsPerParagraph, 50)), { timeoutMs: 2000, label: 'Lorem Ipsum' }),
-    },
     {
         id: 'sort-lines',
         name: 'Sort Lines',
@@ -123,7 +99,7 @@ export const textTools: Tool[] = [
         keywords: ['line', 'numbers', 'add', 'prefix'],
         inputs: [
             { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Text to number', required: true },
-            { name: 'startFrom', type: 'number', label: 'Start From', defaultValue: 1, min: 0 }
+            { name: 'startFrom', type: 'number', label: 'Start From', defaultValue: 1, min: 0, max: 999999, validation: { type: 'number', min: 0, max: 999999 } }
         ],
         execute: async (inputs) => wrapTool(() => StringUtils.addLineNumbers(S(inputs.text), N(inputs.startFrom, 1)), { timeoutMs: 2000, label: 'Add Numbers' }),
     },
@@ -200,36 +176,6 @@ export const textTools: Tool[] = [
         }, { label: 'Text Diff' }),
     },
     {
-        id: 'json-format',
-        name: 'JSON Format',
-        description: 'Pretty-print JSON with configurable indentation',
-        category: 'text',
-        keywords: ['json', 'format', 'pretty', 'beautify'],
-        inputs: [
-            { name: 'text', type: 'textarea', label: 'JSON Input', placeholder: 'Paste JSON to format...', required: true },
-            { name: 'indent', type: 'number', label: 'Indent Spaces', defaultValue: 2, min: 0, max: 10 },
-        ],
-        execute: async (inputs) => wrapTool(() => ParseUtils.formatJson(S(inputs.text), N(inputs.indent, 2)), { label: 'JSON Format' }),
-    },
-    {
-        id: 'json-minify',
-        name: 'JSON Minify',
-        description: 'Minify JSON by removing whitespace',
-        category: 'text',
-        keywords: ['json', 'minify', 'compact'],
-        inputs: [{ name: 'text', type: 'textarea', label: 'JSON Input', placeholder: 'Paste JSON to minify...', required: true }],
-        execute: async (inputs) => wrapTool(() => ParseUtils.minifyJson(S(inputs.text)), { label: 'JSON Minify' }),
-    },
-    {
-        id: 'xml-format',
-        name: 'XML Format',
-        description: 'Pretty-print XML',
-        category: 'text',
-        keywords: ['xml', 'format', 'pretty', 'beautify'],
-        inputs: [{ name: 'text', type: 'textarea', label: 'XML Input', placeholder: 'Paste XML to format...', required: true }],
-        execute: async (inputs) => wrapTool(() => ParseUtils.formatXml(S(inputs.text)), { label: 'XML Format' }),
-    },
-    {
         id: 'case-converter',
         name: 'Case Converter',
         description: 'Convert text to various cases',
@@ -269,24 +215,70 @@ export const textTools: Tool[] = [
     {
         id: 'regex-tester',
         name: 'Regex Tester',
-        description: 'Test a regular expression against input text',
+        description: 'Test regular expressions with live matching, groups, and replace',
         category: 'text',
-        keywords: ['regex', 'regexp', 'regular expression', 'test'],
+        keywords: ['regex', 'regexp', 'regular expression', 'test', 'match', 'replace', 'pattern'],
         inputs: [
             { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to search...', required: true },
-            { name: 'pattern', type: 'text', label: 'Pattern', placeholder: 'e.g. \\b[A-Za-z]+\\b', required: true },
-            { name: 'flags', type: 'text', label: 'Flags', placeholder: 'gim', defaultValue: 'g' },
+            { name: 'pattern', type: 'text', label: 'Pattern', placeholder: 'e.g. \\b[A-Za-z]+\\b or (\\d{3})-(\\d{4})', required: true },
+            { name: 'flags', type: 'text', label: 'Flags', placeholder: 'g, i, m, s, u, y', defaultValue: 'gm' },
+            { name: 'replace', type: 'text', label: 'Replace With (optional)', placeholder: 'Use $1, $2 for groups' },
         ],
         execute: async (inputs) => wrapTool(() => {
-            const regex = new RegExp(S(inputs.pattern), S(inputs.flags, 'g'));
-            const matches = [...S(inputs.text).matchAll(regex)];
-            if (matches.length === 0) return 'No matches found.';
-            const lines = [`Matches found: ${matches.length}`];
-            matches.forEach((m, i) => {
-                lines.push(`${i + 1}. ${m[0]}`);
-                if (m.length > 1) lines.push(`   groups: ${JSON.stringify(m.slice(1))}`);
-            });
-            return lines.join('\n');
+            const text = S(inputs.text);
+            const pattern = S(inputs.pattern);
+            const flags = S(inputs.flags, 'gm');
+            const replaceWith = S(inputs.replace);
+
+            let regex: RegExp;
+            try {
+                regex = new RegExp(pattern, flags);
+            } catch (e) {
+                throw new Error(`Invalid regex: ${(e as Error).message}`);
+            }
+
+            // Find all matches
+            const globalRegex = new RegExp(pattern, flags.includes('g') ? flags : flags + 'g');
+            const matches = [...text.matchAll(globalRegex)];
+
+            let output = `🔍 Regex Test Results\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n`;
+            output += `Pattern: /${pattern}/${flags}\n`;
+            output += `Matches: ${matches.length}\n\n`;
+
+            if (matches.length === 0) {
+                output += `❌ No matches found.\n\n`;
+                output += `Tips:\n`;
+                output += `• Check if your pattern is correct\n`;
+                output += `• Try adding 'i' flag for case-insensitive\n`;
+                output += `• Use \\b for word boundaries\n`;
+            } else {
+                output += `Matches:\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n`;
+
+                matches.slice(0, 20).forEach((m, i) => {
+                    output += `${i + 1}. "${m[0]}" (pos: ${m.index})\n`;
+                    if (m.length > 1) {
+                        output += `   Groups: `;
+                        for (let g = 1; g < m.length; g++) {
+                            output += `$${g}="${m[g] || ''}" `;
+                        }
+                        output += `\n`;
+                    }
+                });
+
+                if (matches.length > 20) {
+                    output += `\n... and ${matches.length - 20} more matches\n`;
+                }
+            }
+
+            // Show replace result if replace pattern provided
+            if (replaceWith && matches.length > 0) {
+                output += `\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n`;
+                output += `Replace Result:\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n`;
+                const replaced = text.replace(regex, replaceWith);
+                output += replaced;
+            }
+
+            return output;
         }, { timeoutMs: 5000, label: 'Regex Tester' }),
     },
 ];

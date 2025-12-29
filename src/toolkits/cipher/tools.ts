@@ -1,15 +1,21 @@
 /**
  * Cipher Toolkit - Tool definitions
  * Classical ciphers (Caesar, ROT13, Atbash, Vigenère, etc.) and Modern ciphers (AES, DES, RC4)
- * 
- * Migrated from lib/tools.ts cipher section
  */
 
 import { Tool } from '@/core/types';
 import { S, N, wrapTool, delimiterOptions } from '@/core/helpers';
 import { ClassicalCiphers } from './utils';
 import { ModernCiphers } from './modern-ciphers';
-import { EncodingFunctions } from '@/lib/crypto/encoding';
+
+/** Local hex decode helper to maintain toolkit self-containment */
+function hexDecode(hex: string, delimiter: string = ' '): string {
+    if (!hex) return '';
+    const cleanHex = delimiter === 'none' ? hex : hex.split(delimiter).join('');
+    const bytes = cleanHex.match(/.{1,2}/g) || [];
+    return bytes.map(byte => String.fromCharCode(parseInt(byte, 16))).join('');
+}
+
 
 export const cipherTools: Tool[] = [
     // Classical Ciphers
@@ -26,15 +32,72 @@ export const cipherTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => ClassicalCiphers.caesar(S(inputs.text), N(inputs.shift, 3)), { label: 'Caesar Cipher' }),
     },
     {
-        id: 'rot13',
-        name: 'ROT13',
-        description: 'Apply ROT13 cipher (Caesar with shift 13)',
+        id: 'rot-cipher',
+        name: 'ROT Cipher',
+        description: 'Apply ROT cipher with presets (ROT5, ROT13, ROT18, ROT47) or custom shift',
         category: 'cipher',
-        keywords: ['rot13', 'rot', 'caesar', 'cipher'],
+        keywords: ['rot', 'rot5', 'rot13', 'rot18', 'rot47', 'caesar', 'cipher', 'shift'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to apply ROT13...', required: true },
+            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to encode/decode...', required: true },
+            {
+                name: 'preset',
+                type: 'select',
+                label: 'Preset / Mode',
+                defaultValue: 'rot13',
+                options: [
+                    { label: 'ROT13 (letters A-Z)', value: 'rot13' },
+                    { label: 'ROT5 (digits 0-9)', value: 'rot5' },
+                    { label: 'ROT18 (letters + digits)', value: 'rot18' },
+                    { label: 'ROT47 (all printable ASCII)', value: 'rot47' },
+                    { label: 'Custom (set shift below)', value: 'custom' },
+                ],
+            },
+            {
+                name: 'customShift',
+                type: 'number',
+                label: 'Custom Shift (for Custom mode)',
+                defaultValue: 13,
+                min: -100,
+                max: 100,
+            },
+            {
+                name: 'charset',
+                type: 'select',
+                label: 'Character Set (for Custom mode)',
+                defaultValue: 'letters',
+                options: [
+                    { label: 'Letters only (A-Z)', value: 'letters' },
+                    { label: 'Digits only (0-9)', value: 'digits' },
+                    { label: 'Letters + Digits', value: 'all' },
+                    { label: 'All printable ASCII', value: 'printable' },
+                ],
+            },
         ],
-        execute: async (inputs) => wrapTool(() => ClassicalCiphers.rot13(S(inputs.text)), { label: 'ROT13' }),
+        execute: async (inputs) => wrapTool(() => {
+            const text = S(inputs.text);
+            const preset = S(inputs.preset, 'rot13');
+
+            switch (preset) {
+                case 'rot13':
+                    return `🔄 ROT13 (shift 13, letters only):\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n${ClassicalCiphers.rot13(text)}\n\n💡 Same operation encodes and decodes`;
+                case 'rot5':
+                    return `🔢 ROT5 (shift 5, digits only):\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n${ClassicalCiphers.rot5(text)}\n\n💡 Same operation encodes and decodes`;
+                case 'rot18':
+                    return `🔤 ROT18 (ROT13 letters + ROT5 digits):\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n${ClassicalCiphers.rot18(text)}\n\n💡 Same operation encodes and decodes`;
+                case 'rot47':
+                    return `📝 ROT47 (shift 47, all printable ASCII):\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n${ClassicalCiphers.rot47(text)}\n\n💡 Same operation encodes and decodes`;
+                case 'custom':
+                    const shift = N(inputs.customShift, 13);
+                    const charset = S(inputs.charset, 'letters') as 'letters' | 'digits' | 'printable' | 'all';
+                    const charsetLabel = charset === 'letters' ? 'letters' :
+                        charset === 'digits' ? 'digits' :
+                            charset === 'all' ? 'letters + digits' :
+                                'all printable ASCII';
+                    return `⚙️ Custom ROT (shift ${shift}, ${charsetLabel}):\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n${ClassicalCiphers.rotN(text, shift, charset)}\n\n💡 Use shift -${shift} to decode`;
+                default:
+                    return ClassicalCiphers.rot13(text);
+            }
+        }, { label: 'ROT Cipher' }),
     },
     {
         id: 'atbash-cipher',
@@ -150,7 +213,7 @@ export const cipherTools: Tool[] = [
 
             switch (format) {
                 case 'hex':
-                    key = EncodingFunctions.hexDecode(key, delimiter);
+                    key = hexDecode(key, delimiter);
                     break;
                 case 'decimal': {
                     // Parse comma or delimiter-separated decimal bytes
@@ -221,7 +284,7 @@ export const cipherTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => {
             let key = S(inputs.key);
             if (S(inputs.keyFormat) === 'hex') {
-                key = EncodingFunctions.hexDecode(key, S(inputs.keyDelimiter, ' '));
+                key = hexDecode(key, S(inputs.keyDelimiter, ' '));
             }
             return ModernCiphers.aesEncrypt(S(inputs.text), key, { mode: S(inputs.mode, 'CBC') });
         }, { label: 'AES Encrypt' }),
@@ -246,7 +309,7 @@ export const cipherTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => {
             let key = S(inputs.key);
             if (S(inputs.keyFormat) === 'hex') {
-                key = EncodingFunctions.hexDecode(key, S(inputs.keyDelimiter, ' '));
+                key = hexDecode(key, S(inputs.keyDelimiter, ' '));
             }
             return ModernCiphers.aesDecrypt(S(inputs.text), key, { mode: S(inputs.mode, 'CBC') });
         }, { label: 'AES Decrypt' }),
@@ -266,7 +329,7 @@ export const cipherTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => {
             let key = S(inputs.key);
             if (S(inputs.keyFormat) === 'hex') {
-                key = EncodingFunctions.hexDecode(key, S(inputs.keyDelimiter, ' '));
+                key = hexDecode(key, S(inputs.keyDelimiter, ' '));
             }
             return ModernCiphers.desEncrypt(S(inputs.text), key);
         }, { label: 'DES Encrypt' }),
@@ -286,7 +349,7 @@ export const cipherTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => {
             let key = S(inputs.key);
             if (S(inputs.keyFormat) === 'hex') {
-                key = EncodingFunctions.hexDecode(key, S(inputs.keyDelimiter, ' '));
+                key = hexDecode(key, S(inputs.keyDelimiter, ' '));
             }
             return ModernCiphers.desDecrypt(S(inputs.text), key);
         }, { label: 'DES Decrypt' }),
@@ -306,7 +369,7 @@ export const cipherTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => {
             let key = S(inputs.key);
             if (S(inputs.keyFormat) === 'hex') {
-                key = EncodingFunctions.hexDecode(key, S(inputs.keyDelimiter, ' '));
+                key = hexDecode(key, S(inputs.keyDelimiter, ' '));
             }
             return ModernCiphers.rc4Encrypt(S(inputs.text), key);
         }, { label: 'RC4 Encrypt' }),
@@ -326,7 +389,7 @@ export const cipherTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => {
             let key = S(inputs.key);
             if (S(inputs.keyFormat) === 'hex') {
-                key = EncodingFunctions.hexDecode(key, S(inputs.keyDelimiter, ' '));
+                key = hexDecode(key, S(inputs.keyDelimiter, ' '));
             }
             return ModernCiphers.rc4Decrypt(S(inputs.text), key);
         }, { label: 'RC4 Decrypt' }),

@@ -1,94 +1,143 @@
-// Compression utilities using Web Streams API with graceful fallbacks
-// Note: CompressionStream/DecompressionStream are supported in Chromium-based browsers.
-// We provide friendly errors if unavailable.
+/**
+ * Compression utilities using Web Streams API with graceful fallbacks
+ * Note: CompressionStream/DecompressionStream are supported in Chromium-based browsers.
+ * We provide friendly errors if unavailable.
+ */
 
 export class Compress {
-  private static async strToUint8(input: string): Promise<Uint8Array> {
-    return new TextEncoder().encode(input);
-  }
-  private static async uint8ToStr(buf: Uint8Array): Promise<string> {
-    return new TextDecoder().decode(buf);
-  }
+    private static async strToUint8(input: string): Promise<Uint8Array> {
+        return new TextEncoder().encode(input);
+    }
 
-  private static async streamProcess(
-    data: Uint8Array,
-    transformer: TransformStream<Uint8Array, Uint8Array>
-  ): Promise<Uint8Array> {
-    // Ensure BodyInit compatibility by wrapping exact bytes in a Blob
-    const ab = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer;
-    const readable = new Response(new Blob([ab])).body as ReadableStream<Uint8Array>;
-    const processed = readable.pipeThrough(transformer);
-    const res = await new Response(processed).arrayBuffer();
-    return new Uint8Array(res);
-  }
+    private static async uint8ToStr(buf: Uint8Array): Promise<string> {
+        return new TextDecoder().decode(buf);
+    }
 
-  static async gzipCompress(input: string): Promise<string> {
-    if (typeof CompressionStream === 'undefined') {
-      throw new Error('CompressionStream API not supported in this browser.');
+    /**
+     * Convert Uint8Array to Base64 safely (avoids stack overflow on large data)
+     */
+    private static uint8ToBase64(bytes: Uint8Array): string {
+        const CHUNK_SIZE = 0x8000; // 32KB chunks to avoid call stack size exceeded
+        const chunks: string[] = [];
+        for (let i = 0; i < bytes.length; i += CHUNK_SIZE) {
+            const chunk = bytes.subarray(i, i + CHUNK_SIZE);
+            chunks.push(String.fromCharCode.apply(null, Array.from(chunk)));
+        }
+        return btoa(chunks.join(''));
     }
-    const data = await this.strToUint8(input);
-    const out = await this.streamProcess(
-      data,
-      (new CompressionStream('gzip') as unknown) as TransformStream<Uint8Array, Uint8Array>
-    );
-    // Return as base64 for convenient transport
-    return btoa(String.fromCharCode(...out));
-  }
 
-  static async gzipDecompress(base64Input: string): Promise<string> {
-    if (typeof DecompressionStream === 'undefined') {
-      throw new Error('DecompressionStream API not supported in this browser.');
+    /**
+     * Convert Base64 to Uint8Array with validation
+     */
+    private static base64ToUint8(base64: string): Uint8Array {
+        const trimmed = base64.trim();
+        if (!/^[A-Za-z0-9+/]*={0,2}$/.test(trimmed)) {
+            throw new Error('Invalid Base64 format. Please provide valid Base64-encoded data.');
+        }
+        try {
+            const binary = atob(trimmed);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+            return bytes;
+        } catch {
+            throw new Error('Invalid Base64 data. The input could not be decoded.');
+        }
     }
-    const binary = atob(base64Input);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-    const out = await this.streamProcess(
-      bytes,
-      (new DecompressionStream('gzip') as unknown) as TransformStream<Uint8Array, Uint8Array>
-    );
-    return this.uint8ToStr(out);
-  }
 
-  static async zlibDeflate(input: string): Promise<string> {
-    if (typeof CompressionStream === 'undefined') {
-      throw new Error('CompressionStream API not supported in this browser.');
+    private static async streamProcess(
+        data: Uint8Array,
+        transformer: TransformStream<Uint8Array, Uint8Array>
+    ): Promise<Uint8Array> {
+        const ab = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer;
+        const readable = new Response(new Blob([ab])).body as ReadableStream<Uint8Array>;
+        const processed = readable.pipeThrough(transformer);
+        const res = await new Response(processed).arrayBuffer();
+        return new Uint8Array(res);
     }
-    const data = await this.strToUint8(input);
-    // 'deflate' (zlib) may not be supported everywhere; try deflate-raw as fallback
-    try {
-      const out = await this.streamProcess(
-        data,
-        (new CompressionStream('deflate') as unknown) as TransformStream<Uint8Array, Uint8Array>
-      );
-      return btoa(String.fromCharCode(...out));
-    } catch {
-      const out = await this.streamProcess(
-        data,
-        (new CompressionStream('deflate-raw') as unknown) as TransformStream<Uint8Array, Uint8Array>
-      );
-      return btoa(String.fromCharCode(...out));
-    }
-  }
 
-  static async zlibInflate(base64Input: string): Promise<string> {
-    if (typeof DecompressionStream === 'undefined') {
-      throw new Error('DecompressionStream API not supported in this browser.');
+    static async gzipCompress(input: string): Promise<string> {
+        if (!input || input.trim().length === 0) {
+            throw new Error('Input text is required for compression.');
+        }
+        if (typeof CompressionStream === 'undefined') {
+            throw new Error('CompressionStream API not supported in this browser. Please use Chrome, Edge, or another Chromium-based browser.');
+        }
+        const data = await this.strToUint8(input);
+        const out = await this.streamProcess(
+            data,
+            (new CompressionStream('gzip') as unknown) as TransformStream<Uint8Array, Uint8Array>
+        );
+        return this.uint8ToBase64(out);
     }
-    const binary = atob(base64Input);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-    try {
-      const out = await this.streamProcess(
-        bytes,
-        (new DecompressionStream('deflate') as unknown) as TransformStream<Uint8Array, Uint8Array>
-      );
-      return this.uint8ToStr(out);
-    } catch {
-      const out = await this.streamProcess(
-        bytes,
-        (new DecompressionStream('deflate-raw') as unknown) as TransformStream<Uint8Array, Uint8Array>
-      );
-      return this.uint8ToStr(out);
+
+    static async gzipDecompress(base64Input: string): Promise<string> {
+        if (!base64Input || base64Input.trim().length === 0) {
+            throw new Error('Base64-encoded compressed data is required.');
+        }
+        if (typeof DecompressionStream === 'undefined') {
+            throw new Error('DecompressionStream API not supported in this browser. Please use Chrome, Edge, or another Chromium-based browser.');
+        }
+        const bytes = this.base64ToUint8(base64Input);
+        try {
+            const out = await this.streamProcess(
+                bytes,
+                (new DecompressionStream('gzip') as unknown) as TransformStream<Uint8Array, Uint8Array>
+            );
+            return this.uint8ToStr(out);
+        } catch {
+            throw new Error('Decompression failed. The data may be corrupted or not valid Gzip-compressed data.');
+        }
     }
-  }
+
+    static async zlibDeflate(input: string): Promise<string> {
+        if (!input || input.trim().length === 0) {
+            throw new Error('Input text is required for compression.');
+        }
+        if (typeof CompressionStream === 'undefined') {
+            throw new Error('CompressionStream API not supported in this browser. Please use Chrome, Edge, or another Chromium-based browser.');
+        }
+        const data = await this.strToUint8(input);
+        try {
+            const out = await this.streamProcess(
+                data,
+                (new CompressionStream('deflate') as unknown) as TransformStream<Uint8Array, Uint8Array>
+            );
+            return this.uint8ToBase64(out);
+        } catch {
+            const out = await this.streamProcess(
+                data,
+                (new CompressionStream('deflate-raw') as unknown) as TransformStream<Uint8Array, Uint8Array>
+            );
+            return this.uint8ToBase64(out);
+        }
+    }
+
+    static async zlibInflate(base64Input: string): Promise<string> {
+        if (!base64Input || base64Input.trim().length === 0) {
+            throw new Error('Base64-encoded compressed data is required.');
+        }
+        if (typeof DecompressionStream === 'undefined') {
+            throw new Error('DecompressionStream API not supported in this browser. Please use Chrome, Edge, or another Chromium-based browser.');
+        }
+        const bytes = this.base64ToUint8(base64Input);
+        try {
+            const out = await this.streamProcess(
+                bytes,
+                (new DecompressionStream('deflate') as unknown) as TransformStream<Uint8Array, Uint8Array>
+            );
+            return this.uint8ToStr(out);
+        } catch {
+            try {
+                const out = await this.streamProcess(
+                    bytes,
+                    (new DecompressionStream('deflate-raw') as unknown) as TransformStream<Uint8Array, Uint8Array>
+                );
+                return this.uint8ToStr(out);
+            } catch {
+                throw new Error('Decompression failed. The data may be corrupted or not valid Zlib-compressed data.');
+            }
+        }
+    }
 }

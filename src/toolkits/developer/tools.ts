@@ -383,7 +383,9 @@ Validation Errors:
                 type: 'number',
                 label: 'Number of ULIDs',
                 defaultValue: 1,
-                validation: { required: true, type: 'number', min: 1, max: 100 },
+                min: 1,
+                max: 100,
+                required: true,
             },
             {
                 name: 'showTimestamp',
@@ -394,7 +396,9 @@ Validation Errors:
         ],
         execute: async (inputs) => {
             return wrapTool(() => {
-                const count = N(inputs.count, 1);
+                // STRICT: Enforce count limits (1-100) to prevent crashes
+                const rawCount = N(inputs.count, 1);
+                const count = Math.max(1, Math.min(100, rawCount));
                 const showTimestamp = Boolean(inputs.showTimestamp);
 
                 const ulids = generateULIDs(count);
@@ -531,5 +535,120 @@ ${ulids.join('\n')}`;
             const agents = userAgents[browserType] || userAgents.chrome;
             return Array.from({ length: count }, () => agents[Math.floor(Math.random() * agents.length)]).join('\n\n');
         }, { timeoutMs: 3000, label: 'User-Agent Generation' }),
+    },
+    // ==================== UNIX TIMESTAMP CONVERTER ====================
+    {
+        id: 'unix-timestamp',
+        name: 'Unix Timestamp Converter',
+        description: 'Convert between Unix timestamps and human-readable dates',
+        category: 'developer',
+        keywords: ['unix', 'timestamp', 'epoch', 'date', 'time', 'convert', 'seconds', 'milliseconds'],
+        inputs: [
+            { name: 'input', type: 'text', label: 'Input (timestamp or date)', placeholder: '1704067200 or 2024-01-01' },
+            {
+                name: 'mode', type: 'select', label: 'Mode', defaultValue: 'auto', options: [
+                    { label: 'Auto Detect', value: 'auto' },
+                    { label: 'Timestamp → Date', value: 'toDate' },
+                    { label: 'Date → Timestamp', value: 'toTimestamp' },
+                    { label: 'Current Time', value: 'now' },
+                ]
+            },
+            {
+                name: 'unit', type: 'select', label: 'Timestamp Unit', defaultValue: 'auto', options: [
+                    { label: 'Auto Detect', value: 'auto' },
+                    { label: 'Seconds', value: 'seconds' },
+                    { label: 'Milliseconds', value: 'milliseconds' },
+                ]
+            },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const input = S(inputs.input).trim();
+            const mode = S(inputs.mode, 'auto');
+            const unit = S(inputs.unit, 'auto');
+
+            let date: Date;
+            let timestamp: number;
+            let usedUnit: string;
+
+            if (mode === 'now' || (mode === 'auto' && !input)) {
+                date = new Date();
+                timestamp = date.getTime();
+                usedUnit = 'milliseconds';
+            } else if (mode === 'toDate' || (mode === 'auto' && /^\d+$/.test(input))) {
+                // Parse timestamp
+                let ts = parseInt(input, 10);
+
+                // Auto-detect unit
+                if (unit === 'auto') {
+                    // If > 10 digits, assume milliseconds
+                    usedUnit = input.length > 10 ? 'milliseconds' : 'seconds';
+                } else {
+                    usedUnit = unit;
+                }
+
+                if (usedUnit === 'seconds') {
+                    ts = ts * 1000;
+                }
+
+                timestamp = usedUnit === 'seconds' ? parseInt(input, 10) * 1000 : parseInt(input, 10);
+                date = new Date(timestamp);
+            } else {
+                // Parse date string
+                date = new Date(input);
+                if (isNaN(date.getTime())) {
+                    throw new Error('Invalid date format. Try: 2024-01-01, Jan 1 2024, or ISO 8601');
+                }
+                timestamp = date.getTime();
+                usedUnit = 'milliseconds';
+            }
+
+            const timestampSec = Math.floor(timestamp / 1000);
+            const timestampMs = timestamp;
+
+            const output = `⏰ Unix Timestamp Converter
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📅 Date/Time:
+• Local:     ${date.toLocaleString()}
+• UTC:       ${date.toUTCString()}
+• ISO 8601:  ${date.toISOString()}
+
+🔢 Timestamps:
+• Seconds:      ${timestampSec}
+• Milliseconds: ${timestampMs}
+
+📊 Details:
+• Year:    ${date.getFullYear()}
+• Month:   ${date.getMonth() + 1} (${date.toLocaleString('en', { month: 'long' })})
+• Day:     ${date.getDate()} (${date.toLocaleString('en', { weekday: 'long' })})
+• Hour:    ${date.getHours()}:${String(date.getMinutes()).padStart(2, '0')}:${String(date.getSeconds()).padStart(2, '0')}
+
+⏱️ Relative:
+• From now: ${getRelativeTime(date)}`;
+
+            return output;
+
+            function getRelativeTime(d: Date): string {
+                const now = Date.now();
+                const diff = d.getTime() - now;
+                const absDiff = Math.abs(diff);
+                const isPast = diff < 0;
+
+                const seconds = Math.floor(absDiff / 1000);
+                const minutes = Math.floor(seconds / 60);
+                const hours = Math.floor(minutes / 60);
+                const days = Math.floor(hours / 24);
+                const years = Math.floor(days / 365);
+
+                let str: string;
+                if (years > 0) str = `${years} year${years > 1 ? 's' : ''}`;
+                else if (days > 0) str = `${days} day${days > 1 ? 's' : ''}`;
+                else if (hours > 0) str = `${hours} hour${hours > 1 ? 's' : ''}`;
+                else if (minutes > 0) str = `${minutes} minute${minutes > 1 ? 's' : ''}`;
+                else str = `${seconds} second${seconds > 1 ? 's' : ''}`;
+
+                return isPast ? `${str} ago` : `in ${str}`;
+            }
+        }, { timeoutMs: 3000, label: 'Unix Timestamp' }),
     },
 ];

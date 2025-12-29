@@ -1,6 +1,6 @@
- 
+
 // Generic tool worker: offloads heavy non-cipher operations
-import { Compress } from '@/lib/crypto/compress';
+import { Compress } from '@/toolkits/compression/utils';
 import { ParseUtils } from '@/lib/parse';
 
 export type ToolWorkerOp =

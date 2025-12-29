@@ -2,6 +2,7 @@
  * Magic Detection System
  * 
  * Modular format detection for the Magic Bar
+ * Enhanced for Magic Detection 2.0
  */
 
 // Export types
@@ -9,16 +10,31 @@ export type {
     DetectionResult,
     Detector,
     MagicSuggestion,
+    ConfidenceBreakdown,
+    LayerInfo,
+    ChainSuggestion,
+    ChainStep,
+    DetailedAnalysis,
+    CharacterStats,
+    EntropyAnalysis,
 } from './types';
 
 export {
     ConfidenceLevel,
     getConfidenceLabel,
     getConfidenceColor,
+    getConfidencePercent,
+    calculateConfidence,
 } from './types';
 
 // Export engine
 export { MagicDetectionEngine } from './engine';
+
+// Export analyzer
+export { MagicAnalyzer } from './analyzer';
+
+// Export chain suggester
+export { ChainSuggester } from './chain-suggester';
 
 // Export detector registry
 export {
@@ -55,3 +71,4 @@ export {
     decimalDecode,
     HASH_LENGTHS,
 } from './utils';
+
