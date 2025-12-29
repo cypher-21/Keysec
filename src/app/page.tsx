@@ -358,39 +358,10 @@ function HomeInner() {
                     </div>
                     <div className="space-y-3">
                       {filteredCategories.slice(0, 5).map((category) => {
-                        // Category color mapping
-                        const colorMap: Record<string, string> = {
-                          hash: 'text-blue-500 bg-blue-500/10',
-                          encoding: 'text-purple-500 bg-purple-500/10',
-                          cipher: 'text-amber-500 bg-amber-500/10',
-                          text: 'text-emerald-500 bg-emerald-500/10',
-                          compression: 'text-cyan-500 bg-cyan-500/10',
-                          formats: 'text-pink-500 bg-pink-500/10',
-                          parsers: 'text-orange-500 bg-orange-500/10',
-                          'password-hashing': 'text-red-500 bg-red-500/10',
-                          certificates: 'text-teal-500 bg-teal-500/10',
-                          blockchain: 'text-indigo-500 bg-indigo-500/10',
-                          color: 'text-rose-500 bg-rose-500/10',
-                          developer: 'text-slate-500 bg-slate-500/10',
-                          math: 'text-violet-500 bg-violet-500/10',
-                          generators: 'text-yellow-500 bg-yellow-500/10',
-                          networking: 'text-sky-500 bg-sky-500/10',
-                          magic: 'text-fuchsia-500 bg-fuchsia-500/10',
-                          ai: 'text-lime-500 bg-lime-500/10',
-                          'security-analysis': 'text-red-600 bg-red-600/10',
-                          forensics: 'text-gray-500 bg-gray-500/10',
-                          jwt: 'text-amber-500 bg-amber-500/10',
-                        };
-                        const colors = colorMap[category.id] || 'text-gray-500 bg-gray-500/10';
-                        const [textColor, bgColor] = colors.split(' ');
+
                         return (
                           <div key={category.id} className="flex items-center justify-between py-1">
                             <div className="flex items-center gap-3">
-                              <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${bgColor}`}>
-                                <svg className={`w-4 h-4 ${textColor}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
-                                </svg>
-                              </div>
                               <span className="text-sm font-medium text-foreground">{category.name}</span>
                             </div>
                             <span className="px-2.5 py-1 bg-muted rounded-full text-xs font-semibold text-foreground">
@@ -448,6 +419,12 @@ function HomeInner() {
                           <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                         </svg>
                         <span className="text-sm font-medium text-foreground">Wide Tool Coverage</span>
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <svg className="w-4 h-4 text-emerald-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                        </svg>
+                        <span className="text-sm font-medium text-foreground">No Registration Required</span>
                       </li>
                     </ul>
                   </div>
