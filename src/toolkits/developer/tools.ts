@@ -590,7 +590,7 @@ ${ulids.join('\n')}`;
                     ts = ts * 1000;
                 }
 
-                timestamp = usedUnit === 'seconds' ? parseInt(input, 10) * 1000 : parseInt(input, 10);
+                timestamp = ts;
                 date = new Date(timestamp);
             } else {
                 // Parse date string

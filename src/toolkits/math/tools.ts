@@ -333,7 +333,7 @@ This key pair is mathematically sound.`;
             const tempUnits = ['c', 'f', 'k'];
             if (tempUnits.includes(from) && tempUnits.includes(to)) {
                 // Convert to Celsius first
-                let celsius = (toBase[from] as (v: number) => number)(value);
+                const celsius = (toBase[from] as (v: number) => number)(value);
                 // Then from Celsius to target
                 const result = (fromBase[to] as (v: number) => number)(celsius);
                 return `🌡️ Temperature Conversion\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n${value} ${from.toUpperCase()} = ${result.toFixed(2)} ${to.toUpperCase()}`;

@@ -9,7 +9,7 @@ import { Tool } from '@/core/types';
 import { S, N, wrapTool } from '@/core/helpers';
 import { StringUtils } from './utils';
 import { TextUtilities } from './text-utils';
-import { ParseUtils } from '@/lib/parse';
+
 import { computeDiff, formatDiff, getDiffStats } from '@/toolkits/developer/utils';
 
 export const textTools: Tool[] = [

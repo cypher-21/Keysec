@@ -220,7 +220,7 @@ Ether:   ${formatUnit(weiValue, 10n ** 18n, 18)}
             let output = `🔑 HD Wallet Derivation Path\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nPath: ${path}\n\nBreakdown:\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n`;
 
             parts.forEach((part, i) => {
-                const isHardened = part.endsWith("'");
+
                 const value = part.replace("'", '');
 
                 if (i === 0) {

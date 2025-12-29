@@ -195,7 +195,7 @@ CIDR: ${info.cidr}`;
             { name: 'mac', type: 'text', label: 'MAC Address', placeholder: '00:1A:2B:3C:4D:5E or 001A2B3C4D5E', required: true },
         ],
         execute: async (inputs) => wrapTool(() => {
-            let mac = S(inputs.mac).toUpperCase().replace(/[^0-9A-F]/g, '');
+            const mac = S(inputs.mac).toUpperCase().replace(/[^0-9A-F]/g, '');
 
             if (mac.length !== 12) {
                 throw new Error('Invalid MAC address. Must be 12 hex characters.');
@@ -281,7 +281,7 @@ Binary: ${mac.split('').map(c => parseInt(c, 16).toString(2).padStart(4, '0')).j
 
             // Validate and parse IPv6
             let expandedGroups: string[] = [];
-            let original = input;
+            const original = input;
 
             // Check for IPv4-mapped IPv6
             const ipv4Match = input.match(/^(.*::ffff:)?(\d+\.\d+\.\d+\.\d+)$/i);
@@ -659,12 +659,7 @@ Quality: ${quality}`;
 
             const bps = value * toBps[from];
 
-            const format = (val: number): string => {
-                if (val >= 1000000000) return (val / 1000000000).toFixed(3);
-                if (val >= 1000000) return (val / 1000000).toFixed(3);
-                if (val >= 1000) return (val / 1000).toFixed(3);
-                return val.toFixed(3);
-            };
+
 
             const bpsBytes = bps / 8;
 

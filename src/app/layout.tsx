@@ -5,7 +5,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/toaster";
 import { HydrationFix } from "@/components/hydration-fix";
 
-const inter = Inter({ 
+const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
   display: "swap",
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   },
   description: "Professional-grade cryptographic operations, encoding transformations, and security analysis tools. Featuring client-side processing, real-time operations, and a modern interface for developers and security researchers.",
   keywords: [
-    "cryptography", "encryption", "decryption", "encoding", "decoding", 
+    "cryptography", "encryption", "decryption", "encoding", "decoding",
     "hash functions", "cipher", "base64", "hex", "security tools",
     "cryptographic algorithms", "data transformation", "security analysis",
     "client-side crypto", "web crypto tools"
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
     address: false,
     telephone: false,
   },
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://keyora.app'),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://keyora.vercel.app'),
   openGraph: {
     title: "Keyora - Next-Generation Cryptographic Toolkit",
     description: "Professional cryptographic operations and security tools with modern interface and client-side processing.",

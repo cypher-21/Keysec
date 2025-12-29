@@ -108,7 +108,7 @@ export class RecipeEngine {
 
         // Check for breakpoint
         if (operation.breakpoint) {
-          console.log(`Breakpoint hit at operation ${i}: ${operation.tool.name}`);
+          // Breakpoint hit
           break;
         }
 
@@ -474,7 +474,7 @@ export class RecipeEngine {
 
       return { recipe, input: compact.i };
     } catch (error) {
-      console.error('Failed to deserialize recipe from URL:', error);
+      // Failed to deserialize recipe from URL
       return null;
     }
   }
