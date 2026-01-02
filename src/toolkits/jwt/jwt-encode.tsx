@@ -160,8 +160,8 @@ export function JWTEncode({ onMenuToggle, toolId, toolName, toolDescription }: J
             <Button variant="ghost" size="sm" onClick={() => setHeader('{\n  "alg": "HS256",\n  "typ": "JWT"\n}')} className="h-7 px-2">CLEAR</Button>
           </div>
           <div className="p-4 space-y-2">
-            <div className={cn("text-xs font-medium px-2 py-1 rounded", headerValid ? "bg-green-900/20 text-green-400" : "bg-red-900/20 text-red-400")}>
-              {headerValid ? "Valid header" : `Invalid header: ${headerError}`}
+            <div className={cn("text-xs font-medium px-2 py-1 rounded bg-muted/50", headerValid ? "text-emerald-600 dark:text-emerald-400" : "text-destructive")}>
+              {headerValid ? "Valid Header" : `Invalid Header: ${headerError}`}
             </div>
             <Textarea
               value={header}
@@ -179,8 +179,8 @@ export function JWTEncode({ onMenuToggle, toolId, toolName, toolDescription }: J
             <Button variant="ghost" size="sm" onClick={() => setPayload('')} className="h-7 px-2">CLEAR</Button>
           </div>
           <div className="p-4 space-y-2">
-            <div className={cn("text-xs font-medium px-2 py-1 rounded", payloadValid ? "bg-green-900/20 text-green-400" : "bg-red-900/20 text-red-400")}>
-              {payloadValid ? "Valid payload" : `Invalid payload: ${payloadError}`}
+            <div className={cn("text-xs font-medium px-2 py-1 rounded bg-muted/50", payloadValid ? "text-emerald-600 dark:text-emerald-400" : "text-destructive")}>
+              {payloadValid ? "Valid Payload" : `Invalid Payload: ${payloadError}`}
             </div>
             <Textarea
               value={payload}
@@ -198,8 +198,8 @@ export function JWTEncode({ onMenuToggle, toolId, toolName, toolDescription }: J
             <Button variant="ghost" size="sm" onClick={() => setSecret('')} className="h-7 px-2">CLEAR</Button>
           </div>
           <div className="p-4 space-y-3">
-            <div className={cn("text-xs font-medium px-2 py-1 rounded", secretValid ? "bg-green-900/20 text-green-400" : "bg-amber-900/20 text-amber-400")}>
-              {secretValid ? "Valid secret" : "No secret provided (JWT will be unsigned)"}
+            <div className={cn("text-xs font-medium px-2 py-1 rounded bg-muted/50", headerValid ? "text-emerald-600 dark:text-emerald-400" : "text-destructive")}>
+              {secretValid ? "Valid Secret" : "No Secret Provided (JWT Will Be Unsigned)"}
             </div>
             <Textarea
               value={secret}

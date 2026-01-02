@@ -473,7 +473,7 @@ export class RecipeEngine {
       };
 
       return { recipe, input: compact.i };
-    } catch (error) {
+    } catch {
       // Failed to deserialize recipe from URL
       return null;
     }

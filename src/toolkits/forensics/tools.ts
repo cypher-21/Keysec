@@ -442,4 +442,165 @@ export const forensicsTools: Tool[] = [
             }, { timeoutMs: 15000, label: 'ASCII Conversion' });
         },
     },
+    {
+        id: 'file-signature-lookup',
+        name: 'File Signature Lookup',
+        description: 'Look up file type magic bytes (hex signatures) or identify file type from hex input',
+        category: 'forensics',
+        keywords: ['magic', 'bytes', 'signature', 'hex', 'header', 'file', 'type', 'identify', 'png', 'jpeg', 'pdf', 'zip'],
+        inputs: [
+            {
+                name: 'mode', type: 'select', label: 'Mode', defaultValue: 'lookup', options: [
+                    { label: 'Lookup by File Type', value: 'lookup' },
+                    { label: 'Identify from Hex', value: 'identify' },
+                    { label: 'Show All Signatures', value: 'all' },
+                ]
+            },
+            {
+                name: 'fileType', type: 'select', label: 'File Type (for Lookup mode)', defaultValue: 'png', options: [
+                    { label: 'PNG Image', value: 'png' },
+                    { label: 'JPEG Image', value: 'jpeg' },
+                    { label: 'GIF Image', value: 'gif' },
+                    { label: 'BMP Image', value: 'bmp' },
+                    { label: 'WebP Image', value: 'webp' },
+                    { label: 'ICO Icon', value: 'ico' },
+                    { label: 'TIFF Image', value: 'tiff' },
+                    { label: 'PDF Document', value: 'pdf' },
+                    { label: 'ZIP Archive', value: 'zip' },
+                    { label: 'RAR Archive', value: 'rar' },
+                    { label: '7-Zip Archive', value: '7z' },
+                    { label: 'GZIP Archive', value: 'gzip' },
+                    { label: 'TAR Archive', value: 'tar' },
+                    { label: 'MP3 Audio', value: 'mp3' },
+                    { label: 'MP4 Video', value: 'mp4' },
+                    { label: 'AVI Video', value: 'avi' },
+                    { label: 'MKV Video', value: 'mkv' },
+                    { label: 'WAV Audio', value: 'wav' },
+                    { label: 'FLAC Audio', value: 'flac' },
+                    { label: 'OGG Audio', value: 'ogg' },
+                    { label: 'EXE (Windows)', value: 'exe' },
+                    { label: 'ELF (Linux)', value: 'elf' },
+                    { label: 'Mach-O (macOS)', value: 'macho' },
+                    { label: 'Java Class', value: 'class' },
+                    { label: 'SQLite Database', value: 'sqlite' },
+                    { label: 'Microsoft Office (DOCX/XLSX/PPTX)', value: 'office' },
+                    { label: 'Microsoft Office (DOC/XLS/PPT)', value: 'ole' },
+                    { label: 'RTF Document', value: 'rtf' },
+                    { label: 'XML Document', value: 'xml' },
+                    { label: 'JSON (common patterns)', value: 'json' },
+                    { label: 'WASM (WebAssembly)', value: 'wasm' },
+                ]
+            },
+            { name: 'hexInput', type: 'text', label: 'Hex Input (for Identify mode)', placeholder: '89 50 4E 47 0D 0A 1A 0A' },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const mode = String(inputs.mode || 'lookup');
+            const fileType = String(inputs.fileType || 'png');
+            const hexInput = String(inputs.hexInput || '').trim();
+
+            // Comprehensive file signature database
+            const signatures: Record<string, { hex: string; ascii: string; offset: number; ext: string[]; mime: string; description: string }> = {
+                'png': { hex: '89 50 4E 47 0D 0A 1A 0A', ascii: '.PNG....', offset: 0, ext: ['.png'], mime: 'image/png', description: 'Portable Network Graphics - lossless compressed image format' },
+                'jpeg': { hex: 'FF D8 FF', ascii: '...', offset: 0, ext: ['.jpg', '.jpeg', '.jpe'], mime: 'image/jpeg', description: 'JPEG image - lossy compressed photo format' },
+                'gif': { hex: '47 49 46 38', ascii: 'GIF8', offset: 0, ext: ['.gif'], mime: 'image/gif', description: 'Graphics Interchange Format - supports animation' },
+                'bmp': { hex: '42 4D', ascii: 'BM', offset: 0, ext: ['.bmp', '.dib'], mime: 'image/bmp', description: 'Windows Bitmap - uncompressed raster image' },
+                'webp': { hex: '52 49 46 46 ?? ?? ?? ?? 57 45 42 50', ascii: 'RIFF....WEBP', offset: 0, ext: ['.webp'], mime: 'image/webp', description: 'WebP image - modern web image format by Google' },
+                'ico': { hex: '00 00 01 00', ascii: '....', offset: 0, ext: ['.ico'], mime: 'image/x-icon', description: 'Windows Icon format' },
+                'tiff': { hex: '49 49 2A 00 (LE) or 4D 4D 00 2A (BE)', ascii: 'II*. or MM.*', offset: 0, ext: ['.tif', '.tiff'], mime: 'image/tiff', description: 'Tagged Image File Format - high-quality images' },
+                'pdf': { hex: '25 50 44 46 2D', ascii: '%PDF-', offset: 0, ext: ['.pdf'], mime: 'application/pdf', description: 'Portable Document Format by Adobe' },
+                'zip': { hex: '50 4B 03 04', ascii: 'PK..', offset: 0, ext: ['.zip', '.zipx', '.jar', '.apk', '.docx', '.xlsx', '.pptx'], mime: 'application/zip', description: 'ZIP archive (also used by Office Open XML, JAR, APK)' },
+                'rar': { hex: '52 61 72 21 1A 07', ascii: 'Rar!..', offset: 0, ext: ['.rar'], mime: 'application/x-rar-compressed', description: 'RAR archive - proprietary compression format' },
+                '7z': { hex: '37 7A BC AF 27 1C', ascii: "7z....'", offset: 0, ext: ['.7z'], mime: 'application/x-7z-compressed', description: '7-Zip archive - high compression ratio' },
+                'gzip': { hex: '1F 8B 08', ascii: '...', offset: 0, ext: ['.gz', '.gzip'], mime: 'application/gzip', description: 'GZIP compressed file' },
+                'tar': { hex: '75 73 74 61 72', ascii: 'ustar', offset: 257, ext: ['.tar'], mime: 'application/x-tar', description: 'TAR archive (signature at offset 257)' },
+                'mp3': { hex: '49 44 33 (ID3) or FF FB/FF FA/FF F3 (MPEG)', ascii: 'ID3 or ...', offset: 0, ext: ['.mp3'], mime: 'audio/mpeg', description: 'MPEG Audio Layer III' },
+                'mp4': { hex: '?? ?? ?? ?? 66 74 79 70', ascii: '....ftyp', offset: 0, ext: ['.mp4', '.m4a', '.m4v', '.mov'], mime: 'video/mp4', description: 'MPEG-4 Part 14 multimedia container' },
+                'avi': { hex: '52 49 46 46 ?? ?? ?? ?? 41 56 49 20', ascii: 'RIFF....AVI ', offset: 0, ext: ['.avi'], mime: 'video/x-msvideo', description: 'Audio Video Interleave by Microsoft' },
+                'mkv': { hex: '1A 45 DF A3', ascii: '.E..', offset: 0, ext: ['.mkv', '.webm', '.mka'], mime: 'video/x-matroska', description: 'Matroska multimedia container' },
+                'wav': { hex: '52 49 46 46 ?? ?? ?? ?? 57 41 56 45', ascii: 'RIFF....WAVE', offset: 0, ext: ['.wav'], mime: 'audio/wav', description: 'Waveform Audio File Format' },
+                'flac': { hex: '66 4C 61 43', ascii: 'fLaC', offset: 0, ext: ['.flac'], mime: 'audio/flac', description: 'Free Lossless Audio Codec' },
+                'ogg': { hex: '4F 67 67 53', ascii: 'OggS', offset: 0, ext: ['.ogg', '.oga', '.ogv'], mime: 'audio/ogg', description: 'Ogg multimedia container' },
+                'exe': { hex: '4D 5A', ascii: 'MZ', offset: 0, ext: ['.exe', '.dll', '.sys', '.scr'], mime: 'application/x-msdownload', description: 'Windows Portable Executable (PE)' },
+                'elf': { hex: '7F 45 4C 46', ascii: '.ELF', offset: 0, ext: ['(no extension)', '.so', '.o'], mime: 'application/x-executable', description: 'Linux/Unix Executable and Linkable Format' },
+                'macho': { hex: 'FE ED FA CE (32-bit) or FE ED FA CF (64-bit) or CA FE BA BE (Universal)', ascii: '....', offset: 0, ext: ['(no extension)', '.dylib'], mime: 'application/x-mach-binary', description: 'macOS/iOS Mach-O executable' },
+                'class': { hex: 'CA FE BA BE', ascii: '....', offset: 0, ext: ['.class'], mime: 'application/java-vm', description: 'Java compiled class file' },
+                'sqlite': { hex: '53 51 4C 69 74 65 20 66 6F 72 6D 61 74 20 33 00', ascii: 'SQLite format 3.', offset: 0, ext: ['.db', '.sqlite', '.sqlite3'], mime: 'application/x-sqlite3', description: 'SQLite database file' },
+                'office': { hex: '50 4B 03 04', ascii: 'PK..', offset: 0, ext: ['.docx', '.xlsx', '.pptx', '.odt', '.ods'], mime: 'application/vnd.openxmlformats-officedocument', description: 'Microsoft Office Open XML (ZIP-based)' },
+                'ole': { hex: 'D0 CF 11 E0 A1 B1 1A E1', ascii: '........', offset: 0, ext: ['.doc', '.xls', '.ppt', '.msg'], mime: 'application/msword', description: 'Microsoft OLE Compound Document (legacy Office)' },
+                'rtf': { hex: '7B 5C 72 74 66', ascii: '{\\rtf', offset: 0, ext: ['.rtf'], mime: 'application/rtf', description: 'Rich Text Format document' },
+                'xml': { hex: '3C 3F 78 6D 6C', ascii: '<?xml', offset: 0, ext: ['.xml', '.xsl', '.xslt'], mime: 'application/xml', description: 'Extensible Markup Language' },
+                'json': { hex: '7B (object) or 5B (array)', ascii: '{ or [', offset: 0, ext: ['.json'], mime: 'application/json', description: 'JavaScript Object Notation (text-based, no fixed signature)' },
+                'wasm': { hex: '00 61 73 6D', ascii: '.asm', offset: 0, ext: ['.wasm'], mime: 'application/wasm', description: 'WebAssembly binary format' },
+            };
+
+            if (mode === 'all') {
+                let result = '📋 File Signature Reference\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
+                Object.entries(signatures).forEach(([key, sig]) => {
+                    result += `📁 ${key.toUpperCase()}\n`;
+                    result += `   Hex: ${sig.hex}\n`;
+                    result += `   ASCII: ${sig.ascii}\n`;
+                    result += `   Offset: ${sig.offset}\n`;
+                    result += `   Extensions: ${sig.ext.join(', ')}\n`;
+                    result += `   MIME: ${sig.mime}\n`;
+                    result += `   ${sig.description}\n\n`;
+                });
+                return result;
+            }
+
+            if (mode === 'identify') {
+                if (!hexInput) {
+                    return 'Please enter hex bytes to identify (e.g., "89 50 4E 47" or "89504E47")';
+                }
+
+                // Normalize hex input
+                const normalized = hexInput.replace(/[^0-9A-Fa-f]/g, '').toUpperCase();
+                if (normalized.length < 2) {
+                    return 'Please enter at least 2 hex characters';
+                }
+
+                const matches: string[] = [];
+                Object.entries(signatures).forEach(([key, sig]) => {
+                    // Extract just the hex values from the signature (removing wildcards and annotations)
+                    const sigHex = sig.hex.replace(/[^0-9A-Fa-f\s]/g, '').replace(/\s+/g, '').toUpperCase();
+                    if (sigHex && normalized.startsWith(sigHex.slice(0, normalized.length))) {
+                        matches.push(`✅ ${key.toUpperCase()}\n   Signature: ${sig.hex}\n   Extensions: ${sig.ext.join(', ')}\n   ${sig.description}`);
+                    }
+                });
+
+                if (matches.length === 0) {
+                    return `🔍 No matching file signature found for: ${hexInput}\n\nTip: Try the first 4-16 bytes of the file header`;
+                }
+
+                return `🔍 File Signature Identification\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nInput: ${hexInput}\n\nMatches found:\n\n${matches.join('\n\n')}`;
+            }
+
+            // Default: lookup mode
+            const sig = signatures[fileType];
+            if (!sig) {
+                return `Unknown file type: ${fileType}`;
+            }
+
+            return `📁 File Signature: ${fileType.toUpperCase()}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🔢 Magic Bytes (Hex):
+${sig.hex}
+
+📝 ASCII Representation:
+${sig.ascii}
+
+📍 Offset: ${sig.offset} bytes from start
+
+📄 File Extensions:
+${sig.ext.join(', ')}
+
+🌐 MIME Type:
+${sig.mime}
+
+ℹ️ Description:
+${sig.description}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+💡 Tip: Use "Identify from Hex" mode to detect file type from raw bytes`;
+        }, { timeoutMs: 2000, label: 'File Signature Lookup' }),
+    },
 ];

@@ -293,7 +293,7 @@ export function JWTInteractive({ onMenuToggle, toolId, toolName, toolDescription
               <Button variant="ghost" size="sm" onClick={() => setHeader('')} className="h-7 px-2">CLEAR</Button>
             </div>
             <div className="p-4 space-y-2">
-              <div className={cn("text-xs font-medium px-2 py-1 rounded", headerValid ? "bg-green-900/20 text-green-400" : header ? "bg-red-900/20 text-red-400" : "bg-muted/50 text-muted-foreground")}>
+              <div className={cn("text-xs font-medium px-2 py-1 rounded bg-muted/50", headerValid ? "text-emerald-600 dark:text-emerald-400" : header ? "text-destructive" : "text-muted-foreground")}>
                 {headerValid ? "Valid header" : header ? `Invalid header: ${headerError}` : "No header"}
               </div>
               <Textarea
@@ -327,7 +327,7 @@ export function JWTInteractive({ onMenuToggle, toolId, toolName, toolDescription
               </div>
             </div>
             <div className="p-4 space-y-2">
-              <div className={cn("text-xs font-medium px-2 py-1 rounded", payloadValid ? "bg-green-900/20 text-green-400" : payload ? "bg-red-900/20 text-red-400" : "bg-muted/50 text-muted-foreground")}>
+              <div className={cn("text-xs font-medium px-2 py-1 rounded bg-muted/50", payloadValid ? "text-emerald-600 dark:text-emerald-400" : payload ? "text-destructive" : "text-muted-foreground")}>
                 {payloadValid ? "Valid payload" : payload ? `Invalid payload: ${payloadError}` : "No payload"}
               </div>
               <Textarea
@@ -346,8 +346,8 @@ export function JWTInteractive({ onMenuToggle, toolId, toolName, toolDescription
               <Button variant="ghost" size="sm" onClick={() => setSecret('')} className="h-7 px-2">CLEAR</Button>
             </div>
             <div className="p-4 space-y-3">
-              <div className={cn("text-xs font-medium px-2 py-1 rounded", secretValid ? "bg-green-900/20 text-green-400" : "bg-amber-900/20 text-amber-400")}>
-                {secretValid ? "Valid secret - JWT will be signed" : "No secret provided (unsigned)"}
+              <div className={cn("text-xs font-medium px-2 py-1 rounded bg-muted/50", headerValid ? "text-emerald-600 dark:text-emerald-400" : "text-destructive")}>
+                {secretValid ? "Valid Secret - JWT Will Be Signed" : "No Secret Provided (UNSIGNED)"}
               </div>
               <Textarea
                 value={secret}
