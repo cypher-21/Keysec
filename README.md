@@ -17,6 +17,12 @@
 
 ---
 
+## 🆕 Latest Updates (v1.3.3)
+
+- **Enhanced Security Tools**: Cheatsheets now feature **responsive, dynamic formatting** for seamless viewing on any device.
+- **Recipe Builder 2.0**: Mobile-optimized layout, improved performance, and streamlined tool selection.
+- **New Tools**: Added MAC Address Lookup, SSL Checker, DNS Simulator, and improved Security Payloads.
+
 ## ✨ Features
 
 - 🔐 **100+ Cryptographic Tools** - Hashing, encoding, ciphers, generators, and more
@@ -40,7 +46,8 @@
 | **Text** | Case conversion, Diff, Levenshtein, Word count, Lorem Ipsum |
 | **Developer** | JSON formatter, Minify/Beautify, Regex tester, Color converter |
 | **Parsers** | JWT decoder, URL parser, JSON Schema validator |
-| **Networking** | IP info, User-Agent parser, HTTP status codes |
+| **Security** | XSS, SQLi, Reverse Shell, SSRF, LFI, XXE, Command Injection, IDOR |
+| **Networking** | IP Info, MAC Lookup, DNS, SSL/TLS, Port Check, HTTP Status |
 | **Forensics** | File magic, EXIF reader, QR/Barcode scanner |
 | **Certificates** | RSA/ECDSA key generation, X.509 parser, SSH keys |
 
