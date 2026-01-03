@@ -23,6 +23,7 @@ import { compressionCategory } from '@/toolkits/compression';
 import { certificatesCategory } from '@/toolkits/certificates';
 import { parsersCategory } from '@/toolkits/parsers';
 import { jwtCategory } from '@/toolkits/jwt';
+import { securityCategory } from '@/toolkits/security';
 
 /**
  * All registered categories
@@ -46,6 +47,7 @@ export const categories: Category[] = [
     textCategory,
     aiCategory,
     forensicsCategory,
+    securityCategory,
 ];
 
 /**

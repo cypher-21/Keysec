@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo, Fragment } from 'react';
 import Image from 'next/image';
 
 import { Copy, CheckCircle, AlertCircle, Play, RotateCcw, Download, Star, Share2 } from 'lucide-react';
@@ -11,12 +11,13 @@ import { Input } from '@/components/ui/input';
 import { Tool, ToolInput, ToolResult } from '@/types';
 import { copyToClipboard, cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
-// LoadingSpinner removed - unused
 import { useToast } from '@/hooks/use-toast';
 import { useFavorites } from '@/hooks/use-favorites';
 import { useKeyboardShortcuts, toolShortcuts } from '@/hooks/use-keyboard-shortcuts';
 import { validateToolInput } from '@/toolkits/security-analysis/utils';
 import { generateShareableLink, exportAsMarkdown, copyToClipboardSafely, downloadFile } from '@/lib/export-utils';
+import { TOOL_OUTPUT_SEPARATOR } from '@/lib/constants';
+
 
 interface ToolExecutorProps {
   tool: Tool;
@@ -69,7 +70,7 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
     return 'Processing…';
   }, [tool?.name, isHeavyTool]);
 
-  // Mounted state removed - unused
+
 
   // Identify the primary input name once per tool
   const primaryInputName = useMemo(() => (tool.inputs.find(i => i.type === 'textarea') || tool.inputs[0])?.name, [tool.inputs]);
@@ -474,7 +475,7 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
     switch (inputConfig.type) {
       case 'textarea':
         return (
-          <div className="w-full h-[300px] sm:h-[360px] md:h-[420px] lg:h-[480px] rounded-md border border-border bg-muted/40 p-3">
+          <div className="w-full flex-1 min-h-[120px] rounded-md border border-border bg-muted/40 p-3 flex flex-col">
             <Textarea
               placeholder={inputConfig.placeholder}
               value={value}
@@ -485,7 +486,7 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
                 }
               }}
               onBlur={() => setTouched(prev => ({ ...prev, [inputConfig.name]: true }))}
-              className="w-full h-full resize-none bg-transparent border-0 outline-none p-0 overflow-y-auto scrollbar-thin"
+              className="w-full h-full resize-none bg-transparent border-0 outline-none p-0 overflow-y-auto scrollbar-thin flex-1"
               disabled={false}
               aria-invalid={errors.length > 0}
             />
@@ -892,10 +893,10 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
               </div>
             </motion.div>
           </CardHeader>
-          <CardContent className="flex-1 flex flex-col space-y-4 overflow-y-auto min-h-0 pr-1">
+          <CardContent className="flex-1 flex flex-col space-y-4 overflow-hidden min-h-0">
             {/* Primary text areas */}
             {tool.inputs.filter(i => i.type === 'textarea').map((inputConfig) => (
-              <div key={inputConfig.name} className="space-y-1.5">
+              <div key={inputConfig.name} className="space-y-1.5 flex-1 flex flex-col min-h-0">
                 {inputConfig.label && (
                   <div className="text-sm font-medium text-muted-foreground">{inputConfig.label}</div>
                 )}
@@ -956,7 +957,7 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
                   </Button>
                 )}
                 {output && (
-                  <div className="inline-block">
+                  <div className="relative inline-block">
                     <Button
                       variant="outline"
                       size="sm"
@@ -1053,57 +1054,70 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
               </div>
             </div>
           </CardHeader>
-          <CardContent className="flex-1 flex flex-col space-y-4 overflow-visible min-h-0">
-            <div className="w-full overflow-hidden h-[300px] sm:h-[360px] md:h-[420px] lg:h-[480px] rounded-md border border-border bg-muted/40 p-3">
-              <div className="h-full overflow-y-auto">
-                {isLoading ? (
-                  <div className="flex items-center justify-center h-32">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-                  </div>
-                ) : error ? (
-                  <div className="flex items-start gap-2 p-3 bg-destructive/10 border border-destructive/20 rounded-md">
-                    <AlertCircle className="h-5 w-5 text-destructive mt-0.5 flex-shrink-0" />
-                    <div>
-                      <div className="font-medium text-destructive">Error</div>
-                      <div className="text-sm text-destructive/80">{error}</div>
+          <CardContent className="flex-1 flex flex-col space-y-4 overflow-hidden min-h-0">
+            <div className="space-y-1.5 flex-1 flex flex-col min-h-0">
+              <div className="text-sm font-medium text-muted-foreground">Result</div>
+              <div className="w-full flex-1 min-h-[120px] rounded-md border border-border bg-muted/40 p-3 flex flex-col overflow-hidden">
+                <div className="h-full overflow-y-auto scrollbar-thin">
+                  {isLoading ? (
+                    <div className="flex items-center justify-center h-32">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
                     </div>
-                  </div>
-                ) : (
-                  <motion.div
-                    key="output-content"
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.2 }}
-                    className="whitespace-pre-wrap break-all font-mono text-sm"
-                  >
-                    {Boolean(outputMetadata?.isImage) && output.startsWith('data:') ? (
-                      <div className="flex flex-col items-center gap-4">
-                        <Image
-                          src={output}
-                          alt="QR Code"
-                          width={512}
-                          height={512}
-                          unoptimized
-                          className="max-w-full h-auto border border-border rounded-lg shadow-sm"
-                          style={{ maxHeight: '400px', width: 'auto', height: 'auto' }}
-                        />
-                        {Boolean(outputMetadata?.preview) && (
-                          <p className="text-sm text-muted-foreground">
-                            Content: {String(outputMetadata?.preview)}
-                          </p>
-                        )}
+                  ) : error ? (
+                    <div className="flex items-start gap-2 p-3 bg-destructive/10 border border-destructive/20 rounded-md">
+                      <AlertCircle className="h-5 w-5 text-destructive mt-0.5 flex-shrink-0" />
+                      <div>
+                        <div className="font-medium text-destructive">Error</div>
+                        <div className="text-sm text-destructive/80">{error}</div>
                       </div>
-                    ) : (
-                      output
-                    )}
-                  </motion.div>
-                )}
+                    </div>
+                  ) : (
+                    <motion.div
+                      key="output-content"
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -10 }}
+                      transition={{ duration: 0.2 }}
+                      className="whitespace-pre-wrap break-all font-mono text-sm text-foreground"
+                    >
+                      {Boolean(outputMetadata?.isImage) && output.startsWith('data:') ? (
+                        <div className="flex flex-col items-center gap-4">
+                          <Image
+                            src={output}
+                            alt="QR Code"
+                            width={512}
+                            height={512}
+                            unoptimized
+                            className="max-w-full h-auto border border-border rounded-lg shadow-sm"
+                            style={{ maxHeight: '400px', width: 'auto', height: 'auto' }}
+                          />
+                          {Boolean(outputMetadata?.preview) && (
+                            <p className="text-sm text-muted-foreground">
+                              Content: {String(outputMetadata?.preview)}
+                            </p>
+                          )}
+                        </div>
+                      ) : (
+                        output.includes(TOOL_OUTPUT_SEPARATOR) ? (
+                          output.split(TOOL_OUTPUT_SEPARATOR).map((part, i, arr) => (
+                            <Fragment key={i}>
+                              {part}
+                              {i < arr.length - 1 && <hr className="my-4 border-border/40 w-full" />}
+                            </Fragment>
+                          ))
+                        ) : (
+                          output
+                        )
+                      )}
+                    </motion.div>
+                  )}
+                </div>
               </div>
             </div>
+
           </CardContent>
         </motion.div>
       </motion.div>
-    </motion.div>
+    </motion.div >
   );
 }

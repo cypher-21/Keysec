@@ -19,11 +19,11 @@
     --accent-foreground: 220 18% 12%;
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 98%;
-    --border: 220 13% 91%;
-    --input: 220 13% 91%;
+    --border: 220 13% 82%;
+    --input: 220 13% 82%;
     --ring: 262 84% 58%;
     --radius: 0.75rem;
-    
+
     /* Custom colors for crypto app */
     --success: 142 76% 36%;
     --success-foreground: 0 0% 98%;
@@ -31,7 +31,7 @@
     --warning-foreground: 0 0% 98%;
     --info: 217 91% 60%;
     --info-foreground: 0 0% 98%;
-    
+
     /* Gradient stops */
     --gradient-from: 262 84% 58%;
     --gradient-to: 293 69% 49%;
@@ -56,10 +56,10 @@
     --accent-foreground: 213 31% 91%;
     --destructive: 0 62% 30%;
     --destructive-foreground: 0 0% 98%;
-    --border: 215 27% 17%;
-    --input: 215 27% 17%;
+    --border: 215 27% 30%;
+    --input: 215 27% 30%;
     --ring: 263 70% 50%;
-    
+
     /* Custom dark colors */
     --success: 142 76% 36%;
     --success-foreground: 0 0% 98%;
@@ -67,7 +67,7 @@
     --warning-foreground: 0 0% 98%;
     --info: 217 91% 60%;
     --info-foreground: 0 0% 98%;
-    
+
     /* Dark gradient stops */
     --gradient-from: 263 70% 50%;
     --gradient-to: 293 69% 49%;
@@ -79,11 +79,11 @@
   * {
     border-color: hsl(var(--border));
   }
-  
+
   html {
     scroll-behavior: smooth;
   }
-  
+
   body {
     background: linear-gradient(135deg, hsl(var(--background)) 0%, hsl(var(--muted)) 100%);
     color: hsl(var(--foreground));
@@ -95,59 +95,64 @@
     scrollbar-color: hsl(var(--muted-foreground) / 0.3) transparent;
     scrollbar-width: thin;
   }
-  
+
   /* Custom scrollbar for WebKit browsers (Chrome, Edge, Safari) */
   ::-webkit-scrollbar {
     width: 8px;
     height: 8px;
   }
-  
+
   ::-webkit-scrollbar-track {
     background: transparent;
     border-radius: 4px;
   }
-  
+
   ::-webkit-scrollbar-thumb {
     background: hsl(var(--muted-foreground) / 0.3);
     border-radius: 4px;
     transition: background-color 0.2s ease;
   }
-  
+
   ::-webkit-scrollbar-thumb:hover {
     background: hsl(var(--muted-foreground) / 0.5);
   }
-  
+
   /* Custom scrollbar for textareas and code blocks */
   textarea::-webkit-scrollbar {
     width: 6px;
   }
-  
+
   textarea::-webkit-scrollbar-thumb {
     background: hsl(var(--muted-foreground) / 0.2);
   }
-  
+
   textarea::-webkit-scrollbar-thumb:hover {
     background: hsl(var(--muted-foreground) / 0.3);
   }
-  
+
   /* Typography improvements */
-  h1, h2, h3, h4, h5, h6 {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
     font-weight: 600;
     line-height: 1.25;
     letter-spacing: -0.025em;
   }
-  
+
   /* Focus improvements */
   :focus-visible {
     outline: 2px solid hsl(var(--ring));
     outline-offset: 2px;
   }
-  
+
   /* Fix select dropdown in dark mode */
   .dark select {
     color-scheme: dark;
   }
-  
+
   .dark select option {
     background-color: hsl(var(--popover));
     color: hsl(var(--popover-foreground));
@@ -188,8 +193,10 @@
   background: linear-gradient(135deg, hsl(var(--gradient-from)), hsl(var(--gradient-via)), hsl(var(--gradient-to)));
   -webkit-background-clip: text;
   background-clip: text;
-  -webkit-text-fill-color: transparent; /* Safari/Chromium */
-  color: transparent; /* Firefox */
+  -webkit-text-fill-color: transparent;
+  /* Safari/Chromium */
+  color: transparent;
+  /* Firefox */
   text-decoration: none;
 }
 
@@ -255,6 +262,7 @@
     opacity: 0;
     transform: translateY(20px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -266,6 +274,7 @@
     opacity: 0;
     transform: translateX(-30px);
   }
+
   to {
     opacity: 1;
     transform: translateX(0);
@@ -277,6 +286,7 @@
     opacity: 0;
     transform: translateX(30px);
   }
+
   to {
     opacity: 1;
     transform: translateX(0);
@@ -288,6 +298,7 @@
     opacity: 0;
     transform: scale(0.95);
   }
+
   to {
     opacity: 1;
     transform: scale(1);
@@ -298,15 +309,19 @@
   0% {
     background-position: -200% 0;
   }
+
   100% {
     background-position: 200% 0;
   }
 }
 
 @keyframes glow {
-  0%, 100% {
+
+  0%,
+  100% {
     box-shadow: 0 0 20px hsl(var(--primary) / 0.1);
   }
+
   50% {
     box-shadow: 0 0 30px hsl(var(--primary) / 0.2), 0 0 40px hsl(var(--primary) / 0.1);
   }
@@ -343,16 +358,16 @@
   .scrollbar-thin::-webkit-scrollbar {
     width: 8px;
   }
-  
+
   .scrollbar-thin::-webkit-scrollbar-thumb {
     background: hsl(var(--muted-foreground) / 0.4);
     border-radius: 4px;
   }
-  
+
   .scrollbar-thin::-webkit-scrollbar-thumb:hover {
     background: hsl(var(--muted-foreground) / 0.6);
   }
-  
+
   /* Enhanced touch targets */
   .touch-target {
     min-height: 48px;
@@ -362,19 +377,23 @@
 
 /* Better mobile text selection and inputs */
 @media (max-width: 768px) {
-  textarea, input {
-    font-size: 16px; /* Prevents zoom on iOS */
+
+  textarea,
+  input {
+    font-size: 16px;
+    /* Prevents zoom on iOS */
   }
-  
+
   button {
-    min-height: 44px; /* Apple's recommended touch target size */
+    min-height: 44px;
+    /* Apple's recommended touch target size */
   }
-  
+
   /* Mobile-specific animations */
   .mobile-fade-in {
     animation: fadeIn 0.2s ease-out;
   }
-  
+
   /* Reduce motion for better performance */
   @media (prefers-reduced-motion: reduce) {
     * {

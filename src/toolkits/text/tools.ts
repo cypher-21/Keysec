@@ -281,4 +281,104 @@ export const textTools: Tool[] = [
             return output;
         }, { timeoutMs: 5000, label: 'Regex Tester' }),
     },
+    // ==================== CTF FLAG EXTRACTOR ====================
+    {
+        id: 'flag-extractor',
+        name: 'CTF Flag Extractor',
+        description: 'Extract CTF flags (FLAG{}, CTF{}, HTB{}, etc.) from text',
+        category: 'text',
+        keywords: ['ctf', 'flag', 'extract', 'capture', 'htb', 'hackthebox', 'thm'],
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Paste text containing flags...', required: true },
+            { name: 'customPattern', type: 'text', label: 'Custom Pattern (optional)', placeholder: 'CUSTOM{...}' },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const text = S(inputs.text);
+            const customPattern = S(inputs.customPattern);
+
+            // Common CTF flag patterns
+            const patterns = [
+                /flag\{[^}]+\}/gi,
+                /ctf\{[^}]+\}/gi,
+                /htb\{[^}]+\}/gi,
+                /thm\{[^}]+\}/gi,
+                /picoctf\{[^}]+\}/gi,
+                /cyctfs\{[^}]+\}/gi,
+                /root\{[^}]+\}/gi,
+                /user\{[^}]+\}/gi,
+                /key\{[^}]+\}/gi,
+                /secret\{[^}]+\}/gi,
+                /password\{[^}]+\}/gi,
+                /hash\{[^}]+\}/gi,
+            ];
+
+            // Add custom pattern if provided
+            if (customPattern) {
+                try {
+                    const prefix = customPattern.replace(/\{.*$/, '');
+                    const customRegex = new RegExp(`${prefix}\\{[^}]+\\}`, 'gi');
+                    patterns.push(customRegex);
+                } catch {
+                    // Invalid pattern, skip
+                }
+            }
+
+            const flags: string[] = [];
+            const seen = new Set<string>();
+
+            for (const pattern of patterns) {
+                const matches = text.match(pattern);
+                if (matches) {
+                    for (const match of matches) {
+                        if (!seen.has(match.toLowerCase())) {
+                            seen.add(match.toLowerCase());
+                            flags.push(match);
+                        }
+                    }
+                }
+            }
+
+            // Also try to find base64-encoded flags
+            const base64Pattern = /[A-Za-z0-9+/]{20,}={0,2}/g;
+            const base64Matches = text.match(base64Pattern) || [];
+            for (const b64 of base64Matches) {
+                try {
+                    const decoded = atob(b64);
+                    for (const pattern of patterns) {
+                        const innerMatches = decoded.match(pattern);
+                        if (innerMatches) {
+                            for (const match of innerMatches) {
+                                if (!seen.has(match.toLowerCase())) {
+                                    seen.add(match.toLowerCase());
+                                    flags.push(`${match} (from Base64: ${b64.substring(0, 20)}...)`);
+                                }
+                            }
+                        }
+                    }
+                } catch {
+                    // Not valid base64, skip
+                }
+            }
+
+            let output = '🚩 CTF Flag Extractor\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
+
+            if (flags.length === 0) {
+                output += '❌ No flags found.\n\n';
+                output += 'Searched patterns:\n';
+                output += '• FLAG{...}, CTF{...}, HTB{...}, THM{...}\n';
+                output += '• PicoCTF{...}, ROOT{...}, USER{...}\n';
+                output += '• KEY{...}, SECRET{...}, HASH{...}\n';
+                if (customPattern) {
+                    output += `• ${customPattern.replace(/\{.*$/, '')}{...} (custom)\n`;
+                }
+            } else {
+                output += `✅ Found ${flags.length} flag(s):\n\n`;
+                flags.forEach((flag, i) => {
+                    output += `${i + 1}. ${flag}\n`;
+                });
+            }
+
+            return output;
+        }, { label: 'Flag Extractor' }),
+    },
 ];

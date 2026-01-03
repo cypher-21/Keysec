@@ -168,6 +168,7 @@ CIDR: ${info.cidr}`;
         description: 'Look up HTTP status code information',
         category: 'networking',
         keywords: ['http', 'status', 'code', 'lookup'],
+        informational: true,
         inputs: [{ name: 'code', type: 'number', label: 'Status Code', placeholder: '404', required: true, min: 100, max: 599, validation: { type: 'number', min: 100, max: 599 } }],
         execute: async (inputs) => wrapTool(() => {
             const code = N(inputs.code);
@@ -181,6 +182,7 @@ CIDR: ${info.cidr}`;
         description: 'Get MIME type for file extension',
         category: 'networking',
         keywords: ['content', 'type', 'mime', 'extension'],
+        informational: true,
         inputs: [{ name: 'extension', type: 'text', label: 'File Extension', placeholder: 'jpg', required: true }],
         execute: async (inputs) => wrapTool(() => NetworkingUtils.getContentTypeInfo(S(inputs.extension)), { timeoutMs: 1000, label: 'Content-Type' }),
     },
@@ -191,6 +193,7 @@ CIDR: ${info.cidr}`;
         description: 'Identify vendor from MAC address',
         category: 'networking',
         keywords: ['mac', 'address', 'vendor', 'oui', 'lookup', 'manufacturer'],
+        informational: true,
         inputs: [
             { name: 'mac', type: 'text', label: 'MAC Address', placeholder: '00:1A:2B:3C:4D:5E or 001A2B3C4D5E', required: true },
         ],
@@ -358,6 +361,7 @@ Bits: 128`;
         description: 'Look up common port numbers and services',
         category: 'networking',
         keywords: ['port', 'lookup', 'service', 'tcp', 'udp', 'protocol'],
+        informational: true,
         inputs: [
             { name: 'port', type: 'number', label: 'Port Number', placeholder: '443', required: true, min: 0, max: 65535 },
         ],
@@ -435,6 +439,7 @@ Range: ${range}`;
         description: 'Parse and explain DNS record formats',
         category: 'networking',
         keywords: ['dns', 'record', 'parse', 'a', 'aaaa', 'mx', 'txt', 'cname'],
+        informational: true,
         inputs: [
             {
                 name: 'type', type: 'select', label: 'Record Type', defaultValue: 'A', options: [
@@ -493,6 +498,7 @@ Example Value: ${exp.example}`;
         description: 'Explain TLS versions and their security status',
         category: 'networking',
         keywords: ['ssl', 'tls', 'version', 'security', 'https', 'certificate'],
+        informational: true,
         inputs: [
             {
                 name: 'version', type: 'select', label: 'Version', defaultValue: 'tls13', options: [
@@ -542,6 +548,7 @@ ${v.recommendation}
         description: 'Calculate round-trip time and network latency',
         category: 'networking',
         keywords: ['ping', 'latency', 'rtt', 'delay', 'network', 'ms'],
+        informational: true,
         inputs: [
             { name: 'distance', type: 'number', label: 'Distance (km)', placeholder: '1000', required: true, min: 0 },
             {
@@ -692,5 +699,312 @@ GBps: ${(bpsBytes / 1000000000).toFixed(6)}
 
 ⏱️ Time to download 1 GB: ${downloadTime}`;
         }, { timeoutMs: 2000, label: 'Speed Convert' }),
+    },
+    // ==================== CIDR EXPANDER ====================
+    {
+        id: 'cidr-expander',
+        name: 'CIDR to IP List',
+        description: 'Expand CIDR notation to list of individual IP addresses',
+        category: 'networking',
+        keywords: ['cidr', 'ip', 'expand', 'list', 'range', 'subnet', 'pentest'],
+        inputs: [
+            { name: 'cidr', type: 'text', label: 'CIDR Notation', placeholder: '192.168.1.0/24', required: true },
+            { name: 'limit', type: 'number', label: 'Max IPs to Show', defaultValue: 256, min: 1, max: 65536 },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const cidr = S(inputs.cidr).trim();
+            const limit = N(inputs.limit, 256);
+
+            const match = cidr.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\/(\d{1,2})$/);
+            if (!match) {
+                throw new Error('Invalid CIDR format. Use format like 192.168.1.0/24');
+            }
+
+            const octets = [parseInt(match[1]), parseInt(match[2]), parseInt(match[3]), parseInt(match[4])];
+            const prefix = parseInt(match[5]);
+
+            if (octets.some(o => o > 255) || prefix > 32) {
+                throw new Error('Invalid IP address or prefix length');
+            }
+
+            // Calculate network size
+            const hostBits = 32 - prefix;
+            const numHosts = Math.pow(2, hostBits);
+
+            // Convert IP to integer
+            const ipInt = (octets[0] << 24) + (octets[1] << 16) + (octets[2] << 8) + octets[3];
+            const networkMask = ~((1 << hostBits) - 1) >>> 0;
+            const networkAddr = (ipInt & networkMask) >>> 0;
+
+            // Generate IPs
+            const ips: string[] = [];
+            const showCount = Math.min(numHosts, limit);
+
+            for (let i = 0; i < showCount; i++) {
+                const addr = (networkAddr + i) >>> 0;
+                const ip = [
+                    (addr >>> 24) & 255,
+                    (addr >>> 16) & 255,
+                    (addr >>> 8) & 255,
+                    addr & 255
+                ].join('.');
+                ips.push(ip);
+            }
+
+            let output = `🌐 CIDR Expansion: ${cidr}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n`;
+            output += `Total IPs: ${numHosts.toLocaleString()}\n`;
+            output += `Showing: ${showCount.toLocaleString()}\n\n`;
+            output += 'IP Addresses:\n' + '─'.repeat(40) + '\n';
+            output += ips.join('\n');
+
+            if (numHosts > limit) {
+                output += `\n\n... and ${(numHosts - limit).toLocaleString()} more`;
+            }
+
+            return output;
+        }, { label: 'CIDR Expander' }),
+    },
+    // ==================== SUBDOMAIN GENERATOR ====================
+    {
+        id: 'subdomain-generator',
+        name: 'Subdomain Wordlist Generator',
+        description: 'Generate common subdomain permutations for enumeration',
+        category: 'networking',
+        keywords: ['subdomain', 'wordlist', 'enumeration', 'recon', 'domain', 'dns', 'pentest'],
+        inputs: [
+            { name: 'domain', type: 'text', label: 'Base Domain', placeholder: 'example.com', required: true },
+            {
+                name: 'wordlist',
+                type: 'select',
+                label: 'Wordlist Size',
+                defaultValue: 'medium',
+                options: [
+                    { label: 'Small (Top 20)', value: 'small' },
+                    { label: 'Medium (Top 100)', value: 'medium' },
+                    { label: 'Large (Top 200)', value: 'large' },
+                ],
+            },
+            { name: 'includeNumbers', type: 'checkbox', label: 'Include Numbered Variants (1-5)', defaultValue: true },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const domain = S(inputs.domain).trim().toLowerCase();
+            const size = S(inputs.wordlist, 'medium');
+            const includeNumbers = inputs.includeNumbers !== false;
+
+            if (!domain || !domain.includes('.')) {
+                throw new Error('Please enter a valid domain (e.g., example.com)');
+            }
+
+            const wordlistSmall = [
+                'www', 'mail', 'api', 'admin', 'dev', 'test', 'staging', 'beta', 'app',
+                'portal', 'blog', 'shop', 'store', 'cdn', 'static', 'img', 'images',
+                'web', 'ns1', 'ns2'
+            ];
+
+            const wordlistMedium = [
+                ...wordlistSmall,
+                'vpn', 'ftp', 'remote', 'server', 'db', 'database', 'mysql', 'postgres',
+                'redis', 'elastic', 'kibana', 'grafana', 'prometheus', 'jenkins', 'gitlab',
+                'github', 'bitbucket', 'jira', 'confluence', 'slack', 'teams', 'zoom',
+                'mobile', 'ios', 'android', 'internal', 'intranet', 'extranet', 'gateway',
+                'proxy', 'cache', 'backup', 'monitor', 'status', 'health', 'docs', 'wiki',
+                'support', 'help', 'helpdesk', 'ticket', 'crm', 'erp', 'hr', 'finance',
+                'sales', 'marketing', 'analytics', 'reports', 'dashboard', 'console',
+                'panel', 'manage', 'manager', 'control', 'auth', 'login', 'sso', 'oauth',
+                'api-v1', 'api-v2', 'rest', 'graphql', 'websocket', 'ws', 'socket',
+                'assets', 'media', 'upload', 'downloads', 'files', 'cloud', 'storage',
+                's3', 'blob', 'bucket', 'uat', 'qa', 'prod', 'production', 'stg'
+            ];
+
+            const wordlistLarge = [
+                ...wordlistMedium,
+                'ns', 'dns', 'mx', 'smtp', 'pop', 'imap', 'webmail', 'email',
+                'calendar', 'drive', 'sync', 'share', 'meet', 'chat', 'voice', 'video',
+                'stream', 'live', 'broadcast', 'event', 'events', 'news', 'press',
+                'career', 'careers', 'jobs', 'hiring', 'recruit', 'talent', 'learn',
+                'training', 'academy', 'edu', 'education', 'course', 'courses',
+                'dev1', 'dev2', 'dev3', 'test1', 'test2', 'test3', 'stage', 'stage2',
+                'prod1', 'prod2', 'eu', 'us', 'asia', 'ap', 'na', 'sa', 'uk', 'de', 'fr',
+                'east', 'west', 'north', 'south', 'central', 'primary', 'secondary',
+                'master', 'slave', 'node', 'cluster', 'worker', 'agent', 'service',
+                'micro', 'lambda', 'function', 'edge', 'origin', 'lb', 'loadbalancer',
+                'haproxy', 'nginx', 'apache', 'tomcat', 'docker', 'k8s', 'kubernetes',
+                'rancher', 'openshift', 'aws', 'azure', 'gcp', 'digitalocean', 'heroku',
+                'netlify', 'vercel', 'cloudflare', 'akamai', 'fastly'
+            ];
+
+            const wordlist = size === 'small' ? wordlistSmall :
+                size === 'large' ? wordlistLarge : wordlistMedium;
+
+            const subdomains: string[] = [];
+
+            for (const word of wordlist) {
+                subdomains.push(`${word}.${domain}`);
+
+                if (includeNumbers) {
+                    for (let i = 1; i <= 5; i++) {
+                        subdomains.push(`${word}${i}.${domain}`);
+                    }
+                }
+            }
+
+            let output = `🔍 Subdomain Wordlist\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n`;
+            output += `Domain: ${domain}\n`;
+            output += `Wordlist: ${size} (${wordlist.length} base words)\n`;
+            output += `Total subdomains: ${subdomains.length}\n\n`;
+            output += 'Subdomains:\n' + '─'.repeat(40) + '\n';
+            output += subdomains.join('\n');
+
+            return output;
+        }, { label: 'Subdomain Gen' }),
+    },
+    // ==================== HTTP REQUEST BUILDER ====================
+    {
+        id: 'http-request-builder',
+        name: 'HTTP Request Builder',
+        description: 'Build raw HTTP requests with custom headers and body',
+        category: 'networking',
+        keywords: ['http', 'request', 'build', 'raw', 'headers', 'post', 'get', 'api'],
+        inputs: [
+            {
+                name: 'method',
+                type: 'select',
+                label: 'Method',
+                defaultValue: 'GET',
+                options: [
+                    { label: 'GET', value: 'GET' },
+                    { label: 'POST', value: 'POST' },
+                    { label: 'PUT', value: 'PUT' },
+                    { label: 'DELETE', value: 'DELETE' },
+                    { label: 'PATCH', value: 'PATCH' },
+                    { label: 'OPTIONS', value: 'OPTIONS' },
+                    { label: 'HEAD', value: 'HEAD' },
+                ],
+            },
+            { name: 'url', type: 'text', label: 'URL', placeholder: 'https://example.com/api/users', required: true },
+            { name: 'headers', type: 'textarea', label: 'Headers (one per line)', placeholder: 'Content-Type: application/json\nAuthorization: Bearer xxx' },
+            { name: 'body', type: 'textarea', label: 'Request Body', placeholder: '{"key": "value"}' },
+            {
+                name: 'format',
+                type: 'select',
+                label: 'Output Format',
+                defaultValue: 'raw',
+                options: [
+                    { label: 'Raw HTTP', value: 'raw' },
+                    { label: 'cURL', value: 'curl' },
+                    { label: 'Fetch API', value: 'fetch' },
+                    { label: 'All Formats', value: 'all' },
+                ],
+            },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const method = S(inputs.method, 'GET');
+            const urlStr = S(inputs.url);
+            const headersStr = S(inputs.headers);
+            const body = S(inputs.body);
+            const format = S(inputs.format, 'raw');
+
+            if (!urlStr) throw new Error('URL is required');
+
+            let parsedUrl: URL;
+            try {
+                parsedUrl = new URL(urlStr);
+            } catch {
+                throw new Error('Invalid URL format');
+            }
+
+            // Parse headers
+            const headers: Array<[string, string]> = [];
+            if (headersStr) {
+                for (const line of headersStr.split('\n')) {
+                    const colonIdx = line.indexOf(':');
+                    if (colonIdx > 0) {
+                        headers.push([line.substring(0, colonIdx).trim(), line.substring(colonIdx + 1).trim()]);
+                    }
+                }
+            }
+
+            // Build Raw HTTP
+            const buildRaw = () => {
+                let raw = `${method} ${parsedUrl.pathname}${parsedUrl.search} HTTP/1.1\r\n`;
+                raw += `Host: ${parsedUrl.host}\r\n`;
+
+                for (const [key, value] of headers) {
+                    raw += `${key}: ${value}\r\n`;
+                }
+
+                if (body && !headers.some(h => h[0].toLowerCase() === 'content-length')) {
+                    raw += `Content-Length: ${new TextEncoder().encode(body).length}\r\n`;
+                }
+
+                raw += '\r\n';
+                if (body) raw += body;
+
+                return raw;
+            };
+
+            // Build cURL
+            const buildCurl = () => {
+                let curl = `curl -X ${method}`;
+
+                for (const [key, value] of headers) {
+                    curl += ` \\\n  -H '${key}: ${value}'`;
+                }
+
+                if (body) {
+                    curl += ` \\\n  -d '${body.replace(/'/g, "\\'")}'`;
+                }
+
+                curl += ` \\\n  '${urlStr}'`;
+
+                return curl;
+            };
+
+            // Build Fetch
+            const buildFetch = () => {
+                const headersObj: Record<string, string> = {};
+                for (const [key, value] of headers) {
+                    headersObj[key] = value;
+                }
+
+                const options: Record<string, unknown> = {
+                    method,
+                };
+
+                if (Object.keys(headersObj).length > 0) {
+                    options.headers = headersObj;
+                }
+
+                if (body) {
+                    options.body = body;
+                }
+
+                return `fetch('${urlStr}', ${JSON.stringify(options, null, 2)})
+  .then(response => response.json())
+  .then(data => console.log(data))
+  .catch(error => console.error('Error:', error));`;
+            };
+
+            let output = `📡 HTTP Request Builder\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n`;
+            output += `Method: ${method}\n`;
+            output += `URL: ${urlStr}\n\n`;
+
+            if (format === 'raw' || format === 'all') {
+                output += '📄 Raw HTTP:\n' + '─'.repeat(40) + '\n';
+                output += buildRaw() + '\n\n';
+            }
+
+            if (format === 'curl' || format === 'all') {
+                output += '🐚 cURL:\n' + '─'.repeat(40) + '\n';
+                output += buildCurl() + '\n\n';
+            }
+
+            if (format === 'fetch' || format === 'all') {
+                output += '🌐 Fetch API:\n' + '─'.repeat(40) + '\n';
+                output += buildFetch() + '\n';
+            }
+
+            return output;
+        }, { label: 'HTTP Builder' }),
     },
 ];

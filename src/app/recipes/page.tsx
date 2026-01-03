@@ -206,29 +206,42 @@ function RecipesPageContent() {
 
       <div className="container mx-auto p-4">
         {/* Header */}
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-6">
           <div className="flex items-center gap-4">
-            <Button variant="ghost" size="sm" asChild>
+            <Button
+              variant="outline"
+              size="sm"
+              asChild
+              className="border border-border/80 bg-card shadow-sm hover:shadow-md hover:bg-accent/50 transition-all dark:border-border dark:bg-card/80 dark:shadow-[0_2px_8px_rgba(0,0,0,0.3)] dark:hover:shadow-[0_4px_12px_rgba(0,0,0,0.4)]"
+            >
               <Link href="/">
-                <svg className="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="h-4 w-4 sm:mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
                 </svg>
-                Home
+                <span className="hidden sm:inline">Home</span>
               </Link>
             </Button>
             <div>
-              <h1 className="text-2xl font-bold">Recipes</h1>
-              <p className="text-sm text-muted-foreground">Create and manage multi-step data transformation workflows</p>
+              <h1 className="text-xl sm:text-2xl font-bold">Recipes</h1>
+              <p className="text-xs sm:text-sm text-muted-foreground">Create and manage multi-step data transformation workflows</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={handleImportRecipe} className="gap-2">
+            <Button
+              variant="outline"
+              onClick={handleImportRecipe}
+              className="gap-2 border border-border/80 bg-card shadow-sm hover:shadow-md hover:bg-accent/50 transition-all dark:border-border dark:bg-card/80 dark:shadow-[0_2px_8px_rgba(0,0,0,0.3)] dark:hover:shadow-[0_4px_12px_rgba(0,0,0,0.4)]"
+            >
               <Download className="h-4 w-4" />
-              Import
+              <span className="hidden sm:inline">Import</span>
             </Button>
-            <Button onClick={handleCreateNew} className="gap-2">
+            <Button
+              variant="outline"
+              onClick={handleCreateNew}
+              className="gap-2 border border-border/80 bg-card shadow-sm hover:shadow-md hover:bg-accent/50 transition-all dark:border-border dark:bg-card/80 dark:shadow-[0_2px_8px_rgba(0,0,0,0.3)] dark:hover:shadow-[0_4px_12px_rgba(0,0,0,0.4)]"
+            >
               <Plus className="h-4 w-4" />
-              Create Recipe
+              <span className="hidden sm:inline">Create Recipe</span>
             </Button>
           </div>
         </div>

@@ -17,6 +17,8 @@ export interface Tool {
   featured?: boolean;
   customComponent?: string;
   heavy?: boolean;
+  /** If true, tool is informational/lookup only (e.g., cheatsheets) and won't appear in recipes */
+  informational?: boolean;
 }
 
 export interface ToolInput {

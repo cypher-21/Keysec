@@ -14,6 +14,8 @@ export interface Tool {
   customComponent?: string;
   // If true, the tool is considered computationally expensive and may require explicit execution or loading states
   heavy?: boolean;
+  /** If true, tool is informational/lookup only (e.g., cheatsheets) and won't appear in recipes */
+  informational?: boolean;
 }
 
 export interface ToolInput {

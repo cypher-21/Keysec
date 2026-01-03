@@ -47,6 +47,7 @@ const categoryIcons: Record<string, ComponentType<{ className?: string }>> = {
   networking: Globe,
   magic: Wand2,
   ai: Brain,
+  security: Shield,
   'security-analysis': Shield,
   forensics: Binary,
 };
@@ -235,15 +236,15 @@ export function Sidebar({ categories, selectedTool, onToolSelect, onSearch, onCl
 
       {/* Enhanced Categories */}
       <div className="flex-1 overflow-y-auto scrollbar-thin p-3 transition-all duration-300 ease-in-out">
-        <div className="space-y-3">
+        <div className="space-y-2">
           {/* Favorites Section - Always visible */}
           <div className="animate-fade-in">
             <button
               onClick={() => toggleCategory('favorites')}
               className={cn(
-                "w-full flex items-center justify-between px-3 py-2.5 text-left text-sm font-medium rounded-xl transition-all duration-200",
-                "hover:bg-accent/80 hover:text-accent-foreground hover-lift",
-                expandedCategories.has('favorites') && "bg-accent/50 text-accent-foreground shadow-sm"
+                "w-full flex items-center justify-between px-3 py-2.5 text-left text-sm font-medium rounded-xl transition-all duration-200 border border-border bg-card/50",
+                "hover:bg-accent/80 hover:text-accent-foreground hover-lift hover:border-primary/50",
+                expandedCategories.has('favorites') && "bg-accent/50 text-accent-foreground shadow-sm border-primary/50"
               )}
             >
               <div className="flex items-center gap-3">
@@ -297,7 +298,7 @@ export function Sidebar({ categories, selectedTool, onToolSelect, onSearch, onCl
                 )}
               </div>
             )}
-            <div className="h-px bg-border my-3 mx-3" />
+            <div className="h-px bg-border/50 my-2 mx-3" />
           </div>
 
           {/* Recent Tools Section */}
@@ -306,9 +307,9 @@ export function Sidebar({ categories, selectedTool, onToolSelect, onSearch, onCl
               <button
                 onClick={() => toggleCategory('recent')}
                 className={cn(
-                  "w-full flex items-center justify-between px-3 py-2.5 text-left text-sm font-medium rounded-xl transition-all duration-200",
-                  "hover:bg-accent/80 hover:text-accent-foreground hover-lift",
-                  expandedCategories.has('recent') && "bg-accent/50 text-accent-foreground shadow-sm"
+                  "w-full flex items-center justify-between px-3 py-2.5 text-left text-sm font-medium rounded-xl transition-all duration-200 border border-border bg-card/50",
+                  "hover:bg-accent/80 hover:text-accent-foreground hover-lift hover:border-primary/50",
+                  expandedCategories.has('recent') && "bg-accent/50 text-accent-foreground shadow-sm border-primary/50"
                 )}
               >
                 <div className="flex items-center gap-3">
@@ -356,7 +357,7 @@ export function Sidebar({ categories, selectedTool, onToolSelect, onSearch, onCl
                   ))}
                 </div>
               )}
-              <div className="h-px bg-border my-3 mx-3" />
+              <div className="h-px bg-border/50 my-2 mx-3" />
             </div>
           )}
 
@@ -435,9 +436,9 @@ export function Sidebar({ categories, selectedTool, onToolSelect, onSearch, onCl
                 <button
                   onClick={() => toggleCategory(category.id)}
                   className={cn(
-                    "w-full flex items-center justify-between px-3 py-2.5 text-left text-sm font-medium rounded-xl transition-all duration-200",
-                    "hover:bg-accent/80 hover:text-accent-foreground hover-lift",
-                    isExpanded && "bg-accent/50 text-accent-foreground shadow-sm"
+                    "w-full flex items-center justify-between px-3 py-2.5 text-left text-sm font-medium rounded-xl transition-all duration-200 border border-border bg-card/50",
+                    "hover:bg-accent/80 hover:text-accent-foreground hover-lift hover:border-primary/50",
+                    isExpanded && "bg-accent/50 text-accent-foreground shadow-sm border-primary/50"
                   )}
                 >
                   <div className="flex items-center gap-3">
@@ -464,21 +465,26 @@ export function Sidebar({ categories, selectedTool, onToolSelect, onSearch, onCl
 
                 {isExpanded && (
                   <div className="ml-6 mt-2 space-y-1 animate-slide-in-left">
-                    {filteredTools.map((tool, toolIndex) => (
-                      <button
-                        key={tool.id}
-                        onClick={() => onToolSelect(tool)}
-                        className={cn(
-                          "w-full text-left px-3 py-2 text-sm rounded-lg transition-all duration-200 hover-lift",
-                          "hover:bg-muted/80 hover:text-foreground",
-                          selectedTool?.id === tool.id && "bg-primary text-primary-foreground shadow-sm"
-                        )}
-                        style={{ animationDelay: `${toolIndex * 0.05}s` }}
-                      >
-                        <div className="font-medium">{tool.name}</div>
-                        <div className="text-xs opacity-75 truncate mt-0.5">{tool.description}</div>
-                      </button>
-                    ))}
+                    {filteredTools.length > 0 && (
+                      <div className="flex flex-col rounded-lg border border-border/40 bg-card/20 overflow-hidden mb-2">
+                        {filteredTools.map((tool, toolIndex) => (
+                          <button
+                            key={tool.id}
+                            onClick={() => onToolSelect(tool)}
+                            className={cn(
+                              "w-full text-left px-3 py-3 text-sm transition-colors duration-200",
+                              "hover:bg-muted/80 hover:text-foreground",
+                              "border-b border-border/40 last:border-0",
+                              selectedTool?.id === tool.id && "bg-primary text-primary-foreground shadow-sm"
+                            )}
+                            style={{ animationDelay: `${toolIndex * 0.05}s` }}
+                          >
+                            <div className="font-medium">{tool.name}</div>
+                            <div className="text-xs opacity-75 truncate mt-0.5">{tool.description}</div>
+                          </button>
+                        ))}
+                      </div>
+                    )}
 
 
                     {category.subcategories?.map((subcategory) => {

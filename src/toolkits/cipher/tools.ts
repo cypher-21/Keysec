@@ -394,4 +394,250 @@ export const cipherTools: Tool[] = [
             return ModernCiphers.rc4Decrypt(S(inputs.text), key);
         }, { label: 'RC4 Decrypt' }),
     },
+    // ==================== CTF / CRYPTO ANALYSIS ====================
+    {
+        id: 'caesar-brute-force',
+        name: 'Caesar/ROT Brute Force',
+        description: 'Try all 26 Caesar cipher shifts and display results',
+        category: 'cipher',
+        keywords: ['caesar', 'brute', 'force', 'rot', 'all', 'shifts', 'ctf', 'crack'],
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'Encrypted Text', placeholder: 'Enter ciphertext to brute force...', required: true },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const text = S(inputs.text);
+            let result = '🔓 Caesar/ROT Brute Force\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
+
+            for (let shift = 1; shift <= 25; shift++) {
+                const decoded = ClassicalCiphers.caesar(text, -shift);
+                result += `ROT${shift.toString().padStart(2, ' ')}: ${decoded}\n`;
+            }
+
+            result += '\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n';
+            result += '💡 Look for readable English text above';
+            return result;
+        }, { label: 'Caesar Brute Force' }),
+    },
+    {
+        id: 'xor-brute-force',
+        name: 'XOR Single-Byte Brute Force',
+        description: 'Try all 256 single-byte XOR keys and score by printability',
+        category: 'cipher',
+        keywords: ['xor', 'brute', 'force', 'single', 'byte', 'ctf', 'crack', 'key'],
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'Encrypted Text (Hex)', placeholder: 'Enter hex-encoded ciphertext...', required: true },
+            { name: 'showTop', type: 'number', label: 'Show Top Results', defaultValue: 10, min: 1, max: 50 },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const hexInput = S(inputs.text).replace(/\s+/g, '');
+            const showTop = N(inputs.showTop, 10);
+
+            if (!/^[0-9a-fA-F]+$/.test(hexInput)) {
+                throw new Error('Input must be valid hexadecimal');
+            }
+
+            // Convert hex to bytes
+            const bytes: number[] = [];
+            for (let i = 0; i < hexInput.length; i += 2) {
+                bytes.push(parseInt(hexInput.substring(i, i + 2), 16));
+            }
+
+            interface Result {
+                key: number;
+                text: string;
+                score: number;
+            }
+
+            const results: Result[] = [];
+
+            for (let key = 0; key <= 255; key++) {
+                const decoded = bytes.map(b => b ^ key);
+                const text = String.fromCharCode(...decoded);
+
+                // Score by printable ASCII characters and common English letters
+                let score = 0;
+                for (const char of text) {
+                    const code = char.charCodeAt(0);
+                    if (code >= 32 && code <= 126) score += 1; // Printable
+                    if (/[etaoinshrdlu ]/i.test(char)) score += 2; // Common English
+                }
+
+                results.push({ key, text, score });
+            }
+
+            // Sort by score descending
+            results.sort((a, b) => b.score - a.score);
+
+            let output = '🔓 XOR Single-Byte Brute Force\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
+            output += `Input: ${bytes.length} bytes\n\n`;
+            output += `Top ${showTop} Results:\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n`;
+
+            for (let i = 0; i < Math.min(showTop, results.length); i++) {
+                const r = results[i];
+                const keyHex = r.key.toString(16).padStart(2, '0').toUpperCase();
+                const preview = r.text.substring(0, 60).replace(/[\x00-\x1f\x7f-\xff]/g, '.');
+                output += `Key 0x${keyHex} (${r.key}): ${preview}${r.text.length > 60 ? '...' : ''}\n`;
+                output += `  Score: ${r.score}\n\n`;
+            }
+
+            return output;
+        }, { label: 'XOR Brute Force' }),
+    },
+    {
+        id: 'frequency-analysis',
+        name: 'Frequency Analysis',
+        description: 'Analyze letter frequencies for breaking substitution ciphers',
+        category: 'cipher',
+        keywords: ['frequency', 'analysis', 'substitution', 'cipher', 'ctf', 'cryptanalysis'],
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'Ciphertext', placeholder: 'Enter text to analyze...', required: true },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const text = S(inputs.text).toUpperCase();
+
+            // English letter frequencies (approximate)
+            const englishFreq: Record<string, number> = {
+                'E': 12.7, 'T': 9.1, 'A': 8.2, 'O': 7.5, 'I': 7.0,
+                'N': 6.7, 'S': 6.3, 'H': 6.1, 'R': 6.0, 'D': 4.3,
+                'L': 4.0, 'C': 2.8, 'U': 2.8, 'M': 2.4, 'W': 2.4,
+                'F': 2.2, 'G': 2.0, 'Y': 2.0, 'P': 1.9, 'B': 1.5,
+                'V': 1.0, 'K': 0.8, 'J': 0.15, 'X': 0.15, 'Q': 0.10, 'Z': 0.07
+            };
+
+            // Count letters
+            const counts: Record<string, number> = {};
+            let totalLetters = 0;
+
+            for (const char of text) {
+                if (/[A-Z]/.test(char)) {
+                    counts[char] = (counts[char] || 0) + 1;
+                    totalLetters++;
+                }
+            }
+
+            if (totalLetters === 0) {
+                return 'No letters found in input';
+            }
+
+            // Calculate frequencies and sort
+            const freqs = Object.entries(counts)
+                .map(([char, count]) => ({
+                    char,
+                    count,
+                    freq: (count / totalLetters) * 100
+                }))
+                .sort((a, b) => b.freq - a.freq);
+
+            let output = '📊 Frequency Analysis\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
+            output += `Total letters analyzed: ${totalLetters}\n\n`;
+            output += 'Letter  Count   Freq%   English%  Suggested\n';
+            output += '------  ------  ------  --------  ---------\n';
+
+            // Get sorted English letters by frequency
+            const sortedEnglish = Object.entries(englishFreq)
+                .sort((a, b) => b[1] - a[1])
+                .map(e => e[0]);
+
+            for (let i = 0; i < freqs.length; i++) {
+                const f = freqs[i];
+
+                const suggestedLetter = sortedEnglish[i] || '?';
+                output += `${f.char}       ${f.count.toString().padStart(5)}   ${f.freq.toFixed(1).padStart(5)}%  ${(englishFreq[f.char] || 0).toFixed(1).padStart(5)}%     → ${suggestedLetter}\n`;
+            }
+
+            output += '\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n';
+            output += '💡 Compare cipher frequencies to English to guess substitutions\n';
+            output += '\nMost common English: E T A O I N S H R D L\n';
+            output += `Your text:           ${freqs.slice(0, 11).map(f => f.char).join(' ')}`;
+
+            return output;
+        }, { label: 'Frequency Analysis' }),
+    },
+    {
+        id: 'vigenere-analyzer',
+        name: 'Vigenère Key Length Analyzer',
+        description: 'Find probable key length using Kasiski examination and Index of Coincidence',
+        category: 'cipher',
+        keywords: ['vigenere', 'kasiski', 'key', 'length', 'ic', 'coincidence', 'ctf'],
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'Ciphertext', placeholder: 'Enter Vigenère ciphertext...', required: true },
+            { name: 'maxKeyLen', type: 'number', label: 'Max Key Length to Test', defaultValue: 20, min: 2, max: 50 },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const text = S(inputs.text).toUpperCase().replace(/[^A-Z]/g, '');
+            const maxKeyLen = N(inputs.maxKeyLen, 20);
+
+            if (text.length < 20) {
+                throw new Error('Text too short for reliable analysis (need at least 20 characters)');
+            }
+
+            // Calculate Index of Coincidence for given key length
+            function calcIC(text: string, keyLen: number): number {
+                const icValues: number[] = [];
+
+                for (let i = 0; i < keyLen; i++) {
+                    let subtext = '';
+                    for (let j = i; j < text.length; j += keyLen) {
+                        subtext += text[j];
+                    }
+
+                    if (subtext.length < 2) continue;
+
+                    const counts: Record<string, number> = {};
+                    for (const c of subtext) {
+                        counts[c] = (counts[c] || 0) + 1;
+                    }
+
+                    let sum = 0;
+                    for (const count of Object.values(counts)) {
+                        sum += count * (count - 1);
+                    }
+
+                    const n = subtext.length;
+                    const ic = sum / (n * (n - 1) / 26);
+                    icValues.push(ic);
+                }
+
+                return icValues.length > 0
+                    ? icValues.reduce((a, b) => a + b, 0) / icValues.length
+                    : 0;
+            }
+
+            // Test each key length
+            interface KeyLengthResult {
+                keyLen: number;
+                ic: number;
+            }
+
+            const results: KeyLengthResult[] = [];
+
+            for (let keyLen = 1; keyLen <= Math.min(maxKeyLen, Math.floor(text.length / 3)); keyLen++) {
+                const ic = calcIC(text, keyLen);
+                results.push({ keyLen, ic });
+            }
+
+            // Sort by IC (higher is better, closer to ~1.73 for English)
+            results.sort((a, b) => Math.abs(1.73 - a.ic) - Math.abs(1.73 - b.ic));
+
+            let output = '🔑 Vigenère Key Length Analysis\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
+            output += `Text length: ${text.length} characters\n`;
+            output += 'Expected IC: ~1.73 for English, ~1.0 for random\n\n';
+            output += 'Most Likely Key Lengths:\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
+            output += 'Length   IC      Confidence\n';
+            output += '------   ------  ----------\n';
+
+            for (let i = 0; i < Math.min(10, results.length); i++) {
+                const r = results[i];
+                const confidence = Math.max(0, Math.min(100, 100 - Math.abs(1.73 - r.ic) * 50));
+                const bar = '█'.repeat(Math.round(confidence / 10)) + '░'.repeat(10 - Math.round(confidence / 10));
+                output += `${r.keyLen.toString().padStart(4)}     ${r.ic.toFixed(3)}   ${bar} ${confidence.toFixed(0)}%\n`;
+            }
+
+            output += '\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n';
+            output += `🎯 Best guess: Key length = ${results[0]?.keyLen || '?'}\n`;
+            output += '\n💡 Use Vigenère Decrypt with keys of this length';
+
+            return output;
+        }, { label: 'Vigenère Analyzer' }),
+    },
 ];

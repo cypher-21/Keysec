@@ -388,4 +388,41 @@ export const hashTools: Tool[] = [
             return output.trim();
         }, { timeoutMs: 3000, label: 'Hash Identifier' }),
     },
+    // ==================== NTLM HASH ====================
+    {
+        id: 'ntlm-hash',
+        name: 'NTLM Hash Calculator',
+        description: 'Generate NTLM (NT Hash) from password - used in Windows authentication',
+        category: 'hash',
+        keywords: ['ntlm', 'nt', 'hash', 'windows', 'password', 'active', 'directory', 'pentest'],
+        heavy: true,
+        inputs: [
+            { name: 'password', type: 'textarea', label: 'Password', placeholder: 'Enter password to hash...', required: true },
+        ],
+        execute: async (inputs) => wrapTool(async () => {
+            const password = S(inputs.password);
+
+            // Convert password to UTF-16LE (little-endian Unicode)
+            const utf16le = new Uint8Array(password.length * 2);
+            for (let i = 0; i < password.length; i++) {
+                const code = password.charCodeAt(i);
+                utf16le[i * 2] = code & 0xFF;
+                utf16le[i * 2 + 1] = (code >> 8) & 0xFF;
+            }
+
+            // Calculate MD4 hash using the existing MD4 function
+            const md4Hash = await HashFunctions.md4(String.fromCharCode(...utf16le));
+
+            let output = '🔐 NTLM Hash Calculator\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
+            output += `Password: ${password}\n`;
+            output += `UTF-16LE bytes: ${utf16le.length}\n\n`;
+            output += '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
+            output += `NTLM Hash:\n${md4Hash.toUpperCase()}\n\n`;
+            output += '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n';
+            output += '💡 NTLM = MD4(UTF-16LE(password))\n';
+            output += '⚠️ Used in Windows AD/SAM authentication';
+
+            return output;
+        }, { label: 'NTLM Hash' }),
+    },
 ];

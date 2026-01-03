@@ -238,10 +238,10 @@ export function HomeClient() {
                             </button>
                         </div>
 
-                        <div className="p-6 lg:p-10">
-                            <div className="max-w-6xl mx-auto space-y-10">
+                        <div className="p-4 lg:p-6">
+                            <div className="max-w-5xl mx-auto space-y-6">
                                 {/* Welcome Header */}
-                                <div className="text-center space-y-5 hidden lg:block py-4">
+                                <div className="text-center space-y-2 hidden lg:block py-2">
                                     <h1 className="text-5xl xl:text-6xl font-bold tracking-tight pb-1">
                                         <Link href="/" className="text-gradient inline-block no-underline pb-2">
                                             Keyora
@@ -306,7 +306,7 @@ export function HomeClient() {
                                 </div>
 
                                 {/* Feature Cards Grid */}
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
 
                                     {/* Quick Start Card */}
                                     <div className="bg-card border border-border rounded-2xl p-6 shadow-md hover:shadow-lg transition-shadow">
