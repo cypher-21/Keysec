@@ -554,7 +554,7 @@ export function RecipeBuilder({
                     <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground">
                       <Settings className="h-12 w-12 mb-3 opacity-30" />
                       <p className="text-sm">No operations yet</p>
-                      <p className="text-xs mt-1">Click "Add Tool" to start building your recipe</p>
+                      <p className="text-xs mt-1">Click &quot;Add Tool&quot; to start building your recipe</p>
                     </div>
                   ) : (
                     <DragDropContext onDragEnd={handleDragEnd}>
