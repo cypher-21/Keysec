@@ -10,7 +10,7 @@ import { S, N, wrapTool } from '@/core/helpers';
 import { StringUtils } from './utils';
 import { TextUtilities } from './text-utils';
 
-import { computeDiff, formatDiff, getDiffStats } from '@/toolkits/developer/utils';
+import { computeDiff, formatDiff } from '@/toolkits/developer/utils';
 
 export const textTools: Tool[] = [
     {
@@ -88,7 +88,7 @@ export const textTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => {
             const distance = StringUtils.levenshteinDistance(S(inputs.string1), S(inputs.string2));
             const similarity = StringUtils.similarity(S(inputs.string1), S(inputs.string2));
-            return `Distance: ${distance}\nSimilarity: ${similarity.toFixed(2)}%`;
+            return `${distance},${similarity.toFixed(2)}`;
         }, { timeoutMs: 5000, label: 'Levenshtein' }),
     },
     {
@@ -113,7 +113,7 @@ export const textTools: Tool[] = [
         inputs: [{ name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to analyze...', required: true }],
         execute: async (inputs) => wrapTool(() => {
             const analysis = TextUtilities.analyzeText(S(inputs.text));
-            return `📊 Text Analysis\n• Characters: ${analysis.characters}\n• Words: ${analysis.words}\n• Lines: ${analysis.lines}\n• Sentences: ${analysis.sentences}\n• Reading time: ${analysis.readingTime} min`;
+            return `${analysis.characters},${analysis.words},${analysis.lines},${analysis.sentences},${analysis.readingTime}`;
         }, { label: 'Text Analyze' }),
     },
     {
@@ -150,7 +150,7 @@ export const textTools: Tool[] = [
         ],
         execute: async (inputs) => wrapTool(() => {
             const emails = TextUtilities.extractEmails(S(inputs.text));
-            return emails.length > 0 ? `Found ${emails.length} email(s):\n${emails.join(S(inputs.outputDelimiter, '\n'))}` : 'No email addresses found.';
+            return emails.join(S(inputs.outputDelimiter, '\n'));
         }, { label: 'Extract Emails' }),
     },
     {
@@ -170,9 +170,8 @@ export const textTools: Tool[] = [
         ],
         execute: async (inputs) => wrapTool(() => {
             const diff = computeDiff(S(inputs.text1), S(inputs.text2));
-            const stats = getDiffStats(diff);
             const formatted = formatDiff(diff, S(inputs.format, 'unified') as 'unified' | 'side-by-side' | 'inline');
-            return `${formatted}\n\n📊 Stats: +${stats.added} -${stats.removed} ~${(stats.similarity * 100).toFixed(1)}% similar`;
+            return formatted;
         }, { label: 'Text Diff' }),
     },
     {
@@ -241,44 +240,17 @@ export const textTools: Tool[] = [
             const globalRegex = new RegExp(pattern, flags.includes('g') ? flags : flags + 'g');
             const matches = [...text.matchAll(globalRegex)];
 
-            let output = `🔍 Regex Test Results\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n`;
-            output += `Pattern: /${pattern}/${flags}\n`;
-            output += `Matches: ${matches.length}\n\n`;
-
-            if (matches.length === 0) {
-                output += `❌ No matches found.\n\n`;
-                output += `Tips:\n`;
-                output += `• Check if your pattern is correct\n`;
-                output += `• Try adding 'i' flag for case-insensitive\n`;
-                output += `• Use \\b for word boundaries\n`;
-            } else {
-                output += `Matches:\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n`;
-
-                matches.slice(0, 20).forEach((m, i) => {
-                    output += `${i + 1}. "${m[0]}" (pos: ${m.index})\n`;
-                    if (m.length > 1) {
-                        output += `   Groups: `;
-                        for (let g = 1; g < m.length; g++) {
-                            output += `$${g}="${m[g] || ''}" `;
-                        }
-                        output += `\n`;
-                    }
-                });
-
-                if (matches.length > 20) {
-                    output += `\n... and ${matches.length - 20} more matches\n`;
-                }
-            }
-
-            // Show replace result if replace pattern provided
+            // If replace pattern provided, return replaced text
             if (replaceWith && matches.length > 0) {
-                output += `\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n`;
-                output += `Replace Result:\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n`;
-                const replaced = text.replace(regex, replaceWith);
-                output += replaced;
+                return text.replace(regex, replaceWith);
             }
 
-            return output;
+            // Otherwise return matches
+            if (matches.length === 0) {
+                return '';
+            }
+
+            return matches.map(m => m[0]).join('\n');
         }, { timeoutMs: 5000, label: 'Regex Tester' }),
     },
     // ==================== CTF FLAG EXTRACTOR ====================
@@ -360,25 +332,11 @@ export const textTools: Tool[] = [
                 }
             }
 
-            let output = '🚩 CTF Flag Extractor\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
-
             if (flags.length === 0) {
-                output += '❌ No flags found.\n\n';
-                output += 'Searched patterns:\n';
-                output += '• FLAG{...}, CTF{...}, HTB{...}, THM{...}\n';
-                output += '• PicoCTF{...}, ROOT{...}, USER{...}\n';
-                output += '• KEY{...}, SECRET{...}, HASH{...}\n';
-                if (customPattern) {
-                    output += `• ${customPattern.replace(/\{.*$/, '')}{...} (custom)\n`;
-                }
-            } else {
-                output += `✅ Found ${flags.length} flag(s):\n\n`;
-                flags.forEach((flag, i) => {
-                    output += `${i + 1}. ${flag}\n`;
-                });
+                return '';
             }
 
-            return output;
+            return flags.join('\n');
         }, { label: 'Flag Extractor' }),
     },
 ];

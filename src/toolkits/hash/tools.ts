@@ -254,9 +254,7 @@ export const hashTools: Tool[] = [
         ],
         execute: async (inputs) => wrapTool(() => {
             const isValid = HashFunctions.verifyHash(S(inputs.text), S(inputs.hash), S(inputs.algorithm));
-            return isValid
-                ? `✅ Hash verification PASSED\nInput matches the provided hash.`
-                : `❌ Hash verification FAILED\nInput does not match the provided hash.`;
+            return isValid ? 'VALID' : 'INVALID';
         }, { label: 'Hash Verify' }),
     },
     {
@@ -369,23 +367,18 @@ export const hashTools: Tool[] = [
             }
 
             if (matches.length === 0) {
-                return `❓ Unknown Hash Type\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nLength: ${len} characters\nHex only: ${isHex ? 'Yes' : 'No'}\nBase64: ${isBase64 ? 'Possibly' : 'No'}\n\nNo matching hash patterns found.`;
+                return `Unknown (length: ${len}, hex: ${isHex})`;
             }
 
             // Sort by confidence
             matches.sort((a, b) => b.confidence - a.confidence);
 
-            let output = `🔍 Hash Identification\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nLength: ${len} characters\n\n`;
-            output += 'Possible Types:\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
-
+            const outputLines: string[] = [];
             for (const m of matches) {
-                const bar = '█'.repeat(Math.floor(m.confidence / 10)) + '░'.repeat(10 - Math.floor(m.confidence / 10));
-                output += `${m.name}\n`;
-                output += `  Confidence: ${bar} ${m.confidence}%\n`;
-                output += `  ${m.description}\n\n`;
+                outputLines.push(`${m.name} (${m.confidence}%)`);
             }
 
-            return output.trim();
+            return outputLines.join('\n');
         }, { timeoutMs: 3000, label: 'Hash Identifier' }),
     },
     // ==================== NTLM HASH ====================
@@ -413,16 +406,7 @@ export const hashTools: Tool[] = [
             // Calculate MD4 hash using the existing MD4 function
             const md4Hash = await HashFunctions.md4(String.fromCharCode(...utf16le));
 
-            let output = '🔐 NTLM Hash Calculator\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
-            output += `Password: ${password}\n`;
-            output += `UTF-16LE bytes: ${utf16le.length}\n\n`;
-            output += '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
-            output += `NTLM Hash:\n${md4Hash.toUpperCase()}\n\n`;
-            output += '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n';
-            output += '💡 NTLM = MD4(UTF-16LE(password))\n';
-            output += '⚠️ Used in Windows AD/SAM authentication';
-
-            return output;
+            return md4Hash.toUpperCase();
         }, { label: 'NTLM Hash' }),
     },
 ];

@@ -20,7 +20,7 @@ export const jwtTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => {
             const jwt = S(inputs.text);
             const { header, payload, signature } = ParseUtils.jwtDecode(jwt);
-            return `Header:\n${JSON.stringify(header, null, 2)}\n\nPayload:\n${JSON.stringify(payload, null, 2)}\n\nSignature:\n${signature}`;
+            return JSON.stringify({ header, payload, signature }, null, 2);
         }, { timeoutMs: 5000, label: 'JWT Decode' }),
     },
     {

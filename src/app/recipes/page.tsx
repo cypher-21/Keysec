@@ -188,8 +188,8 @@ function RecipesPageContent() {
 
   if (showBuilder) {
     return (
-      <div className="h-screen flex flex-col">
-        <div className="flex-1 p-4">
+      <div className="h-screen flex flex-col overflow-hidden">
+        <div className="flex-1 p-4 overflow-hidden">
           <RecipeBuilder
             initialRecipe={currentRecipe || undefined}
             onSave={handleSaveRecipe}

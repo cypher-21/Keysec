@@ -159,9 +159,9 @@ export const parsersTools: Tool[] = [
             const json = S(inputs.text);
             const result = FormatConverters.validateJSON(json);
             if (result.valid) {
-                return `✅ Valid JSON\n\nFormatted:\n${result.formatted}`;
+                return result.formatted || json;
             } else {
-                return `❌ Invalid JSON\n\nError: ${result.error}`;
+                throw new Error(result.error || 'Invalid JSON');
             }
         }, { timeoutMs: 5000, label: 'JSON Validator' }),
     },

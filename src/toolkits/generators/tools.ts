@@ -130,30 +130,7 @@ export const generatorsTools: Tool[] = [
                 uuids.push(uppercase ? uuid.toUpperCase() : uuid);
             }
 
-            const versionLabels: Record<string, string> = {
-                'v1': 'v1 (Timestamp + Node)',
-                'v3': 'v3 (MD5 Deterministic)',
-                'v4': 'v4 (Random)',
-                'v5': 'v5 (SHA-1 Deterministic)',
-                'v6': 'v6 (Sortable Timestamp)',
-                'v7': 'v7 (Unix ms + Random)',
-            };
-
-            const versionInfo: Record<string, string> = {
-                'v1': '📅 Encodes timestamp and node (MAC-like)',
-                'v3': '🔐 MD5 hash of namespace + name (deterministic)',
-                'v4': '🎲 Cryptographically random (most common)',
-                'v5': '🔐 SHA-1 hash of namespace + name (deterministic)',
-                'v6': '📊 Reordered timestamp for database sortability',
-                'v7': '⏱️ Unix timestamp (ms) + random - modern & sortable',
-            };
-
-            let info = `\n\n${versionInfo[version] || ''}`;
-            if ((version === 'v3' || version === 'v5') && name) {
-                info += `\n   Name: "${name}"\n   Namespace: ${namespace}`;
-            }
-
-            return `🆔 Generated ${count} UUID${count > 1 ? 's' : ''} (${versionLabels[version]}):\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n${uuids.join('\n')}${info}`;
+            return uuids.join('\n');
         }, { label: 'UUID Generator' }),
     },
     {
@@ -189,9 +166,7 @@ export const generatorsTools: Tool[] = [
         inputs: [{ name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to calculate entropy...', required: true }],
         execute: async (inputs) => wrapTool(() => {
             const entropy = Generators.calculateEntropy(S(inputs.text));
-            const percentage = ((entropy / 8) * 100).toFixed(2);
-            const interp = entropy < 2 ? 'Very low' : entropy < 4 ? 'Low' : entropy < 6 ? 'Medium' : entropy < 7 ? 'High' : 'Very high';
-            return `📊 Entropy Analysis\n\nShannon Entropy: ${entropy.toFixed(4)} bits/symbol\nRelative: ${percentage}%\nInterpretation: ${interp} entropy`;
+            return entropy.toFixed(4);
         }, { label: 'Entropy Calculator' }),
     },
     {
@@ -257,7 +232,7 @@ export const generatorsTools: Tool[] = [
             if (/[a-z]/.test(pwd)) score++; if (/[A-Z]/.test(pwd)) score++;
             if (/[0-9]/.test(pwd)) score++; if (/[^a-zA-Z0-9]/.test(pwd)) score++;
             const strength = score <= 2 ? 'Weak' : score <= 4 ? 'Fair' : score <= 6 ? 'Strong' : 'Very Strong';
-            return `Strength: ${strength} (${score}/7)\nLength: ${pwd.length}\nLowercase: ${/[a-z]/.test(pwd) ? '✓' : '✗'}\nUppercase: ${/[A-Z]/.test(pwd) ? '✓' : '✗'}\nNumbers: ${/[0-9]/.test(pwd) ? '✓' : '✗'}\nSymbols: ${/[^a-zA-Z0-9]/.test(pwd) ? '✓' : '✗'}`;
+            return `${strength},${score}/7`;
         }, { label: 'Password Strength' }),
     },
     {
@@ -321,7 +296,7 @@ export const generatorsTools: Tool[] = [
             // Calculate time counter
             const now = Math.floor(Date.now() / 1000);
             const counter = Math.floor(now / period);
-            const timeRemaining = period - (now % period);
+
 
             // Counter to bytes (8 bytes, big-endian)
             const counterBytes = new Uint8Array(8);
@@ -344,24 +319,10 @@ export const generatorsTools: Tool[] = [
                 (hmac[offset + 3] & 0xff);
             const otp = (binary % Math.pow(10, digits)).toString().padStart(digits, '0');
 
-            // Calculate next code
-            const nextCounter = counter + 1;
-            const nextCounterBytes = new Uint8Array(8);
-            let nextTemp = nextCounter;
-            for (let i = 7; i >= 0; i--) {
-                nextCounterBytes[i] = nextTemp & 0xff;
-                nextTemp = Math.floor(nextTemp / 256);
-            }
-            const nextSignature = await crypto.subtle.sign('HMAC', key, nextCounterBytes);
-            const nextHmac = new Uint8Array(nextSignature);
-            const nextOffset = nextHmac[nextHmac.length - 1] & 0x0f;
-            const nextBinary = ((nextHmac[nextOffset] & 0x7f) << 24) |
-                ((nextHmac[nextOffset + 1] & 0xff) << 16) |
-                ((nextHmac[nextOffset + 2] & 0xff) << 8) |
-                (nextHmac[nextOffset + 3] & 0xff);
-            const nextOtp = (nextBinary % Math.pow(10, digits)).toString().padStart(digits, '0');
 
-            return `🔐 TOTP Code\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n📍 Current Code: ${otp}\n⏱️ Expires in: ${timeRemaining} seconds\n\n📍 Next Code: ${nextOtp}\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n⚙️ Settings: ${digits} digits, ${period}s period`;
+
+
+            return otp;
         }, { timeoutMs: 5000, label: 'TOTP Generator' }),
     },
     {
@@ -450,11 +411,11 @@ export const generatorsTools: Tool[] = [
                         results.push(date.toISOString().split('T')[0]);
                         break;
                     default:
-                        results.push(`📋 ${first} ${last}\n   📧 ${email}\n   📱 ${phone}\n   📍 ${address}`);
+                        results.push(`${first} ${last}, ${email}, ${phone}, ${address}`);
                 }
             }
 
-            return `🎲 Generated ${count} ${type === 'person' ? 'Person Profile(s)' : type}:\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n${results.join('\n\n')}`;
+            return results.join('\n');
         }, { timeoutMs: 3000, label: 'Fake Data' }),
     },
     // ==================== BARCODE GENERATOR ====================
@@ -653,18 +614,7 @@ export const generatorsTools: Tool[] = [
 
             const keys = Array.from({ length: count }, generateKey);
 
-            let output = `🔑 API Key Generator\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nFormat: ${format}\n`;
-            if (format === 'prefixed') output += `Prefix: ${prefix}\n`;
-            output += `Length: ${format === 'uuid' ? '36 (UUID)' : format === 'jwt' ? '~93 (JWT-like)' : length}\n\n`;
-
-            output += `Generated Key${count > 1 ? 's' : ''}:\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n`;
-            keys.forEach((key, i) => {
-                output += count > 1 ? `${i + 1}. ${key}\n` : `${key}`;
-            });
-
-            output += `\n\n⚠️ Store these keys securely. They cannot be recovered after you leave this page.`;
-
-            return output;
+            return keys.join('\n');
         }, { timeoutMs: 3000, label: 'API Key Generator' }),
     },
 ];

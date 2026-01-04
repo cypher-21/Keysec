@@ -79,21 +79,17 @@ export const cipherTools: Tool[] = [
 
             switch (preset) {
                 case 'rot13':
-                    return `🔄 ROT13 (shift 13, letters only):\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n${ClassicalCiphers.rot13(text)}\n\n💡 Same operation encodes and decodes`;
+                    return ClassicalCiphers.rot13(text);
                 case 'rot5':
-                    return `🔢 ROT5 (shift 5, digits only):\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n${ClassicalCiphers.rot5(text)}\n\n💡 Same operation encodes and decodes`;
+                    return ClassicalCiphers.rot5(text);
                 case 'rot18':
-                    return `🔤 ROT18 (ROT13 letters + ROT5 digits):\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n${ClassicalCiphers.rot18(text)}\n\n💡 Same operation encodes and decodes`;
+                    return ClassicalCiphers.rot18(text);
                 case 'rot47':
-                    return `📝 ROT47 (shift 47, all printable ASCII):\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n${ClassicalCiphers.rot47(text)}\n\n💡 Same operation encodes and decodes`;
+                    return ClassicalCiphers.rot47(text);
                 case 'custom':
                     const shift = N(inputs.customShift, 13);
                     const charset = S(inputs.charset, 'letters') as 'letters' | 'digits' | 'printable' | 'all';
-                    const charsetLabel = charset === 'letters' ? 'letters' :
-                        charset === 'digits' ? 'digits' :
-                            charset === 'all' ? 'letters + digits' :
-                                'all printable ASCII';
-                    return `⚙️ Custom ROT (shift ${shift}, ${charsetLabel}):\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n${ClassicalCiphers.rotN(text, shift, charset)}\n\n💡 Use shift -${shift} to decode`;
+                    return ClassicalCiphers.rotN(text, shift, charset);
                 default:
                     return ClassicalCiphers.rot13(text);
             }
@@ -406,16 +402,14 @@ export const cipherTools: Tool[] = [
         ],
         execute: async (inputs) => wrapTool(() => {
             const text = S(inputs.text);
-            let result = '🔓 Caesar/ROT Brute Force\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
+            const results: string[] = [];
 
             for (let shift = 1; shift <= 25; shift++) {
                 const decoded = ClassicalCiphers.caesar(text, -shift);
-                result += `ROT${shift.toString().padStart(2, ' ')}: ${decoded}\n`;
+                results.push(`ROT${shift.toString().padStart(2, ' ')}: ${decoded}`);
             }
 
-            result += '\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n';
-            result += '💡 Look for readable English text above';
-            return result;
+            return results.join('\n');
         }, { label: 'Caesar Brute Force' }),
     },
     {
@@ -468,19 +462,16 @@ export const cipherTools: Tool[] = [
             // Sort by score descending
             results.sort((a, b) => b.score - a.score);
 
-            let output = '🔓 XOR Single-Byte Brute Force\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
-            output += `Input: ${bytes.length} bytes\n\n`;
-            output += `Top ${showTop} Results:\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n`;
+            const outputLines: string[] = [];
 
             for (let i = 0; i < Math.min(showTop, results.length); i++) {
                 const r = results[i];
                 const keyHex = r.key.toString(16).padStart(2, '0').toUpperCase();
                 const preview = r.text.substring(0, 60).replace(/[\x00-\x1f\x7f-\xff]/g, '.');
-                output += `Key 0x${keyHex} (${r.key}): ${preview}${r.text.length > 60 ? '...' : ''}\n`;
-                output += `  Score: ${r.score}\n\n`;
+                outputLines.push(`0x${keyHex}: ${preview}${r.text.length > 60 ? '...' : ''}`);
             }
 
-            return output;
+            return outputLines.join('\n');
         }, { label: 'XOR Brute Force' }),
     },
     {
@@ -496,13 +487,7 @@ export const cipherTools: Tool[] = [
             const text = S(inputs.text).toUpperCase();
 
             // English letter frequencies (approximate)
-            const englishFreq: Record<string, number> = {
-                'E': 12.7, 'T': 9.1, 'A': 8.2, 'O': 7.5, 'I': 7.0,
-                'N': 6.7, 'S': 6.3, 'H': 6.1, 'R': 6.0, 'D': 4.3,
-                'L': 4.0, 'C': 2.8, 'U': 2.8, 'M': 2.4, 'W': 2.4,
-                'F': 2.2, 'G': 2.0, 'Y': 2.0, 'P': 1.9, 'B': 1.5,
-                'V': 1.0, 'K': 0.8, 'J': 0.15, 'X': 0.15, 'Q': 0.10, 'Z': 0.07
-            };
+
 
             // Count letters
             const counts: Record<string, number> = {};
@@ -528,29 +513,15 @@ export const cipherTools: Tool[] = [
                 }))
                 .sort((a, b) => b.freq - a.freq);
 
-            let output = '📊 Frequency Analysis\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
-            output += `Total letters analyzed: ${totalLetters}\n\n`;
-            output += 'Letter  Count   Freq%   English%  Suggested\n';
-            output += '------  ------  ------  --------  ---------\n';
+            const outputLines: string[] = [];
+            outputLines.push(`Total: ${totalLetters}`);
+            outputLines.push('Letter,Count,Freq%');
 
-            // Get sorted English letters by frequency
-            const sortedEnglish = Object.entries(englishFreq)
-                .sort((a, b) => b[1] - a[1])
-                .map(e => e[0]);
-
-            for (let i = 0; i < freqs.length; i++) {
-                const f = freqs[i];
-
-                const suggestedLetter = sortedEnglish[i] || '?';
-                output += `${f.char}       ${f.count.toString().padStart(5)}   ${f.freq.toFixed(1).padStart(5)}%  ${(englishFreq[f.char] || 0).toFixed(1).padStart(5)}%     → ${suggestedLetter}\n`;
+            for (const f of freqs) {
+                outputLines.push(`${f.char},${f.count},${f.freq.toFixed(1)}`);
             }
 
-            output += '\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n';
-            output += '💡 Compare cipher frequencies to English to guess substitutions\n';
-            output += '\nMost common English: E T A O I N S H R D L\n';
-            output += `Your text:           ${freqs.slice(0, 11).map(f => f.char).join(' ')}`;
-
-            return output;
+            return outputLines.join('\n');
         }, { label: 'Frequency Analysis' }),
     },
     {
@@ -619,25 +590,16 @@ export const cipherTools: Tool[] = [
             // Sort by IC (higher is better, closer to ~1.73 for English)
             results.sort((a, b) => Math.abs(1.73 - a.ic) - Math.abs(1.73 - b.ic));
 
-            let output = '🔑 Vigenère Key Length Analysis\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
-            output += `Text length: ${text.length} characters\n`;
-            output += 'Expected IC: ~1.73 for English, ~1.0 for random\n\n';
-            output += 'Most Likely Key Lengths:\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
-            output += 'Length   IC      Confidence\n';
-            output += '------   ------  ----------\n';
+            const outputLines: string[] = [];
+            outputLines.push('Length,IC,Confidence%');
 
             for (let i = 0; i < Math.min(10, results.length); i++) {
                 const r = results[i];
                 const confidence = Math.max(0, Math.min(100, 100 - Math.abs(1.73 - r.ic) * 50));
-                const bar = '█'.repeat(Math.round(confidence / 10)) + '░'.repeat(10 - Math.round(confidence / 10));
-                output += `${r.keyLen.toString().padStart(4)}     ${r.ic.toFixed(3)}   ${bar} ${confidence.toFixed(0)}%\n`;
+                outputLines.push(`${r.keyLen},${r.ic.toFixed(3)},${confidence.toFixed(0)}`);
             }
 
-            output += '\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n';
-            output += `🎯 Best guess: Key length = ${results[0]?.keyLen || '?'}\n`;
-            output += '\n💡 Use Vigenère Decrypt with keys of this length';
-
-            return output;
+            return outputLines.join('\n');
         }, { label: 'Vigenère Analyzer' }),
     },
 ];

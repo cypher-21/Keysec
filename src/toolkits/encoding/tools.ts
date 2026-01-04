@@ -17,7 +17,6 @@ import {
     brainfuckInterpret,
     brainfuckEncode,
     unicodeNormalize,
-    unicodeNormalizeInfo,
 } from './utils';
 
 export const encodingTools: Tool[] = [
@@ -247,10 +246,10 @@ export const encodingTools: Tool[] = [
                 const result = await base58CheckDecode(S(inputs.text));
 
                 if (!result.valid) {
-                    return `❌ Checksum Validation Failed\n\nError: ${result.error || 'Invalid checksum'}\nPartial Data: ${result.data}`;
+                    throw new Error(result.error || 'Invalid checksum');
                 }
 
-                return `✅ Checksum Valid\n\nDecoded Data:\n${result.data}`;
+                return result.data;
             }, {
                 timeoutMs: 8000,
                 label: 'Base58Check Decode',
@@ -344,23 +343,7 @@ export const encodingTools: Tool[] = [
                 const text = S(inputs.text);
                 const form = S(inputs.form, 'NFC') as 'NFC' | 'NFD' | 'NFKC' | 'NFKD';
 
-                const info = unicodeNormalizeInfo(text);
-                const normalized = unicodeNormalize(text, form);
-
-                return `Selected Form (${form}):\n${normalized}\n\n` +
-                    `═══════════════════════════════════\n\n` +
-                    `All Normalization Forms:\n\n` +
-                    `Original (${info.stats.originalLength} chars):\n${info.original}\n\n` +
-                    `NFC (${info.stats.nfcLength} chars):\n${info.nfc}\n\n` +
-                    `NFD (${info.stats.nfdLength} chars):\n${info.nfd}\n\n` +
-                    `NFKC (${info.stats.nfkcLength} chars):\n${info.nfkc}\n\n` +
-                    `NFKD (${info.stats.nfkdLength} chars):\n${info.nfkd}\n\n` +
-                    `═══════════════════════════════════\n\n` +
-                    `Info:\n` +
-                    `- NFC: Canonical composition (most common)\n` +
-                    `- NFD: Canonical decomposition\n` +
-                    `- NFKC: Compatibility composition\n` +
-                    `- NFKD: Compatibility decomposition`;
+                return unicodeNormalize(text, form);
             }, {
                 timeoutMs: 3000,
                 label: 'Unicode Normalize',

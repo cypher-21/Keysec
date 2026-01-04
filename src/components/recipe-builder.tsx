@@ -1,13 +1,12 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo, ComponentType } from 'react';
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
 import {
   Play,
   Save,
   Download,
   Trash2,
-  Plus,
   Settings,
   Eye,
   EyeOff,
@@ -21,8 +20,31 @@ import {
   GripVertical,
   Home as HomeIcon,
   Share2,
-  X
+  Search,
+  Star,
+  Clock,
+  Hash,
+  Code,
+  Key,
+  FileText,
+  Package,
+  FileCode,
+  Lock,
+  Layers,
+  Palette,
+  Terminal,
+  Calculator,
+  Sparkles,
+  Globe,
+  Wand2,
+  Brain,
+  Shield,
+  Binary,
+  KeyRound,
+  Moon,
+  Sun
 } from 'lucide-react';
+import { useTheme } from '@/components/theme-provider';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -30,12 +52,38 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Tool } from '@/types';
 import { Recipe, RecipeOperation, RecipeEngine, RecipeExecution } from '@/core/recipe';
-import { allTools } from '@/core/registry';
-import { motion, AnimatePresence } from 'framer-motion';
+import { allTools, categories as allCategories } from '@/core/registry';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { useDebouncedAsync } from '@/hooks/use-debounced-async';
+import { runMagicChain, detectEncoding, MagicResult, getToolById } from '@/lib/magic-detection';
+import { useFavorites } from '@/hooks/use-favorites';
 import Link from 'next/link';
+
+// Category icons map (same as sidebar.tsx)
+const categoryIcons: Record<string, ComponentType<{ className?: string }>> = {
+  hash: Hash,
+  encoding: Code,
+  cipher: Key,
+  text: FileText,
+  compression: Package,
+  formats: FileCode,
+  parsers: FileCode,
+  jwt: KeyRound,
+  'password-hashing': Lock,
+  certificates: FileCode,
+  blockchain: Layers,
+  color: Palette,
+  developer: Terminal,
+  math: Calculator,
+  generators: Sparkles,
+  networking: Globe,
+  magic: Wand2,
+  ai: Brain,
+  security: Shield,
+  'security-analysis': Shield,
+  forensics: Binary,
+};
 
 interface RecipeBuilderProps {
   initialRecipe?: Recipe;
@@ -60,14 +108,47 @@ export function RecipeBuilder({
   const [isExecuting, setIsExecuting] = useState(false);
   const [currentExecution, setCurrentExecution] = useState<RecipeExecution | null>(null);
   const [autoBake, setAutoBake] = useState(true);
-  const [showAddTool, setShowAddTool] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [mounted, setMounted] = useState(false);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const exportMenuRef = useRef<HTMLDivElement>(null);
 
+  // Sidebar category accordion state
+  const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
+
+  // Recent tools (last 5 added to recipes)
+  const [recentToolIds, setRecentToolIds] = useState<string[]>([]);
+
+  // Magic detection state
+  const [magicResult, setMagicResult] = useState<MagicResult | null>(null);
+  const [showMagicSuggestion, setShowMagicSuggestion] = useState(false);
+  const [inputHasMagic, setInputHasMagic] = useState(false);
+  const [outputHasMagic, setOutputHasMagic] = useState(false);
+
   const { toast } = useToast();
+
+  const { theme, setTheme } = useTheme();
+  const { getFavoriteTools } = useFavorites();
   const recipeEngine = RecipeEngine.getInstance();
+
+  // Get recipe-safe categories (exclude informational tools)
+  const recipeSafeCategories = useMemo(() => {
+    return allCategories.map(cat => ({
+      ...cat,
+      tools: cat.tools.filter(tool => !tool.informational)
+    })).filter(cat => cat.tools.length > 0);
+  }, []);
+
+  const visibleTools = recipeSafeCategories.flatMap((c) => c.tools);
+  const favoriteTools = getFavoriteTools(visibleTools);
+
+  // Get recent tools
+  const recentTools = useMemo(() => {
+    return recentToolIds
+      .map(id => allTools.find(t => t.id === id))
+      .filter((t): t is Tool => t !== undefined && !t.informational)
+      .slice(0, 5);
+  }, [recentToolIds]);
 
   const setAutoBakeMode = (next: boolean) => {
     setAutoBake(next);
@@ -88,10 +169,13 @@ export function RecipeBuilder({
       if (saved !== null) {
         setAutoBake(saved === 'true');
       }
+      const savedRecent = localStorage.getItem('keyora:recentRecipeTools');
+      if (savedRecent) {
+        setRecentToolIds(JSON.parse(savedRecent));
+      }
     } catch { }
   }, []);
 
-  // Alt+R keyboard shortcut -> Back to Recipes
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.altKey && (e.key === 'r' || e.key === 'R')) {
@@ -103,7 +187,6 @@ export function RecipeBuilder({
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // Close export menu on outside click or ESC
   useEffect(() => {
     if (!exportMenuOpen) return;
     const onDown = (e: MouseEvent) => {
@@ -123,7 +206,17 @@ export function RecipeBuilder({
     };
   }, [exportMenuOpen]);
 
-  // Debounced/cancellable execution hook
+  // Check for magic detection availability when input/output changes
+  useEffect(() => {
+    const inputDetection = input.trim() ? detectEncoding(input) : null;
+    setInputHasMagic(!!inputDetection);
+  }, [input]);
+
+  useEffect(() => {
+    const outputDetection = output.trim() ? detectEncoding(output) : null;
+    setOutputHasMagic(!!outputDetection);
+  }, [output]);
+
   const debouncedExec = useDebouncedAsync(async (signal: AbortSignal) => {
     const execution = await recipeEngine.executeRecipe(recipe, input, autoBake, signal);
     setCurrentExecution(execution);
@@ -135,7 +228,6 @@ export function RecipeBuilder({
     return execution;
   }, { delay: 300 });
 
-  // Auto-execute when input or recipe changes (if autoBake is enabled)
   useEffect(() => {
     if (autoBake && input.trim() && recipe.operations.length > 0) {
       debouncedExec.run().catch(() => { });
@@ -155,30 +247,16 @@ export function RecipeBuilder({
 
   const executeRecipe = async () => {
     if (!input.trim()) {
-      toast({
-        variant: "warning",
-        title: "No input provided",
-        description: "Please provide some input to process"
-      });
+      toast({ variant: "warning", title: "No input provided", description: "Please provide some input to process" });
       return;
     }
-
     if (recipe.operations.length === 0) {
-      toast({
-        variant: "warning",
-        title: "No operations",
-        description: "Please add some operations to your recipe"
-      });
+      toast({ variant: "warning", title: "No operations", description: "Please add some operations to your recipe" });
       return;
     }
-
     const validation = recipeEngine.validateRecipe(recipe);
     if (!validation.valid) {
-      toast({
-        variant: "destructive",
-        title: "Recipe validation failed",
-        description: validation.errors[0]
-      });
+      toast({ variant: "destructive", title: "Recipe validation failed", description: validation.errors[0] });
       return;
     }
 
@@ -187,97 +265,124 @@ export function RecipeBuilder({
     try {
       const execution = await recipeEngine.executeRecipe(recipe, input, autoBake);
       setCurrentExecution(execution);
-
       if (execution.success) {
         setOutput(execution.output || '');
-        toast({
-          variant: "success",
-          title: "Recipe executed successfully",
-          description: `Completed in ${execution.executionTime.toFixed(0)}ms`
-        });
+        toast({ variant: "success", title: "Recipe executed successfully", description: `Completed in ${execution.executionTime.toFixed(0)}ms` });
       } else {
         setOutput('');
-        toast({
-          variant: "destructive",
-          title: "Recipe execution failed",
-          description: execution.error
-        });
+        toast({ variant: "destructive", title: "Recipe execution failed", description: execution.error });
       }
     } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Execution error",
-        description: error instanceof Error ? error.message : String(error)
-      });
+      toast({ variant: "destructive", title: "Execution error", description: error instanceof Error ? error.message : String(error) });
     } finally {
       setIsExecuting(false);
     }
   };
 
+  // Handle drag end for both sidebar tools and recipe reordering
   const handleDragEnd = (result: DropResult) => {
-    if (!result.destination) return;
+    const { source, destination, draggableId } = result;
+    if (!destination) return;
 
-    const sourceIndex = result.source.index;
-    const destIndex = result.destination.index;
-
-    if (sourceIndex === destIndex) return;
-
-    const newOperations = Array.from(recipe.operations);
-    const [removed] = newOperations.splice(sourceIndex, 1);
-    newOperations.splice(destIndex, 0, removed);
-
-    newOperations.forEach((op, index) => {
-      op.position = index;
-    });
-
-    setRecipe({
-      ...recipe,
-      operations: newOperations,
-      metadata: {
-        ...recipe.metadata,
-        modified: new Date().toISOString()
+    // Case 1: Dragging a tool from sidebar to recipe
+    if (source.droppableId.startsWith('tools-') && destination.droppableId === 'recipe-operations') {
+      const tool = allTools.find(t => t.id === draggableId);
+      if (tool) {
+        addOperation(tool, destination.index);
       }
-    });
+      return;
+    }
+
+    // Case 2: Reordering within recipe
+    if (source.droppableId === 'recipe-operations' && destination.droppableId === 'recipe-operations') {
+      const sourceIndex = source.index;
+      const destIndex = destination.index;
+      if (sourceIndex === destIndex) return;
+
+      const newOperations = Array.from(recipe.operations);
+      const [removed] = newOperations.splice(sourceIndex, 1);
+      newOperations.splice(destIndex, 0, removed);
+      newOperations.forEach((op, index) => { op.position = index; });
+
+      setRecipe({
+        ...recipe,
+        operations: newOperations,
+        metadata: { ...recipe.metadata, modified: new Date().toISOString() }
+      });
+    }
   };
 
   const addOperation = (tool: Tool, position?: number) => {
     recipeEngine.addOperationToRecipe(recipe, tool, position);
     setRecipe({ ...recipe });
-    setShowAddTool(false);
-    setSearchQuery('');
+
+    setRecentToolIds(prev => {
+      const updated = [tool.id, ...prev.filter(id => id !== tool.id)].slice(0, 10);
+      try { localStorage.setItem('keyora:recentRecipeTools', JSON.stringify(updated)); } catch { }
+      return updated;
+    });
+
+    toast({ variant: "success", title: "Operation added", description: `${tool.name} added to recipe` });
+  };
+
+  // Magic detection handler
+  const runMagic = (source: 'input' | 'output') => {
+    const textToAnalyze = source === 'input' ? input : output;
+    if (!textToAnalyze.trim()) {
+      toast({ variant: "warning", title: "No data", description: `${source === 'input' ? 'Input' : 'Output'} is empty` });
+      return;
+    }
+
+    const result = runMagicChain(textToAnalyze);
+    if (!result.success || result.chain.length === 0) {
+      toast({ variant: "warning", title: "No detection", description: "Could not detect any known encoding patterns" });
+      return;
+    }
+
+    setMagicResult(result);
+
+    setShowMagicSuggestion(true);
+  };
+
+  const applyMagicSuggestion = () => {
+    if (!magicResult) return;
+
+    // Add each tool in the chain to the recipe
+    for (const detection of magicResult.chain) {
+      const tool = getToolById(detection.toolId);
+      if (tool) {
+        recipeEngine.addOperationToRecipe(recipe, tool);
+      }
+    }
+    setRecipe({ ...recipe });
+    setShowMagicSuggestion(false);
+    setMagicResult(null);
 
     toast({
       variant: "success",
-      title: "Operation added",
-      description: `${tool.name} added to recipe`
+      title: "Pipeline applied",
+      description: `Added ${magicResult.chain.length} operation(s) to recipe`
     });
+  };
+
+  const dismissMagicSuggestion = () => {
+    setShowMagicSuggestion(false);
+    setMagicResult(null);
   };
 
   const removeOperation = (operationId: string) => {
     recipeEngine.removeOperationFromRecipe(recipe, operationId);
     setRecipe({ ...recipe });
-
-    toast({
-      variant: "success",
-      title: "Operation removed",
-      description: "Operation removed from recipe"
-    });
+    toast({ variant: "success", title: "Operation removed", description: "Operation removed from recipe" });
   };
 
   const updateOperationInput = (operationId: string, inputName: string, value: unknown) => {
     const operation = recipe.operations.find(op => op.id === operationId);
     if (operation) {
       const safeValue = (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean')
-        ? value
-        : String(value as unknown);
+        ? value : String(value as unknown);
       operation.inputs[inputName] = safeValue;
-      setRecipe({
-        ...recipe,
-        metadata: {
-          ...recipe.metadata,
-          modified: new Date().toISOString()
-        }
-      });
+      setRecipe({ ...recipe, metadata: { ...recipe.metadata, modified: new Date().toISOString() } });
     }
   };
 
@@ -305,9 +410,7 @@ export function RecipeBuilder({
     }
   };
 
-  const saveRecipe = () => {
-    onSave?.(recipe);
-  };
+  const saveRecipe = () => { onSave?.(recipe); };
 
   const exportRecipe = () => {
     try {
@@ -319,19 +422,10 @@ export function RecipeBuilder({
       a.download = `${recipe.name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.json`;
       a.click();
       URL.revokeObjectURL(url);
-
       onExport?.(recipe);
-      toast({
-        variant: "success",
-        title: "Recipe exported",
-        description: "Recipe downloaded as JSON file"
-      });
+      toast({ variant: "success", title: "Recipe exported", description: "Recipe downloaded as JSON file" });
     } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Export failed",
-        description: error instanceof Error ? error.message : String(error)
-      });
+      toast({ variant: "destructive", title: "Export failed", description: error instanceof Error ? error.message : String(error) });
     }
   };
 
@@ -340,343 +434,302 @@ export function RecipeBuilder({
     setInput('');
     setOutput('');
     setCurrentExecution(null);
-    setShowAddTool(false);
   };
 
-  // Filter tools for recipe: exclude informational/lookup tools that don't transform data
-  const filteredTools = allTools.filter(tool =>
-    !tool.informational && (
-      tool.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      tool.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      tool.keywords.some(keyword => keyword.toLowerCase().includes(searchQuery.toLowerCase()))
-    )
-  );
+  const filterTools = (tools: Tool[]) => {
+    if (!searchQuery) return tools;
+    const q = searchQuery.toLowerCase();
+    return tools.filter(tool =>
+      tool.name.toLowerCase().includes(q) ||
+      tool.description.toLowerCase().includes(q) ||
+      tool.keywords.some(k => k.toLowerCase().includes(q))
+    );
+  };
 
-  // Panel card styling
+  const toggleCategory = (categoryId: string) => {
+    setExpandedCategories(prev => {
+      const next = new Set(prev);
+      if (next.has(categoryId)) {
+        next.delete(categoryId);
+      } else {
+        // Accordion: only one category open at a time
+        next.clear();
+        next.add(categoryId);
+      }
+      return next;
+    });
+  };
+
   const panelStyles = "border border-border/60 shadow-sm bg-card dark:shadow-[0_2px_10px_rgba(0,0,0,0.25)]";
 
   return (
-    <div className={cn("h-full flex flex-col overflow-hidden", className)}>
-      {/* Recipe Header */}
-      <Card className="mb-4 flex-shrink-0 border border-border/60 shadow-sm">
-        <CardHeader className="py-3">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex-1 min-w-0">
-              <h2 className="text-lg font-semibold truncate">{recipe.name || 'Untitled Recipe'}</h2>
-              {recipe.description && (
-                <p className="text-sm text-muted-foreground mt-1 truncate">{recipe.description}</p>
-              )}
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button variant="outline" size="sm" asChild title="Home" className="border-border/60">
-                <Link href="/">
-                  <HomeIcon className="h-4 w-4" />
-                </Link>
-              </Button>
-              {onBack && (
-                <Button variant="outline" size="sm" onClick={onBack} title="Back to Recipes" className="gap-1 border-border/60">
-                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 17l-5-5m0 0l5-5m-5 5h12" />
-                  </svg>
-                  <span className="hidden sm:inline">Recipes</span>
-                </Button>
-              )}
-              {/* Auto Bake toggle */}
-              <div className="flex items-center gap-2 sm:gap-3 px-2 sm:px-3 py-1.5 rounded-lg border border-border/60 bg-muted/30">
-                <span className="text-xs sm:text-sm font-medium">Auto</span>
-                <div className="inline-flex items-center rounded-full border border-border overflow-hidden">
-                  <button
-                    type="button"
-                    className={cn(
-                      "px-2 sm:px-3 py-1 text-xs font-medium transition-colors",
-                      !autoBake ? "bg-emerald-600/15 text-emerald-600" : "text-muted-foreground hover:bg-muted/50"
-                    )}
-                    onClick={() => setAutoBakeMode(false)}
-                  >
-                    OFF
-                  </button>
-                  <button
-                    type="button"
-                    className={cn(
-                      "px-2 sm:px-3 py-1 text-xs font-medium transition-colors",
-                      autoBake ? "bg-emerald-600/15 text-emerald-600" : "text-muted-foreground hover:bg-muted/50"
-                    )}
-                    onClick={() => setAutoBakeMode(true)}
-                  >
-                    ON
-                  </button>
-                </div>
+    <DragDropContext onDragEnd={handleDragEnd}>
+      <div className={cn("h-full flex flex-col overflow-hidden", className)}>
+        {/* Header */}
+        <Card className="mb-2 flex-shrink-0 border border-border/60 shadow-sm">
+          <CardHeader className="py-2 px-4">
+            <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex-1 min-w-0">
+                <h2 className="text-lg font-semibold truncate">{recipe.name || 'Untitled Recipe'}</h2>
               </div>
-              <Button variant="outline" size="sm" onClick={saveRecipe} title="Save" className="border-border/60">
-                <Save className="h-4 w-4" />
-                <span className="hidden md:inline ml-1">Save</span>
-              </Button>
-              <Button variant="outline" size="sm" onClick={exportRecipe} title="Export" className="border-border/60">
-                <Download className="h-4 w-4" />
-                <span className="hidden md:inline ml-1">Export</span>
-              </Button>
-              <Button variant="outline" size="sm" onClick={async () => {
-                try {
-                  const shareUrl = recipeEngine.generateShareUrl(recipe, input);
-                  await navigator.clipboard.writeText(shareUrl);
-                  toast({ variant: "success", title: "Link copied!", description: "Share this link with anyone" });
-                } catch (err) {
-                  toast({ variant: "destructive", title: "Failed to copy", description: String(err) });
-                }
-              }} title="Share" className="border-border/60">
-                <Share2 className="h-4 w-4" />
-                <span className="hidden md:inline ml-1">Share</span>
-              </Button>
-              <Button variant="outline" size="sm" onClick={clearRecipe} title="Reset" className="border-border/60">
-                <RotateCcw className="h-4 w-4" />
-                <span className="hidden md:inline ml-1">Reset</span>
-              </Button>
-            </div>
-          </div>
-        </CardHeader>
-      </Card>
-
-      {/* Main 3-column layout - responsive: stacked on mobile, 3 cols on lg+ */}
-      <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-0 overflow-auto lg:overflow-hidden">
-        {/* Input Panel */}
-        <Card className={cn("lg:col-span-4 flex flex-col min-h-[200px] lg:min-h-0 overflow-hidden", panelStyles)}>
-          <CardHeader className="py-3 flex-shrink-0 border-b border-border/40">
-            <CardTitle className="text-base font-medium">Input</CardTitle>
-          </CardHeader>
-          <CardContent className="flex-1 p-0 overflow-hidden">
-            <Textarea
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Enter your input data here..."
-              className="h-full w-full min-h-[150px] lg:min-h-0 resize-none border-0 rounded-none text-sm font-mono leading-6 p-4 focus-visible:ring-0 focus-visible:ring-offset-0"
-            />
-          </CardContent>
-        </Card>
-
-        {/* Recipe Operations Panel */}
-        <Card className={cn("lg:col-span-4 flex flex-col min-h-[300px] lg:min-h-0 overflow-hidden", panelStyles)}>
-          <CardHeader className="py-3 flex-shrink-0 border-b border-border/40">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-base font-medium">
-                Recipe ({recipe.operations.length} operations)
-              </CardTitle>
-              <div className="flex items-center gap-2">
-                <Button
-                  variant={isExecuting ? "default" : "outline"}
-                  size="sm"
-                  onClick={executeRecipe}
-                  disabled={isExecuting || recipe.operations.length === 0}
-                  className={cn("gap-1.5 border-border/60", isExecuting && "animate-pulse")}
-                >
-                  {isExecuting ? (
-                    <>
-                      <Loader className="h-4 w-4 animate-spin" />
-                      <span className="hidden sm:inline">Running...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Play className="h-4 w-4" />
-                      <span className="hidden sm:inline">Run</span>
-                    </>
-                  )}
+              <div className="flex flex-wrap items-center gap-2">
+                <Button variant="outline" size="sm" asChild title="Home" className="border-border/60">
+                  <Link href="/"><HomeIcon className="h-4 w-4" /></Link>
                 </Button>
+                {onBack && (
+                  <Button variant="outline" size="sm" onClick={onBack} title="Back to Recipes" className="gap-1 border-border/60">
+                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 17l-5-5m0 0l5-5m-5 5h12" />
+                    </svg>
+                    <span className="hidden sm:inline">Recipes</span>
+                  </Button>
+                )}
+                <div className="flex items-center gap-2 px-2 py-1 rounded-lg border border-border/60 bg-muted/30">
+                  <span className="text-xs font-medium">Auto</span>
+                  <div className="inline-flex items-center rounded-full border border-border overflow-hidden">
+                    <button type="button" className={cn("px-2 py-0.5 text-xs font-medium transition-colors", !autoBake ? "bg-emerald-600/15 text-emerald-600" : "text-muted-foreground hover:bg-muted/50")} onClick={() => setAutoBakeMode(false)}>OFF</button>
+                    <button type="button" className={cn("px-2 py-0.5 text-xs font-medium transition-colors", autoBake ? "bg-emerald-600/15 text-emerald-600" : "text-muted-foreground hover:bg-muted/50")} onClick={() => setAutoBakeMode(true)}>ON</button>
+                  </div>
+                </div>
+                <Button variant="outline" size="sm" onClick={saveRecipe} title="Save" className="border-border/60"><Save className="h-4 w-4" /></Button>
+                <Button variant="outline" size="sm" onClick={exportRecipe} title="Export" className="border-border/60"><Download className="h-4 w-4" /></Button>
+                <Button variant="outline" size="sm" onClick={async () => {
+                  try {
+                    const shareUrl = recipeEngine.generateShareUrl(recipe, input);
+                    await navigator.clipboard.writeText(shareUrl);
+                    toast({ variant: "success", title: "Link copied!", description: "Share this link with anyone" });
+                  } catch (err) { toast({ variant: "destructive", title: "Failed to copy", description: String(err) }); }
+                }} title="Share" className="border-border/60"><Share2 className="h-4 w-4" /></Button>
+                <Button variant="outline" size="sm" onClick={clearRecipe} title="Reset" className="border-border/60"><RotateCcw className="h-4 w-4" /></Button>
+
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => setShowAddTool(!showAddTool)}
-                  className="gap-1.5 border-border/60"
+                  onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+                  className="border-border/60"
+                  title={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
                 >
-                  {showAddTool ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-                  <span className="hidden sm:inline">{showAddTool ? 'Close' : 'Add Tool'}</span>
+                  {theme === 'dark' ? (
+                    <Sun className="h-4 w-4" />
+                  ) : (
+                    <Moon className="h-4 w-4" />
+                  )}
+                  <span className="sr-only">Toggle theme</span>
                 </Button>
               </div>
             </div>
           </CardHeader>
-          <CardContent className="flex-1 p-0 overflow-hidden relative">
-            <AnimatePresence mode="wait">
-              {showAddTool ? (
-                <motion.div
-                  key="tool-selector"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.15 }}
-                  className="absolute inset-0 flex flex-col bg-background"
-                >
-                  {/* Search input */}
-                  <div className="p-3 border-b border-border/40 flex-shrink-0">
-                    <Input
-                      placeholder="Search tools..."
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      className="border-border/60"
-                    />
-                  </div>
-                  {/* Tool list - scrollable */}
-                  <div className="flex-1 overflow-y-auto p-3">
-                    {filteredTools.length === 0 ? (
-                      <div className="text-sm text-muted-foreground p-4 text-center">
-                        No tools found
-                      </div>
-                    ) : (
-                      <div className="space-y-1.5">
-                        {filteredTools.map(tool => (
-                          <button
-                            key={tool.id}
-                            onClick={() => addOperation(tool)}
-                            className="w-full text-left p-3 hover:bg-accent rounded-lg text-sm border border-border/50 bg-muted/20 transition-colors"
-                          >
-                            <div className="flex items-center gap-3">
-                              <div className="flex-shrink-0 w-8 h-8 rounded-md bg-primary/10 text-primary flex items-center justify-center">
-                                <Settings className="h-4 w-4" />
-                              </div>
-                              <div className="min-w-0 flex-1">
-                                <div className="font-medium">{tool.name}</div>
-                                <div className="text-xs text-muted-foreground truncate">{tool.description}</div>
-                              </div>
-                            </div>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </motion.div>
-              ) : (
-                <motion.div
-                  key="operations-list"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.15 }}
-                  className="absolute inset-0 overflow-y-auto p-3"
-                >
-                  {recipe.operations.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground">
-                      <Settings className="h-12 w-12 mb-3 opacity-30" />
-                      <p className="text-sm">No operations yet</p>
-                      <p className="text-xs mt-1">Click &quot;Add Tool&quot; to start building your recipe</p>
-                    </div>
-                  ) : (
-                    <DragDropContext onDragEnd={handleDragEnd}>
-                      <Droppable droppableId="recipe-operations" direction="vertical">
+        </Card>
+
+        {/* Main 3-column layout - FIXED: overflow-hidden prevents page scroll */}
+        <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-2 min-h-0 overflow-hidden">
+
+          {/* LEFT: Operations Sidebar - col-span-3 */}
+          <div className={cn("lg:col-span-3 flex flex-col h-full overflow-hidden rounded-lg border-r border-border/50", panelStyles)}>
+            {/* Search Header */}
+            <div className="p-3 border-b border-border/50 flex-shrink-0">
+              <div className="relative group">
+                <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground transition-colors group-focus-within:text-primary" />
+                <Input
+                  placeholder="Search tools..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-9 transition-all duration-200 focus:ring-2 focus:ring-primary/20"
+                />
+                {searchQuery && (
+                  <Button variant="ghost" size="icon" onClick={() => setSearchQuery('')} className="absolute right-1 top-1 h-6 w-6 hover:bg-muted">
+                    <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            {/* Categories - Scrollable matching main sidebar */}
+            <div className="flex-1 overflow-y-auto scrollbar-thin p-3">
+              <div className="space-y-2">
+                {/* Direct Search Results - Show tools directly when searching */}
+                {searchQuery && (() => {
+                  const allFilteredTools = recipeSafeCategories.flatMap(category =>
+                    category.tools
+                      .filter(tool =>
+                        tool.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                        tool.keywords.some(keyword => keyword.toLowerCase().includes(searchQuery.toLowerCase())) ||
+                        tool.description.toLowerCase().includes(searchQuery.toLowerCase())
+                      )
+                      .map(tool => ({ ...tool, categoryName: category.name }))
+                  );
+
+                  if (allFilteredTools.length > 0) {
+                    return (
+                      <Droppable droppableId="tools-search" isDropDisabled={true}>
                         {(provided) => (
-                          <div ref={provided.innerRef} {...provided.droppableProps} className="space-y-2">
-                            {recipe.operations.map((operation, index) => (
-                              <Draggable key={operation.id} draggableId={operation.id} index={index}>
+                          <div ref={provided.innerRef} {...provided.droppableProps} className="mb-4">
+                            <div className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-muted-foreground mb-2">
+                              <Search className="h-4 w-4 text-primary" />
+                              <span>Results ({allFilteredTools.length})</span>
+                            </div>
+                            <div className="flex flex-col rounded-lg border border-border/40 bg-card/20 overflow-hidden">
+                              {allFilteredTools.map((tool, index) => (
+                                <Draggable key={`search-${tool.id}`} draggableId={tool.id} index={index}>
+                                  {(provided, snapshot) => (
+                                    <div
+                                      ref={provided.innerRef}
+                                      {...provided.draggableProps}
+                                      {...provided.dragHandleProps}
+                                      onClick={() => addOperation(tool)}
+                                      className={cn(
+                                        "w-full text-left px-3 py-2.5 text-sm transition-colors duration-200 cursor-grab",
+                                        "hover:bg-muted/80 hover:text-foreground",
+                                        "border-b border-border/40 last:border-0",
+                                        snapshot.isDragging && "shadow-lg bg-card border-primary/50 cursor-grabbing rounded-lg"
+                                      )}
+                                    >
+                                      <div className="flex items-center gap-2">
+                                        <GripVertical className="h-3 w-3 text-muted-foreground flex-shrink-0" />
+                                        <div className="min-w-0 flex-1">
+                                          <div className="font-medium truncate">{tool.name}</div>
+                                          <div className="text-xs opacity-75 truncate mt-0.5 flex items-center gap-2">
+                                            <span>{tool.description}</span>
+                                            <span className="text-muted-foreground/60">•</span>
+                                            <span className="text-muted-foreground/80">{tool.categoryName}</span>
+                                          </div>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  )}
+                                </Draggable>
+                              ))}
+                            </div>
+                            {provided.placeholder}
+                          </div>
+
+                        )
+                        }
+                      </Droppable>
+                    );
+                  }
+                  return (
+                    <div className="text-center text-muted-foreground py-8">
+                      <Search className="h-8 w-8 mb-2 opacity-30 mx-auto" />
+                      <p className="text-sm">No tools found for &quot;{searchQuery}&quot;</p>
+                    </div>
+                  );
+                })()}
+
+                {/* Favorites Section - hide when searching */}
+                {!searchQuery && (
+                  <div className="animate-fade-in">
+                    <button
+                      onClick={() => toggleCategory('favorites')}
+                      className={cn(
+                        "w-full flex items-center justify-between px-3 py-2.5 text-left text-sm font-medium rounded-xl transition-all duration-200 border border-border bg-card/50",
+                        "hover:bg-accent/80 hover:text-accent-foreground hover:border-primary/50",
+                        expandedCategories.has('favorites') && "bg-accent/50 text-accent-foreground shadow-sm border-primary/50"
+                      )}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className={cn("p-1.5 rounded-lg transition-all duration-200", expandedCategories.has('favorites') ? "bg-warning text-warning-foreground" : "bg-muted")}>
+                          <Star className={cn("h-3.5 w-3.5", expandedCategories.has('favorites') ? "fill-current" : "text-warning")} />
+                        </div>
+                        <span>Favorites</span>
+                        <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full">{favoriteTools.length}</span>
+                      </div>
+                      <svg className={cn("h-3 w-3 transition-transform duration-200", expandedCategories.has('favorites') && "rotate-90")} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                      </svg>
+                    </button>
+                    {expandedCategories.has('favorites') && (
+                      <Droppable droppableId="tools-favorites" isDropDisabled={true}>
+                        {(provided) => (
+                          <div ref={provided.innerRef} {...provided.droppableProps} className="ml-6 mt-2 space-y-1">
+                            {favoriteTools.length > 0 ? (
+                              favoriteTools.map((tool, index) => (
+                                <Draggable key={`fav-${tool.id}`} draggableId={tool.id} index={index}>
+                                  {(provided, snapshot) => (
+                                    <div
+                                      ref={provided.innerRef}
+                                      {...provided.draggableProps}
+                                      {...provided.dragHandleProps}
+                                      onClick={() => addOperation(tool)}
+                                      className={cn(
+                                        "w-full text-left px-3 py-2 text-sm rounded-lg transition-all duration-200 cursor-grab",
+                                        "hover:bg-muted/80 hover:text-foreground border border-transparent hover:border-border/50",
+                                        snapshot.isDragging && "shadow-xl ring-1 ring-primary/40 bg-card z-50"
+                                      )}
+                                    >
+                                      <div className="flex items-center gap-2">
+                                        <Star className="h-3 w-3 text-warning fill-current flex-shrink-0" />
+                                        <div className="min-w-0 flex-1">
+                                          <div className="font-medium truncate">{tool.name}</div>
+                                          <div className="text-xs opacity-75 truncate">{tool.description}</div>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  )}
+                                </Draggable>
+                              ))
+                            ) : (
+                              <div className="px-3 py-2 text-sm text-muted-foreground">
+                                No favorites yet.
+                              </div>
+                            )}
+                            {provided.placeholder}
+                          </div>
+                        )}
+                      </Droppable>
+                    )}
+                    <div className="h-px bg-border/50 my-2 mx-3" />
+                  </div>
+                )}
+
+                {/* Recent Tools Section - hide when searching */}
+                {!searchQuery && recentTools.length > 0 && (
+                  <div className="animate-fade-in">
+                    <button
+                      onClick={() => toggleCategory('recent')}
+                      className={cn(
+                        "w-full flex items-center justify-between px-3 py-2.5 text-left text-sm font-medium rounded-xl transition-all duration-200 border border-border bg-card/50",
+                        "hover:bg-accent/80 hover:text-accent-foreground hover:border-primary/50",
+                        expandedCategories.has('recent') && "bg-accent/50 text-accent-foreground shadow-sm border-primary/50"
+                      )}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className={cn("p-1.5 rounded-lg transition-all duration-200", expandedCategories.has('recent') ? "bg-primary text-primary-foreground" : "bg-muted")}>
+                          <Clock className="h-3.5 w-3.5" />
+                        </div>
+                        <span>Recent</span>
+                        <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full">{recentTools.length}</span>
+                      </div>
+                      <svg className={cn("h-3 w-3 transition-transform duration-200", expandedCategories.has('recent') && "rotate-90")} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                      </svg>
+                    </button>
+                    {expandedCategories.has('recent') && (
+                      <Droppable droppableId="tools-recent" isDropDisabled={true}>
+                        {(provided) => (
+                          <div ref={provided.innerRef} {...provided.droppableProps} className="ml-6 mt-2 space-y-1">
+                            {recentTools.map((tool, index) => (
+                              <Draggable key={`recent-${tool.id}`} draggableId={tool.id} index={index}>
                                 {(provided, snapshot) => (
                                   <div
                                     ref={provided.innerRef}
                                     {...provided.draggableProps}
-                                    style={provided.draggableProps.style}
+                                    {...provided.dragHandleProps}
+                                    onClick={() => addOperation(tool)}
                                     className={cn(
-                                      "border border-border/50 rounded-lg bg-card shadow-sm",
-                                      snapshot.isDragging && "shadow-lg",
-                                      !operation.enabled && "opacity-50"
+                                      "w-full text-left px-3 py-2 text-sm rounded-lg transition-all duration-200 cursor-grab",
+                                      "hover:bg-muted/80 hover:text-foreground border border-transparent hover:border-border/50",
+                                      snapshot.isDragging && "shadow-lg bg-card border-primary/50 cursor-grabbing"
                                     )}
                                   >
-                                    <div className="p-3">
-                                      <div className="flex items-center justify-between">
-                                        <div
-                                          {...provided.dragHandleProps}
-                                          className={cn(
-                                            "flex items-center gap-2 flex-1",
-                                            snapshot.isDragging ? "cursor-grabbing" : "cursor-grab"
-                                          )}
-                                        >
-                                          <GripVertical className="h-4 w-4 text-muted-foreground" />
-                                          <span className="font-medium text-sm">{operation.tool.name}</span>
-                                          {!validateOperation(operation) && (
-                                            <AlertCircle className="h-4 w-4 text-destructive" />
-                                          )}
-                                          {operation.result?.success && (
-                                            <CheckCircle className="h-4 w-4 text-success" />
-                                          )}
-                                        </div>
-                                        <div className="flex items-center gap-0.5">
-                                          <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            onClick={() => moveOperationUp(operation.id)}
-                                            className="h-7 w-7 p-0"
-                                          >
-                                            <ChevronUp className="h-4 w-4" />
-                                          </Button>
-                                          <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            onClick={() => moveOperationDown(operation.id)}
-                                            className="h-7 w-7 p-0"
-                                          >
-                                            <ChevronDown className="h-4 w-4" />
-                                          </Button>
-                                          <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            onClick={() => toggleOperationEnabled(operation.id)}
-                                            className="h-7 w-7 p-0"
-                                          >
-                                            {operation.enabled ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
-                                          </Button>
-                                          <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            onClick={() => removeOperation(operation.id)}
-                                            className="h-7 w-7 p-0 text-destructive hover:text-destructive"
-                                          >
-                                            <Trash2 className="h-4 w-4" />
-                                          </Button>
-                                        </div>
+                                    <div className="flex items-center gap-2">
+                                      <GripVertical className="h-3 w-3 text-muted-foreground flex-shrink-0" />
+                                      <div className="min-w-0 flex-1">
+                                        <div className="font-medium truncate">{tool.name}</div>
+                                        <div className="text-xs opacity-75 truncate">{tool.description}</div>
                                       </div>
-
-                                      {/* Operation inputs */}
-                                      {operation.tool.inputs.filter(inp => inp.name !== 'text').length > 0 && (
-                                        <div className="mt-3 space-y-2 border-t border-border/30 pt-3">
-                                          {operation.tool.inputs.filter(inp => inp.name !== 'text').map(input => (
-                                            <div key={input.name}>
-                                              <label className="text-xs font-medium text-muted-foreground">{input.label}</label>
-                                              {input.type === 'textarea' ? (
-                                                <Textarea
-                                                  value={String(operation.inputs[input.name] ?? '')}
-                                                  onChange={(e) => updateOperationInput(operation.id, input.name, e.target.value)}
-                                                  placeholder={input.placeholder}
-                                                  className="h-16 text-sm mt-1"
-                                                />
-                                              ) : input.type === 'select' ? (
-                                                <select
-                                                  value={String(operation.inputs[input.name] ?? input.defaultValue ?? '')}
-                                                  onChange={(e) => updateOperationInput(operation.id, input.name, e.target.value)}
-                                                  className="w-full p-2 border border-border/60 rounded-md text-sm mt-1 bg-background"
-                                                >
-                                                  {input.options?.map(option => (
-                                                    <option key={option.value} value={option.value}>
-                                                      {option.label}
-                                                    </option>
-                                                  ))}
-                                                </select>
-                                              ) : input.type === 'checkbox' ? (
-                                                <div className="flex items-center gap-2 mt-1">
-                                                  <input
-                                                    type="checkbox"
-                                                    checked={Boolean(operation.inputs[input.name])}
-                                                    onChange={(e) => updateOperationInput(operation.id, input.name, e.target.checked)}
-                                                    className="rounded"
-                                                  />
-                                                </div>
-                                              ) : (
-                                                <Input
-                                                  type={input.type}
-                                                  value={String(operation.inputs[input.name] ?? '')}
-                                                  onChange={(e) => updateOperationInput(operation.id, input.name, e.target.value)}
-                                                  placeholder={input.placeholder}
-                                                  className="text-sm mt-1"
-                                                  min={input.min}
-                                                  max={input.max}
-                                                />
-                                              )}
-                                            </div>
-                                          ))}
-                                        </div>
-                                      )}
                                     </div>
                                   </div>
                                 )}
@@ -686,125 +739,336 @@ export function RecipeBuilder({
                           </div>
                         )}
                       </Droppable>
-                    </DragDropContext>
-                  )}
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </CardContent>
-        </Card>
+                    )}
+                    <div className="h-px bg-border/50 my-2 mx-3" />
+                  </div>
+                )}
 
-        {/* Output Panel */}
-        <Card className={cn("lg:col-span-4 flex flex-col min-h-[200px] lg:min-h-0 overflow-hidden", panelStyles)}>
-          <CardHeader className="py-3 flex-shrink-0 border-b border-border/40">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-base font-medium">Output</CardTitle>
-              {output && (
-                <div className="flex items-center gap-1">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={async () => {
-                      try {
-                        await navigator.clipboard.writeText(output);
-                        toast({ variant: "success", title: "Copied", description: "Output copied to clipboard" });
-                      } catch (err) {
-                        toast({ variant: "destructive", title: "Copy failed", description: String(err) });
-                      }
-                    }}
-                    className="h-7 w-7 p-0"
-                  >
-                    <Copy className="h-4 w-4" />
+                {/* Tool Categories - hide when searching */}
+                {!searchQuery && recipeSafeCategories.map((category, categoryIndex) => {
+                  const IconComponent = categoryIcons[category.id] || Hash;
+                  const filteredTools = filterTools(category.tools);
+                  const isExpanded = expandedCategories.has(category.id);
+
+                  if (searchQuery && filteredTools.length === 0) return null;
+
+                  return (
+                    <div key={category.id} className="animate-fade-in" style={{ animationDelay: `${categoryIndex * 0.05}s` }}>
+                      <button
+                        onClick={() => toggleCategory(category.id)}
+                        className={cn(
+                          "w-full flex items-center justify-between px-3 py-2.5 text-left text-sm font-medium rounded-xl transition-all duration-200 border border-border bg-card/50",
+                          "hover:bg-accent/80 hover:text-accent-foreground hover:border-primary/50",
+                          isExpanded && "bg-accent/50 text-accent-foreground shadow-sm border-primary/50"
+                        )}
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className={cn("p-1.5 rounded-lg transition-all duration-200", isExpanded ? "bg-primary text-primary-foreground" : "bg-muted")}>
+                            <IconComponent className="h-3.5 w-3.5" />
+                          </div>
+                          <span>{category.name}</span>
+                          <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full">{filteredTools.length}</span>
+                        </div>
+                        <svg className={cn("h-3 w-3 transition-transform duration-200", isExpanded && "rotate-90")} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                        </svg>
+                      </button>
+                      {isExpanded && (
+                        <Droppable droppableId={`tools-${category.id}`} isDropDisabled={true}>
+                          {(provided) => (
+                            <div ref={provided.innerRef} {...provided.droppableProps} className="ml-6 mt-2">
+                              <div className="flex flex-col rounded-lg border border-border/40 bg-card/20 overflow-hidden">
+                                {filteredTools.map((tool, toolIndex) => (
+                                  <Draggable key={`${category.id}-${tool.id}`} draggableId={tool.id} index={toolIndex}>
+                                    {(provided, snapshot) => (
+                                      <div
+                                        ref={provided.innerRef}
+                                        {...provided.draggableProps}
+                                        {...provided.dragHandleProps}
+                                        onClick={() => addOperation(tool)}
+                                        className={cn(
+                                          "w-full text-left px-3 py-3 text-sm transition-colors duration-200 cursor-grab",
+                                          "hover:bg-muted/80 hover:text-foreground",
+                                          "border-b border-border/40 last:border-0",
+                                          snapshot.isDragging && "shadow-lg bg-card border-primary/50 cursor-grabbing rounded-lg"
+                                        )}
+                                      >
+                                        <div className="flex items-center gap-2">
+                                          <GripVertical className="h-3 w-3 text-muted-foreground flex-shrink-0" />
+                                          <div className="min-w-0 flex-1">
+                                            <div className="font-medium">{tool.name}</div>
+                                            <div className="text-xs opacity-75 truncate mt-0.5">{tool.description}</div>
+                                          </div>
+                                        </div>
+                                      </div>
+                                    )}
+                                  </Draggable>
+                                ))}
+                              </div>
+                              {provided.placeholder}
+                            </div>
+                          )}
+                        </Droppable>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* CENTER: Recipe Pipeline - reduced from col-span-5 to col-span-4 */}
+          <Card className={cn("lg:col-span-4 flex flex-col h-full overflow-hidden", panelStyles)}>
+            <CardHeader className="py-2 px-3 flex-shrink-0 border-b border-border/40">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-sm font-medium">Recipe ({recipe.operations.length})</CardTitle>
+                <div className="flex items-center gap-2">
+                  {recipe.operations.length > 0 && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={clearRecipe}
+                      className="h-7 border-border/60 text-destructive hover:text-destructive hover:border-destructive/50 hover:bg-destructive/5 gap-1.5"
+                      title="Clear all operations"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span className="text-xs">Clear All</span>
+                    </Button>
+                  )}
+                  <Button variant={isExecuting ? "default" : "outline"} size="sm" onClick={executeRecipe} disabled={isExecuting || recipe.operations.length === 0} className={cn("gap-1.5 h-7 text-xs", isExecuting && "animate-pulse")}>
+                    {isExecuting ? (<><Loader className="h-3 w-3 animate-spin" />Running</>) : (<><Play className="h-3 w-3" />Run</>)}
                   </Button>
-                  <div className="relative" ref={exportMenuRef}>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="flex-1 p-2 overflow-y-auto">
+              <Droppable droppableId="recipe-operations" direction="vertical">
+                {(provided, snapshot) => (
+                  <div
+                    ref={provided.innerRef}
+                    {...provided.droppableProps}
+                    className={cn(
+                      "min-h-full space-y-2 rounded-lg transition-colors",
+                      snapshot.isDraggingOver && "bg-primary/5 border-2 border-dashed border-primary/30",
+                      recipe.operations.length === 0 && !snapshot.isDraggingOver && "flex flex-col items-center justify-center"
+                    )}
+                  >
+                    {recipe.operations.length === 0 && !snapshot.isDraggingOver ? (
+                      <div className="text-center text-muted-foreground py-12">
+                        <Settings className="h-10 w-10 mb-2 opacity-30 mx-auto" />
+                        <p className="text-sm">No operations yet</p>
+                        <p className="text-xs mt-1">Drag tools from the left or click to add</p>
+                      </div>
+                    ) : (
+                      recipe.operations.map((operation, index) => (
+                        <Draggable key={operation.id} draggableId={operation.id} index={index}>
+                          {(provided, snapshot) => (
+                            <div
+                              ref={provided.innerRef}
+                              {...provided.draggableProps}
+                              style={provided.draggableProps.style}
+                              className={cn(
+                                "border border-border/50 rounded-lg bg-card shadow-sm transition-all duration-200",
+                                snapshot.isDragging && "shadow-xl ring-1 ring-primary/40 bg-card z-50",
+                                !operation.enabled && "opacity-50"
+                              )}
+                            >
+                              <div className="p-3">
+                                <div className="flex items-center justify-between">
+                                  <div {...provided.dragHandleProps} className={cn("flex items-center gap-2 flex-1 min-w-0", snapshot.isDragging ? "cursor-grabbing" : "cursor-grab")}>
+                                    <GripVertical className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                                    <span className="font-medium text-sm truncate">{operation.tool.name}</span>
+                                    {!validateOperation(operation) && <AlertCircle className="h-4 w-4 text-destructive flex-shrink-0" />}
+                                    {operation.result?.success && <CheckCircle className="h-4 w-4 text-success flex-shrink-0" />}
+                                  </div>
+                                  <div className="flex items-center gap-1 flex-shrink-0">
+                                    <Button variant="ghost" size="sm" onClick={() => moveOperationUp(operation.id)} className="h-7 w-7 p-0" title="Move up"><ChevronUp className="h-4 w-4" /></Button>
+                                    <Button variant="ghost" size="sm" onClick={() => moveOperationDown(operation.id)} className="h-7 w-7 p-0" title="Move down"><ChevronDown className="h-4 w-4" /></Button>
+                                    <Button variant="ghost" size="sm" onClick={() => toggleOperationEnabled(operation.id)} className="h-7 w-7 p-0" title={operation.enabled ? "Disable" : "Enable"}>{operation.enabled ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}</Button>
+                                    <Button variant="ghost" size="sm" onClick={() => removeOperation(operation.id)} className="h-7 w-7 p-0 text-destructive hover:text-destructive" title="Delete"><Trash2 className="h-4 w-4" /></Button>
+                                  </div>
+                                </div>
+                                {operation.tool.inputs.filter(inp => inp.name !== 'text').length > 0 && (
+                                  <div className="mt-2 space-y-1.5 border-t border-border/30 pt-2">
+                                    {operation.tool.inputs.filter(inp => inp.name !== 'text').map(inp => (
+                                      <div key={inp.name}>
+                                        <label className="text-xs font-medium text-muted-foreground">{inp.label}</label>
+                                        {inp.type === 'textarea' ? (
+                                          <Textarea value={String(operation.inputs[inp.name] ?? '')} onChange={(e) => updateOperationInput(operation.id, inp.name, e.target.value)} placeholder={inp.placeholder} className="h-14 text-xs mt-0.5" />
+                                        ) : inp.type === 'select' ? (
+                                          <select value={String(operation.inputs[inp.name] ?? inp.defaultValue ?? '')} onChange={(e) => updateOperationInput(operation.id, inp.name, e.target.value)} className="w-full p-1.5 border border-border/60 rounded text-xs mt-0.5 bg-background">
+                                            {inp.options?.map(option => (<option key={option.value} value={option.value}>{option.label}</option>))}
+                                          </select>
+                                        ) : inp.type === 'checkbox' ? (
+                                          <div className="flex items-center gap-2 mt-0.5"><input type="checkbox" checked={Boolean(operation.inputs[inp.name])} onChange={(e) => updateOperationInput(operation.id, inp.name, e.target.checked)} className="rounded" /></div>
+                                        ) : (
+                                          <Input type={inp.type} value={String(operation.inputs[inp.name] ?? '')} onChange={(e) => updateOperationInput(operation.id, inp.name, e.target.value)} placeholder={inp.placeholder} className="text-xs h-7 mt-0.5" min={inp.min} max={inp.max} />
+                                        )}
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          )}
+                        </Draggable>
+                      ))
+                    )}
+                    {provided.placeholder}
+                  </div>
+                )}
+              </Droppable>
+            </CardContent>
+          </Card>
+
+          {/* RIGHT: Stacked Input/Output - col-span-5 */}
+          <div className="lg:col-span-5 flex flex-col gap-2 h-full overflow-hidden">
+            <Card className={cn("flex-1 flex flex-col min-h-0 overflow-hidden", panelStyles)}>
+              <CardHeader className="py-2.5 px-4 flex-shrink-0 border-b border-border/40">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-base font-medium">Input</CardTitle>
+                  {inputHasMagic && (
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => setExportMenuOpen(!exportMenuOpen)}
-                      className="h-7 w-7 p-0"
+                      onClick={() => runMagic('input')}
+                      className="h-8 w-8 p-0 animate-pulse"
+                      title="Magic - Encoding detected! Click to auto-decode"
                     >
-                      <Download className="h-4 w-4" />
+                      <Wand2 className="h-5 w-5 text-primary" />
                     </Button>
-                    {exportMenuOpen && (
-                      <div className="absolute right-0 top-full mt-1 w-36 rounded-md border border-border/60 bg-popover shadow-lg z-50">
-                        <button
-                          className="w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors"
-                          onClick={() => {
-                            const blob = new Blob([output], { type: 'text/plain;charset=utf-8' });
-                            const url = URL.createObjectURL(blob);
-                            const a = document.createElement('a');
-                            a.href = url;
-                            a.download = 'output.txt';
-                            a.click();
-                            URL.revokeObjectURL(url);
-                            setExportMenuOpen(false);
-                          }}
-                        >
-                          Download TXT
-                        </button>
-                        <button
-                          className="w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors"
-                          onClick={() => {
-                            const json = JSON.stringify({ output }, null, 2);
-                            const blob = new Blob([json], { type: 'application/json' });
-                            const url = URL.createObjectURL(blob);
-                            const a = document.createElement('a');
-                            a.href = url;
-                            a.download = 'output.json';
-                            a.click();
-                            URL.revokeObjectURL(url);
-                            setExportMenuOpen(false);
-                          }}
-                        >
-                          Download JSON
-                        </button>
-                        <button
-                          className="w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors"
-                          onClick={() => {
-                            const csv = 'output\n' + JSON.stringify(output).slice(1, -1);
-                            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-                            const url = URL.createObjectURL(blob);
-                            const a = document.createElement('a');
-                            a.href = url;
-                            a.download = 'output.csv';
-                            a.click();
-                            URL.revokeObjectURL(url);
-                            setExportMenuOpen(false);
-                          }}
-                        >
-                          Download CSV
-                        </button>
-                      </div>
+                  )}
+                </div>
+              </CardHeader>
+              <CardContent className="flex-1 p-0 overflow-hidden">
+                <Textarea value={input} onChange={(e) => setInput(e.target.value)} placeholder="Enter your input data here..." className="h-full w-full resize-none border-0 rounded-none text-sm font-mono leading-relaxed p-3 focus-visible:ring-0 focus-visible:ring-offset-0 overflow-y-auto" />
+              </CardContent>
+            </Card>
+
+            <Card className={cn("flex-1 flex flex-col min-h-0 overflow-hidden", panelStyles)}>
+              <CardHeader className="py-2.5 px-4 flex-shrink-0 border-b border-border/40">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-base font-medium">Output</CardTitle>
+                  <div className="flex items-center gap-1.5">
+                    {outputHasMagic && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => runMagic('output')}
+                        className="h-8 w-8 p-0 animate-pulse"
+                        title="Magic - Encoding detected! Click to auto-decode"
+                      >
+                        <Wand2 className="h-5 w-5 text-primary" />
+                      </Button>
+                    )}
+                    {output && (
+                      <>
+                        <Button variant="ghost" size="sm" onClick={async () => {
+                          try { await navigator.clipboard.writeText(output); toast({ variant: "success", title: "Copied", description: "Output copied to clipboard" }); }
+                          catch (err) { toast({ variant: "destructive", title: "Copy failed", description: String(err) }); }
+                        }} className="h-7 w-7 p-0" title="Copy"><Copy className="h-4 w-4" /></Button>
+                        <div className="relative" ref={exportMenuRef}>
+                          <Button variant="ghost" size="sm" onClick={() => setExportMenuOpen(!exportMenuOpen)} className="h-7 w-7 p-0" title="Export"><Download className="h-4 w-4" /></Button>
+                          {exportMenuOpen && (
+                            <div className="absolute right-0 top-full mt-1 w-36 rounded-md border border-border/60 bg-popover shadow-lg z-50">
+                              <button className="w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors" onClick={() => {
+                                const blob = new Blob([output], { type: 'text/plain;charset=utf-8' }); const url = URL.createObjectURL(blob);
+                                const a = document.createElement('a'); a.href = url; a.download = 'output.txt'; a.click(); URL.revokeObjectURL(url); setExportMenuOpen(false);
+                              }}>Download TXT</button>
+                              <button className="w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors" onClick={() => {
+                                const json = JSON.stringify({ output }, null, 2); const blob = new Blob([json], { type: 'application/json' });
+                                const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'output.json'; a.click(); URL.revokeObjectURL(url); setExportMenuOpen(false);
+                              }}>Download JSON</button>
+                            </div>
+                          )}
+                        </div>
+                      </>
                     )}
                   </div>
                 </div>
-              )}
-            </div>
-          </CardHeader>
-          <CardContent className="flex-1 p-0 overflow-hidden flex flex-col">
-            <Textarea
-              value={output}
-              readOnly
-              placeholder="Output will appear here..."
-              className="flex-1 resize-none border-0 rounded-none font-mono text-sm leading-6 p-4 focus-visible:ring-0 focus-visible:ring-offset-0"
-            />
-            {mounted && currentExecution && (
-              <div className="flex items-center justify-between text-xs text-muted-foreground px-4 py-2 border-t border-border/40 flex-shrink-0">
-                <span className="inline-flex items-center gap-1.5">
-                  {currentExecution.success ? (
-                    <CheckCircle className="h-3.5 w-3.5 text-success" />
-                  ) : (
-                    <AlertCircle className="h-3.5 w-3.5 text-destructive" />
-                  )}
-                  {currentExecution.success ? 'Completed successfully' : 'Execution failed'}
-                </span>
-                <span>Executed in {currentExecution.executionTime.toFixed(0)}ms</span>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+              </CardHeader>
+              <CardContent className="flex-1 p-0 overflow-hidden flex flex-col">
+                <Textarea value={output} readOnly placeholder="Output will appear here..." className="flex-1 resize-none border-0 rounded-none font-mono text-sm leading-relaxed p-3 focus-visible:ring-0 focus-visible:ring-offset-0 overflow-y-auto" />
+                {mounted && currentExecution && (
+                  <div className="flex items-center justify-between text-xs text-muted-foreground px-3 py-1.5 border-t border-border/40 flex-shrink-0">
+                    <span className="inline-flex items-center gap-1">{currentExecution.success ? <CheckCircle className="h-3 w-3 text-success" /> : <AlertCircle className="h-3 w-3 text-destructive" />}{currentExecution.success ? 'Success' : 'Failed'}</span>
+                    <span>{currentExecution.executionTime.toFixed(0)}ms</span>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        </div>
       </div>
-    </div>
+
+      {/* Magic Suggestion Modal */}
+      {
+        showMagicSuggestion && magicResult && (
+          <div className="fixed inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center z-50 animate-in fade-in duration-200" onClick={dismissMagicSuggestion}>
+            <div className="bg-card border-2 border-border/60 rounded-xl shadow-2xl max-w-lg w-full mx-4 overflow-hidden animate-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
+              <div className="p-4 border-b border-border/40 flex items-center gap-3 bg-muted/40">
+                <div className="p-2.5 rounded-lg bg-primary/10 text-primary border border-primary/20">
+                  <Wand2 className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-lg tracking-tight">Magic Detected!</h3>
+                  <p className="text-sm text-muted-foreground">Found <strong>{magicResult.chain.map(d => d.toolName).join(' → ')}</strong></p>
+                </div>
+              </div>
+
+              <div className="p-5 space-y-5">
+                {/* Detection Chain */}
+                <div>
+                  <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground/80 mb-2.5">Suggested Pipeline</div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {magicResult.chain.map((detection, index) => (
+                      <div key={index} className="flex items-center gap-2">
+                        <div className="px-3 py-1.5 bg-card text-foreground rounded-lg text-sm font-medium border-2 border-primary/20 shadow-sm">
+                          {detection.toolName}
+                        </div>
+                        {index < magicResult.chain.length - 1 && (
+                          <span className="text-muted-foreground/40"><ChevronDown className="h-4 w-4 -rotate-90" /></span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Output Preview */}
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground/80">Decoded Preview</div>
+                  </div>
+                  <div className="p-3 bg-muted/30 rounded-lg border-2 border-border/60 font-mono text-sm max-h-40 overflow-y-auto whitespace-pre-wrap break-all shadow-inner">
+                    {magicResult.finalOutput.slice(0, 500)}
+                    {magicResult.finalOutput.length > 500 && '...'}
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-4 border-t border-border/50 flex items-center justify-between bg-muted/30">
+                <Button variant="outline" size="sm" onClick={async () => {
+                  try { await navigator.clipboard.writeText(magicResult.finalOutput); toast({ variant: "success", title: "Copied", description: "Preview copied to clipboard" }); }
+                  catch { }
+                }} className="gap-2"              >
+                  <Copy className="h-4 w-4" />
+                  Copy Result
+                </Button>
+                <div className="flex items-center gap-2">
+                  <Button variant="outline" onClick={dismissMagicSuggestion}>
+                    Dismiss
+                  </Button>
+                  <Button variant="outline" onClick={applyMagicSuggestion} className="gap-2 border-primary text-primary hover:bg-primary/5 hover:text-primary">
+                    <CheckCircle className="h-4 w-4" />
+                    Apply Pipeline
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )
+      }
+    </DragDropContext >
   );
 }
 

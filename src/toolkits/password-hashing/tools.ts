@@ -36,7 +36,7 @@ export const passwordHashingTools: Tool[] = [
         ],
         execute: async (inputs) => wrapTool(async () => {
             const isValid = await PasswordHash.bcryptVerify(S(inputs.password), S(inputs.hash));
-            return isValid ? '✅ Password matches the hash!' : '❌ Password does not match the hash';
+            return isValid ? 'VALID' : 'INVALID';
         }, { label: 'bcrypt Verify' }),
     },
     {
@@ -65,7 +65,7 @@ export const passwordHashingTools: Tool[] = [
             const keyLength = N(inputs.keyLength, 32);
             const algorithm = S(inputs.algorithm, 'SHA-256') as 'SHA-1' | 'SHA-256' | 'SHA-384' | 'SHA-512';
             const key = await PasswordHash.pbkdf2(S(inputs.password), salt, iterations, keyLength, algorithm);
-            return `Derived Key (hex): ${key}\nSalt: ${salt}\nIterations: ${iterations}`;
+            return key;
         }, { label: 'PBKDF2' }),
     },
     {
@@ -84,7 +84,7 @@ export const passwordHashingTools: Tool[] = [
         execute: async (inputs) => wrapTool(async () => {
             const salt = S(inputs.salt, '') || PasswordHash.generateSalt(16);
             const hash = await PasswordHash.argon2(S(inputs.password), salt, N(inputs.iterations, 3), N(inputs.memory, 4096), N(inputs.parallelism, 1));
-            return `Hash: ${hash}\nSalt: ${salt}\n\n⚠️ Note: Uses PBKDF2 approximation. For production, integrate @noble/hashes/argon2`;
+            return hash;
         }, { label: 'Argon2' }),
     },
     {
@@ -103,7 +103,7 @@ export const passwordHashingTools: Tool[] = [
         execute: async (inputs) => wrapTool(async () => {
             const salt = S(inputs.salt, '') || PasswordHash.generateSalt(16);
             const hash = await PasswordHash.scrypt(S(inputs.password), salt, N(inputs.N, 16384), N(inputs.r, 8), N(inputs.p, 1));
-            return `Hash: ${hash}\nSalt: ${salt}\nN: ${N(inputs.N, 16384)}\n\n⚠️ Note: Uses PBKDF2 approximation. For production, integrate hash-wasm`;
+            return hash;
         }, { label: 'scrypt' }),
     },
 ];
