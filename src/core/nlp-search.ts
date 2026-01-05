@@ -5,7 +5,24 @@
  */
 
 import { Tool } from './types';
-import { ChainSuggestion, ChainStep } from './magic-detection/types';
+
+/**
+ * A step in a suggested tool chain
+ */
+interface ChainStep {
+    tool: Tool;
+    reason: string;
+}
+
+/**
+ * A suggested chain of tools
+ */
+interface ChainSuggestion {
+    name: string;
+    steps: ChainStep[];
+    confidence: number;
+    description: string;
+}
 
 /**
  * Keyword to tool ID mappings

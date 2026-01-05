@@ -17,11 +17,11 @@ export const passwordHashingTools: Tool[] = [
         category: 'password-hashing',
         keywords: ['bcrypt', 'password', 'hash', 'secure', 'salt'],
         inputs: [
-            { name: 'password', type: 'textarea', label: 'Password', placeholder: 'Enter password to hash...', required: true },
+            { name: 'text', type: 'textarea', label: 'Password', placeholder: 'Enter password to hash...', required: true, validation: { maxLength: 1000 } },
             { name: 'rounds', type: 'number', label: 'Cost Factor (rounds)', defaultValue: 10, min: 4, max: 15, required: true },
         ],
         execute: async (inputs) => wrapTool(async () => {
-            return await PasswordHash.bcryptHash(S(inputs.password), N(inputs.rounds, 10));
+            return await PasswordHash.bcryptHash(S(inputs.text), N(inputs.rounds, 10));
         }, { label: 'bcrypt Hash' }),
     },
     {
@@ -31,8 +31,8 @@ export const passwordHashingTools: Tool[] = [
         category: 'password-hashing',
         keywords: ['bcrypt', 'password', 'verify', 'check', 'compare'],
         inputs: [
-            { name: 'password', type: 'textarea', label: 'Password', placeholder: 'Enter password...', required: true },
-            { name: 'hash', type: 'textarea', label: 'bcrypt Hash', placeholder: 'Enter bcrypt hash...', required: true },
+            { name: 'password', type: 'textarea', label: 'Password', placeholder: 'Enter password...', required: true, validation: { maxLength: 1000 } },
+            { name: 'hash', type: 'textarea', label: 'bcrypt Hash', placeholder: 'Enter bcrypt hash...', required: true, validation: { maxLength: 200 } },
         ],
         execute: async (inputs) => wrapTool(async () => {
             const isValid = await PasswordHash.bcryptVerify(S(inputs.password), S(inputs.hash));
@@ -46,8 +46,8 @@ export const passwordHashingTools: Tool[] = [
         category: 'password-hashing',
         keywords: ['pbkdf2', 'password', 'key', 'derivation', 'kdf'],
         inputs: [
-            { name: 'password', type: 'textarea', label: 'Password', placeholder: 'Enter password...', required: true },
-            { name: 'salt', type: 'text', label: 'Salt', placeholder: 'Enter salt or leave blank for random' },
+            { name: 'text', type: 'textarea', label: 'Password', placeholder: 'Enter password...', required: true, validation: { maxLength: 1000 } },
+            { name: 'salt', type: 'text', label: 'Salt', placeholder: 'Enter salt or leave blank for random', validation: { maxLength: 100 } },
             { name: 'iterations', type: 'number', label: 'Iterations', defaultValue: 100000, min: 1000, max: 1000000 },
             { name: 'keyLength', type: 'number', label: 'Key Length (bytes)', defaultValue: 32, min: 16, max: 128 },
             {
@@ -64,7 +64,7 @@ export const passwordHashingTools: Tool[] = [
             const iterations = N(inputs.iterations, 100000);
             const keyLength = N(inputs.keyLength, 32);
             const algorithm = S(inputs.algorithm, 'SHA-256') as 'SHA-1' | 'SHA-256' | 'SHA-384' | 'SHA-512';
-            const key = await PasswordHash.pbkdf2(S(inputs.password), salt, iterations, keyLength, algorithm);
+            const key = await PasswordHash.pbkdf2(S(inputs.text), salt, iterations, keyLength, algorithm);
             return key;
         }, { label: 'PBKDF2' }),
     },
@@ -75,15 +75,15 @@ export const passwordHashingTools: Tool[] = [
         category: 'password-hashing',
         keywords: ['argon2', 'password', 'hash', 'secure', 'phc'],
         inputs: [
-            { name: 'password', type: 'textarea', label: 'Password', placeholder: 'Enter password to hash...', required: true },
-            { name: 'salt', type: 'text', label: 'Salt', placeholder: 'Enter salt or leave blank for random' },
+            { name: 'text', type: 'textarea', label: 'Password', placeholder: 'Enter password to hash...', required: true, validation: { maxLength: 1000 } },
+            { name: 'salt', type: 'text', label: 'Salt', placeholder: 'Enter salt or leave blank for random', validation: { maxLength: 100 } },
             { name: 'iterations', type: 'number', label: 'Time Cost', defaultValue: 3, min: 1, max: 10 },
             { name: 'memory', type: 'number', label: 'Memory Cost (KB)', defaultValue: 4096, min: 1024, max: 65536 },
             { name: 'parallelism', type: 'number', label: 'Parallelism', defaultValue: 1, min: 1, max: 4 },
         ],
         execute: async (inputs) => wrapTool(async () => {
             const salt = S(inputs.salt, '') || PasswordHash.generateSalt(16);
-            const hash = await PasswordHash.argon2(S(inputs.password), salt, N(inputs.iterations, 3), N(inputs.memory, 4096), N(inputs.parallelism, 1));
+            const hash = await PasswordHash.argon2(S(inputs.text), salt, N(inputs.iterations, 3), N(inputs.memory, 4096), N(inputs.parallelism, 1));
             return hash;
         }, { label: 'Argon2' }),
     },
@@ -94,15 +94,15 @@ export const passwordHashingTools: Tool[] = [
         category: 'password-hashing',
         keywords: ['scrypt', 'password', 'hash', 'kdf', 'memory-hard'],
         inputs: [
-            { name: 'password', type: 'textarea', label: 'Password', placeholder: 'Enter password...', required: true },
-            { name: 'salt', type: 'text', label: 'Salt', placeholder: 'Enter salt or leave blank for random' },
+            { name: 'text', type: 'textarea', label: 'Password', placeholder: 'Enter password...', required: true, validation: { maxLength: 1000 } },
+            { name: 'salt', type: 'text', label: 'Salt', placeholder: 'Enter salt or leave blank for random', validation: { maxLength: 100 } },
             { name: 'N', type: 'number', label: 'CPU/Memory Cost (N)', defaultValue: 16384, min: 1024, max: 131072 },
             { name: 'r', type: 'number', label: 'Block Size (r)', defaultValue: 8, min: 1, max: 16 },
             { name: 'p', type: 'number', label: 'Parallelization (p)', defaultValue: 1, min: 1, max: 4 },
         ],
         execute: async (inputs) => wrapTool(async () => {
             const salt = S(inputs.salt, '') || PasswordHash.generateSalt(16);
-            const hash = await PasswordHash.scrypt(S(inputs.password), salt, N(inputs.N, 16384), N(inputs.r, 8), N(inputs.p, 1));
+            const hash = await PasswordHash.scrypt(S(inputs.text), salt, N(inputs.N, 16384), N(inputs.r, 8), N(inputs.p, 1));
             return hash;
         }, { label: 'scrypt' }),
     },

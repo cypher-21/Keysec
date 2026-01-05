@@ -1,5 +1,4 @@
 /**
- * Magic Detection - CyberChef-style controlled encoding detection
  * Only detects high-confidence formats with rule-based pattern matching
  */
 
@@ -23,34 +22,38 @@ export interface MagicResult {
 // Tool ID mappings for detected encodings
 const DETECTION_TOOL_MAP: Record<string, string> = {
     'hex': 'hex-decode',
+    'base64-image': 'base64-image-viewer',
     'base64': 'base64-decode',
     'base32': 'base32-decode',
     'url': 'url-decode',
     'jwt': 'jwt-decode',
     'binary': 'binary-to-text',
+    'morse': 'morse-code-decode',
 };
 
 /**
  * Detect if input is valid hexadecimal
+ * STRICT: Requires high printable ratio in decoded output
  */
 function detectHex(input: string): DetectionResult | null {
     const cleaned = input.replace(/[\s\n\r]/g, '');
-    if (cleaned.length < 2) return null;
+
+    // Require at least 8 hex chars (4 bytes) to avoid short random matches
+    if (cleaned.length < 8) return null;
     if (cleaned.length % 2 !== 0) return null;
     if (!/^[0-9a-fA-F]+$/.test(cleaned)) return null;
 
-    // Additional check: should decode to printable or valid bytes
     try {
         const decoded = hexDecode(cleaned);
         if (!decoded) return null;
 
-        // Check if result looks like text or valid data
+        // STRICT: Always require 80% printable ratio
         const printableRatio = countPrintable(decoded) / decoded.length;
-        if (printableRatio < 0.5 && decoded.length > 10) return null;
+        if (printableRatio < 0.80) return null;
 
         return {
             encoding: 'hex',
-            confidence: 0.9,
+            confidence: 0.92,
             toolId: DETECTION_TOOL_MAP['hex'],
             toolName: 'Hex Decode',
             preview: decoded.slice(0, 100)
@@ -62,13 +65,39 @@ function detectHex(input: string): DetectionResult | null {
 
 /**
  * Detect if input is valid Base64
+ * STRICT: Designed to minimize false positives on random text
  */
 function detectBase64(input: string): DetectionResult | null {
     const cleaned = input.replace(/[\s\n\r]/g, '');
-    if (cleaned.length < 4) return null;
+
+    // Require minimum 8 characters to avoid false positives on short random text
+    if (cleaned.length < 8) return null;
+
+    // Base64 Image Detection
+    const trimmed = input.trim();
+    if (isBase64Image(trimmed)) {
+        return {
+            encoding: 'base64-image',
+            confidence: 0.95,
+            toolId: DETECTION_TOOL_MAP['base64-image'],
+            toolName: 'Base64 Image Viewer',
+            preview: 'Detected Base64 encoded image data'
+        };
+    }
 
     // Standard Base64 pattern with optional padding
     if (!/^[A-Za-z0-9+/]*={0,2}$/.test(cleaned)) return null;
+
+    // Skip if this looks like Base32 (only uppercase A-Z and 2-7)
+    const upperCleaned = cleaned.replace(/=/g, '').toUpperCase();
+    if (/^[A-Z2-7]+$/.test(upperCleaned) && cleaned.toUpperCase() === cleaned) {
+        return null; // Defer to Base32 detection
+    }
+
+    // Base64 without padding should have length divisible by 4
+    // or content length mod 4 should be 0, 2, or 3 (1 is invalid)
+    const contentLength = cleaned.replace(/=/g, '').length;
+    if (contentLength % 4 === 1) return null; // Invalid Base64 length
 
     // Check padding is valid
     const paddingCount = (cleaned.match(/=/g) || []).length;
@@ -79,13 +108,19 @@ function detectBase64(input: string): DetectionResult | null {
         const decoded = atob(cleaned);
         if (!decoded) return null;
 
-        // Check if result looks like text
+        // STRICT: Require very high printable ratio (85%) to avoid false positives
+        // Random letters often decode to garbage binary
         const printableRatio = countPrintable(decoded) / decoded.length;
-        if (printableRatio < 0.6 && decoded.length > 10) return null;
+        if (printableRatio < 0.85) return null;
+
+        // Additional check: decoded should not be significantly shorter than expected
+        // Base64 decodes to approximately 75% of original length
+        const expectedDecodedLength = Math.floor(contentLength * 0.75);
+        if (decoded.length < expectedDecodedLength * 0.8) return null;
 
         return {
             encoding: 'base64',
-            confidence: 0.85,
+            confidence: 0.90,
             toolId: DETECTION_TOOL_MAP['base64'],
             toolName: 'Base64 Decode',
             preview: decoded.slice(0, 100)
@@ -185,23 +220,136 @@ function detectBinary(input: string): DetectionResult | null {
 
 /**
  * Detect if input is Base32
+ * STRICT: Requires valid structure and high printable ratio
  */
 function detectBase32(input: string): DetectionResult | null {
     const cleaned = input.replace(/[\s\n\r]/g, '').toUpperCase();
-    if (cleaned.length < 8) return null;
+
+    // Require minimum 16 chars to avoid false positives (Base32 is verbose)
+    if (cleaned.length < 16) return null;
     if (!/^[A-Z2-7]+=*$/.test(cleaned)) return null;
 
     // Base32 uses padding to make length multiple of 8
     const paddingCount = (cleaned.match(/=/g) || []).length;
     if (paddingCount > 6) return null;
 
-    return {
-        encoding: 'base32',
-        confidence: 0.8,
-        toolId: DETECTION_TOOL_MAP['base32'],
-        toolName: 'Base32 Decode',
-        preview: undefined // Can't easily decode without library
-    };
+    // Valid Base32 content length (without padding) mod 8 can only be 0, 2, 4, 5, 7
+    // (values 1, 3, 6 are invalid)
+    const withoutPadding = cleaned.replace(/=/g, '');
+    const contentMod = withoutPadding.length % 8;
+    if ([1, 3, 6].includes(contentMod)) return null;
+
+    try {
+        const decoded = base32Decode(cleaned);
+        if (!decoded) return null;
+
+        // STRICT: Always require 85% printable ratio
+        const printableRatio = countPrintable(decoded) / decoded.length;
+        if (printableRatio < 0.85) return null;
+
+        return {
+            encoding: 'base32',
+            confidence: 0.88,
+            toolId: DETECTION_TOOL_MAP['base32'],
+            toolName: 'Base32 Decode',
+            preview: decoded.slice(0, 100)
+        };
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * Detect if input is Morse code
+ * Morse code is very unique - only contains . - / and spaces
+ */
+function detectMorse(input: string): DetectionResult | null {
+    const cleaned = input.trim();
+
+    // Minimum length for Morse code (at least ".-" for "A")
+    if (cleaned.length < 2) return null;
+
+    // Morse code should only contain dots, dashes, spaces, and word separators
+    // Valid chars: . - / | space tab newline
+    if (!/^[.\-\s\/|]+$/.test(cleaned)) return null;
+
+    // Must contain at least some dots or dashes (the actual morse symbols)
+    const morseSymbols = cleaned.replace(/[\s\/|]/g, '');
+    if (!/^[.\-]+$/.test(morseSymbols)) return null;
+
+    // Must have a reasonable mix of dots and dashes
+    const dotCount = (cleaned.match(/\./g) || []).length;
+    const dashCount = (cleaned.match(/-/g) || []).length;
+
+    // Should have both dots and dashes for any meaningful message
+    if (dotCount === 0 || dashCount === 0) return null;
+
+    // Must have spaces or separators between letters
+    if (!/[\s\/|]/.test(cleaned)) return null;
+
+    // Try to decode and verify it produces readable text
+    try {
+        const decoded = morseDecode(cleaned);
+        if (!decoded || decoded.length < 1) return null;
+
+        // Decoded should have some recognizable characters
+        // (Morse decode returns ? for unknown patterns)
+        const unknownRatio = (decoded.match(/\?/g) || []).length / decoded.length;
+        if (unknownRatio > 0.3) return null; // Too many unknown characters
+
+        return {
+            encoding: 'morse',
+            confidence: 0.95, // Very high confidence - Morse is very unique
+            toolId: DETECTION_TOOL_MAP['morse'],
+            toolName: 'Morse Code Decode',
+            preview: decoded.slice(0, 100)
+        };
+    } catch {
+        return null;
+    }
+}
+
+// Morse code character map
+const MORSE_TO_CHAR: Record<string, string> = {
+    '.-': 'A', '-...': 'B', '-.-.': 'C', '-..': 'D', '.': 'E',
+    '..-.': 'F', '--.': 'G', '....': 'H', '..': 'I', '.---': 'J',
+    '-.-': 'K', '.-..': 'L', '--': 'M', '-.': 'N', '---': 'O',
+    '.--.': 'P', '--.-': 'Q', '.-.': 'R', '...': 'S', '-': 'T',
+    '..-': 'U', '...-': 'V', '.--': 'W', '-..-': 'X', '-.--': 'Y',
+    '--..': 'Z', '-----': '0', '.----': '1', '..---': '2', '...--': '3',
+    '....-': '4', '.....': '5', '-....': '6', '--...': '7', '---..': '8',
+    '----.': '9', '.-.-.-': '.', '--..--': ',', '..--..': '?', '.----.': "'",
+    '-.-.--': '!', '-..-.': '/', '-.--.': '(', '-.--.-': ')', '.-...': '&',
+    '---...': ':', '-.-.-.': ';', '-...-': '=', '.-.-.': '+', '-....-': '-',
+    '..--.-': '_', '.-..-.': '"', '...-..-': '$', '.--.-.': '@'
+};
+
+/**
+ * Decode Morse code to text
+ */
+function morseDecode(morse: string): string {
+    // Normalize word separators
+    const normalized = morse.trim();
+
+    // Detect and normalize word delimiter
+    const wordDelimiters = [' / ', '/', ' // ', ' | ', '\n\n', '\t'];
+    let wordDelim = ' / ';
+    for (const delim of wordDelimiters) {
+        if (normalized.includes(delim)) {
+            wordDelim = delim;
+            break;
+        }
+    }
+
+    // Split into words
+    const words = normalized.split(wordDelim);
+
+    // Decode each word
+    return words.map(word => {
+        // Split word into letters (by space or other separators)
+        const letters = word.trim().split(/[\s,;:]+/).filter(l => l);
+        return letters.map(letter => MORSE_TO_CHAR[letter] || '?').join('');
+    }).join(' ');
 }
 
 // Helper functions
@@ -221,6 +369,29 @@ function binaryDecode(binary: string): string {
     return result;
 }
 
+/**
+ * RFC 4648 Base32 decode
+ */
+function base32Decode(input: string): string | null {
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+    const cleaned = input.toUpperCase().replace(/=/g, '');
+
+    let bits = '';
+    for (const char of cleaned) {
+        const idx = alphabet.indexOf(char);
+        if (idx === -1) return null;
+        bits += idx.toString(2).padStart(5, '0');
+    }
+
+    let result = '';
+    for (let i = 0; i + 8 <= bits.length; i += 8) {
+        const byte = parseInt(bits.substr(i, 8), 2);
+        result += String.fromCharCode(byte);
+    }
+
+    return result || null;
+}
+
 function countPrintable(str: string): number {
     let count = 0;
     for (let i = 0; i < str.length; i++) {
@@ -233,20 +404,34 @@ function countPrintable(str: string): number {
     return count;
 }
 
+// Helper for base64 image detection
+const isBase64Image = (text: string): boolean => {
+    if (text.length > 5000000) return false; // Limit check for very large strings
+    const base64Regex = /^(?:data:image\/(?:png|jpeg|jpg|gif|webp|svg\+xml);base64,)?(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
+    // Check for common headers if no data URI
+    if (!text.startsWith('data:image')) {
+        const commonHeaders = ['/9j/', 'iVBORw0KGgo', 'R0lGOD', 'UklGR'];
+        if (commonHeaders.some(h => text.startsWith(h))) return base64Regex.test(text);
+        return false;
+    }
+    return base64Regex.test(text);
+};
+
 /**
  * Detect the encoding of input data
  * Returns the highest-confidence detection or null
  */
-export function detectEncoding(input: string): DetectionResult | null {
+export const detectEncoding = (input: string): DetectionResult | null => {
     if (!input || input.trim().length === 0) return null;
 
     const detectors = [
+        detectMorse,    // Morse is very unique - check first
         detectJwt,      // Most specific, check first
         detectUrlEncoding,
         detectHex,
-        detectBase64,
         detectBinary,
-        detectBase32,
+        detectBase32,   // Check Base32 before Base64 (more specific charset)
+        detectBase64,
     ];
 
     let bestResult: DetectionResult | null = null;
@@ -281,6 +466,10 @@ function applyDecoding(input: string, encoding: string): string | null {
                 const cleaned = input.replace(/[\s\n\r]/g, '');
                 return binaryDecode(cleaned);
             }
+            case 'base32': {
+                const cleaned = input.replace(/[\s\n\r]/g, '').toUpperCase();
+                return base32Decode(cleaned);
+            }
             case 'jwt': {
                 // For JWT, just return the payload as JSON
                 const parts = input.trim().split('.');
@@ -289,6 +478,10 @@ function applyDecoding(input: string, encoding: string): string | null {
                     return payload;
                 }
                 return null;
+            }
+            case 'morse': {
+                // Decode morse code
+                return morseDecode(input);
             }
             default:
                 return null;
@@ -336,4 +529,239 @@ export function runMagicChain(input: string, maxDepth: number = 5): MagicResult 
  */
 export function getToolById(toolId: string): Tool | undefined {
     return allTools.find(t => t.id === toolId);
+}
+
+// ============================================================================
+// Types and classes for Magic Bar compatibility
+// ============================================================================
+
+export interface CharacterStats {
+    printable: number;
+    alphanumeric: number;
+    hex: number;
+    base64: number;
+    binary: number;
+    whitespace: number;
+    control: number;
+}
+
+export interface EntropyAnalysis {
+    shannon: number;
+    interpretation: string;
+    isHighEntropy: boolean;
+}
+
+export interface LayerInfo {
+    depth: number;
+    formatId: string;
+    displayName: string;
+    confidence: number;
+    toolId: string;
+    preview?: string;
+}
+
+export interface ConfidenceBreakdown {
+    pattern: number;
+    validation: number;
+    entropy: number;
+    length: number;
+    explanation: string;
+}
+
+export interface MagicSuggestion {
+    tool: Tool;
+    confidence: number;
+    reason: string;
+    detectedFormat?: string;
+    metadata?: Record<string, unknown>;
+    confidenceBreakdown?: ConfidenceBreakdown;
+    layers?: LayerInfo[];
+}
+
+export interface DetailedAnalysis {
+    inputPreview: string;
+    inputLength: number;
+    characterStats: CharacterStats;
+    entropy: EntropyAnalysis;
+    detections: DetectionResult[];
+    layers: LayerInfo[];
+    chains: unknown[];
+    summary: string;
+}
+
+/**
+ * Get confidence level color class
+ */
+export function getConfidenceColor(confidence: number): string {
+    if (confidence >= 0.90) return 'text-green-600 dark:text-green-400';
+    if (confidence >= 0.70) return 'text-yellow-600 dark:text-yellow-400';
+    return 'text-orange-600 dark:text-orange-400';
+}
+
+/**
+ * MagicDetectionEngine - Simplified engine for format detection
+ */
+export class MagicDetectionEngine {
+    /**
+     * Analyze input and return tool suggestions
+     */
+    static analyze(input: string, tools: Tool[]): MagicSuggestion[] {
+        const detection = detectEncoding(input);
+        if (!detection) return [];
+
+        const tool = tools.find(t => t.id === detection.toolId);
+        if (!tool) return [];
+
+        return [{
+            tool,
+            confidence: detection.confidence,
+            reason: `Detected ${detection.toolName}`,
+            detectedFormat: detection.encoding,
+            confidenceBreakdown: {
+                pattern: detection.confidence,
+                validation: detection.confidence,
+                entropy: 0.8,
+                length: 0.8,
+                explanation: `${Math.round(detection.confidence * 100)}% confidence based on pattern analysis`
+            }
+        }];
+    }
+
+    /**
+     * Detect formats (returns array for compatibility)
+     */
+    static detect(input: string): DetectionResult[] {
+        const result = detectEncoding(input);
+        return result ? [result] : [];
+    }
+
+    /**
+     * Deep detection with layers
+     */
+    static detectDeep(input: string): DetectionResult | null {
+        return detectEncoding(input);
+    }
+}
+
+/**
+ * MagicAnalyzer - Provides detailed "What is this?" analysis
+ */
+export class MagicAnalyzer {
+    static analyze(input: string): DetailedAnalysis {
+        const trimmed = input.trim();
+        const characterStats = this.analyzeCharacters(trimmed);
+        const entropy = this.calculateEntropy(trimmed);
+        const detection = detectEncoding(trimmed);
+        const detections = detection ? [detection] : [];
+
+        return {
+            inputPreview: trimmed.slice(0, 200),
+            inputLength: trimmed.length,
+            characterStats,
+            entropy,
+            detections,
+            layers: [],
+            chains: [],
+            summary: this.generateSummary(trimmed, detection, entropy, characterStats)
+        };
+    }
+
+    private static analyzeCharacters(input: string): CharacterStats {
+        const stats: CharacterStats = {
+            printable: 0, alphanumeric: 0, hex: 0, base64: 0,
+            binary: 0, whitespace: 0, control: 0
+        };
+
+        const base64Chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=';
+        const hexChars = '0123456789abcdefABCDEF';
+
+        for (let i = 0; i < input.length; i++) {
+            const char = input[i];
+            const code = input.charCodeAt(i);
+
+            if (code < 32 && code !== 9 && code !== 10 && code !== 13) {
+                stats.control++;
+            } else if (char === ' ' || char === '\t' || char === '\n' || char === '\r') {
+                stats.whitespace++;
+                stats.printable++;
+            } else if (code >= 32 && code < 127) {
+                stats.printable++;
+                if (/[a-zA-Z0-9]/.test(char)) stats.alphanumeric++;
+                if (hexChars.includes(char)) stats.hex++;
+                if (base64Chars.includes(char)) stats.base64++;
+                if (char === '0' || char === '1') stats.binary++;
+            }
+        }
+
+        const total = input.length || 1;
+        return {
+            printable: Math.round((stats.printable / total) * 100),
+            alphanumeric: Math.round((stats.alphanumeric / total) * 100),
+            hex: Math.round((stats.hex / total) * 100),
+            base64: Math.round((stats.base64 / total) * 100),
+            binary: Math.round((stats.binary / total) * 100),
+            whitespace: Math.round((stats.whitespace / total) * 100),
+            control: Math.round((stats.control / total) * 100)
+        };
+    }
+
+    private static calculateEntropy(input: string): EntropyAnalysis {
+        if (!input.length) {
+            return { shannon: 0, interpretation: 'Empty input', isHighEntropy: false };
+        }
+
+        const freq = new Map<string, number>();
+        for (const char of input) {
+            freq.set(char, (freq.get(char) || 0) + 1);
+        }
+
+        let entropy = 0;
+        for (const count of freq.values()) {
+            const p = count / input.length;
+            entropy -= p * Math.log2(p);
+        }
+
+        const normalized = Math.min(8, entropy);
+        let interpretation: string;
+        let isHighEntropy = false;
+
+        if (normalized < 3.0) {
+            interpretation = 'Low entropy: likely plain text or repeated patterns';
+        } else if (normalized < 4.5) {
+            interpretation = 'Medium entropy: mixed content or simple encoding';
+        } else if (normalized < 6.0) {
+            interpretation = 'High entropy: likely Base64, hex, or similar encoding';
+            isHighEntropy = true;
+        } else {
+            interpretation = 'Very high entropy: possibly compressed or encrypted data';
+            isHighEntropy = true;
+        }
+
+        return {
+            shannon: Math.round(normalized * 100) / 100,
+            interpretation,
+            isHighEntropy
+        };
+    }
+
+    private static generateSummary(
+        input: string,
+        detection: DetectionResult | null,
+        entropy: EntropyAnalysis,
+        chars: CharacterStats
+    ): string {
+        const parts: string[] = [`${input.length} characters`];
+
+        if (chars.alphanumeric >= 95) parts.push('alphanumeric only');
+        else if (chars.hex >= 95) parts.push('hexadecimal characters');
+        else if (chars.binary >= 95) parts.push('binary (0s and 1s)');
+
+        if (entropy.isHighEntropy) parts.push('high entropy (encoded)');
+
+        if (detection) {
+            parts.push(`likely ${detection.toolName} (${Math.round(detection.confidence * 100)}%)`);
+        }
+
+        return parts.join(' • ');
+    }
 }

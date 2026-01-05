@@ -16,7 +16,7 @@ export const parsersTools: Tool[] = [
         description: 'Convert JSON data to YAML format',
         category: 'parsers',
         keywords: ['json', 'yaml', 'yml', 'convert', 'transform'],
-        inputs: [{ name: 'text', type: 'textarea', label: 'JSON Input', placeholder: 'Paste JSON here...', required: true }],
+        inputs: [{ name: 'text', type: 'textarea', label: 'JSON Input', placeholder: 'Paste JSON here...', required: true, validation: { maxLength: 500000 } }],
         execute: async (inputs) => wrapTool(() => {
             const json = S(inputs.text);
             return FormatConverters.jsonToYaml(json);
@@ -29,7 +29,7 @@ export const parsersTools: Tool[] = [
         category: 'parsers',
         keywords: ['yaml', 'yml', 'json', 'convert', 'transform'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'YAML Input', placeholder: 'Paste YAML here...', required: true },
+            { name: 'text', type: 'textarea', label: 'YAML Input', placeholder: 'Paste YAML here...', required: true, validation: { maxLength: 500000 } },
             { name: 'pretty', type: 'checkbox', label: 'Pretty Print', defaultValue: true },
         ],
         execute: async (inputs) => wrapTool(() => {
@@ -47,7 +47,7 @@ export const parsersTools: Tool[] = [
         category: 'parsers',
         keywords: ['json', 'xml', 'convert', 'transform'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'JSON Input', placeholder: 'Paste JSON here...', required: true },
+            { name: 'text', type: 'textarea', label: 'JSON Input', placeholder: 'Paste JSON here...', required: true, validation: { maxLength: 500000 } },
             { name: 'rootName', type: 'text', label: 'Root Element Name', placeholder: 'root', defaultValue: 'root' },
         ],
         execute: async (inputs) => wrapTool(() => {
@@ -63,7 +63,7 @@ export const parsersTools: Tool[] = [
         category: 'parsers',
         keywords: ['xml', 'json', 'convert', 'transform'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'XML Input', placeholder: 'Paste XML here...', required: true },
+            { name: 'text', type: 'textarea', label: 'XML Input', placeholder: 'Paste XML here...', required: true, validation: { maxLength: 500000 } },
             { name: 'pretty', type: 'checkbox', label: 'Pretty Print', defaultValue: true },
         ],
         execute: async (inputs) => wrapTool(() => {
@@ -81,7 +81,7 @@ export const parsersTools: Tool[] = [
         category: 'parsers',
         keywords: ['json', 'csv', 'convert', 'transform', 'spreadsheet'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'JSON Array', placeholder: 'Paste JSON array here...', required: true },
+            { name: 'text', type: 'textarea', label: 'JSON Array', placeholder: 'Paste JSON array here...', required: true, validation: { maxLength: 500000 } },
             { name: 'includeHeader', type: 'checkbox', label: 'Include Header Row', defaultValue: true },
         ],
         execute: async (inputs) => wrapTool(() => {
@@ -97,7 +97,7 @@ export const parsersTools: Tool[] = [
         category: 'parsers',
         keywords: ['csv', 'json', 'convert', 'transform', 'spreadsheet'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'CSV Input', placeholder: 'Paste CSV here...', required: true },
+            { name: 'text', type: 'textarea', label: 'CSV Input', placeholder: 'Paste CSV here...', required: true, validation: { maxLength: 500000 } },
             { name: 'hasHeader', type: 'checkbox', label: 'First Row is Header', defaultValue: true },
             { name: 'pretty', type: 'checkbox', label: 'Pretty Print', defaultValue: true },
         ],
@@ -116,7 +116,7 @@ export const parsersTools: Tool[] = [
         description: 'Parse TOML configuration file to JSON',
         category: 'parsers',
         keywords: ['toml', 'json', 'config', 'configuration', 'parse'],
-        inputs: [{ name: 'text', type: 'textarea', label: 'TOML Input', placeholder: 'Paste TOML content here...', required: true }],
+        inputs: [{ name: 'text', type: 'textarea', label: 'TOML Input', placeholder: 'Paste TOML content here...', required: true, validation: { maxLength: 200000 } }],
         execute: async (inputs) => wrapTool(() => {
             const toml = S(inputs.text);
             return FormatConverters.parseTOML(toml);
@@ -131,7 +131,7 @@ export const parsersTools: Tool[] = [
         category: 'parsers',
         keywords: ['json', 'format', 'pretty', 'minify', 'beautify'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'JSON Input', placeholder: 'Paste JSON here...', required: true },
+            { name: 'text', type: 'textarea', label: 'JSON Input', placeholder: 'Paste JSON here...', required: true, validation: { maxLength: 500000 } },
             { name: 'pretty', type: 'checkbox', label: 'Pretty Print (uncheck to minify)', defaultValue: true },
             {
                 name: 'indent', type: 'select', label: 'Indent Size', defaultValue: '2', options: [
@@ -154,7 +154,7 @@ export const parsersTools: Tool[] = [
         description: 'Validate JSON syntax and structure',
         category: 'parsers',
         keywords: ['json', 'validate', 'check', 'syntax', 'lint'],
-        inputs: [{ name: 'text', type: 'textarea', label: 'JSON Input', placeholder: 'Paste JSON here...', required: true }],
+        inputs: [{ name: 'text', type: 'textarea', label: 'JSON Input', placeholder: 'Paste JSON here...', required: true, validation: { maxLength: 500000 } }],
         execute: async (inputs) => wrapTool(() => {
             const json = S(inputs.text);
             const result = FormatConverters.validateJSON(json);
@@ -172,7 +172,7 @@ export const parsersTools: Tool[] = [
         category: 'parsers',
         keywords: ['json', 'typescript', 'ts', 'interface', 'type', 'generate'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'JSON Input', placeholder: 'Paste JSON object here...', required: true },
+            { name: 'text', type: 'textarea', label: 'JSON Input', placeholder: 'Paste JSON object here...', required: true, validation: { maxLength: 500000 } },
             { name: 'interfaceName', type: 'text', label: 'Interface Name', placeholder: 'Root', defaultValue: 'Root' },
         ],
         execute: async (inputs) => wrapTool(() => {
@@ -188,7 +188,7 @@ export const parsersTools: Tool[] = [
         category: 'parsers',
         keywords: ['json', 'escape', 'unescape', 'string', 'quotes'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Input', placeholder: 'Paste text here...', required: true },
+            { name: 'text', type: 'textarea', label: 'Input', placeholder: 'Paste text here...', required: true, validation: { maxLength: 500000 } },
             {
                 name: 'mode', type: 'select', label: 'Mode', defaultValue: 'Escape', options: [
                     { label: 'Escape', value: 'Escape' },
@@ -211,7 +211,7 @@ export const parsersTools: Tool[] = [
         description: 'Pretty-print XML',
         category: 'parsers',
         keywords: ['xml', 'format', 'pretty', 'beautify'],
-        inputs: [{ name: 'text', type: 'textarea', label: 'XML Input', placeholder: 'Paste XML to format...', required: true }],
+        inputs: [{ name: 'text', type: 'textarea', label: 'XML Input', placeholder: 'Paste XML to format...', required: true, validation: { maxLength: 500000 } }],
         execute: async (inputs) => wrapTool(() => ParseUtils.formatXml(S(inputs.text)), { timeoutMs: 5000, label: 'XML Format' }),
     },
 ];

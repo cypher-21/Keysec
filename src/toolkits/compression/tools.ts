@@ -17,7 +17,7 @@ export const compressionTools: Tool[] = [
         keywords: ['gzip', 'compress', 'gz', 'deflate'],
         heavy: true,
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to compress...', required: true },
+            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to compress...', required: true, validation: { maxLength: 10000000 } },
         ],
         execute: async (inputs) => wrapTool(async () => {
             return await Compress.gzipCompress(S(inputs.text));
@@ -31,7 +31,7 @@ export const compressionTools: Tool[] = [
         keywords: ['gzip', 'decompress', 'gz', 'inflate'],
         heavy: true,
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Compressed Data (Base64)', placeholder: 'Enter Base64-encoded gzip data...', required: true },
+            { name: 'text', type: 'textarea', label: 'Compressed Data (Base64)', placeholder: 'Enter Base64-encoded gzip data...', required: true, validation: { maxLength: 15000000 } },
         ],
         execute: async (inputs) => wrapTool(async () => {
             return await Compress.gzipDecompress(S(inputs.text));
@@ -45,7 +45,7 @@ export const compressionTools: Tool[] = [
         keywords: ['zlib', 'deflate', 'compress'],
         heavy: true,
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to compress...', required: true },
+            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to compress...', required: true, validation: { maxLength: 10000000 } },
         ],
         execute: async (inputs) => wrapTool(async () => {
             return await Compress.zlibDeflate(S(inputs.text));
@@ -59,7 +59,7 @@ export const compressionTools: Tool[] = [
         keywords: ['zlib', 'inflate', 'decompress'],
         heavy: true,
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Compressed Data (Base64)', placeholder: 'Enter Base64-encoded zlib data...', required: true },
+            { name: 'text', type: 'textarea', label: 'Compressed Data (Base64)', placeholder: 'Enter Base64-encoded zlib data...', required: true, validation: { maxLength: 15000000 } },
         ],
         execute: async (inputs) => wrapTool(async () => {
             return await Compress.zlibInflate(S(inputs.text));

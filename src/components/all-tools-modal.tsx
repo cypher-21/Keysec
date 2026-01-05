@@ -102,35 +102,50 @@ export function AllToolsModal({ isOpen, onClose, onToolSelect }: AllToolsModalPr
 
     return (
         <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-            <DialogContent hideClose className="max-w-7xl w-[95vw] h-[85vh] p-0 gap-0 overflow-hidden flex flex-col">
+            <DialogContent hideClose className="max-w-7xl w-[95vw] h-[85vh] sm:h-[85vh] max-h-[95vh] p-0 gap-0 overflow-hidden flex flex-col">
                 <VisuallyHidden>
                     <DialogTitle>Explore All Tools</DialogTitle>
                 </VisuallyHidden>
                 {/* Header */}
-                <div className="flex items-center justify-between px-6 py-4 border-b bg-card">
-                    <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center">
-                            <Layers className="w-6 h-6 text-primary" />
+                <div className="flex flex-col border-b bg-card">
+                    <div className="flex items-center justify-between px-4 md:px-6 py-3 md:py-4">
+                        <div className="flex items-center gap-3 md:gap-4">
+                            <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center">
+                                <Layers className="w-5 h-5 md:w-6 md:h-6 text-primary" />
+                            </div>
+                            <div>
+                                <h2 className="text-lg md:text-2xl font-bold text-foreground">All Tools</h2>
+                                <p className="text-xs md:text-sm text-muted-foreground">
+                                    {filteredToolsCount} of {totalTools} tools
+                                </p>
+                            </div>
                         </div>
-                        <div>
-                            <h2 className="text-2xl font-bold text-foreground">Explore All Tools</h2>
-                            <p className="text-sm text-muted-foreground">
-                                {filteredToolsCount} of {totalTools} tools • Browse by category
-                            </p>
+                        <button
+                            onClick={onClose}
+                            className="p-2 hover:bg-muted rounded-lg transition-colors"
+                        >
+                            <X className="w-5 h-5" />
+                        </button>
+                    </div>
+                    {/* Mobile Search */}
+                    <div className="md:hidden px-4 pb-3">
+                        <div className="relative">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                            <input
+                                type="text"
+                                placeholder="Search tools..."
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                className="w-full pl-9 pr-3 py-2 bg-background border border-input rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                            />
                         </div>
                     </div>
-                    <button
-                        onClick={onClose}
-                        className="p-2 hover:bg-muted rounded-lg transition-colors"
-                    >
-                        <X className="w-5 h-5" />
-                    </button>
                 </div>
 
                 {/* Main Content - Split Layout */}
                 <div className="flex-1 flex overflow-hidden">
-                    {/* Left Sidebar - Categories */}
-                    <div className="w-64 border-r bg-muted/30 flex flex-col overflow-hidden">
+                    {/* Left Sidebar - Categories (hidden on mobile) */}
+                    <div className="hidden md:flex w-64 border-r bg-muted/30 flex-col overflow-hidden">
                         <div className="p-3 border-b">
                             <div className="relative">
                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -200,6 +215,42 @@ export function AllToolsModal({ isOpen, onClose, onToolSelect }: AllToolsModalPr
                                             </div>
                                         </div>
                                         {isActive && <ArrowRight className="w-4 h-4" />}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
+
+                    {/* Mobile Category Tabs (visible only on mobile) */}
+                    <div className="md:hidden flex-shrink-0 border-b overflow-x-auto bg-muted/30">
+                        <div className="flex gap-1 p-2 min-w-max">
+                            <button
+                                onClick={() => setSelectedCategory(null)}
+                                className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${selectedCategory === null
+                                    ? 'bg-primary text-primary-foreground'
+                                    : 'bg-muted text-foreground hover:bg-muted/80'
+                                    }`}
+                            >
+                                All ({totalTools})
+                            </button>
+                            {categoriesWithTools.map(cat => {
+                                const toolCount = cat.tools.filter(t => {
+                                    if (!searchQuery.trim()) return true;
+                                    const q = searchQuery.toLowerCase();
+                                    return t.name.toLowerCase().includes(q) ||
+                                        t.description.toLowerCase().includes(q);
+                                }).length;
+                                if (searchQuery && toolCount === 0) return null;
+                                return (
+                                    <button
+                                        key={cat.id}
+                                        onClick={() => setSelectedCategory(selectedCategory === cat.id ? null : cat.id)}
+                                        className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${selectedCategory === cat.id
+                                            ? 'bg-primary text-primary-foreground'
+                                            : 'bg-muted text-foreground hover:bg-muted/80'
+                                            }`}
+                                    >
+                                        {cat.name} ({toolCount})
                                     </button>
                                 );
                             })}

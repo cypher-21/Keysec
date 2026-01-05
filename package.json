@@ -1,6 +1,8 @@
 {
   "name": "keyora",
-  "version": "1.3.3",
+  "version": "1.3.4",
+  "description": "Keyora - The Next Generation Cryptography Toolkit",
+  "author": "Parosh",
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",

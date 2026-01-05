@@ -17,7 +17,7 @@ export const colorTools: Tool[] = [
         category: 'color',
         keywords: ['hex', 'rgb', 'color', 'convert'],
         inputs: [
-            { name: 'hex', type: 'text', label: 'HEX Color', placeholder: '#FF5733', required: true },
+            { name: 'hex', type: 'text', label: 'HEX Color', placeholder: '#FF5733', required: true, validation: { maxLength: 9, pattern: '^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$', message: 'Invalid HEX color (e.g. #FF5733 or FF5733)' } },
         ],
         execute: async (inputs) => wrapTool(() => {
             const rgb = ColorUtils.hexToRgb(S(inputs.hex));
@@ -46,8 +46,8 @@ export const colorTools: Tool[] = [
         category: 'color',
         keywords: ['wcag', 'contrast', 'accessibility', 'a11y', 'color'],
         inputs: [
-            { name: 'color1', type: 'text', label: 'Foreground (HEX)', placeholder: '#000000', required: true },
-            { name: 'color2', type: 'text', label: 'Background (HEX)', placeholder: '#FFFFFF', required: true },
+            { name: 'color1', type: 'text', label: 'Foreground (HEX)', placeholder: '#000000', required: true, validation: { maxLength: 9, pattern: '^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$', message: 'Invalid HEX color' } },
+            { name: 'color2', type: 'text', label: 'Background (HEX)', placeholder: '#FFFFFF', required: true, validation: { maxLength: 9, pattern: '^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$', message: 'Invalid HEX color' } },
         ],
         execute: async (inputs) => wrapTool(() => {
             const result = ColorUtils.checkWCAGCompliance(S(inputs.color1), S(inputs.color2));

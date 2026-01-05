@@ -17,7 +17,7 @@ export const blockchainTools: Tool[] = [
         category: 'blockchain',
         keywords: ['bitcoin', 'btc', 'address', 'validate', 'base58', 'bech32'],
         inputs: [
-            { name: 'address', type: 'text', label: 'Address', placeholder: '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa', required: true },
+            { name: 'address', type: 'text', label: 'Address', placeholder: '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa', required: true, validation: { maxLength: 100 } },
         ],
         execute: async (inputs) => wrapTool(() => {
             const result = BlockchainUtils.validateBitcoinAddress(S(inputs.address));
@@ -34,7 +34,7 @@ export const blockchainTools: Tool[] = [
         category: 'blockchain',
         keywords: ['ethereum', 'eth', 'address', 'validate', 'checksum', 'eip55'],
         inputs: [
-            { name: 'address', type: 'text', label: 'Address', placeholder: '0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb', required: true },
+            { name: 'address', type: 'text', label: 'Address', placeholder: '0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb', required: true, validation: { maxLength: 42 } },
         ],
         execute: async (inputs) => wrapTool(() => {
             const result = BlockchainUtils.validateEthereumAddress(S(inputs.address));
@@ -78,7 +78,7 @@ export const blockchainTools: Tool[] = [
         category: 'blockchain',
         keywords: ['solana', 'sol', 'address', 'validate', 'base58'],
         inputs: [
-            { name: 'address', type: 'text', label: 'Address', placeholder: '7EcDhSYGxXyscszYEp35KHN8vvw3svAuLKTzXwCFLtV', required: true },
+            { name: 'address', type: 'text', label: 'Address', placeholder: '7EcDhSYGxXyscszYEp35KHN8vvw3svAuLKTzXwCFLtV', required: true, validation: { maxLength: 50 } },
         ],
         execute: async (inputs) => wrapTool(() => {
             const address = S(inputs.address).trim();
@@ -113,7 +113,7 @@ export const blockchainTools: Tool[] = [
         category: 'blockchain',
         keywords: ['wei', 'gwei', 'ether', 'eth', 'convert', 'unit', 'gas'],
         inputs: [
-            { name: 'value', type: 'text', label: 'Value', placeholder: '1000000000', required: true },
+            { name: 'value', type: 'text', label: 'Value', placeholder: '1000000000', required: true, validation: { maxLength: 100, pattern: '^[0-9.]+$', message: 'Must be a valid number' } },
             {
                 name: 'from', type: 'select', label: 'From Unit', defaultValue: 'gwei', options: [
                     { label: 'Wei', value: 'wei' },
@@ -185,7 +185,7 @@ Ether:   ${formatUnit(weiValue, 10n ** 18n, 18)}
         category: 'blockchain',
         keywords: ['hd', 'wallet', 'bip32', 'bip44', 'derivation', 'path'],
         inputs: [
-            { name: 'path', type: 'text', label: 'Derivation Path', placeholder: "m/44'/60'/0'/0/0", defaultValue: "m/44'/60'/0'/0/0" },
+            { name: 'path', type: 'text', label: 'Derivation Path', placeholder: "m/44'/60'/0'/0/0", defaultValue: "m/44'/60'/0'/0/0", validation: { maxLength: 100 } },
             {
                 name: 'preset', type: 'select', label: 'Preset Paths', defaultValue: 'custom', options: [
                     { label: 'Custom', value: 'custom' },
@@ -252,7 +252,7 @@ Ether:   ${formatUnit(weiValue, 10n ** 18n, 18)}
         category: 'blockchain',
         keywords: ['bip39', 'mnemonic', 'validate', 'seed', 'wallet', 'check'],
         inputs: [
-            { name: 'mnemonic', type: 'textarea', label: 'Mnemonic Phrase', placeholder: 'Enter your 12, 15, 18, or 24 word phrase...', required: true },
+            { name: 'mnemonic', type: 'textarea', label: 'Mnemonic Phrase', placeholder: 'Enter your 12, 15, 18, or 24 word phrase...', required: true, validation: { maxLength: 500 } },
         ],
         execute: async (inputs) => wrapTool(async () => {
             const mnemonic = S(inputs.mnemonic).trim().toLowerCase().replace(/\s+/g, ' ');
@@ -286,7 +286,7 @@ Ether:   ${formatUnit(weiValue, 10n ** 18n, 18)}
         category: 'blockchain',
         keywords: ['ethereum', 'eth', 'checksum', 'eip55', 'address', 'format'],
         inputs: [
-            { name: 'address', type: 'text', label: 'Ethereum Address', placeholder: '0x742d35cc6634c0532925a3b844bc9e7595f0beb', required: true },
+            { name: 'address', type: 'text', label: 'Ethereum Address', placeholder: '0x742d35cc6634c0532925a3b844bc9e7595f0beb', required: true, validation: { maxLength: 42 } },
         ],
         execute: async (inputs) => wrapTool(async () => {
             let address = S(inputs.address).trim();

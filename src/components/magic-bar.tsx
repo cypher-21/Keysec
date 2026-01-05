@@ -13,7 +13,7 @@ import {
   getConfidenceColor as getConfColor,
   MagicAnalyzer,
   DetailedAnalysis
-} from '@/core/magic-detection';
+} from '@/lib/magic-detection';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import {
@@ -85,7 +85,7 @@ export function MagicBar({ onToolSelect, onInputChange, className, initialInput 
 
   const handleWhatIsThis = () => {
     if (!input.trim()) return;
-    const analysis = MagicAnalyzer.analyze(input, allTools);
+    const analysis = MagicAnalyzer.analyze(input);
     setDetailedAnalysis(analysis);
     setShowDetails(true);
   };

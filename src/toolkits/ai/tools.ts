@@ -36,6 +36,7 @@ export const aiTools: Tool[] = [
                 label: 'Text to Tokenize',
                 placeholder: 'Enter your prompt or text to count tokens...',
                 required: true,
+                validation: { maxLength: 200000 }
             },
             {
                 name: 'model',
@@ -127,6 +128,7 @@ users[2]
 1,Alice,alice@example.com
 2,Bob,bob@example.com`,
                 required: true,
+                validation: { maxLength: 200000 }
             },
         ],
         execute: async (inputs) => {
@@ -156,6 +158,7 @@ users[2]
                 label: 'JSON Input',
                 placeholder: 'Enter JSON to convert to TOON format...',
                 required: true,
+                validation: { maxLength: 500000 }
             },
         ],
         execute: async (inputs) => {
@@ -200,6 +203,7 @@ ${toon}
                 label: 'Prompt Text',
                 placeholder: 'Enter messy prompt text to clean...',
                 required: true,
+                validation: { maxLength: 200000 }
             },
             {
                 name: 'preserveCodeBlocks',
@@ -252,6 +256,7 @@ ${preserveCodeBlocks ? '✓ Code blocks preserved' : '✗ Code blocks not preser
                 label: 'Log Text',
                 placeholder: 'Paste your log file contents here...',
                 required: true,
+                validation: { maxLength: 500000 }
             },
             {
                 name: 'patterns',

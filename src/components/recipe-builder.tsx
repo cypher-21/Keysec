@@ -42,7 +42,8 @@ import {
   Binary,
   KeyRound,
   Moon,
-  Sun
+  Sun,
+  X
 } from 'lucide-react';
 import { useTheme } from '@/components/theme-provider';
 
@@ -213,9 +214,25 @@ export function RecipeBuilder({
   }, [input]);
 
   useEffect(() => {
-    const outputDetection = output.trim() ? detectEncoding(output) : null;
-    setOutputHasMagic(!!outputDetection);
-  }, [output]);
+    if (!output.trim()) {
+      setOutputHasMagic(false);
+      return;
+    }
+
+    const outputDetection = detectEncoding(output);
+    if (outputDetection) {
+      // Prevent recursion loops: Don't suggest the same tool that just produced this output
+      // This is common with "viewers" like Base64 Image Viewer that return their input as output
+      const lastOp = recipe.operations[recipe.operations.length - 1];
+      if (lastOp && lastOp.toolId === outputDetection.toolId) {
+        setOutputHasMagic(false);
+        return;
+      }
+      setOutputHasMagic(true);
+    } else {
+      setOutputHasMagic(false);
+    }
+  }, [output, recipe.operations]);
 
   const debouncedExec = useDebouncedAsync(async (signal: AbortSignal) => {
     const execution = await recipeEngine.executeRecipe(recipe, input, autoBake, signal);
@@ -431,7 +448,14 @@ export function RecipeBuilder({
 
   const clearRecipe = () => {
     setRecipe(recipeEngine.createEmptyRecipe());
+    setCurrentExecution(null);
+  };
+
+  const clearInput = () => {
     setInput('');
+  };
+
+  const clearOutput = () => {
     setOutput('');
     setCurrentExecution(null);
   };
@@ -580,10 +604,10 @@ export function RecipeBuilder({
                                       {...provided.dragHandleProps}
                                       onClick={() => addOperation(tool)}
                                       className={cn(
-                                        "w-full text-left px-3 py-2.5 text-sm transition-colors duration-200 cursor-grab",
+                                        "w-full text-left px-3 py-2.5 text-sm transition-all duration-300 cursor-grab",
                                         "hover:bg-muted/80 hover:text-foreground",
                                         "border-b border-border/40 last:border-0",
-                                        snapshot.isDragging && "shadow-lg bg-card border-primary/50 cursor-grabbing rounded-lg"
+                                        snapshot.isDragging && "shadow-xl bg-card border-2 border-primary/60 cursor-grabbing rounded-lg scale-[1.02]"
                                       )}
                                     >
                                       <div className="flex items-center gap-2">
@@ -654,9 +678,9 @@ export function RecipeBuilder({
                                       {...provided.dragHandleProps}
                                       onClick={() => addOperation(tool)}
                                       className={cn(
-                                        "w-full text-left px-3 py-2 text-sm rounded-lg transition-all duration-200 cursor-grab",
+                                        "w-full text-left px-3 py-2 text-sm rounded-lg transition-all duration-300 cursor-grab",
                                         "hover:bg-muted/80 hover:text-foreground border border-transparent hover:border-border/50",
-                                        snapshot.isDragging && "shadow-xl ring-1 ring-primary/40 bg-card z-50"
+                                        snapshot.isDragging && "shadow-xl bg-card z-50 scale-[1.02] border-2 border-primary/60"
                                       )}
                                     >
                                       <div className="flex items-center gap-2">
@@ -719,9 +743,9 @@ export function RecipeBuilder({
                                     {...provided.dragHandleProps}
                                     onClick={() => addOperation(tool)}
                                     className={cn(
-                                      "w-full text-left px-3 py-2 text-sm rounded-lg transition-all duration-200 cursor-grab",
+                                      "w-full text-left px-3 py-2 text-sm rounded-lg transition-all duration-300 cursor-grab",
                                       "hover:bg-muted/80 hover:text-foreground border border-transparent hover:border-border/50",
-                                      snapshot.isDragging && "shadow-lg bg-card border-primary/50 cursor-grabbing"
+                                      snapshot.isDragging && "shadow-xl bg-card border-2 border-primary/60 cursor-grabbing scale-[1.02]"
                                     )}
                                   >
                                     <div className="flex items-center gap-2">
@@ -787,10 +811,10 @@ export function RecipeBuilder({
                                         {...provided.dragHandleProps}
                                         onClick={() => addOperation(tool)}
                                         className={cn(
-                                          "w-full text-left px-3 py-3 text-sm transition-colors duration-200 cursor-grab",
+                                          "w-full text-left px-3 py-3 text-sm transition-all duration-300 cursor-grab",
                                           "hover:bg-muted/80 hover:text-foreground",
                                           "border-b border-border/40 last:border-0",
-                                          snapshot.isDragging && "shadow-lg bg-card border-primary/50 cursor-grabbing rounded-lg"
+                                          snapshot.isDragging && "shadow-xl bg-card border-2 border-primary/60 cursor-grabbing rounded-lg scale-[1.02]"
                                         )}
                                       >
                                         <div className="flex items-center gap-2">
@@ -848,8 +872,8 @@ export function RecipeBuilder({
                     ref={provided.innerRef}
                     {...provided.droppableProps}
                     className={cn(
-                      "min-h-full space-y-2 rounded-lg transition-colors",
-                      snapshot.isDraggingOver && "bg-primary/5 border-2 border-dashed border-primary/30",
+                      "min-h-full space-y-2 rounded-lg transition-all duration-300",
+                      snapshot.isDraggingOver && "bg-primary/10 border-2 border-dashed border-primary/50 scale-[1.01]",
                       recipe.operations.length === 0 && !snapshot.isDraggingOver && "flex flex-col items-center justify-center"
                     )}
                   >
@@ -868,8 +892,8 @@ export function RecipeBuilder({
                               {...provided.draggableProps}
                               style={provided.draggableProps.style}
                               className={cn(
-                                "border border-border/50 rounded-lg bg-card shadow-sm transition-all duration-200",
-                                snapshot.isDragging && "shadow-xl ring-1 ring-primary/40 bg-card z-50",
+                                "border border-border/50 rounded-lg bg-card shadow-sm animate-in fade-in-0 slide-in-from-left-4 duration-300",
+                                snapshot.isDragging && "shadow-xl border-primary/60 bg-card/95 z-50 scale-[1.02]",
                                 !operation.enabled && "opacity-50"
                               )}
                             >
@@ -924,20 +948,31 @@ export function RecipeBuilder({
           {/* RIGHT: Stacked Input/Output - col-span-5 */}
           <div className="lg:col-span-5 flex flex-col gap-2 h-full overflow-hidden">
             <Card className={cn("flex-1 flex flex-col min-h-0 overflow-hidden", panelStyles)}>
-              <CardHeader className="py-2.5 px-4 flex-shrink-0 border-b border-border/40">
-                <div className="flex items-center justify-between">
+              <CardHeader className="py-2.5 px-4 flex-shrink-0 border-b border-border/40 h-12">
+                <div className="flex items-center justify-between h-full">
                   <CardTitle className="text-base font-medium">Input</CardTitle>
-                  {inputHasMagic && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => runMagic('input')}
-                      className="h-8 w-8 p-0 animate-pulse"
-                      title="Magic - Encoding detected! Click to auto-decode"
-                    >
-                      <Wand2 className="h-5 w-5 text-primary" />
-                    </Button>
-                  )}
+                  <div className="flex items-center gap-1.5 min-w-[80px] justify-end">
+                    {inputHasMagic && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => runMagic('input')}
+                        className="h-8 w-8 p-0 animate-pulse"
+                        title="Magic - Encoding detected! Click to auto-decode"
+                      >
+                        <Wand2 className="h-5 w-5 text-primary" />
+                      </Button>
+                    )}
+                    {input && (
+                      <>
+                        <Button variant="ghost" size="sm" onClick={async () => {
+                          try { await navigator.clipboard.writeText(input); toast({ variant: "success", title: "Copied", description: "Input copied to clipboard" }); }
+                          catch (err) { toast({ variant: "destructive", title: "Copy failed", description: String(err) }); }
+                        }} className="h-7 w-7 p-0" title="Copy input"><Copy className="h-4 w-4" /></Button>
+                        <Button variant="ghost" size="sm" onClick={clearInput} className="h-7 w-7 p-0" title="Clear input"><X className="h-4 w-4" /></Button>
+                      </>
+                    )}
+                  </div>
                 </div>
               </CardHeader>
               <CardContent className="flex-1 p-0 overflow-hidden">
@@ -946,10 +981,10 @@ export function RecipeBuilder({
             </Card>
 
             <Card className={cn("flex-1 flex flex-col min-h-0 overflow-hidden", panelStyles)}>
-              <CardHeader className="py-2.5 px-4 flex-shrink-0 border-b border-border/40">
-                <div className="flex items-center justify-between">
+              <CardHeader className="py-2.5 px-4 flex-shrink-0 border-b border-border/40 h-12">
+                <div className="flex items-center justify-between h-full">
                   <CardTitle className="text-base font-medium">Output</CardTitle>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 min-w-[100px] justify-end">
                     {outputHasMagic && (
                       <Button
                         variant="ghost"
@@ -967,15 +1002,16 @@ export function RecipeBuilder({
                           try { await navigator.clipboard.writeText(output); toast({ variant: "success", title: "Copied", description: "Output copied to clipboard" }); }
                           catch (err) { toast({ variant: "destructive", title: "Copy failed", description: String(err) }); }
                         }} className="h-7 w-7 p-0" title="Copy"><Copy className="h-4 w-4" /></Button>
+                        <Button variant="ghost" size="sm" onClick={clearOutput} className="h-7 w-7 p-0" title="Clear output"><X className="h-4 w-4" /></Button>
                         <div className="relative" ref={exportMenuRef}>
                           <Button variant="ghost" size="sm" onClick={() => setExportMenuOpen(!exportMenuOpen)} className="h-7 w-7 p-0" title="Export"><Download className="h-4 w-4" /></Button>
                           {exportMenuOpen && (
-                            <div className="absolute right-0 top-full mt-1 w-36 rounded-md border border-border/60 bg-popover shadow-lg z-50">
-                              <button className="w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors" onClick={() => {
+                            <div className="absolute right-0 top-full mt-1 w-36 rounded-lg border border-border bg-card text-card-foreground shadow-xl ring-1 ring-black/5 dark:ring-white/10 z-50 py-1">
+                              <button className="w-full text-left px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground transition-colors rounded-sm" onClick={() => {
                                 const blob = new Blob([output], { type: 'text/plain;charset=utf-8' }); const url = URL.createObjectURL(blob);
                                 const a = document.createElement('a'); a.href = url; a.download = 'output.txt'; a.click(); URL.revokeObjectURL(url); setExportMenuOpen(false);
                               }}>Download TXT</button>
-                              <button className="w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors" onClick={() => {
+                              <button className="w-full text-left px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground transition-colors rounded-sm" onClick={() => {
                                 const json = JSON.stringify({ output }, null, 2); const blob = new Blob([json], { type: 'application/json' });
                                 const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'output.json'; a.click(); URL.revokeObjectURL(url); setExportMenuOpen(false);
                               }}>Download JSON</button>
@@ -988,7 +1024,14 @@ export function RecipeBuilder({
                 </div>
               </CardHeader>
               <CardContent className="flex-1 p-0 overflow-hidden flex flex-col">
-                <Textarea value={output} readOnly placeholder="Output will appear here..." className="flex-1 resize-none border-0 rounded-none font-mono text-sm leading-relaxed p-3 focus-visible:ring-0 focus-visible:ring-offset-0 overflow-y-auto" />
+                {output.trim().startsWith('data:image/') ? (
+                  <div className="flex-1 overflow-auto p-4 flex items-center justify-center bg-muted/20 min-h-0">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={output} alt="Output" className="max-w-full max-h-full object-contain rounded-lg shadow-sm border border-border/50" />
+                  </div>
+                ) : (
+                  <Textarea value={output} readOnly placeholder="Output will appear here..." className="flex-1 resize-none border-0 rounded-none font-mono text-sm leading-relaxed p-3 focus-visible:ring-0 focus-visible:ring-offset-0 overflow-y-auto" />
+                )}
                 {mounted && currentExecution && (
                   <div className="flex items-center justify-between text-xs text-muted-foreground px-3 py-1.5 border-t border-border/40 flex-shrink-0">
                     <span className="inline-flex items-center gap-1">{currentExecution.success ? <CheckCircle className="h-3 w-3 text-success" /> : <AlertCircle className="h-3 w-3 text-destructive" />}{currentExecution.success ? 'Success' : 'Failed'}</span>

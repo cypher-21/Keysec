@@ -43,6 +43,7 @@ export interface ToolInput {
     max?: number;
     custom?: (value: unknown) => { valid: boolean; error?: string };
     sanitize?: boolean;
+    message?: string;
   };
 }
 

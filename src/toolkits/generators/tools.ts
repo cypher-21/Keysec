@@ -140,7 +140,7 @@ export const generatorsTools: Tool[] = [
         category: 'generators',
         keywords: ['qr', 'qrcode', 'barcode', 'encode', 'generate'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Text to Encode', placeholder: 'Enter text, URL, or data to encode...', required: true },
+            { name: 'text', type: 'textarea', label: 'Text to Encode', placeholder: 'Enter text, URL, or data to encode...', required: true, validation: { maxLength: 4000 } },
             { name: 'size', type: 'number', label: 'QR Code Size (px)', defaultValue: 256, min: 128, max: 512 },
         ],
         execute: async (inputs) => {
@@ -163,7 +163,7 @@ export const generatorsTools: Tool[] = [
         description: 'Calculate Shannon entropy of text',
         category: 'generators',
         keywords: ['entropy', 'calculate', 'shannon', 'randomness', 'information'],
-        inputs: [{ name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to calculate entropy...', required: true }],
+        inputs: [{ name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to calculate entropy...', required: true, validation: { maxLength: 100000 } }],
         execute: async (inputs) => wrapTool(() => {
             const entropy = Generators.calculateEntropy(S(inputs.text));
             return entropy.toFixed(4);
@@ -224,7 +224,7 @@ export const generatorsTools: Tool[] = [
         description: 'Check password strength (quick check)',
         category: 'generators',
         keywords: ['password', 'strength', 'check', 'security'],
-        inputs: [{ name: 'password', type: 'textarea', label: 'Password', placeholder: 'Enter password to check...', required: true }],
+        inputs: [{ name: 'password', type: 'textarea', label: 'Password', placeholder: 'Enter password to check...', required: true, validation: { maxLength: 1000 } }],
         execute: async (inputs) => wrapTool(() => {
             const pwd = S(inputs.password);
             let score = 0;
@@ -242,7 +242,7 @@ export const generatorsTools: Tool[] = [
         category: 'generators',
         keywords: ['slug', 'url', 'safe', 'generate'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'My Awesome Title!', required: true },
+            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'My Awesome Title!', required: true, validation: { maxLength: 10000 } },
             { name: 'separator', type: 'text', label: 'Separator', defaultValue: '-', placeholder: '-' }
         ],
         execute: async (inputs) => wrapTool(() => StringUtils.toSlug(S(inputs.text), S(inputs.separator, '-')), { timeoutMs: 2000, label: 'Slug' }),
@@ -266,7 +266,7 @@ export const generatorsTools: Tool[] = [
         category: 'generators',
         keywords: ['totp', 'otp', '2fa', 'authenticator', 'two-factor', 'token', 'google'],
         inputs: [
-            { name: 'secret', type: 'text', label: 'Secret Key (Base32)', placeholder: 'JBSWY3DPEHPK3PXP', required: true },
+            { name: 'secret', type: 'text', label: 'Secret Key (Base32)', placeholder: 'JBSWY3DPEHPK3PXP', required: true, validation: { maxLength: 256, pattern: '^[A-Za-z2-7]+$', message: 'Secret must be Base32 encoded' } },
             {
                 name: 'digits', type: 'select', label: 'Digits', defaultValue: '6', options: [
                     { label: '6 digits', value: '6' },
@@ -426,7 +426,7 @@ export const generatorsTools: Tool[] = [
         category: 'generators',
         keywords: ['barcode', 'code128', 'ean', 'ean13', 'generate', 'product', 'upc'],
         inputs: [
-            { name: 'data', type: 'text', label: 'Data', placeholder: 'Enter text or numbers', required: true },
+            { name: 'data', type: 'text', label: 'Data', placeholder: 'Enter text or numbers', required: true, validation: { maxLength: 100 } },
             {
                 name: 'format', type: 'select', label: 'Format', defaultValue: 'code128', options: [
                     { label: 'Code 128 (any text)', value: 'code128' },

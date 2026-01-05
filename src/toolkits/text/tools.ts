@@ -10,170 +10,10 @@ import { S, N, wrapTool } from '@/core/helpers';
 import { StringUtils } from './utils';
 import { TextUtilities } from './text-utils';
 
-import { computeDiff, formatDiff } from '@/toolkits/developer/utils';
+
 
 export const textTools: Tool[] = [
-    {
-        id: 'sort-lines',
-        name: 'Sort Lines',
-        description: 'Sort text lines in various orders (A-Z, Z-A, by length, random)',
-        category: 'text',
-        keywords: ['sort', 'lines', 'alphabetical', 'order', 'length', 'random'],
-        inputs: [
-            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'One line per entry', required: true },
-            {
-                name: 'order', type: 'select', label: 'Sort Order', defaultValue: 'asc', options: [
-                    { label: 'A-Z (Ascending)', value: 'asc' },
-                    { label: 'Z-A (Descending)', value: 'desc' },
-                    { label: 'By Length (Shortest First)', value: 'length' },
-                    { label: 'Random', value: 'random' },
-                ],
-            },
-        ],
-        execute: async (inputs) => wrapTool(() => {
-            const text = S(inputs.text);
-            const order = S(inputs.order, 'asc');
-            const lines = text.split('\n');
-            switch (order) {
-                case 'desc': return lines.sort((a, b) => b.localeCompare(a)).join('\n');
-                case 'length': return lines.sort((a, b) => a.length - b.length).join('\n');
-                case 'random': return lines.sort(() => Math.random() - 0.5).join('\n');
-                default: return lines.sort((a, b) => a.localeCompare(b)).join('\n');
-            }
-        }, { timeoutMs: 3000, label: 'Sort Lines' }),
-    },
-    {
-        id: 'reverse-lines',
-        name: 'Reverse Lines',
-        description: 'Reverse the order of lines',
-        category: 'text',
-        keywords: ['reverse', 'lines', 'flip'],
-        inputs: [{ name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'One line per entry', required: true }],
-        execute: async (inputs) => wrapTool(() => StringUtils.reverseLines(S(inputs.text)), { timeoutMs: 2000, label: 'Reverse Lines' }),
-    },
-    {
-        id: 'remove-duplicates',
-        name: 'Remove Duplicate Lines',
-        description: 'Remove duplicate lines from text',
-        category: 'text',
-        keywords: ['remove', 'duplicate', 'lines', 'unique'],
-        inputs: [
-            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'One line per entry', required: true },
-            { name: 'caseSensitive', type: 'checkbox', label: 'Case Sensitive', defaultValue: true }
-        ],
-        execute: async (inputs) => wrapTool(() => StringUtils.removeDuplicateLines(S(inputs.text), inputs.caseSensitive !== false), { timeoutMs: 3000, label: 'Remove Duplicates' }),
-    },
-    {
-        id: 'remove-empty-lines',
-        name: 'Remove Empty Lines',
-        description: 'Remove empty lines from text',
-        category: 'text',
-        keywords: ['remove', 'empty', 'lines', 'blank'],
-        inputs: [
-            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Text with empty lines', required: true },
-            { name: 'trimLines', type: 'checkbox', label: 'Trim Whitespace', defaultValue: true }
-        ],
-        execute: async (inputs) => wrapTool(() => StringUtils.removeEmptyLines(S(inputs.text), inputs.trimLines !== false), { timeoutMs: 2000, label: 'Remove Empty' }),
-    },
-    {
-        id: 'levenshtein-distance',
-        name: 'Levenshtein Distance',
-        description: 'Calculate edit distance between two strings',
-        category: 'text',
-        keywords: ['levenshtein', 'distance', 'similarity', 'diff'],
-        inputs: [
-            { name: 'string1', type: 'textarea', label: 'String 1', placeholder: 'First string', required: true },
-            { name: 'string2', type: 'textarea', label: 'String 2', placeholder: 'Second string', required: true }
-        ],
-        execute: async (inputs) => wrapTool(() => {
-            const distance = StringUtils.levenshteinDistance(S(inputs.string1), S(inputs.string2));
-            const similarity = StringUtils.similarity(S(inputs.string1), S(inputs.string2));
-            return `${distance},${similarity.toFixed(2)}`;
-        }, { timeoutMs: 5000, label: 'Levenshtein' }),
-    },
-    {
-        id: 'line-numbers-add',
-        name: 'Add Line Numbers',
-        description: 'Add line numbers to text',
-        category: 'text',
-        keywords: ['line', 'numbers', 'add', 'prefix'],
-        inputs: [
-            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Text to number', required: true },
-            { name: 'startFrom', type: 'number', label: 'Start From', defaultValue: 1, min: 0, max: 999999, validation: { type: 'number', min: 0, max: 999999 } }
-        ],
-        execute: async (inputs) => wrapTool(() => StringUtils.addLineNumbers(S(inputs.text), N(inputs.startFrom, 1)), { timeoutMs: 2000, label: 'Add Numbers' }),
-    },
-    // Additional tools from textTools
-    {
-        id: 'text-analyze',
-        name: 'Text Analysis',
-        description: 'Analyze text for statistics, word count, reading time, and character frequency',
-        category: 'text',
-        keywords: ['analyze', 'statistics', 'count', 'words', 'frequency'],
-        inputs: [{ name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to analyze...', required: true }],
-        execute: async (inputs) => wrapTool(() => {
-            const analysis = TextUtilities.analyzeText(S(inputs.text));
-            return `${analysis.characters},${analysis.words},${analysis.lines},${analysis.sentences},${analysis.readingTime}`;
-        }, { label: 'Text Analyze' }),
-    },
-    {
-        id: 'text-reverse',
-        name: 'Reverse Text',
-        description: 'Reverse the order of characters in text',
-        category: 'text',
-        keywords: ['reverse', 'backwards', 'flip'],
-        inputs: [{ name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to reverse...', required: true }],
-        execute: async (inputs) => wrapTool(() => TextUtilities.reverseText(S(inputs.text)), { label: 'Text Reverse' }),
-    },
-    {
-        id: 'run-length-encode',
-        name: 'Run Length Encode',
-        description: 'Compress text using run-length encoding',
-        category: 'text',
-        keywords: ['compress', 'rle', 'encoding', 'run-length'],
-        inputs: [{ name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to compress...', required: true }],
-        execute: async (inputs) => wrapTool(() => TextUtilities.runLengthEncode(S(inputs.text)), { label: 'RLE Encode' }),
-    },
-    {
-        id: 'extract-emails',
-        name: 'Extract Emails',
-        description: 'Extract email addresses from text',
-        category: 'text',
-        keywords: ['extract', 'email', 'addresses', 'find'],
-        inputs: [
-            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text containing email addresses...', required: true },
-            {
-                name: 'outputDelimiter', type: 'select', label: 'Output Delimiter', defaultValue: '\n', options: [
-                    { label: 'Newline', value: '\n' }, { label: 'Comma', value: ', ' }, { label: 'Space', value: ' ' },
-                ]
-            },
-        ],
-        execute: async (inputs) => wrapTool(() => {
-            const emails = TextUtilities.extractEmails(S(inputs.text));
-            return emails.join(S(inputs.outputDelimiter, '\n'));
-        }, { label: 'Extract Emails' }),
-    },
-    {
-        id: 'text-diff',
-        name: 'Text Diff',
-        description: 'Compare two texts with visual diff highlighting',
-        category: 'text',
-        keywords: ['diff', 'compare', 'changes', 'git', 'patch'],
-        inputs: [
-            { name: 'text1', type: 'textarea', label: 'Original Text', placeholder: 'First version...', required: true },
-            { name: 'text2', type: 'textarea', label: 'Modified Text', placeholder: 'Second version...', required: true },
-            {
-                name: 'format', type: 'select', label: 'Display Format', defaultValue: 'unified', options: [
-                    { label: 'Unified (Git-style)', value: 'unified' }, { label: 'Side-by-Side', value: 'side-by-side' }, { label: 'Inline', value: 'inline' },
-                ]
-            },
-        ],
-        execute: async (inputs) => wrapTool(() => {
-            const diff = computeDiff(S(inputs.text1), S(inputs.text2));
-            const formatted = formatDiff(diff, S(inputs.format, 'unified') as 'unified' | 'side-by-side' | 'inline');
-            return formatted;
-        }, { label: 'Text Diff' }),
-    },
+    // ==================== CASE CONVERTER ====================
     {
         id: 'case-converter',
         name: 'Case Converter',
@@ -181,7 +21,7 @@ export const textTools: Tool[] = [
         category: 'text',
         keywords: ['case', 'camel', 'snake', 'pascal', 'kebab', 'convert'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Input', placeholder: 'hello world', required: true },
+            { name: 'text', type: 'textarea', label: 'Input', placeholder: 'hello world', required: true, validation: { maxLength: 100000 } },
             {
                 name: 'caseType', type: 'select', label: 'Convert To', defaultValue: 'camel', options: [
                     { label: 'camelCase', value: 'camel' },
@@ -211,6 +51,97 @@ export const textTools: Tool[] = [
             }
         }, { label: 'Case Convert' }),
     },
+    // ==================== TEXT ANALYSIS ====================
+    {
+        id: 'text-analyze',
+        name: 'Text Analysis',
+        description: 'Analyze text for statistics, word count, reading time, and character frequency',
+        category: 'text',
+        keywords: ['analyze', 'statistics', 'count', 'words', 'frequency'],
+        inputs: [{ name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to analyze...', required: true, validation: { maxLength: 200000 } }],
+        execute: async (inputs) => wrapTool(() => {
+            const analysis = TextUtilities.analyzeText(S(inputs.text));
+            return `${analysis.characters},${analysis.words},${analysis.lines},${analysis.sentences},${analysis.readingTime}`;
+        }, { label: 'Text Analyze' }),
+    },
+
+    // ==================== SORT LINES ====================
+    {
+        id: 'sort-lines',
+        name: 'Sort Lines',
+        description: 'Sort text lines in various orders (A-Z, Z-A, by length, random)',
+        category: 'text',
+        keywords: ['sort', 'lines', 'alphabetical', 'order', 'length', 'random'],
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'One line per entry', required: true, validation: { maxLength: 500000 } },
+            {
+                name: 'order', type: 'select', label: 'Sort Order', defaultValue: 'asc', options: [
+                    { label: 'A-Z (Ascending)', value: 'asc' },
+                    { label: 'Z-A (Descending)', value: 'desc' },
+                    { label: 'By Length (Shortest First)', value: 'length' },
+                    { label: 'Random', value: 'random' },
+                ],
+            },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const text = S(inputs.text);
+            const order = S(inputs.order, 'asc');
+            const lines = text.split('\n');
+            switch (order) {
+                case 'desc': return lines.sort((a, b) => b.localeCompare(a)).join('\n');
+                case 'length': return lines.sort((a, b) => a.length - b.length).join('\n');
+                case 'random': return lines.sort(() => Math.random() - 0.5).join('\n');
+                default: return lines.sort((a, b) => a.localeCompare(b)).join('\n');
+            }
+        }, { timeoutMs: 3000, label: 'Sort Lines' }),
+    },
+    // ==================== REMOVE DUPLICATES ====================
+    {
+        id: 'remove-duplicates',
+        name: 'Remove Duplicate Lines',
+        description: 'Remove duplicate lines from text',
+        category: 'text',
+        keywords: ['remove', 'duplicate', 'lines', 'unique'],
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'One line per entry', required: true, validation: { maxLength: 500000 } },
+            { name: 'caseSensitive', type: 'checkbox', label: 'Case Sensitive', defaultValue: true }
+        ],
+        execute: async (inputs) => wrapTool(() => StringUtils.removeDuplicateLines(S(inputs.text), inputs.caseSensitive !== false), { timeoutMs: 3000, label: 'Remove Duplicates' }),
+    },
+    // ==================== REMOVE EMPTY LINES ====================
+    {
+        id: 'remove-empty-lines',
+        name: 'Remove Empty Lines',
+        description: 'Remove empty lines from text',
+        category: 'text',
+        keywords: ['remove', 'empty', 'lines', 'blank'],
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Text with empty lines', required: true, validation: { maxLength: 500000 } },
+            { name: 'trimLines', type: 'checkbox', label: 'Trim Whitespace', defaultValue: true }
+        ],
+        execute: async (inputs) => wrapTool(() => StringUtils.removeEmptyLines(S(inputs.text), inputs.trimLines !== false), { timeoutMs: 2000, label: 'Remove Empty' }),
+    },
+    // ==================== EXTRACT EMAILS ====================
+    {
+        id: 'extract-emails',
+        name: 'Extract Emails',
+        description: 'Extract email addresses from text',
+        category: 'text',
+        keywords: ['extract', 'email', 'addresses', 'find'],
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text containing email addresses...', required: true, validation: { maxLength: 200000 } },
+            {
+                name: 'outputDelimiter', type: 'select', label: 'Output Delimiter', defaultValue: '\n', options: [
+                    { label: 'Newline', value: '\n' }, { label: 'Comma', value: ', ' }, { label: 'Space', value: ' ' },
+                ]
+            },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const emails = TextUtilities.extractEmails(S(inputs.text));
+            return emails.join(S(inputs.outputDelimiter, '\n'));
+        }, { label: 'Extract Emails' }),
+    },
+    // ==================== REGEX TESTER ====================
     {
         id: 'regex-tester',
         name: 'Regex Tester',
@@ -218,8 +149,8 @@ export const textTools: Tool[] = [
         category: 'text',
         keywords: ['regex', 'regexp', 'regular expression', 'test', 'match', 'replace', 'pattern'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to search...', required: true },
-            { name: 'pattern', type: 'text', label: 'Pattern', placeholder: 'e.g. \\b[A-Za-z]+\\b or (\\d{3})-(\\d{4})', required: true },
+            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to search...', required: true, validation: { maxLength: 100000 } },
+            { name: 'pattern', type: 'text', label: 'Pattern', placeholder: 'e.g. \\b[A-Za-z]+\\b or (\\d{3})-(\\d{4})', required: true, validation: { maxLength: 1000 } },
             { name: 'flags', type: 'text', label: 'Flags', placeholder: 'g, i, m, s, u, y', defaultValue: 'gm' },
             { name: 'replace', type: 'text', label: 'Replace With (optional)', placeholder: 'Use $1, $2 for groups' },
         ],
@@ -253,6 +184,66 @@ export const textTools: Tool[] = [
             return matches.map(m => m[0]).join('\n');
         }, { timeoutMs: 5000, label: 'Regex Tester' }),
     },
+    // ==================== ADD LINE NUMBERS ====================
+    {
+        id: 'line-numbers-add',
+        name: 'Add Line Numbers',
+        description: 'Add line numbers to text',
+        category: 'text',
+        keywords: ['line', 'numbers', 'add', 'prefix'],
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Text to number', required: true, validation: { maxLength: 500000 } },
+            { name: 'startFrom', type: 'number', label: 'Start From', defaultValue: 1, min: 0, max: 999999, validation: { type: 'number', min: 0, max: 999999 } }
+        ],
+        execute: async (inputs) => wrapTool(() => StringUtils.addLineNumbers(S(inputs.text), N(inputs.startFrom, 1)), { timeoutMs: 2000, label: 'Add Numbers' }),
+    },
+    // ==================== REVERSE LINES ====================
+    {
+        id: 'reverse-lines',
+        name: 'Reverse Lines',
+        description: 'Reverse the order of lines',
+        category: 'text',
+        keywords: ['reverse', 'lines', 'flip'],
+        inputs: [{ name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'One line per entry', required: true, validation: { maxLength: 500000 } }],
+        execute: async (inputs) => wrapTool(() => StringUtils.reverseLines(S(inputs.text)), { timeoutMs: 2000, label: 'Reverse Lines' }),
+    },
+    // ==================== REVERSE TEXT ====================
+    {
+        id: 'text-reverse',
+        name: 'Reverse Text',
+        description: 'Reverse the order of characters in text',
+        category: 'text',
+        keywords: ['reverse', 'backwards', 'flip'],
+        inputs: [{ name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to reverse...', required: true, validation: { maxLength: 100000 } }],
+        execute: async (inputs) => wrapTool(() => TextUtilities.reverseText(S(inputs.text)), { label: 'Text Reverse' }),
+    },
+    // ==================== LEVENSHTEIN DISTANCE ====================
+    {
+        id: 'levenshtein-distance',
+        name: 'Levenshtein Distance',
+        description: 'Calculate edit distance between two strings',
+        category: 'text',
+        keywords: ['levenshtein', 'distance', 'similarity', 'diff'],
+        inputs: [
+            { name: 'string1', type: 'textarea', label: 'String 1', placeholder: 'First string', required: true, validation: { maxLength: 10000 } },
+            { name: 'string2', type: 'textarea', label: 'String 2', placeholder: 'Second string', required: true, validation: { maxLength: 10000 } }
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const distance = StringUtils.levenshteinDistance(S(inputs.string1), S(inputs.string2));
+            const similarity = StringUtils.similarity(S(inputs.string1), S(inputs.string2));
+            return `${distance},${similarity.toFixed(2)}`;
+        }, { timeoutMs: 5000, label: 'Levenshtein' }),
+    },
+    // ==================== RUN LENGTH ENCODE ====================
+    {
+        id: 'run-length-encode',
+        name: 'Run Length Encode',
+        description: 'Compress text using run-length encoding',
+        category: 'text',
+        keywords: ['compress', 'rle', 'encoding', 'run-length'],
+        inputs: [{ name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to compress...', required: true, validation: { maxLength: 100000 } }],
+        execute: async (inputs) => wrapTool(() => TextUtilities.runLengthEncode(S(inputs.text)), { label: 'RLE Encode' }),
+    },
     // ==================== CTF FLAG EXTRACTOR ====================
     {
         id: 'flag-extractor',
@@ -261,7 +252,7 @@ export const textTools: Tool[] = [
         category: 'text',
         keywords: ['ctf', 'flag', 'extract', 'capture', 'htb', 'hackthebox', 'thm'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Paste text containing flags...', required: true },
+            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Paste text containing flags...', required: true, validation: { maxLength: 200000 } },
             { name: 'customPattern', type: 'text', label: 'Custom Pattern (optional)', placeholder: 'CUSTOM{...}' },
         ],
         execute: async (inputs) => wrapTool(() => {

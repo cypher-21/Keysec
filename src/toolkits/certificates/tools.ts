@@ -39,8 +39,8 @@ export const certificatesTools: Tool[] = [
         category: 'certificates',
         keywords: ['rsa', 'encrypt', 'public', 'key', 'encryption'],
         inputs: [
-            { name: 'plaintext', type: 'textarea', label: 'Plaintext', placeholder: 'Enter text to encrypt...', required: true },
-            { name: 'publicKey', type: 'textarea', label: 'Public Key (Base64 or PEM)', placeholder: 'Paste RSA public key...', required: true },
+            { name: 'plaintext', type: 'textarea', label: 'Plaintext', placeholder: 'Enter text to encrypt...', required: true, validation: { maxLength: 500 } },
+            { name: 'publicKey', type: 'textarea', label: 'Public Key (Base64 or PEM)', placeholder: 'Paste RSA public key...', required: true, validation: { maxLength: 10000 } },
         ],
         execute: async (inputs) => wrapTool(async () => {
             const pkStr = S(inputs.publicKey);
@@ -55,8 +55,8 @@ export const certificatesTools: Tool[] = [
         category: 'certificates',
         keywords: ['rsa', 'decrypt', 'private', 'key', 'decryption'],
         inputs: [
-            { name: 'ciphertext', type: 'textarea', label: 'Ciphertext (Base64)', placeholder: 'Enter encrypted text...', required: true },
-            { name: 'privateKey', type: 'textarea', label: 'Private Key (Base64 or PEM)', placeholder: 'Paste RSA private key...', required: true },
+            { name: 'ciphertext', type: 'textarea', label: 'Ciphertext (Base64)', placeholder: 'Enter encrypted text...', required: true, validation: { maxLength: 10000 } },
+            { name: 'privateKey', type: 'textarea', label: 'Private Key (Base64 or PEM)', placeholder: 'Paste RSA private key...', required: true, validation: { maxLength: 10000 } },
         ],
         execute: async (inputs) => wrapTool(async () => {
             const skStr = S(inputs.privateKey);
@@ -71,8 +71,8 @@ export const certificatesTools: Tool[] = [
         category: 'certificates',
         keywords: ['rsa', 'sign', 'signature', 'private', 'key'],
         inputs: [
-            { name: 'message', type: 'textarea', label: 'Message', placeholder: 'Enter message to sign...', required: true },
-            { name: 'privateKey', type: 'textarea', label: 'Private Key (Base64 or PEM)', placeholder: 'Paste RSA private key...', required: true },
+            { name: 'message', type: 'textarea', label: 'Message', placeholder: 'Enter message to sign...', required: true, validation: { maxLength: 50000 } },
+            { name: 'privateKey', type: 'textarea', label: 'Private Key (Base64 or PEM)', placeholder: 'Paste RSA private key...', required: true, validation: { maxLength: 10000 } },
         ],
         execute: async (inputs) => wrapTool(async () => {
             const skStr = S(inputs.privateKey);
@@ -88,9 +88,9 @@ export const certificatesTools: Tool[] = [
         category: 'certificates',
         keywords: ['rsa', 'verify', 'signature', 'public', 'key'],
         inputs: [
-            { name: 'message', type: 'textarea', label: 'Message', placeholder: 'Enter original message...', required: true },
-            { name: 'signature', type: 'textarea', label: 'Signature (Base64)', placeholder: 'Paste signature...', required: true },
-            { name: 'publicKey', type: 'textarea', label: 'Public Key (Base64 or PEM)', placeholder: 'Paste RSA public key...', required: true },
+            { name: 'message', type: 'textarea', label: 'Message', placeholder: 'Enter original message...', required: true, validation: { maxLength: 50000 } },
+            { name: 'signature', type: 'textarea', label: 'Signature (Base64)', placeholder: 'Paste signature...', required: true, validation: { maxLength: 2000 } },
+            { name: 'publicKey', type: 'textarea', label: 'Public Key (Base64 or PEM)', placeholder: 'Paste RSA public key...', required: true, validation: { maxLength: 10000 } },
         ],
         execute: async (inputs) => wrapTool(async () => {
             const pkStr = S(inputs.publicKey);
@@ -129,7 +129,7 @@ export const certificatesTools: Tool[] = [
         category: 'certificates',
         keywords: ['x509', 'certificate', 'ssl', 'tls', 'parse'],
         inputs: [
-            { name: 'certificate', type: 'textarea', label: 'Certificate (PEM)', placeholder: 'Paste certificate...', required: true },
+            { name: 'certificate', type: 'textarea', label: 'Certificate (PEM)', placeholder: 'Paste certificate...', required: true, validation: { maxLength: 50000 } },
         ],
         execute: async (inputs) => wrapTool(() => {
             const parsed = CertificateUtils.parseCertificate(S(inputs.certificate));
@@ -157,8 +157,8 @@ export const certificatesTools: Tool[] = [
         category: 'certificates',
         keywords: ['ecdsa', 'sign', 'signature', 'elliptic'],
         inputs: [
-            { name: 'message', type: 'textarea', label: 'Message', placeholder: 'Enter message to sign...', required: true },
-            { name: 'privateKey', type: 'textarea', label: 'Private Key (Base64 or PEM)', placeholder: 'Paste ECDSA private key...', required: true },
+            { name: 'message', type: 'textarea', label: 'Message', placeholder: 'Enter message to sign...', required: true, validation: { maxLength: 50000 } },
+            { name: 'privateKey', type: 'textarea', label: 'Private Key (Base64 or PEM)', placeholder: 'Paste ECDSA private key...', required: true, validation: { maxLength: 5000 } },
             { name: 'curve', type: 'select', label: 'Curve', defaultValue: 'P-256', options: [{ label: 'P-256', value: 'P-256' }, { label: 'P-384', value: 'P-384' }, { label: 'P-521', value: 'P-521' }] },
         ],
         execute: async (inputs) => wrapTool(async () => {
@@ -176,9 +176,9 @@ export const certificatesTools: Tool[] = [
         category: 'certificates',
         keywords: ['ecdsa', 'verify', 'signature', 'elliptic'],
         inputs: [
-            { name: 'message', type: 'textarea', label: 'Message', placeholder: 'Enter original message...', required: true },
-            { name: 'signature', type: 'textarea', label: 'Signature (Base64)', placeholder: 'Paste signature...', required: true },
-            { name: 'publicKey', type: 'textarea', label: 'Public Key (Base64 or PEM)', placeholder: 'Paste ECDSA public key...', required: true },
+            { name: 'message', type: 'textarea', label: 'Message', placeholder: 'Enter original message...', required: true, validation: { maxLength: 50000 } },
+            { name: 'signature', type: 'textarea', label: 'Signature (Base64)', placeholder: 'Paste signature...', required: true, validation: { maxLength: 500 } },
+            { name: 'publicKey', type: 'textarea', label: 'Public Key (Base64 or PEM)', placeholder: 'Paste ECDSA public key...', required: true, validation: { maxLength: 5000 } },
             { name: 'curve', type: 'select', label: 'Curve', defaultValue: 'P-256', options: [{ label: 'P-256', value: 'P-256' }, { label: 'P-384', value: 'P-384' }, { label: 'P-521', value: 'P-521' }] },
         ],
         execute: async (inputs) => wrapTool(async () => {
@@ -213,8 +213,8 @@ export const certificatesTools: Tool[] = [
         category: 'certificates',
         keywords: ['ecdh', 'diffie-hellman', 'derive', 'shared', 'secret'],
         inputs: [
-            { name: 'privateKey', type: 'textarea', label: 'Your Private Key', placeholder: 'Paste your ECDH private key...', required: true },
-            { name: 'publicKey', type: 'textarea', label: "Other Party's Public Key", placeholder: "Paste other party's ECDH public key...", required: true },
+            { name: 'privateKey', type: 'textarea', label: 'Your Private Key', placeholder: 'Paste your ECDH private key...', required: true, validation: { maxLength: 5000 } },
+            { name: 'publicKey', type: 'textarea', label: "Other Party's Public Key", placeholder: "Paste other party's ECDH public key...", required: true, validation: { maxLength: 5000 } },
             { name: 'curve', type: 'select', label: 'Curve', defaultValue: 'P-256', options: [{ label: 'P-256', value: 'P-256' }, { label: 'P-384', value: 'P-384' }, { label: 'P-521', value: 'P-521' }] },
         ],
         execute: async (inputs) => wrapTool(async () => {

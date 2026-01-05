@@ -16,7 +16,7 @@ export const jwtTools: Tool[] = [
         description: 'Decode a JWT into header, payload, and signature',
         category: 'jwt',
         keywords: ['jwt', 'jws', 'decode', 'token'],
-        inputs: [{ name: 'text', type: 'textarea', label: 'JWT', placeholder: 'Paste JWT (header.payload.signature)...', required: true }],
+        inputs: [{ name: 'text', type: 'textarea', label: 'JWT', placeholder: 'Paste JWT (header.payload.signature)...', required: true, validation: { maxLength: 10000 } }],
         execute: async (inputs) => wrapTool(() => {
             const jwt = S(inputs.text);
             const { header, payload, signature } = ParseUtils.jwtDecode(jwt);

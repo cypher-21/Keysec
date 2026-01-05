@@ -29,9 +29,9 @@ export const metadata: Metadata = {
     "cryptographic algorithms", "data transformation", "security analysis",
     "client-side crypto", "web crypto tools"
   ],
-  authors: [{ name: "Parosh" }],
-  creator: "Parosh",
-  publisher: "Parosh",
+  authors: [{ name: "Keyora Team" }],
+  creator: "Keyora Team",
+  publisher: "Keyora Team",
   formatDetection: {
     email: false,
     address: false,

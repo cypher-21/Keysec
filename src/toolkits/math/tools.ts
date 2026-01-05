@@ -23,7 +23,7 @@ export const mathTools: Tool[] = [
         category: 'math',
         keywords: ['math', 'big', 'number', 'calculator', 'arithmetic', 'precision'],
         inputs: [
-            { name: 'a', type: 'text', label: 'Number A', placeholder: 'Enter first large number', required: true },
+            { name: 'a', type: 'text', label: 'Number A', placeholder: 'Enter first large number', required: true, validation: { maxLength: 10000 } },
             {
                 name: 'operation',
                 type: 'select',
@@ -38,7 +38,7 @@ export const mathTools: Tool[] = [
                     { label: 'Modulo (%)', value: 'mod' },
                 ]
             },
-            { name: 'b', type: 'text', label: 'Number B', placeholder: 'Enter second large number', required: true },
+            { name: 'b', type: 'text', label: 'Number B', placeholder: 'Enter second large number', required: true, validation: { maxLength: 10000 } },
         ],
         execute: async (inputs) => wrapTool(() => {
             const op = S(inputs.operation) as 'add' | 'subtract' | 'multiply' | 'divide' | 'power' | 'mod';
@@ -52,7 +52,7 @@ export const mathTools: Tool[] = [
         category: 'math',
         keywords: ['math', 'modulo', 'modular', 'arithmetic', 'gcd', 'lcm', 'inverse', 'cryptography'],
         inputs: [
-            { name: 'a', type: 'text', label: 'Number A', placeholder: 'Enter integer', required: true },
+            { name: 'a', type: 'text', label: 'Number A', placeholder: 'Enter integer', required: true, validation: { maxLength: 10000 } },
             {
                 name: 'operation',
                 type: 'select',
@@ -65,7 +65,7 @@ export const mathTools: Tool[] = [
                     { label: 'LCM (Least Common Multiple)', value: 'lcm' },
                 ]
             },
-            { name: 'b', type: 'text', label: 'Number B (Modulus/Second Number)', placeholder: 'Enter modulus or second integer', required: true },
+            { name: 'b', type: 'text', label: 'Number B (Modulus/Second Number)', placeholder: 'Enter modulus or second integer', required: true, validation: { maxLength: 10000 } },
         ],
         execute: async (inputs) => wrapTool(() => {
             const op = S(inputs.operation) as 'mod' | 'inverse' | 'gcd' | 'lcm';
@@ -79,9 +79,9 @@ export const mathTools: Tool[] = [
         category: 'math',
         keywords: ['rsa', 'crypto', 'cryptography', 'prime', 'validator', 'key'],
         inputs: [
-            { name: 'p', type: 'text', label: 'Prime p', placeholder: 'Enter prime p', required: true },
-            { name: 'q', type: 'text', label: 'Prime q', placeholder: 'Enter prime q', required: true },
-            { name: 'e', type: 'text', label: 'Public Exponent e', defaultValue: '65537', placeholder: 'Usually 65537' },
+            { name: 'p', type: 'text', label: 'Prime p', placeholder: 'Enter prime p', required: true, validation: { maxLength: 1000 } },
+            { name: 'q', type: 'text', label: 'Prime q', placeholder: 'Enter prime q', required: true, validation: { maxLength: 1000 } },
+            { name: 'e', type: 'text', label: 'Public Exponent e', defaultValue: '65537', placeholder: 'Usually 65537', validation: { maxLength: 50 } },
         ],
         execute: async (inputs) => wrapTool(() => {
             const result = validateRSAParams(S(inputs.p), S(inputs.q), S(inputs.e));
@@ -130,6 +130,7 @@ This key pair is mathematically sound.`;
                 placeholder: 'Enter matrix rows on separate lines:\n1 2 3\n4 5 6\n7 8 9\n\nOr use: [[1,2],[3,4]]',
                 defaultValue: '1 2\n3 4',
                 required: true,
+                validation: { maxLength: 50000 }
             },
             {
                 name: 'matrixB',
@@ -137,6 +138,7 @@ This key pair is mathematically sound.`;
                 label: 'Matrix B (for Add/Subtract/Multiply)',
                 placeholder: 'Enter matrix B (only needed for two-matrix operations)',
                 defaultValue: '5 6\n7 8',
+                validation: { maxLength: 50000 }
             },
         ],
         execute: async (inputs) => wrapTool(() => {
@@ -153,10 +155,10 @@ This key pair is mathematically sound.`;
         category: 'math',
         keywords: ['math', 'boolean', 'logic', 'algebra', 'truth', 'table', 'gate'],
         inputs: [
-            { name: 'expression', type: 'text', label: 'Expression', placeholder: 'A AND (B OR !C)', required: true },
+            { name: 'text', type: 'text', label: 'Expression', placeholder: 'A AND (B OR !C)', required: true, validation: { maxLength: 500 } },
         ],
         execute: async (inputs) => wrapTool(() => {
-            return evaluateBoolean(S(inputs.expression));
+            return evaluateBoolean(S(inputs.text));
         }, { timeoutMs: 3000, label: 'Boolean Algebra' }),
     },
     // ==================== PERCENTAGE CALCULATOR ====================
@@ -354,7 +356,7 @@ This key pair is mathematically sound.`;
         category: 'math',
         keywords: ['base', 'binary', 'octal', 'decimal', 'hexadecimal', 'hex', 'convert', 'radix'],
         inputs: [
-            { name: 'number', type: 'text', label: 'Number', placeholder: 'e.g. 255, 0xFF, 0b1111, 0o377', required: true },
+            { name: 'text', type: 'text', label: 'Number', placeholder: 'e.g. 255, 0xFF, 0b1111, 0o377', required: true, validation: { maxLength: 1000 } },
             {
                 name: 'fromBase', type: 'select', label: 'From Base', defaultValue: '10', options: [
                     { label: 'Binary (2)', value: '2' },
@@ -366,7 +368,7 @@ This key pair is mathematically sound.`;
             },
         ],
         execute: async (inputs) => wrapTool(() => {
-            let numStr = S(inputs.number).trim();
+            let numStr = S(inputs.text).trim();
             let fromBase = S(inputs.fromBase, '10');
             let value: bigint;
 
@@ -413,7 +415,7 @@ This key pair is mathematically sound.`;
 
             return `🔢 Number Base Conversion\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-Input: ${S(inputs.number)} (Base ${fromBase})
+Input: ${S(inputs.text)} (Base ${fromBase})
 
 Binary (2):      ${binaryFormatted}
                  0b${binary}
@@ -434,7 +436,7 @@ Bit length: ${binary.length} bits`;
         category: 'math',
         keywords: ['bitwise', 'and', 'or', 'xor', 'not', 'shift', 'binary', 'bit'],
         inputs: [
-            { name: 'a', type: 'text', label: 'Value A', placeholder: '0xFF or 255', required: true },
+            { name: 'a', type: 'text', label: 'Value A', placeholder: '0xFF or 255', required: true, validation: { maxLength: 100 } },
             {
                 name: 'operation', type: 'select', label: 'Operation', defaultValue: 'and', options: [
                     { label: 'AND (A & B)', value: 'and' },
@@ -446,7 +448,7 @@ Bit length: ${binary.length} bits`;
                     { label: 'Unsigned Right Shift (A >>> B)', value: 'ushr' },
                 ]
             },
-            { name: 'b', type: 'text', label: 'Value B', placeholder: '0x0F or 15' },
+            { name: 'b', type: 'text', label: 'Value B', placeholder: '0x0F or 15', validation: { maxLength: 100 } },
         ],
         execute: async (inputs) => wrapTool(() => {
             const parseNum = (s: string): number => {
@@ -512,7 +514,7 @@ Bit length: ${binary.length} bits`;
         category: 'math',
         keywords: ['scientific', 'notation', 'exponent', 'power', 'engineering', 'e'],
         inputs: [
-            { name: 'number', type: 'text', label: 'Number', placeholder: '1.23e10 or 12300000000', required: true },
+            { name: 'text', type: 'text', label: 'Number', placeholder: '1.23e10 or 12300000000', required: true, validation: { maxLength: 100 } },
             {
                 name: 'precision', type: 'select', label: 'Precision', defaultValue: '6', options: [
                     { label: '2 decimal places', value: '2' },
@@ -524,7 +526,7 @@ Bit length: ${binary.length} bits`;
             },
         ],
         execute: async (inputs) => wrapTool(() => {
-            const numStr = S(inputs.number).trim();
+            const numStr = S(inputs.text).trim();
             const precision = parseInt(S(inputs.precision, '6'), 10);
 
             let num: number;

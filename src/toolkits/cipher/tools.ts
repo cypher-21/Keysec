@@ -26,7 +26,7 @@ export const cipherTools: Tool[] = [
         category: 'cipher',
         keywords: ['caesar', 'shift', 'rot', 'cipher'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to encrypt/decrypt...', required: true },
+            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to encrypt/decrypt...', required: true, validation: { maxLength: 50000 } },
             { name: 'shift', type: 'number', label: 'Shift Amount', defaultValue: 3, min: -25, max: 25 },
         ],
         execute: async (inputs) => wrapTool(() => ClassicalCiphers.caesar(S(inputs.text), N(inputs.shift, 3)), { label: 'Caesar Cipher' }),
@@ -38,7 +38,7 @@ export const cipherTools: Tool[] = [
         category: 'cipher',
         keywords: ['rot', 'rot5', 'rot13', 'rot18', 'rot47', 'caesar', 'cipher', 'shift'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to encode/decode...', required: true },
+            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to encode/decode...', required: true, validation: { maxLength: 50000 } },
             {
                 name: 'preset',
                 type: 'select',
@@ -102,7 +102,7 @@ export const cipherTools: Tool[] = [
         category: 'cipher',
         keywords: ['atbash', 'cipher', 'substitution'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to apply Atbash...', required: true },
+            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to apply Atbash...', required: true, validation: { maxLength: 50000 } },
         ],
         execute: async (inputs) => wrapTool(() => ClassicalCiphers.atbash(S(inputs.text)), { label: 'Atbash' }),
     },
@@ -113,8 +113,8 @@ export const cipherTools: Tool[] = [
         category: 'cipher',
         keywords: ['vigenere', 'encrypt', 'key', 'cipher'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to encrypt...', required: true },
-            { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter encryption key...', required: true },
+            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to encrypt...', required: true, validation: { maxLength: 50000 } },
+            { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter encryption key...', required: true, validation: { maxLength: 256, pattern: '^[a-zA-Z]+$', message: 'Key must contain only letters' } },
         ],
         execute: async (inputs) => wrapTool(() => ClassicalCiphers.vigenereEncrypt(S(inputs.text), S(inputs.key)), { label: 'Vigenère Encrypt' }),
     },
@@ -125,8 +125,8 @@ export const cipherTools: Tool[] = [
         category: 'cipher',
         keywords: ['vigenere', 'decrypt', 'key', 'cipher'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Encrypted Text', placeholder: 'Enter text to decrypt...', required: true },
-            { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter decryption key...', required: true },
+            { name: 'text', type: 'textarea', label: 'Encrypted Text', placeholder: 'Enter text to decrypt...', required: true, validation: { maxLength: 50000 } },
+            { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter decryption key...', required: true, validation: { maxLength: 256, pattern: '^[a-zA-Z]+$', message: 'Key must contain only letters' } },
         ],
         execute: async (inputs) => wrapTool(() => ClassicalCiphers.vigenereDecrypt(S(inputs.text), S(inputs.key)), { label: 'Vigenère Decrypt' }),
     },
@@ -137,7 +137,7 @@ export const cipherTools: Tool[] = [
         category: 'cipher',
         keywords: ['rail', 'fence', 'encrypt', 'transposition'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to encrypt...', required: true },
+            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to encrypt...', required: true, validation: { maxLength: 50000 } },
             { name: 'rails', type: 'number', label: 'Number of Rails', defaultValue: 3, min: 2, max: 10 },
         ],
         execute: async (inputs) => wrapTool(() => ClassicalCiphers.railFenceEncrypt(S(inputs.text), N(inputs.rails, 3)), { label: 'Rail Fence Encrypt' }),
@@ -149,7 +149,7 @@ export const cipherTools: Tool[] = [
         category: 'cipher',
         keywords: ['rail', 'fence', 'decrypt', 'transposition'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Encrypted Text', placeholder: 'Enter text to decrypt...', required: true },
+            { name: 'text', type: 'textarea', label: 'Encrypted Text', placeholder: 'Enter text to decrypt...', required: true, validation: { maxLength: 50000 } },
             { name: 'rails', type: 'number', label: 'Number of Rails', defaultValue: 3, min: 2, max: 10 },
         ],
         execute: async (inputs) => wrapTool(() => ClassicalCiphers.railFenceDecrypt(S(inputs.text), N(inputs.rails, 3)), { label: 'Rail Fence Decrypt' }),
@@ -161,8 +161,8 @@ export const cipherTools: Tool[] = [
         category: 'cipher',
         keywords: ['columnar', 'transposition', 'encrypt', 'grid'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to encrypt...', required: true },
-            { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter alphabetic key...', required: true },
+            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to encrypt...', required: true, validation: { maxLength: 50000 } },
+            { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter alphabetic key...', required: true, validation: { maxLength: 256 } },
         ],
         execute: async (inputs) => wrapTool(() => ClassicalCiphers.columnarTranspositionEncrypt(S(inputs.text), S(inputs.key)), { label: 'Columnar Encrypt' }),
     },
@@ -173,8 +173,8 @@ export const cipherTools: Tool[] = [
         category: 'cipher',
         keywords: ['columnar', 'transposition', 'decrypt', 'grid'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Encrypted Text', placeholder: 'Enter text to decrypt...', required: true },
-            { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter alphabetic key...', required: true },
+            { name: 'text', type: 'textarea', label: 'Encrypted Text', placeholder: 'Enter text to decrypt...', required: true, validation: { maxLength: 50000 } },
+            { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter alphabetic key...', required: true, validation: { maxLength: 256 } },
         ],
         execute: async (inputs) => wrapTool(() => ClassicalCiphers.columnarTranspositionDecrypt(S(inputs.text), S(inputs.key)), { label: 'Columnar Decrypt' }),
     },
@@ -185,8 +185,8 @@ export const cipherTools: Tool[] = [
         category: 'cipher',
         keywords: ['xor', 'stream', 'cipher', 'key', 'hex', 'binary', 'base64'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to encrypt/decrypt...', required: true },
-            { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter XOR key...', required: true },
+            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to encrypt/decrypt...', required: true, validation: { maxLength: 50000 } },
+            { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter XOR key...', required: true, validation: { maxLength: 256 } },
             {
                 name: 'keyFormat',
                 type: 'select',
@@ -242,8 +242,8 @@ export const cipherTools: Tool[] = [
         category: 'cipher',
         keywords: ['playfair', 'encrypt', 'digraph', 'matrix'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to encrypt...', required: true },
-            { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter alphabetic key...', required: true },
+            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to encrypt...', required: true, validation: { maxLength: 50000 } },
+            { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter alphabetic key...', required: true, validation: { maxLength: 100, pattern: '^[a-zA-Z]+$', message: 'Key must contain only letters' } },
         ],
         execute: async (inputs) => wrapTool(() => ClassicalCiphers.playfairEncrypt(S(inputs.text), S(inputs.key)), { label: 'Playfair Encrypt' }),
     },
@@ -254,8 +254,8 @@ export const cipherTools: Tool[] = [
         category: 'cipher',
         keywords: ['playfair', 'decrypt', 'digraph', 'matrix'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Encrypted Text', placeholder: 'Enter text to decrypt...', required: true },
-            { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter alphabetic key...', required: true },
+            { name: 'text', type: 'textarea', label: 'Encrypted Text', placeholder: 'Enter text to decrypt...', required: true, validation: { maxLength: 50000 } },
+            { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter alphabetic key...', required: true, validation: { maxLength: 100, pattern: '^[a-zA-Z]+$', message: 'Key must contain only letters' } },
         ],
         execute: async (inputs) => wrapTool(() => ClassicalCiphers.playfairDecrypt(S(inputs.text), S(inputs.key)), { label: 'Playfair Decrypt' }),
     },
@@ -267,8 +267,8 @@ export const cipherTools: Tool[] = [
         category: 'cipher',
         keywords: ['aes', 'encrypt', 'advanced', 'symmetric'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Plain Text', placeholder: 'Enter text to encrypt...', required: true },
-            { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter encryption key...', required: true },
+            { name: 'text', type: 'textarea', label: 'Plain Text', placeholder: 'Enter text to encrypt...', required: true, validation: { maxLength: 50000 } },
+            { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter encryption key...', required: true, validation: { maxLength: 256 } },
             {
                 name: 'mode', type: 'select', label: 'Mode', defaultValue: 'CBC', options: [
                     { label: 'CBC', value: 'CBC' }, { label: 'ECB', value: 'ECB' }, { label: 'CFB', value: 'CFB' }, { label: 'OFB', value: 'OFB' }, { label: 'CTR', value: 'CTR' },
@@ -292,8 +292,8 @@ export const cipherTools: Tool[] = [
         category: 'cipher',
         keywords: ['aes', 'decrypt', 'advanced', 'symmetric'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Cipher Text', placeholder: 'Enter text to decrypt...', required: true },
-            { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter decryption key...', required: true },
+            { name: 'text', type: 'textarea', label: 'Cipher Text', placeholder: 'Enter text to decrypt...', required: true, validation: { maxLength: 100000 } },
+            { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter decryption key...', required: true, validation: { maxLength: 256 } },
             {
                 name: 'mode', type: 'select', label: 'Mode', defaultValue: 'CBC', options: [
                     { label: 'CBC', value: 'CBC' }, { label: 'ECB', value: 'ECB' }, { label: 'CFB', value: 'CFB' }, { label: 'OFB', value: 'OFB' }, { label: 'CTR', value: 'CTR' },
@@ -317,8 +317,8 @@ export const cipherTools: Tool[] = [
         category: 'cipher',
         keywords: ['des', 'encrypt', 'data', 'symmetric'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Plain Text', placeholder: 'Enter text to encrypt...', required: true },
-            { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter encryption key...', required: true },
+            { name: 'text', type: 'textarea', label: 'Plain Text', placeholder: 'Enter text to encrypt...', required: true, validation: { maxLength: 50000 } },
+            { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter encryption key...', required: true, validation: { maxLength: 256 } },
             { name: 'keyFormat', type: 'select', label: 'Key Format', defaultValue: 'text', options: [{ label: 'Text', value: 'text' }, { label: 'Hex Bytes', value: 'hex' }] },
             { name: 'keyDelimiter', type: 'select', label: 'Key Delimiter (if hex)', defaultValue: ' ', options: delimiterOptions },
         ],
@@ -337,8 +337,8 @@ export const cipherTools: Tool[] = [
         category: 'cipher',
         keywords: ['des', 'decrypt', 'data', 'symmetric'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Cipher Text', placeholder: 'Enter text to decrypt...', required: true },
-            { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter decryption key...', required: true },
+            { name: 'text', type: 'textarea', label: 'Cipher Text', placeholder: 'Enter text to decrypt...', required: true, validation: { maxLength: 100000 } },
+            { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter decryption key...', required: true, validation: { maxLength: 256 } },
             { name: 'keyFormat', type: 'select', label: 'Key Format', defaultValue: 'text', options: [{ label: 'Text', value: 'text' }, { label: 'Hex Bytes', value: 'hex' }] },
             { name: 'keyDelimiter', type: 'select', label: 'Key Delimiter (if hex)', defaultValue: ' ', options: delimiterOptions },
         ],
@@ -357,8 +357,8 @@ export const cipherTools: Tool[] = [
         category: 'cipher',
         keywords: ['rc4', 'encrypt', 'stream', 'cipher'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Plain Text', placeholder: 'Enter text to encrypt...', required: true },
-            { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter encryption key...', required: true },
+            { name: 'text', type: 'textarea', label: 'Plain Text', placeholder: 'Enter text to encrypt...', required: true, validation: { maxLength: 50000 } },
+            { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter encryption key...', required: true, validation: { maxLength: 256 } },
             { name: 'keyFormat', type: 'select', label: 'Key Format', defaultValue: 'text', options: [{ label: 'Text', value: 'text' }, { label: 'Hex Bytes', value: 'hex' }] },
             { name: 'keyDelimiter', type: 'select', label: 'Key Delimiter (if hex)', defaultValue: ' ', options: delimiterOptions },
         ],
@@ -377,8 +377,8 @@ export const cipherTools: Tool[] = [
         category: 'cipher',
         keywords: ['rc4', 'decrypt', 'stream', 'cipher'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Cipher Text', placeholder: 'Enter text to decrypt...', required: true },
-            { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter decryption key...', required: true },
+            { name: 'text', type: 'textarea', label: 'Cipher Text', placeholder: 'Enter text to decrypt...', required: true, validation: { maxLength: 100000 } },
+            { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter decryption key...', required: true, validation: { maxLength: 256 } },
             { name: 'keyFormat', type: 'select', label: 'Key Format', defaultValue: 'text', options: [{ label: 'Text', value: 'text' }, { label: 'Hex Bytes', value: 'hex' }] },
             { name: 'keyDelimiter', type: 'select', label: 'Key Delimiter (if hex)', defaultValue: ' ', options: delimiterOptions },
         ],
@@ -398,7 +398,7 @@ export const cipherTools: Tool[] = [
         category: 'cipher',
         keywords: ['caesar', 'brute', 'force', 'rot', 'all', 'shifts', 'ctf', 'crack'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Encrypted Text', placeholder: 'Enter ciphertext to brute force...', required: true },
+            { name: 'text', type: 'textarea', label: 'Encrypted Text', placeholder: 'Enter ciphertext to brute force...', required: true, validation: { maxLength: 10000 } },
         ],
         execute: async (inputs) => wrapTool(() => {
             const text = S(inputs.text);
@@ -419,7 +419,7 @@ export const cipherTools: Tool[] = [
         category: 'cipher',
         keywords: ['xor', 'brute', 'force', 'single', 'byte', 'ctf', 'crack', 'key'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Encrypted Text (Hex)', placeholder: 'Enter hex-encoded ciphertext...', required: true },
+            { name: 'text', type: 'textarea', label: 'Encrypted Text (Hex)', placeholder: 'Enter hex-encoded ciphertext...', required: true, validation: { maxLength: 10000 } },
             { name: 'showTop', type: 'number', label: 'Show Top Results', defaultValue: 10, min: 1, max: 50 },
         ],
         execute: async (inputs) => wrapTool(() => {
@@ -481,7 +481,7 @@ export const cipherTools: Tool[] = [
         category: 'cipher',
         keywords: ['frequency', 'analysis', 'substitution', 'cipher', 'ctf', 'cryptanalysis'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Ciphertext', placeholder: 'Enter text to analyze...', required: true },
+            { name: 'text', type: 'textarea', label: 'Ciphertext', placeholder: 'Enter text to analyze...', required: true, validation: { maxLength: 50000 } },
         ],
         execute: async (inputs) => wrapTool(() => {
             const text = S(inputs.text).toUpperCase();
@@ -531,7 +531,7 @@ export const cipherTools: Tool[] = [
         category: 'cipher',
         keywords: ['vigenere', 'kasiski', 'key', 'length', 'ic', 'coincidence', 'ctf'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Ciphertext', placeholder: 'Enter Vigenère ciphertext...', required: true },
+            { name: 'text', type: 'textarea', label: 'Ciphertext', placeholder: 'Enter Vigenère ciphertext...', required: true, validation: { maxLength: 50000 } },
             { name: 'maxKeyLen', type: 'number', label: 'Max Key Length to Test', defaultValue: 20, min: 2, max: 50 },
         ],
         execute: async (inputs) => wrapTool(() => {

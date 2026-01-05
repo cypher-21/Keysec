@@ -145,10 +145,12 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
     const anyValidationErrors = Object.values(validationErrorsRef.current).some(arr => arr && arr.length > 0);
 
     if (hasEmptyRequiredInput || anyValidationErrors) {
-      // Mark all fields as touched to show errors
-      const allTouched: Record<string, boolean> = {};
-      tool.inputs.forEach(i => allTouched[i.name] = true);
-      setTouched(allTouched);
+      // Mark all fields as touched to show errors ONLY if explicit execution
+      if (!silent) {
+        const allTouched: Record<string, boolean> = {};
+        tool.inputs.forEach(i => allTouched[i.name] = true);
+        setTouched(allTouched);
+      }
 
       if (!silent) {
         setOutput('');
@@ -474,8 +476,12 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
 
     switch (inputConfig.type) {
       case 'textarea':
+        const isMixedInputs = tool.inputs.some(i => i.type !== 'textarea');
         return (
-          <div className="w-full flex-1 min-h-[120px] rounded-md border border-border bg-muted/40 p-3 flex flex-col">
+          <div className={cn(
+            "w-full rounded-md border border-border bg-muted/40 p-3 flex flex-col",
+            isMixedInputs ? "h-auto min-h-[120px]" : "flex-1 min-h-[120px]"
+          )}>
             <Textarea
               placeholder={inputConfig.placeholder}
               value={value}
@@ -486,7 +492,10 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
                 }
               }}
               onBlur={() => setTouched(prev => ({ ...prev, [inputConfig.name]: true }))}
-              className="w-full h-full resize-none bg-transparent border-0 outline-none p-0 overflow-y-auto scrollbar-thin flex-1"
+              className={cn(
+                "w-full bg-transparent border-0 outline-none p-0 overflow-y-auto scrollbar-thin",
+                isMixedInputs ? "resize-y h-auto min-h-[120px] max-h-[600px]" : "resize-none h-full flex-1"
+              )}
               disabled={false}
               aria-invalid={errors.length > 0}
             />
@@ -893,10 +902,19 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
               </div>
             </motion.div>
           </CardHeader>
-          <CardContent className="flex-1 flex flex-col space-y-4 overflow-hidden min-h-0">
+          <CardContent className={cn(
+            "flex-1 flex flex-col space-y-4 min-h-0",
+            tool.inputs.some(i => i.type !== 'textarea') ? "overflow-y-auto" : "overflow-hidden"
+          )}>
             {/* Primary text areas */}
             {tool.inputs.filter(i => i.type === 'textarea').map((inputConfig) => (
-              <div key={inputConfig.name} className="space-y-1.5 flex-1 flex flex-col min-h-0">
+              <div
+                key={inputConfig.name}
+                className={cn(
+                  "space-y-1.5 flex-col min-h-0",
+                  tool.inputs.some(i => i.type !== 'textarea') ? "flex-none h-auto" : "flex-1 flex"
+                )}
+              >
                 {inputConfig.label && (
                   <div className="text-sm font-medium text-muted-foreground">{inputConfig.label}</div>
                 )}
@@ -968,28 +986,28 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
                       <span className="hidden sm:inline">Export</span>
                     </Button>
                     {exportMenuOpen && (
-                      <div className="absolute mt-2 right-0 z-20 bg-popover border rounded-md shadow-md text-sm">
-                        <button className="block w-full text-left px-3 py-2 hover:bg-accent" onClick={() => {
+                      <div className="absolute mt-2 right-0 z-50 bg-card text-card-foreground border border-border rounded-lg shadow-xl ring-1 ring-black/5 dark:ring-white/10 text-sm min-w-[140px] py-1 backdrop-blur-sm">
+                        <button className="block w-full text-left px-4 py-2.5 hover:bg-accent hover:text-accent-foreground transition-colors rounded-sm" onClick={() => {
                           const data = { tool, inputs, result: { success: true, output }, executionTime, timestamp: Date.now() };
                           const md = exportAsMarkdown(data);
                           downloadFile(md, `${tool.id}-result.md`, 'text/markdown');
                           setExportMenuOpen(false);
                           toast({ variant: 'success', title: 'Exported', description: 'Markdown report downloaded' });
                         }}>Markdown</button>
-                        <button className="block w-full text-left px-3 py-2 hover:bg-accent" onClick={() => {
+                        <button className="block w-full text-left px-4 py-2.5 hover:bg-accent hover:text-accent-foreground transition-colors rounded-sm" onClick={() => {
                           const payload = { toolId: tool.id, toolName: tool.name, inputs, output, metadata: outputMetadata, executionTime, timestamp: Date.now() };
                           downloadFile(JSON.stringify(payload, null, 2), `${tool.id}-result.json`, 'application/json');
                           setExportMenuOpen(false);
                           toast({ variant: 'success', title: 'Exported', description: 'JSON downloaded' });
                         }}>JSON</button>
-                        <button className="block w-full text-left px-3 py-2 hover:bg-accent" onClick={() => {
+                        <button className="block w-full text-left px-4 py-2.5 hover:bg-accent hover:text-accent-foreground transition-colors rounded-sm" onClick={() => {
                           const row = { Output: String(output) };
                           const csv = ['"Output"', `"${String(row.Output).replace(/"/g, '""')}"`].join('\n');
                           downloadFile(csv, `${tool.id}-result.csv`, 'text/csv');
                           setExportMenuOpen(false);
                           toast({ variant: 'success', title: 'Exported', description: 'CSV downloaded' });
                         }}>CSV</button>
-                        <button className="block w-full text-left px-3 py-2 hover:bg-accent" onClick={() => {
+                        <button className="block w-full text-left px-4 py-2.5 hover:bg-accent hover:text-accent-foreground transition-colors rounded-sm" onClick={() => {
                           const text = String(output);
                           downloadFile(text, `${tool.id}-result.txt`, 'text/plain');
                           setExportMenuOpen(false);

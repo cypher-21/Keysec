@@ -20,6 +20,199 @@ import {
 } from './utils';
 
 export const encodingTools: Tool[] = [
+    // ==================== BASE64 ====================
+    {
+        id: 'base64-encode',
+        name: 'Base64 Encode',
+        description: 'Encode text to Base64',
+        category: 'encoding',
+        keywords: ['base64', 'encode', 'b64'],
+        inputs: [{ name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to encode...', required: true, validation: { maxLength: 100000 } }],
+        execute: async (inputs) => wrapTool(() => btoa(unescape(encodeURIComponent(S(inputs.text)))), { label: 'Base64 Encode' }),
+    },
+    {
+        id: 'base64-decode',
+        name: 'Base64 Decode',
+        description: 'Decode Base64 to text',
+        category: 'encoding',
+        keywords: ['base64', 'decode', 'b64'],
+        inputs: [{ name: 'text', type: 'textarea', label: 'Base64 Input', placeholder: 'Enter Base64 to decode...', required: true, validation: { maxLength: 150000 } }],
+        execute: async (inputs) => wrapTool(() => decodeURIComponent(escape(atob(S(inputs.text)))), { label: 'Base64 Decode' }),
+    },
+    // ==================== URL ====================
+    {
+        id: 'url-encode',
+        name: 'URL Encode',
+        description: 'Encode text for URLs (percent encoding)',
+        category: 'encoding',
+        keywords: ['url', 'encode', 'percent', 'uri'],
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to encode...', required: true, validation: { maxLength: 10000 } },
+            { name: 'encodeAll', type: 'checkbox', label: 'Encode All Characters (incl. alphanumeric)', defaultValue: false }
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const text = S(inputs.text);
+            if (inputs.encodeAll) {
+                return [...text].map(c => '%' + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')).join('');
+            }
+            return encodeURIComponent(text);
+        }, { label: 'URL Encode' }),
+    },
+    {
+        id: 'url-decode',
+        name: 'URL Decode',
+        description: 'Decode URL-encoded text',
+        category: 'encoding',
+        keywords: ['url', 'decode', 'percent', 'uri'],
+        inputs: [{ name: 'text', type: 'textarea', label: 'Encoded Input', placeholder: 'Enter URL-encoded text...', required: true, validation: { maxLength: 50000 } }],
+        execute: async (inputs) => wrapTool(() => decodeURIComponent(S(inputs.text)), { label: 'URL Decode' }),
+    },
+    // ==================== HEX ====================
+    {
+        id: 'hex-encode',
+        name: 'Hex Encode',
+        description: 'Encode text to hexadecimal',
+        category: 'encoding',
+        keywords: ['hex', 'hexadecimal', 'encode'],
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to encode...', required: true, validation: { maxLength: 100000 } },
+            { name: 'delimiter', type: 'select', label: 'Delimiter', defaultValue: ' ', options: delimiterOptions },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const delim = S(inputs.delimiter, ' ');
+            const parts = [...S(inputs.text)].map(c => c.charCodeAt(0).toString(16).padStart(2, '0').toUpperCase());
+            if (delim === '0x' || delim === '\\x') return delim + parts.join(delim);
+            return parts.join(delim);
+        }, { label: 'Hex Encode' }),
+    },
+    {
+        id: 'hex-decode',
+        name: 'Hex Decode',
+        description: 'Decode hexadecimal to text',
+        category: 'encoding',
+        keywords: ['hex', 'hexadecimal', 'decode'],
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'Hex Input', placeholder: 'Enter hex to decode...', required: true, validation: { maxLength: 300000 } },
+            { name: 'delimiter', type: 'select', label: 'Delimiter', defaultValue: ' ', options: delimiterOptions },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            let hex = S(inputs.text);
+            const delim = S(inputs.delimiter, ' ');
+            let hexParts: string[];
+            if (delim === '0x' || delim === '\\x') {
+                hex = hex.replace(new RegExp('^' + delim.replace(/\\/g, '\\\\'), 'i'), '');
+                hexParts = hex.split(new RegExp(delim.replace(/\\/g, '\\\\'), 'gi')).filter(s => s);
+            } else if (delim) {
+                hexParts = hex.split(delim).filter(s => s.trim());
+            } else {
+                hex = hex.replace(/\s/g, '');
+                hexParts = [];
+                for (let i = 0; i < hex.length; i += 2) hexParts.push(hex.substr(i, 2));
+            }
+            return hexParts.map(h => String.fromCharCode(parseInt(h.trim(), 16))).join('');
+        }, { label: 'Hex Decode' }),
+    },
+    // ==================== HTML ENTITIES ====================
+    {
+        id: 'html-encode',
+        name: 'HTML Encode',
+        description: 'Encode special characters as HTML entities',
+        category: 'encoding',
+        keywords: ['html', 'encode', 'entities', 'escape'],
+        inputs: [{ name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text...', required: true, validation: { maxLength: 100000 } }],
+        execute: async (inputs) => wrapTool(() => S(inputs.text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'), { label: 'HTML Encode' }),
+    },
+    {
+        id: 'html-decode',
+        name: 'HTML Decode',
+        description: 'Decode HTML entities to text',
+        category: 'encoding',
+        keywords: ['html', 'decode', 'entities', 'unescape'],
+        inputs: [{ name: 'text', type: 'textarea', label: 'HTML Encoded', placeholder: 'Enter HTML-encoded text...', required: true, validation: { maxLength: 200000 } }],
+        execute: async (inputs) => wrapTool(() => {
+            const txt = document.createElement('textarea');
+            txt.innerHTML = S(inputs.text);
+            return txt.value;
+        }, { label: 'HTML Decode' }),
+    },
+    // ==================== BINARY ====================
+    {
+        id: 'binary-encode',
+        name: 'Binary Encode',
+        description: 'Encode text to decimal byte values',
+        category: 'encoding',
+        keywords: ['binary', 'encode', 'bits'],
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text...', required: true, validation: { maxLength: 50000 } },
+            { name: 'delimiter', type: 'select', label: 'Delimiter', defaultValue: ' ', options: delimiterOptions },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const delim = S(inputs.delimiter, ' ');
+            const parts = [...S(inputs.text)].map(c => c.charCodeAt(0).toString(2).padStart(8, '0'));
+            return parts.join(delim);
+        }, { label: 'Binary Encode' }),
+    },
+    {
+        id: 'binary-decode',
+        name: 'Binary Decode',
+        description: 'Convert binary to text',
+        category: 'encoding',
+        keywords: ['binary', 'decode', 'bits'],
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'Binary Input', placeholder: 'Enter binary...', required: true, validation: { maxLength: 500000 } },
+            { name: 'delimiter', type: 'select', label: 'Delimiter', defaultValue: ' ', options: delimiterOptions },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const delim = S(inputs.delimiter, ' ');
+            let parts: string[];
+            if (delim) {
+                parts = S(inputs.text).split(delim).filter(s => s.trim());
+            } else {
+                const clean = S(inputs.text).replace(/\s/g, '');
+                parts = [];
+                for (let i = 0; i < clean.length; i += 8) parts.push(clean.substr(i, 8));
+            }
+            return parts.map(b => String.fromCharCode(parseInt(b.trim(), 2))).join('');
+        }, { label: 'Binary Decode' }),
+    },
+    // ==================== ASCII ====================
+    {
+        id: 'ascii-encode',
+        name: 'ASCII Encode',
+        description: 'Convert text to ASCII codes',
+        category: 'encoding',
+        keywords: ['ascii', 'encode', 'codes'],
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text...', required: true, validation: { maxLength: 100000 } },
+            { name: 'delimiter', type: 'select', label: 'Delimiter', defaultValue: ' ', options: delimiterOptions },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const delim = S(inputs.delimiter, ' ');
+            const parts = [...S(inputs.text)].map(c => c.charCodeAt(0).toString());
+            return parts.join(delim);
+        }, { label: 'ASCII Encode' }),
+    },
+    {
+        id: 'ascii-decode',
+        name: 'ASCII Decode',
+        description: 'Convert ASCII codes to text',
+        category: 'encoding',
+        keywords: ['ascii', 'decode', 'codes'],
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'ASCII Codes', placeholder: 'Enter ASCII codes...', required: true, validation: { maxLength: 500000 } },
+            { name: 'delimiter', type: 'select', label: 'Delimiter', defaultValue: ' ', options: delimiterOptions },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const delim = S(inputs.delimiter, ' ');
+            let parts: string[];
+            if (delim) {
+                parts = S(inputs.text).split(delim).filter(s => s.trim());
+            } else {
+                parts = S(inputs.text).split(/\s+/).filter(s => s.trim());
+            }
+            return parts.map(n => String.fromCharCode(parseInt(n.trim()))).join('');
+        }, { label: 'ASCII Decode' }),
+    },
     // ==================== MORSE CODE ====================
     {
         id: 'morse-code-encode',
@@ -35,6 +228,7 @@ export const encodingTools: Tool[] = [
                 label: 'Input Text',
                 placeholder: 'Enter text to encode to Morse code...',
                 required: true,
+                validation: { maxLength: 10000 }
             },
             {
                 name: 'letterDelimiter', type: 'select', label: 'Letter Delimiter', defaultValue: ' ', options: [
@@ -77,11 +271,12 @@ export const encodingTools: Tool[] = [
         example: 'Paste .... . .-.. .-.. --- to get HELLO',
         inputs: [
             {
-                name: 'morse',
+                name: 'text',
                 type: 'textarea',
                 label: 'Morse Code',
                 placeholder: 'Enter Morse code...',
                 required: true,
+                validation: { maxLength: 100000 }
             },
             {
                 name: 'letterDelimiter', type: 'select', label: 'Letter Delimiter', defaultValue: ' ', options: [
@@ -109,7 +304,7 @@ export const encodingTools: Tool[] = [
         ],
         execute: async (inputs) => {
             return wrapTool(() => {
-                const morse = S(inputs.morse);
+                const morse = S(inputs.text);
                 let letterDelim = S(inputs.letterDelimiter, ' ');
                 let wordDelim = S(inputs.wordDelimiter, ' / ');
 
@@ -147,301 +342,6 @@ export const encodingTools: Tool[] = [
             });
         },
     },
-
-    // ==================== BASE36 ====================
-    {
-        id: 'base36-encode',
-        name: 'Base36 Encode',
-        description: 'Encode text to Base36 (0-9, A-Z)',
-        category: 'encoding',
-        keywords: ['base36', 'encode', 'alphanumeric', 'compact'],
-        inputs: [
-            {
-                name: 'text',
-                type: 'textarea',
-                label: 'Input Text',
-                placeholder: 'Enter text to encode to Base36...',
-                required: true,
-            },
-        ],
-        execute: async (inputs) => {
-            return wrapTool(() => {
-                return base36Encode(S(inputs.text));
-            }, {
-                timeoutMs: 5000,
-                label: 'Base36 Encode',
-            });
-        },
-    },
-    {
-        id: 'base36-decode',
-        name: 'Base36 Decode',
-        description: 'Decode Base36 to text',
-        category: 'encoding',
-        keywords: ['base36', 'decode', 'alphanumeric'],
-        inputs: [
-            {
-                name: 'text',
-                type: 'textarea',
-                label: 'Base36 Input',
-                placeholder: 'Enter Base36 string to decode...',
-                required: true,
-                validation: { required: true, type: 'string', pattern: '^[0-9A-Za-z]+$' }
-            },
-        ],
-        execute: async (inputs) => {
-            return wrapTool(() => {
-                return base36Decode(S(inputs.text));
-            }, {
-                timeoutMs: 5000,
-                label: 'Base36 Decode',
-            });
-        },
-    },
-
-    // ==================== BASE58CHECK ====================
-    {
-        id: 'base58check-encode',
-        name: 'Base58Check Encode',
-        description: 'Encode with Base58Check (cryptocurrency standard with checksum)',
-        category: 'encoding',
-        keywords: ['base58', 'base58check', 'encode', 'bitcoin', 'crypto', 'checksum'],
-        heavy: true,
-        inputs: [
-            {
-                name: 'text',
-                type: 'textarea',
-                label: 'Input Text',
-                placeholder: 'Enter text to encode with Base58Check...',
-                required: true,
-            },
-        ],
-        execute: async (inputs) => {
-            return wrapTool(async () => {
-                return await base58CheckEncode(S(inputs.text));
-            }, {
-                timeoutMs: 8000,
-                label: 'Base58Check Encode',
-            });
-        },
-    },
-    {
-        id: 'base58check-decode',
-        name: 'Base58Check Decode',
-        description: 'Decode and validate Base58Check with checksum verification',
-        category: 'encoding',
-        keywords: ['base58', 'base58check', 'decode', 'bitcoin', 'crypto', 'checksum', 'verify'],
-        heavy: true,
-        inputs: [
-            {
-                name: 'text',
-                type: 'textarea',
-                label: 'Base58Check Input',
-                placeholder: 'Enter Base58Check string to decode and verify...',
-                required: true,
-            },
-        ],
-        execute: async (inputs) => {
-            return wrapTool(async () => {
-                const result = await base58CheckDecode(S(inputs.text));
-
-                if (!result.valid) {
-                    throw new Error(result.error || 'Invalid checksum');
-                }
-
-                return result.data;
-            }, {
-                timeoutMs: 8000,
-                label: 'Base58Check Decode',
-            });
-        },
-    },
-
-    // ==================== BRAINFUCK ====================
-    {
-        id: 'brainfuck-decode',
-        name: 'Brainfuck Decoder',
-        description: 'Decode Brainfuck code by running it (outputs the text)',
-        category: 'encoding',
-        keywords: ['brainfuck', 'decode', 'run', 'execute', 'esoteric', 'programming'],
-        inputs: [
-            {
-                name: 'code',
-                type: 'textarea',
-                label: 'Brainfuck Code',
-                placeholder: 'Enter Brainfuck code (><+-.,[])',
-                required: true,
-            },
-        ],
-        execute: async (inputs) => {
-            return wrapTool(() => {
-                const code = S(inputs.code);
-                const result = brainfuckInterpret(code, '');
-                return result;
-            }, {
-                timeoutMs: 10000,
-                label: 'Brainfuck Decode',
-            });
-        },
-    },
-
-    {
-        id: 'brainfuck-encode',
-        name: 'Brainfuck Encoder',
-        description: 'Convert text to Brainfuck code',
-        category: 'encoding',
-        keywords: ['brainfuck', 'encoder', 'encode', 'esoteric', 'programming', 'text'],
-        inputs: [
-            {
-                name: 'text',
-                type: 'textarea',
-                label: 'Text to Encode',
-                placeholder: 'Enter text to convert to Brainfuck code',
-                required: true,
-            },
-        ],
-        execute: async (inputs) => {
-            return wrapTool(() => {
-                const text = S(inputs.text);
-                return brainfuckEncode(text);
-            }, {
-                label: 'Brainfuck Encode',
-            });
-        },
-    },
-
-    // ==================== UNICODE NORMALIZATION ====================
-    {
-        id: 'unicode-normalize',
-        name: 'Unicode Normalization',
-        description: 'Normalize Unicode text (NFC, NFD, NFKC, NFKD)',
-        category: 'encoding',
-        keywords: ['unicode', 'normalize', 'nfc', 'nfd', 'nfkc', 'nfkd', 'compatibility'],
-        inputs: [
-            {
-                name: 'text',
-                type: 'textarea',
-                label: 'Input Text',
-                placeholder: 'Enter text to normalize (e.g., café, Ω, etc.)...',
-                required: true,
-            },
-            {
-                name: 'form',
-                type: 'select',
-                label: 'Normalization Form',
-                defaultValue: 'NFC',
-                options: [
-                    { label: 'NFC (Canonical Decomposition, followed by Canonical Composition)', value: 'NFC' },
-                    { label: 'NFD (Canonical Decomposition)', value: 'NFD' },
-                    { label: 'NFKC (Compatibility Decomposition, followed by Canonical Composition)', value: 'NFKC' },
-                    { label: 'NFKD (Compatibility Decomposition)', value: 'NFKD' },
-                ],
-            },
-        ],
-        execute: async (inputs) => {
-            return wrapTool(() => {
-                const text = S(inputs.text);
-                const form = S(inputs.form, 'NFC') as 'NFC' | 'NFD' | 'NFKC' | 'NFKD';
-
-                return unicodeNormalize(text, form);
-            }, {
-                timeoutMs: 3000,
-                label: 'Unicode Normalize',
-            });
-        },
-    },
-    // ==================== BASE64 ====================
-    {
-        id: 'base64-encode',
-        name: 'Base64 Encode',
-        description: 'Encode text to Base64',
-        category: 'encoding',
-        keywords: ['base64', 'encode', 'b64'],
-        inputs: [{ name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to encode...', required: true }],
-        execute: async (inputs) => wrapTool(() => btoa(unescape(encodeURIComponent(S(inputs.text)))), { label: 'Base64 Encode' }),
-    },
-    {
-        id: 'base64-decode',
-        name: 'Base64 Decode',
-        description: 'Decode Base64 to text',
-        category: 'encoding',
-        keywords: ['base64', 'decode', 'b64'],
-        inputs: [{ name: 'text', type: 'textarea', label: 'Base64 Input', placeholder: 'Enter Base64 to decode...', required: true }],
-        execute: async (inputs) => wrapTool(() => decodeURIComponent(escape(atob(S(inputs.text)))), { label: 'Base64 Decode' }),
-    },
-    // ==================== HEX ====================
-    {
-        id: 'hex-encode',
-        name: 'Hex Encode',
-        description: 'Encode text to hexadecimal',
-        category: 'encoding',
-        keywords: ['hex', 'hexadecimal', 'encode'],
-        inputs: [
-            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to encode...', required: true },
-            { name: 'delimiter', type: 'select', label: 'Delimiter', defaultValue: ' ', options: delimiterOptions },
-        ],
-        execute: async (inputs) => wrapTool(() => {
-            const delim = S(inputs.delimiter, ' ');
-            const parts = [...S(inputs.text)].map(c => c.charCodeAt(0).toString(16).padStart(2, '0').toUpperCase());
-            if (delim === '0x' || delim === '\\x') return delim + parts.join(delim);
-            return parts.join(delim);
-        }, { label: 'Hex Encode' }),
-    },
-    {
-        id: 'hex-decode',
-        name: 'Hex Decode',
-        description: 'Decode hexadecimal to text',
-        category: 'encoding',
-        keywords: ['hex', 'hexadecimal', 'decode'],
-        inputs: [
-            { name: 'text', type: 'textarea', label: 'Hex Input', placeholder: 'Enter hex to decode...', required: true },
-            { name: 'delimiter', type: 'select', label: 'Delimiter', defaultValue: ' ', options: delimiterOptions },
-        ],
-        execute: async (inputs) => wrapTool(() => {
-            let hex = S(inputs.text);
-            const delim = S(inputs.delimiter, ' ');
-            let hexParts: string[];
-            if (delim === '0x' || delim === '\\x') {
-                hex = hex.replace(new RegExp('^' + delim.replace(/\\/g, '\\\\'), 'i'), '');
-                hexParts = hex.split(new RegExp(delim.replace(/\\/g, '\\\\'), 'gi')).filter(s => s);
-            } else if (delim) {
-                hexParts = hex.split(delim).filter(s => s.trim());
-            } else {
-                hex = hex.replace(/\s/g, '');
-                hexParts = [];
-                for (let i = 0; i < hex.length; i += 2) hexParts.push(hex.substr(i, 2));
-            }
-            return hexParts.map(h => String.fromCharCode(parseInt(h.trim(), 16))).join('');
-        }, { label: 'Hex Decode' }),
-    },
-    // ==================== URL ====================
-    {
-        id: 'url-encode',
-        name: 'URL Encode',
-        description: 'Encode text for URLs (percent encoding)',
-        category: 'encoding',
-        keywords: ['url', 'encode', 'percent', 'uri'],
-        inputs: [
-            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to encode...', required: true },
-            { name: 'encodeAll', type: 'checkbox', label: 'Encode All Characters (incl. alphanumeric)', defaultValue: false }
-        ],
-        execute: async (inputs) => wrapTool(() => {
-            const text = S(inputs.text);
-            if (inputs.encodeAll) {
-                return [...text].map(c => '%' + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')).join('');
-            }
-            return encodeURIComponent(text);
-        }, { label: 'URL Encode' }),
-    },
-    {
-        id: 'url-decode',
-        name: 'URL Decode',
-        description: 'Decode URL-encoded text',
-        category: 'encoding',
-        keywords: ['url', 'decode', 'percent', 'uri'],
-        inputs: [{ name: 'text', type: 'textarea', label: 'Encoded Input', placeholder: 'Enter URL-encoded text...', required: true }],
-        execute: async (inputs) => wrapTool(() => decodeURIComponent(S(inputs.text)), { label: 'URL Decode' }),
-    },
     // ==================== BASE32 ====================
     {
         id: 'base32-encode',
@@ -449,7 +349,7 @@ export const encodingTools: Tool[] = [
         description: 'Encode text to Base32',
         category: 'encoding',
         keywords: ['base32', 'encode'],
-        inputs: [{ name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to encode...', required: true }],
+        inputs: [{ name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to encode...', required: true, validation: { maxLength: 50000 } }],
         execute: async (inputs) => wrapTool(() => {
             const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
             const bytes = new TextEncoder().encode(S(inputs.text));
@@ -467,7 +367,7 @@ export const encodingTools: Tool[] = [
         description: 'Decode Base32 to text',
         category: 'encoding',
         keywords: ['base32', 'decode'],
-        inputs: [{ name: 'text', type: 'textarea', label: 'Base32 Input', placeholder: 'Enter Base32 to decode...', required: true }],
+        inputs: [{ name: 'text', type: 'textarea', label: 'Base32 Input', placeholder: 'Enter Base32 to decode...', required: true, validation: { maxLength: 100000 } }],
         execute: async (inputs) => wrapTool(() => {
             const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
             const input = S(inputs.text).replace(/=+$/, '').toUpperCase();
@@ -478,145 +378,6 @@ export const encodingTools: Tool[] = [
             return new TextDecoder().decode(new Uint8Array(bytes));
         }, { label: 'Base32 Decode' }),
     },
-    // ==================== BINARY ====================
-    {
-        id: 'binary-encode',
-        name: 'Binary Encode',
-        description: 'Encode text to decimal byte values',
-        category: 'encoding',
-        keywords: ['binary', 'encode', 'bits'],
-        inputs: [
-            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text...', required: true },
-            { name: 'delimiter', type: 'select', label: 'Delimiter', defaultValue: ' ', options: delimiterOptions },
-        ],
-        execute: async (inputs) => wrapTool(() => {
-            const delim = S(inputs.delimiter, ' ');
-            const parts = [...S(inputs.text)].map(c => c.charCodeAt(0).toString(2).padStart(8, '0'));
-            return parts.join(delim);
-        }, { label: 'Binary Encode' }),
-    },
-    {
-        id: 'binary-decode',
-        name: 'Binary Decode',
-        description: 'Convert binary to text',
-        category: 'encoding',
-        keywords: ['binary', 'decode', 'bits'],
-        inputs: [
-            { name: 'text', type: 'textarea', label: 'Binary Input', placeholder: 'Enter binary...', required: true },
-            { name: 'delimiter', type: 'select', label: 'Delimiter', defaultValue: ' ', options: delimiterOptions },
-        ],
-        execute: async (inputs) => wrapTool(() => {
-            const delim = S(inputs.delimiter, ' ');
-            let parts: string[];
-            if (delim) {
-                parts = S(inputs.text).split(delim).filter(s => s.trim());
-            } else {
-                const clean = S(inputs.text).replace(/\s/g, '');
-                parts = [];
-                for (let i = 0; i < clean.length; i += 8) parts.push(clean.substr(i, 8));
-            }
-            return parts.map(b => String.fromCharCode(parseInt(b.trim(), 2))).join('');
-        }, { label: 'Binary Decode' }),
-    },
-    // ==================== ASCII ====================
-    {
-        id: 'ascii-encode',
-        name: 'ASCII Encode',
-        description: 'Convert text to ASCII codes',
-        category: 'encoding',
-        keywords: ['ascii', 'encode', 'codes'],
-        inputs: [
-            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text...', required: true },
-            { name: 'delimiter', type: 'select', label: 'Delimiter', defaultValue: ' ', options: delimiterOptions },
-        ],
-        execute: async (inputs) => wrapTool(() => {
-            const delim = S(inputs.delimiter, ' ');
-            const parts = [...S(inputs.text)].map(c => c.charCodeAt(0).toString());
-            return parts.join(delim);
-        }, { label: 'ASCII Encode' }),
-    },
-    {
-        id: 'ascii-decode',
-        name: 'ASCII Decode',
-        description: 'Convert ASCII codes to text',
-        category: 'encoding',
-        keywords: ['ascii', 'decode', 'codes'],
-        inputs: [
-            { name: 'text', type: 'textarea', label: 'ASCII Codes', placeholder: 'Enter ASCII codes...', required: true },
-            { name: 'delimiter', type: 'select', label: 'Delimiter', defaultValue: ' ', options: delimiterOptions },
-        ],
-        execute: async (inputs) => wrapTool(() => {
-            const delim = S(inputs.delimiter, ' ');
-            let parts: string[];
-            if (delim) {
-                parts = S(inputs.text).split(delim).filter(s => s.trim());
-            } else {
-                parts = S(inputs.text).split(/\s+/).filter(s => s.trim());
-            }
-            return parts.map(n => String.fromCharCode(parseInt(n.trim()))).join('');
-        }, { label: 'ASCII Decode' }),
-    },
-    // ==================== HTML ENTITIES ====================
-    {
-        id: 'html-encode',
-        name: 'HTML Encode',
-        description: 'Encode special characters as HTML entities',
-        category: 'encoding',
-        keywords: ['html', 'encode', 'entities', 'escape'],
-        inputs: [{ name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text...', required: true }],
-        execute: async (inputs) => wrapTool(() => S(inputs.text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'), { label: 'HTML Encode' }),
-    },
-    {
-        id: 'html-decode',
-        name: 'HTML Decode',
-        description: 'Decode HTML entities to text',
-        category: 'encoding',
-        keywords: ['html', 'decode', 'entities', 'unescape'],
-        inputs: [{ name: 'text', type: 'textarea', label: 'HTML Encoded', placeholder: 'Enter HTML-encoded text...', required: true }],
-        execute: async (inputs) => wrapTool(() => {
-            const txt = document.createElement('textarea');
-            txt.innerHTML = S(inputs.text);
-            return txt.value;
-        }, { label: 'HTML Decode' }),
-    },
-    // ==================== OCTAL ====================
-    {
-        id: 'octal-encode',
-        name: 'Octal Encode',
-        description: 'Convert text to octal codes',
-        category: 'encoding',
-        keywords: ['octal', 'encode', 'base8'],
-        inputs: [
-            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text...', required: true },
-            { name: 'delimiter', type: 'select', label: 'Delimiter', defaultValue: ' ', options: delimiterOptions },
-        ],
-        execute: async (inputs) => wrapTool(() => {
-            const delim = S(inputs.delimiter, ' ');
-            const parts = [...S(inputs.text)].map(c => c.charCodeAt(0).toString(8));
-            return parts.join(delim);
-        }, { label: 'Octal Encode' }),
-    },
-    {
-        id: 'octal-decode',
-        name: 'Octal Decode',
-        description: 'Convert octal codes to text',
-        category: 'encoding',
-        keywords: ['octal', 'decode', 'base8'],
-        inputs: [
-            { name: 'text', type: 'textarea', label: 'Octal Codes', placeholder: 'Enter octal codes...', required: true },
-            { name: 'delimiter', type: 'select', label: 'Delimiter', defaultValue: ' ', options: delimiterOptions },
-        ],
-        execute: async (inputs) => wrapTool(() => {
-            const delim = S(inputs.delimiter, ' ');
-            let parts: string[];
-            if (delim) {
-                parts = S(inputs.text).split(delim).filter(s => s.trim());
-            } else {
-                parts = S(inputs.text).split(/\s+/).filter(s => s.trim());
-            }
-            return parts.map(n => String.fromCharCode(parseInt(n.trim(), 8))).join('');
-        }, { label: 'Octal Decode' }),
-    },
     // ==================== DECIMAL ====================
     {
         id: 'decimal-encode',
@@ -625,7 +386,7 @@ export const encodingTools: Tool[] = [
         category: 'encoding',
         keywords: ['decimal', 'encode', 'base10'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text...', required: true },
+            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text...', required: true, validation: { maxLength: 100000 } },
             { name: 'delimiter', type: 'select', label: 'Delimiter', defaultValue: ' ', options: delimiterOptions },
         ],
         execute: async (inputs) => wrapTool(() => {
@@ -641,7 +402,7 @@ export const encodingTools: Tool[] = [
         category: 'encoding',
         keywords: ['decimal', 'decode', 'base10'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Decimal Codes', placeholder: 'Enter decimal codes...', required: true },
+            { name: 'text', type: 'textarea', label: 'Decimal Codes', placeholder: 'Enter decimal codes...', required: true, validation: { maxLength: 500000 } },
             { name: 'delimiter', type: 'select', label: 'Delimiter', defaultValue: ' ', options: delimiterOptions },
         ],
         execute: async (inputs) => wrapTool(() => {
@@ -655,6 +416,44 @@ export const encodingTools: Tool[] = [
             return parts.map(n => String.fromCharCode(parseInt(n.trim()))).join('');
         }, { label: 'Decimal Decode' }),
     },
+    // ==================== OCTAL ====================
+    {
+        id: 'octal-encode',
+        name: 'Octal Encode',
+        description: 'Convert text to octal codes',
+        category: 'encoding',
+        keywords: ['octal', 'encode', 'base8'],
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text...', required: true, validation: { maxLength: 100000 } },
+            { name: 'delimiter', type: 'select', label: 'Delimiter', defaultValue: ' ', options: delimiterOptions },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const delim = S(inputs.delimiter, ' ');
+            const parts = [...S(inputs.text)].map(c => c.charCodeAt(0).toString(8));
+            return parts.join(delim);
+        }, { label: 'Octal Encode' }),
+    },
+    {
+        id: 'octal-decode',
+        name: 'Octal Decode',
+        description: 'Convert octal codes to text',
+        category: 'encoding',
+        keywords: ['octal', 'decode', 'base8'],
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'Octal Codes', placeholder: 'Enter octal codes...', required: true, validation: { maxLength: 500000 } },
+            { name: 'delimiter', type: 'select', label: 'Delimiter', defaultValue: ' ', options: delimiterOptions },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const delim = S(inputs.delimiter, ' ');
+            let parts: string[];
+            if (delim) {
+                parts = S(inputs.text).split(delim).filter(s => s.trim());
+            } else {
+                parts = S(inputs.text).split(/\s+/).filter(s => s.trim());
+            }
+            return parts.map(n => String.fromCharCode(parseInt(n.trim(), 8))).join('');
+        }, { label: 'Octal Decode' }),
+    },
     // ==================== BASE-N (2-85) ====================
     {
         id: 'base-n-encode',
@@ -663,7 +462,7 @@ export const encodingTools: Tool[] = [
         category: 'encoding',
         keywords: ['base', 'encode', 'convert', 'radix', 'base2', 'base36', 'base62', 'base85'],
         inputs: [
-            { name: 'number', type: 'text', label: 'Number', placeholder: 'Enter number (decimal or with prefix 0x, 0b, 0o)...', required: true },
+            { name: 'number', type: 'text', label: 'Number', placeholder: 'Enter number (decimal or with prefix 0x, 0b, 0o)...', required: true, validation: { maxLength: 500 } },
             { name: 'fromBase', type: 'number', label: 'From Base', defaultValue: 10, min: 2, max: 85 },
             { name: 'toBase', type: 'number', label: 'To Base', defaultValue: 16, min: 2, max: 85 },
         ],
@@ -721,7 +520,7 @@ export const encodingTools: Tool[] = [
         category: 'encoding',
         keywords: ['base', 'decode', 'convert', 'radix', 'base2', 'base36', 'base62', 'base85'],
         inputs: [
-            { name: 'text', type: 'text', label: 'Input', placeholder: 'Enter value in specified base...', required: true },
+            { name: 'text', type: 'text', label: 'Input', placeholder: 'Enter value in specified base...', required: true, validation: { maxLength: 500 } },
             { name: 'fromBase', type: 'number', label: 'From Base', defaultValue: 16, min: 2, max: 85 },
         ],
         execute: async (inputs) => wrapTool(() => {
@@ -751,7 +550,7 @@ export const encodingTools: Tool[] = [
         description: 'Encode text to Ascii85/Base85',
         category: 'encoding',
         keywords: ['base85', 'ascii85', 'encode'],
-        inputs: [{ name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text...', required: true }],
+        inputs: [{ name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text...', required: true, validation: { maxLength: 50000 } }],
         execute: async (inputs) => wrapTool(() => {
             const alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()*+-;<=>?@^_`{|}~";
             const bytes = new TextEncoder().encode(S(inputs.text));
@@ -773,7 +572,7 @@ export const encodingTools: Tool[] = [
         description: 'Decode Ascii85/Base85 to text',
         category: 'encoding',
         keywords: ['base85', 'ascii85', 'decode'],
-        inputs: [{ name: 'text', type: 'textarea', label: 'Base85 Input', placeholder: 'Enter Base85...', required: true }],
+        inputs: [{ name: 'text', type: 'textarea', label: 'Base85 Input', placeholder: 'Enter Base85...', required: true, validation: { maxLength: 100000 } }],
         execute: async (inputs) => wrapTool(() => {
             const alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()*+-;<=>?@^_`{|}~";
             const input = S(inputs.text);
@@ -788,14 +587,217 @@ export const encodingTools: Tool[] = [
             return new TextDecoder().decode(new Uint8Array(bytes));
         }, { label: 'Base85 Decode' }),
     },
+    // ==================== BASE36 ====================
+    {
+        id: 'base36-encode',
+        name: 'Base36 Encode',
+        description: 'Encode text to Base36 (0-9, A-Z)',
+        category: 'encoding',
+        keywords: ['base36', 'encode', 'alphanumeric', 'compact'],
+        inputs: [
+            {
+                name: 'text',
+                type: 'textarea',
+                label: 'Input Text',
+                placeholder: 'Enter text to encode to Base36...',
+                required: true,
+                validation: { maxLength: 50000 }
+            },
+        ],
+        execute: async (inputs) => {
+            return wrapTool(() => {
+                return base36Encode(S(inputs.text));
+            }, {
+                timeoutMs: 5000,
+                label: 'Base36 Encode',
+            });
+        },
+    },
+    {
+        id: 'base36-decode',
+        name: 'Base36 Decode',
+        description: 'Decode Base36 to text',
+        category: 'encoding',
+        keywords: ['base36', 'decode', 'alphanumeric'],
+        inputs: [
+            {
+                name: 'text',
+                type: 'textarea',
+                label: 'Base36 Input',
+                placeholder: 'Enter Base36 string to decode...',
+                required: true,
+                validation: { required: true, type: 'string', pattern: '^[0-9A-Za-z]+$' }
+            },
+        ],
+        execute: async (inputs) => {
+            return wrapTool(() => {
+                return base36Decode(S(inputs.text));
+            }, {
+                timeoutMs: 5000,
+                label: 'Base36 Decode',
+            });
+        },
+    },
+    // ==================== BASE58CHECK ====================
+    {
+        id: 'base58check-encode',
+        name: 'Base58Check Encode',
+        description: 'Encode with Base58Check (cryptocurrency standard with checksum)',
+        category: 'encoding',
+        keywords: ['base58', 'base58check', 'encode', 'bitcoin', 'crypto', 'checksum'],
+        heavy: true,
+        inputs: [
+            {
+                name: 'text',
+                type: 'textarea',
+                label: 'Input Text',
+                placeholder: 'Enter text to encode with Base58Check...',
+                required: true,
+                validation: { maxLength: 50000 }
+            },
+        ],
+        execute: async (inputs) => {
+            return wrapTool(async () => {
+                return await base58CheckEncode(S(inputs.text));
+            }, {
+                timeoutMs: 8000,
+                label: 'Base58Check Encode',
+            });
+        },
+    },
+    {
+        id: 'base58check-decode',
+        name: 'Base58Check Decode',
+        description: 'Decode and validate Base58Check with checksum verification',
+        category: 'encoding',
+        keywords: ['base58', 'base58check', 'decode', 'bitcoin', 'crypto', 'checksum', 'verify'],
+        heavy: true,
+        inputs: [
+            {
+                name: 'text',
+                type: 'textarea',
+                label: 'Base58Check Input',
+                placeholder: 'Enter Base58Check string to decode and verify...',
+                required: true,
+                validation: { maxLength: 100000 }
+            },
+        ],
+        execute: async (inputs) => {
+            return wrapTool(async () => {
+                const result = await base58CheckDecode(S(inputs.text));
+
+                if (!result.valid) {
+                    throw new Error(result.error || 'Invalid checksum');
+                }
+
+                return result.data;
+            }, {
+                timeoutMs: 8000,
+                label: 'Base58Check Decode',
+            });
+        },
+    },
+    // ==================== BRAINFUCK ====================
+    {
+        id: 'brainfuck-decode',
+        name: 'Brainfuck Decoder',
+        description: 'Decode Brainfuck code by running it (outputs the text)',
+        category: 'encoding',
+        keywords: ['brainfuck', 'decode', 'run', 'execute', 'esoteric', 'programming'],
+        inputs: [
+            {
+                name: 'code',
+                type: 'textarea',
+                label: 'Brainfuck Code',
+                placeholder: 'Enter Brainfuck code (><+-.,[])',
+                required: true,
+                validation: { maxLength: 50000 }
+            },
+        ],
+        execute: async (inputs) => {
+            return wrapTool(() => {
+                const code = S(inputs.code);
+                const result = brainfuckInterpret(code, '');
+                return result;
+            }, {
+                timeoutMs: 10000,
+                label: 'Brainfuck Decode',
+            });
+        },
+    },
+    {
+        id: 'brainfuck-encode',
+        name: 'Brainfuck Encoder',
+        description: 'Convert text to Brainfuck code',
+        category: 'encoding',
+        keywords: ['brainfuck', 'encoder', 'encode', 'esoteric', 'programming', 'text'],
+        inputs: [
+            {
+                name: 'text',
+                type: 'textarea',
+                label: 'Text to Encode',
+                placeholder: 'Enter text to convert to Brainfuck code',
+                required: true,
+                validation: { maxLength: 5000 }
+            },
+        ],
+        execute: async (inputs) => {
+            return wrapTool(() => {
+                const text = S(inputs.text);
+                return brainfuckEncode(text);
+            }, {
+                label: 'Brainfuck Encode',
+            });
+        },
+    },
     // ==================== UNICODE ====================
+    {
+        id: 'unicode-normalize',
+        name: 'Unicode Normalization',
+        description: 'Normalize Unicode text (NFC, NFD, NFKC, NFKD)',
+        category: 'encoding',
+        keywords: ['unicode', 'normalize', 'nfc', 'nfd', 'nfkc', 'nfkd', 'compatibility'],
+        inputs: [
+            {
+                name: 'text',
+                type: 'textarea',
+                label: 'Input Text',
+                placeholder: 'Enter text to normalize (e.g., café, Ω, etc.)...',
+                required: true,
+                validation: { maxLength: 100000 }
+            },
+            {
+                name: 'form',
+                type: 'select',
+                label: 'Normalization Form',
+                defaultValue: 'NFC',
+                options: [
+                    { label: 'NFC (Canonical Decomposition, followed by Canonical Composition)', value: 'NFC' },
+                    { label: 'NFD (Canonical Decomposition)', value: 'NFD' },
+                    { label: 'NFKC (Compatibility Decomposition, followed by Canonical Composition)', value: 'NFKC' },
+                    { label: 'NFKD (Compatibility Decomposition)', value: 'NFKD' },
+                ],
+            },
+        ],
+        execute: async (inputs) => {
+            return wrapTool(() => {
+                const text = S(inputs.text);
+                const form = S(inputs.form, 'NFC') as 'NFC' | 'NFD' | 'NFKC' | 'NFKD';
+
+                return unicodeNormalize(text, form);
+            }, {
+                timeoutMs: 3000,
+                label: 'Unicode Normalize',
+            });
+        },
+    },
     {
         id: 'unicode-encode',
         name: 'Unicode Encode',
         description: 'Convert text to Unicode code points',
         category: 'encoding',
         keywords: ['unicode', 'encode', 'codepoint'],
-        inputs: [{ name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text...', required: true }],
+        inputs: [{ name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text...', required: true, validation: { maxLength: 100000 } }],
         execute: async (inputs) => wrapTool(() => [...S(inputs.text)].map(c => 'U+' + c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')).join(' '), { label: 'Unicode Encode' }),
     },
     {
@@ -879,4 +881,94 @@ export const encodingTools: Tool[] = [
         inputs: [{ name: 'text', type: 'textarea', label: 'QP Encoded', placeholder: 'Enter QP-encoded text...', required: true }],
         execute: async (inputs) => wrapTool(() => S(inputs.text).replace(/=([0-9A-F]{2})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16))).replace(/=\r?\n/g, ''), { label: 'QP Decode' }),
     },
+    // ==================== IMAGE ====================
+    {
+        id: 'base64-image-viewer',
+        name: 'Base64 Image Viewer',
+        description: 'View an image from a Base64 string',
+        category: 'encoding',
+        keywords: ['base64', 'image', 'view', 'decode', 'picture'],
+        inputs: [
+            {
+                name: 'text',
+                type: 'textarea',
+                label: 'Base64 String',
+                placeholder: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAE...',
+                required: true,
+                validation: {
+                    required: true,
+                    pattern: '^(data:image\\/[a-zA-Z]+;base64,)?[A-Za-z0-9+/=]+$',
+                    message: 'Invalid Base64 string'
+                }
+            },
+        ],
+        execute: async (inputs) => {
+            try {
+                let base64 = S(inputs.text).trim();
+                // Ensure proper prefix if missing (heuristic assumption of PNG if unknown)
+                if (!base64.startsWith('data:image')) {
+                    // Try to detect common headers or default to png
+                    if (base64.startsWith('/9j/')) base64 = `data:image/jpeg;base64,${base64}`;
+                    else if (base64.startsWith('iVBORw0KGgo')) base64 = `data:image/png;base64,${base64}`;
+                    else if (base64.startsWith('R0lGOD')) base64 = `data:image/gif;base64,${base64}`;
+                    else if (base64.startsWith('UklGR')) base64 = `data:image/webp;base64,${base64}`;
+                    else base64 = `data:image/png;base64,${base64}`;
+                }
+
+                return {
+                    success: true,
+                    output: base64,
+                    metadata: {
+                        isImage: true,
+                        preview: 'Image successfully rendered from Base64'
+                    }
+                };
+            } catch (error) {
+                return {
+                    success: false,
+                    error: error instanceof Error ? error.message : String(error)
+                };
+            }
+        },
+    },
+    {
+        id: 'image-to-base64',
+        name: 'Image to Base64',
+        description: 'Convert an image file to a Base64 string',
+        category: 'encoding',
+        keywords: ['image', 'base64', 'convert', 'encode'],
+        inputs: [
+            {
+                name: 'file',
+                type: 'file',
+                label: 'Image File',
+                required: true,
+                accept: 'image/*',
+                maxSize: 5 * 1024 * 1024
+            }
+        ],
+        execute: async (inputs) => wrapTool(async () => {
+            const input = inputs.file;
+            if (!input || typeof input !== 'object') {
+                throw new Error('No file uploaded');
+            }
+            const file = input as { name: string; type: string; size: number; data: ArrayBuffer };
+            if (!file.data || !(file.data instanceof ArrayBuffer)) {
+                throw new Error('Invalid file data');
+            }
+
+            // Convert ArrayBuffer to Base64
+            let binary = '';
+            const bytes = new Uint8Array(file.data);
+            const len = bytes.byteLength;
+            for (let i = 0; i < len; i++) {
+                binary += String.fromCharCode(bytes[i]);
+            }
+            const base64 = btoa(binary);
+
+            // Output raw base64 without prefix
+            return base64;
+        }, { label: 'Convert to Base64' }),
+    }
 ];
+
