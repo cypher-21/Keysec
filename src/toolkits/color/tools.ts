@@ -1,35 +1,43 @@
 /**
  * Color Toolkit - Tool definitions
- * Color conversion and WCAG accessibility checking
+ * Color conversion, manipulation, and accessibility checking
  * 
- * Migrated from lib/tools.ts colorTools
+ * All tools are recipe-compatible (take text input, produce text output)
  */
 
 import { Tool } from '@/core/types';
 import { S, N, wrapTool } from '@/core/helpers';
 import { ColorUtils } from './utils';
 
+const hexPattern = '^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$';
+const hexValidation = { maxLength: 9, pattern: hexPattern, message: 'Invalid HEX color (e.g. #FF5733)' };
+
 export const colorTools: Tool[] = [
+    // ==================== HEX TO RGB ====================
     {
         id: 'hex-to-rgb',
         name: 'HEX to RGB',
-        description: 'Convert HEX color to RGB',
+        description: 'Convert HEX color to RGB format',
         category: 'color',
         keywords: ['hex', 'rgb', 'color', 'convert'],
+        recipeCompatible: true,
         inputs: [
-            { name: 'hex', type: 'text', label: 'HEX Color', placeholder: '#FF5733', required: true, validation: { maxLength: 9, pattern: '^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$', message: 'Invalid HEX color (e.g. #FF5733 or FF5733)' } },
+            { name: 'hex', type: 'text', label: 'HEX Color', placeholder: '#FF5733', required: true, validation: hexValidation },
         ],
         execute: async (inputs) => wrapTool(() => {
             const rgb = ColorUtils.hexToRgb(S(inputs.hex));
             return `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`;
         }, { label: 'HEX to RGB' }),
     },
+
+    // ==================== RGB TO HEX ====================
     {
         id: 'rgb-to-hex',
         name: 'RGB to HEX',
-        description: 'Convert RGB to HEX color',
+        description: 'Convert RGB color to HEX format',
         category: 'color',
         keywords: ['rgb', 'hex', 'color', 'convert'],
+        recipeCompatible: false, // Multiple numeric inputs
         inputs: [
             { name: 'r', type: 'number', label: 'Red', min: 0, max: 255, defaultValue: 255, required: true },
             { name: 'g', type: 'number', label: 'Green', min: 0, max: 255, defaultValue: 87, required: true },
@@ -39,19 +47,219 @@ export const colorTools: Tool[] = [
             return ColorUtils.rgbToHex(N(inputs.r, 0), N(inputs.g, 0), N(inputs.b, 0));
         }, { label: 'RGB to HEX' }),
     },
+
+    // ==================== HEX TO HSL ====================
+    {
+        id: 'hex-to-hsl',
+        name: 'HEX to HSL',
+        description: 'Convert HEX color to HSL format',
+        category: 'color',
+        keywords: ['hex', 'hsl', 'color', 'convert', 'hue', 'saturation', 'lightness'],
+        recipeCompatible: true,
+        inputs: [
+            { name: 'hex', type: 'text', label: 'HEX Color', placeholder: '#FF5733', required: true, validation: hexValidation },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const rgb = ColorUtils.hexToRgb(S(inputs.hex));
+            const hsl = ColorUtils.rgbToHsl(rgb.r, rgb.g, rgb.b);
+            return `hsl(${Math.round(hsl.h)}, ${Math.round(hsl.s)}%, ${Math.round(hsl.l)}%)`;
+        }, { label: 'HEX to HSL' }),
+    },
+
+    // ==================== HSL TO HEX ====================
+    {
+        id: 'hsl-to-hex',
+        name: 'HSL to HEX',
+        description: 'Convert HSL color to HEX format',
+        category: 'color',
+        keywords: ['hsl', 'hex', 'color', 'convert', 'hue', 'saturation', 'lightness'],
+        recipeCompatible: false, // Multiple numeric inputs
+        inputs: [
+            { name: 'h', type: 'number', label: 'Hue (0-360)', min: 0, max: 360, defaultValue: 11, required: true },
+            { name: 's', type: 'number', label: 'Saturation (0-100)', min: 0, max: 100, defaultValue: 100, required: true },
+            { name: 'l', type: 'number', label: 'Lightness (0-100)', min: 0, max: 100, defaultValue: 60, required: true },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const rgb = ColorUtils.hslToRgb(N(inputs.h, 0), N(inputs.s, 100), N(inputs.l, 50));
+            return ColorUtils.rgbToHex(rgb.r, rgb.g, rgb.b);
+        }, { label: 'HSL to HEX' }),
+    },
+
+    // ==================== RGB TO CMYK ====================
+    {
+        id: 'rgb-to-cmyk',
+        name: 'RGB to CMYK',
+        description: 'Convert RGB color to CMYK format (print design)',
+        category: 'color',
+        keywords: ['rgb', 'cmyk', 'color', 'convert', 'print', 'design'],
+        recipeCompatible: false, // Multiple numeric inputs
+        inputs: [
+            { name: 'r', type: 'number', label: 'Red', min: 0, max: 255, defaultValue: 255, required: true },
+            { name: 'g', type: 'number', label: 'Green', min: 0, max: 255, defaultValue: 87, required: true },
+            { name: 'b', type: 'number', label: 'Blue', min: 0, max: 255, defaultValue: 51, required: true },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const cmyk = ColorUtils.rgbToCmyk(N(inputs.r, 0), N(inputs.g, 0), N(inputs.b, 0));
+            return `cmyk(${cmyk.c}%, ${cmyk.m}%, ${cmyk.y}%, ${cmyk.k}%)`;
+        }, { label: 'RGB to CMYK' }),
+    },
+
+    // ==================== CMYK TO RGB ====================
+    {
+        id: 'cmyk-to-rgb',
+        name: 'CMYK to RGB',
+        description: 'Convert CMYK color to RGB format',
+        category: 'color',
+        keywords: ['cmyk', 'rgb', 'color', 'convert', 'print'],
+        recipeCompatible: false, // Multiple numeric inputs
+        inputs: [
+            { name: 'c', type: 'number', label: 'Cyan (0-100)', min: 0, max: 100, defaultValue: 0, required: true },
+            { name: 'm', type: 'number', label: 'Magenta (0-100)', min: 0, max: 100, defaultValue: 66, required: true },
+            { name: 'y', type: 'number', label: 'Yellow (0-100)', min: 0, max: 100, defaultValue: 80, required: true },
+            { name: 'k', type: 'number', label: 'Key/Black (0-100)', min: 0, max: 100, defaultValue: 0, required: true },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const rgb = ColorUtils.cmykToRgb(N(inputs.c, 0), N(inputs.m, 0), N(inputs.y, 0), N(inputs.k, 0));
+            return `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`;
+        }, { label: 'CMYK to RGB' }),
+    },
+
+    // ==================== WCAG CONTRAST ====================
     {
         id: 'wcag-contrast',
         name: 'WCAG Contrast Checker',
-        description: 'Check color contrast for accessibility',
+        description: 'Check color contrast for accessibility (WCAG 2.0)',
         category: 'color',
         keywords: ['wcag', 'contrast', 'accessibility', 'a11y', 'color'],
+        recipeCompatible: false, // Multiple required inputs
         inputs: [
-            { name: 'color1', type: 'text', label: 'Foreground (HEX)', placeholder: '#000000', required: true, validation: { maxLength: 9, pattern: '^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$', message: 'Invalid HEX color' } },
-            { name: 'color2', type: 'text', label: 'Background (HEX)', placeholder: '#FFFFFF', required: true, validation: { maxLength: 9, pattern: '^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$', message: 'Invalid HEX color' } },
+            { name: 'color1', type: 'text', label: 'Foreground (HEX)', placeholder: '#000000', required: true, validation: hexValidation },
+            { name: 'color2', type: 'text', label: 'Background (HEX)', placeholder: '#FFFFFF', required: true, validation: hexValidation },
         ],
         execute: async (inputs) => wrapTool(() => {
             const result = ColorUtils.checkWCAGCompliance(S(inputs.color1), S(inputs.color2));
             return `Contrast Ratio: ${result.ratio}:1\n\nWCAG AA: ${result.aa ? '✅ PASS' : '❌ FAIL'}\nWCAG AAA: ${result.aaa ? '✅ PASS' : '❌ FAIL'}\nAA Large: ${result.aaLarge ? '✅ PASS' : '❌ FAIL'}\nAAA Large: ${result.aaaLarge ? '✅ PASS' : '❌ FAIL'}`;
         }, { label: 'WCAG Contrast' }),
+    },
+
+    // ==================== LIGHTEN/DARKEN ====================
+    {
+        id: 'color-adjust-lightness',
+        name: 'Lighten/Darken Color',
+        description: 'Adjust color brightness by percentage',
+        category: 'color',
+        keywords: ['lighten', 'darken', 'brightness', 'color', 'adjust'],
+        recipeCompatible: false, // Multiple inputs
+        inputs: [
+            { name: 'hex', type: 'text', label: 'HEX Color', placeholder: '#FF5733', required: true, validation: hexValidation },
+            { name: 'percent', type: 'number', label: 'Adjustment (%)', defaultValue: 20, min: -100, max: 100, required: true },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const original = S(inputs.hex).replace(/^#/, '');
+            const adjusted = ColorUtils.adjustLightness('#' + original, N(inputs.percent, 0));
+            const direction = N(inputs.percent, 0) > 0 ? 'Lightened' : 'Darkened';
+            return `Original: #${original.toUpperCase()}\n${direction}: ${adjusted.toUpperCase()}`;
+        }, { label: 'Adjust Lightness' }),
+    },
+
+    // ==================== COLOR BLENDER ====================
+    {
+        id: 'color-blender',
+        name: 'Color Blender',
+        description: 'Blend two colors together at a specified ratio',
+        category: 'color',
+        keywords: ['blend', 'mix', 'color', 'combine'],
+        recipeCompatible: false, // Multiple inputs
+        inputs: [
+            { name: 'color1', type: 'text', label: 'Color 1 (HEX)', placeholder: '#FF0000', required: true, validation: hexValidation },
+            { name: 'color2', type: 'text', label: 'Color 2 (HEX)', placeholder: '#0000FF', required: true, validation: hexValidation },
+            { name: 'ratio', type: 'number', label: 'Blend Ratio (0-100)', defaultValue: 50, min: 0, max: 100, required: true },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const c1 = S(inputs.color1);
+            const c2 = S(inputs.color2);
+            const ratio = N(inputs.ratio, 50) / 100;
+            const blended = ColorUtils.blendColors(c1, c2, ratio);
+            return `Color 1: ${c1}\nColor 2: ${c2}\nRatio: ${N(inputs.ratio, 50)}%\n\nBlended: ${blended.toUpperCase()}`;
+        }, { label: 'Color Blend' }),
+    },
+
+    // ==================== COMPLEMENTARY COLOR ====================
+    {
+        id: 'color-complementary',
+        name: 'Complementary Color',
+        description: 'Get the complementary (opposite) color on the color wheel',
+        category: 'color',
+        keywords: ['complementary', 'opposite', 'color', 'wheel', 'harmony'],
+        recipeCompatible: true,
+        inputs: [
+            { name: 'hex', type: 'text', label: 'HEX Color', placeholder: '#FF5733', required: true, validation: hexValidation },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const original = S(inputs.hex);
+            const complementary = ColorUtils.getComplementary(original);
+            return `Original: ${original}\nComplementary: ${complementary.toUpperCase()}`;
+        }, { label: 'Complementary' }),
+    },
+
+    // ==================== COLOR PALETTE GENERATOR ====================
+    {
+        id: 'color-palette',
+        name: 'Color Palette Generator',
+        description: 'Generate harmonious color palettes (triadic, analogous, shades, tints)',
+        category: 'color',
+        keywords: ['palette', 'harmony', 'triadic', 'analogous', 'shades', 'tints', 'color'],
+        recipeCompatible: false, // Has mode selector
+        inputs: [
+            { name: 'hex', type: 'text', label: 'Base HEX Color', placeholder: '#FF5733', required: true, validation: hexValidation },
+            {
+                name: 'mode', type: 'select', label: 'Palette Type', defaultValue: 'triadic', options: [
+                    { label: 'Triadic (3 colors, 120° apart)', value: 'triadic' },
+                    { label: 'Analogous (5 colors, 30° apart)', value: 'analogous' },
+                    { label: 'Shades (5 darker versions)', value: 'shades' },
+                    { label: 'Tints (5 lighter versions)', value: 'tints' },
+                ]
+            },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const hex = S(inputs.hex);
+            const mode = S(inputs.mode, 'triadic');
+
+            let colors: string[];
+            let title: string;
+
+            switch (mode) {
+                case 'triadic':
+                    colors = ColorUtils.getTriadic(hex);
+                    title = 'Triadic Palette (120° apart)';
+                    break;
+                case 'analogous':
+                    colors = ColorUtils.getAnalogous(hex);
+                    title = 'Analogous Palette (30° apart)';
+                    break;
+                case 'shades':
+                    colors = [hex, ...ColorUtils.getShades(hex, 5)];
+                    title = 'Shades (Darker)';
+                    break;
+                case 'tints':
+                    colors = [hex, ...ColorUtils.getTints(hex, 5)];
+                    title = 'Tints (Lighter)';
+                    break;
+                default:
+                    colors = [hex];
+                    title = 'Colors';
+            }
+
+            const output: string[] = [];
+            output.push(`🎨 ${title}`);
+            output.push('━'.repeat(30));
+            output.push(`Base: ${hex}`);
+            output.push('');
+            colors.forEach((c, i) => {
+                output.push(`${i + 1}. ${c.toUpperCase()}`);
+            });
+
+            return output.join('\n');
+        }, { label: 'Color Palette' }),
     },
 ];

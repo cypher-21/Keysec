@@ -408,4 +408,99 @@ export const hashTools: Tool[] = [
         ],
         execute: async (inputs) => wrapTool(async () => HashFunctions.shake256(S(inputs.text), N(inputs.bits, 512)), { label: 'SHAKE256 Hash' }),
     },
+    // ==================== ADLER-32 ====================
+    {
+        id: 'adler32',
+        name: 'Adler-32',
+        description: 'Compute Adler-32 checksum of input text (faster than CRC32)',
+        category: 'hash',
+        keywords: ['adler', 'adler-32', 'checksum', 'hash'],
+        recipeCompatible: true,
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to checksum...', required: true, validation: { maxLength: 100000 } },
+        ],
+        execute: async (inputs) => wrapTool(() => HashFunctions.adler32(S(inputs.text)), { label: 'Adler-32' }),
+    },
+    // ==================== CRC16 ====================
+    {
+        id: 'crc16',
+        name: 'CRC16',
+        description: 'Compute CRC16 checksum of input text (CCITT polynomial)',
+        category: 'hash',
+        keywords: ['crc16', 'crc-16', 'checksum', 'hash'],
+        recipeCompatible: true,
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to checksum...', required: true, validation: { maxLength: 100000 } },
+        ],
+        execute: async (inputs) => wrapTool(() => HashFunctions.crc16(S(inputs.text)), { label: 'CRC16' }),
+    },
+    // ==================== BLAKE3 ====================
+    {
+        id: 'blake3',
+        name: 'BLAKE3',
+        description: 'Generate BLAKE3 hash - fast, secure, modern cryptographic hash',
+        category: 'hash',
+        keywords: ['blake3', 'blake', 'hash', 'modern', 'fast'],
+        recipeCompatible: true,
+        heavy: true,
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to hash...', required: true, validation: { maxLength: 100000 } },
+            { name: 'bits', type: 'number', label: 'Output bits', defaultValue: 256, min: 32, max: 512 },
+        ],
+        execute: async (inputs) => wrapTool(async () => HashFunctions.blake3(S(inputs.text), N(inputs.bits, 256)), { label: 'BLAKE3 Hash' }),
+    },
+    // ==================== WHIRLPOOL ====================
+    {
+        id: 'whirlpool',
+        name: 'Whirlpool',
+        description: 'Generate Whirlpool hash - 512-bit AES-based cryptographic hash',
+        category: 'hash',
+        keywords: ['whirlpool', 'hash', 'aes', '512-bit'],
+        recipeCompatible: true,
+        heavy: true,
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to hash...', required: true, validation: { maxLength: 100000 } },
+        ],
+        execute: async (inputs) => wrapTool(async () => HashFunctions.whirlpool(S(inputs.text)), { label: 'Whirlpool Hash' }),
+    },
+    // ==================== XXHASH32 ====================
+    {
+        id: 'xxhash32',
+        name: 'xxHash32',
+        description: 'Generate xxHash32 - extremely fast 32-bit non-cryptographic hash',
+        category: 'hash',
+        keywords: ['xxhash', 'xxhash32', 'hash', 'fast', 'checksum'],
+        recipeCompatible: true,
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to hash...', required: true, validation: { maxLength: 100000 } },
+            { name: 'seed', type: 'number', label: 'Seed', defaultValue: 0, min: 0, max: 4294967295 },
+        ],
+        execute: async (inputs) => wrapTool(async () => HashFunctions.xxhash32(S(inputs.text), N(inputs.seed, 0)), { label: 'xxHash32' }),
+    },
+    // ==================== XXHASH64 ====================
+    {
+        id: 'xxhash64',
+        name: 'xxHash64',
+        description: 'Generate xxHash64 - extremely fast 64-bit non-cryptographic hash',
+        category: 'hash',
+        keywords: ['xxhash', 'xxhash64', 'hash', 'fast', 'checksum'],
+        recipeCompatible: true,
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to hash...', required: true, validation: { maxLength: 100000 } },
+        ],
+        execute: async (inputs) => wrapTool(async () => HashFunctions.xxhash64(S(inputs.text)), { label: 'xxHash64' }),
+    },
+    // ==================== XXHASH128 ====================
+    {
+        id: 'xxhash128',
+        name: 'xxHash128',
+        description: 'Generate xxHash128 - extremely fast 128-bit non-cryptographic hash',
+        category: 'hash',
+        keywords: ['xxhash', 'xxhash128', 'hash', 'fast', 'checksum'],
+        recipeCompatible: true,
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to hash...', required: true, validation: { maxLength: 100000 } },
+        ],
+        execute: async (inputs) => wrapTool(async () => HashFunctions.xxhash128(S(inputs.text)), { label: 'xxHash128' }),
+    },
 ];

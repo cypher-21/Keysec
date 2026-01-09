@@ -33,6 +33,44 @@ export class HashFunctions {
     return CryptoJS.RIPEMD160(input).toString();
   }
 
+  /**
+   * Adler-32 checksum (pure JS implementation)
+   */
+  static adler32(input: string): string {
+    const MOD_ADLER = 65521;
+    let a = 1;
+    let b = 0;
+
+    for (let i = 0; i < input.length; i++) {
+      a = (a + input.charCodeAt(i)) % MOD_ADLER;
+      b = (b + a) % MOD_ADLER;
+    }
+
+    const result = ((b << 16) | a) >>> 0;
+    return result.toString(16).padStart(8, '0');
+  }
+
+  /**
+   * CRC16 checksum (CCITT polynomial)
+   */
+  static crc16(input: string): string {
+    let crc = 0xFFFF;
+    const polynomial = 0x1021;
+
+    for (let i = 0; i < input.length; i++) {
+      crc ^= input.charCodeAt(i) << 8;
+      for (let j = 0; j < 8; j++) {
+        if (crc & 0x8000) {
+          crc = (crc << 1) ^ polynomial;
+        } else {
+          crc <<= 1;
+        }
+      }
+    }
+
+    return (crc & 0xFFFF).toString(16).padStart(4, '0');
+  }
+
   // --- Advanced hashes via hash-wasm (dynamic import to avoid SSR issues) ---
   private static async hw() {
     return await import('hash-wasm');
@@ -61,6 +99,34 @@ export class HashFunctions {
   static async shake256(input: string, outBits: number = 512): Promise<string> {
     const { shake256 } = await this.hw();
     return await shake256(input, outBits);
+  }
+
+  // BLAKE3 - fast, secure, modern hash
+  static async blake3(input: string, outputBits: number = 256): Promise<string> {
+    const { blake3 } = await this.hw();
+    return await blake3(input, outputBits);
+  }
+
+  // Whirlpool - 512-bit hash, AES-based
+  static async whirlpool(input: string): Promise<string> {
+    const { whirlpool } = await this.hw();
+    return await whirlpool(input);
+  }
+
+  // xxHash - extremely fast non-cryptographic hash
+  static async xxhash32(input: string, seed: number = 0): Promise<string> {
+    const { xxhash32 } = await this.hw();
+    return await xxhash32(input, seed);
+  }
+
+  static async xxhash64(input: string, seed: bigint = BigInt(0)): Promise<string> {
+    const { xxhash64 } = await this.hw();
+    return await xxhash64(input, seed);
+  }
+
+  static async xxhash128(input: string, seed: bigint = BigInt(0)): Promise<string> {
+    const { xxhash128 } = await this.hw();
+    return await xxhash128(input, seed);
   }
 
   // HMAC variations
@@ -111,7 +177,7 @@ export class HashFunctions {
       reader.onload = (event) => {
         const arrayBuffer = event.target?.result as ArrayBuffer;
         const wordArray = CryptoJS.lib.WordArray.create(arrayBuffer);
-        
+
         let hash: string;
         switch (algorithm.toLowerCase()) {
           case 'md5':
@@ -140,7 +206,7 @@ export class HashFunctions {
   // Verify hash against input
   static verifyHash(input: string, hash: string, algorithm: string): boolean {
     let computedHash: string;
-    
+
     switch (algorithm.toLowerCase()) {
       case 'md5':
         computedHash = this.md5(input);
@@ -157,7 +223,7 @@ export class HashFunctions {
       default:
         return false;
     }
-    
+
     return computedHash.toLowerCase() === hash.toLowerCase();
   }
 }

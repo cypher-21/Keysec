@@ -442,3 +442,163 @@ export function unicodeNormalizeInfo(text: string): {
         }
     };
 }
+
+// ==================== QUOTED-PRINTABLE ====================
+
+/**
+ * Encode text to Quoted-Printable format (used in email MIME)
+ */
+export function quotedPrintableEncode(input: string): string {
+    if (!input) return '';
+
+    let result = '';
+    let lineLength = 0;
+    const maxLineLength = 76;
+
+    for (let i = 0; i < input.length; i++) {
+        const charCode = input.charCodeAt(i);
+        let encoded: string;
+
+        // Printable ASCII (33-60, 62-126) except = (61) can be represented as-is
+        if ((charCode >= 33 && charCode <= 60) || (charCode >= 62 && charCode <= 126)) {
+            encoded = input[i];
+        } else if (charCode === 32 || charCode === 9) {
+            // Space and tab - encode if at end of line
+            if (i + 1 < input.length && (input[i + 1] === '\r' || input[i + 1] === '\n')) {
+                encoded = '=' + charCode.toString(16).toUpperCase().padStart(2, '0');
+            } else {
+                encoded = input[i];
+            }
+        } else if (charCode === 13 || charCode === 10) {
+            // CR/LF pass through
+            encoded = input[i];
+            if (charCode === 13) {
+                result += encoded;
+                lineLength = 0;
+                continue;
+            }
+        } else {
+            // Everything else must be encoded
+            encoded = '=' + charCode.toString(16).toUpperCase().padStart(2, '0');
+        }
+
+        // Soft line break if needed
+        if (lineLength + encoded.length > maxLineLength) {
+            result += '=\r\n';
+            lineLength = 0;
+        }
+
+        result += encoded;
+        lineLength += encoded.length;
+    }
+
+    return result;
+}
+
+/**
+ * Decode Quoted-Printable format to text
+ */
+export function quotedPrintableDecode(input: string): string {
+    if (!input) return '';
+
+    return input
+        .replace(/=\r?\n/g, '') // Remove soft line breaks
+        .replace(/=([0-9A-Fa-f]{2})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+}
+
+// ==================== UUENCODE ====================
+
+/**
+ * Encode text to UUEncode format (legacy UNIX encoding)
+ */
+export function uuencode(input: string, filename: string = 'data.txt'): string {
+    if (!input) return '';
+
+    const encoder = new TextEncoder();
+    const bytes = encoder.encode(input);
+    const lines: string[] = [];
+
+    // Header
+    lines.push(`begin 644 ${filename}`);
+
+    // Encode in 45-byte chunks (results in 60-char output lines)
+    for (let i = 0; i < bytes.length; i += 45) {
+        const chunk = bytes.slice(i, i + 45);
+        let line = String.fromCharCode(chunk.length + 32); // Length character
+
+        for (let j = 0; j < chunk.length; j += 3) {
+            const b1 = chunk[j] || 0;
+            const b2 = chunk[j + 1] || 0;
+            const b3 = chunk[j + 2] || 0;
+
+            // UUEncode: split 3 bytes into 4 6-bit chars, add 32
+            const c1 = ((b1 >> 2) & 0x3F) + 32;
+            const c2 = (((b1 << 4) | (b2 >> 4)) & 0x3F) + 32;
+            const c3 = (((b2 << 2) | (b3 >> 6)) & 0x3F) + 32;
+            const c4 = (b3 & 0x3F) + 32;
+
+            line += String.fromCharCode(c1, c2, c3, c4);
+        }
+
+        lines.push(line);
+    }
+
+    // Footer
+    lines.push('`'); // Empty line marker
+    lines.push('end');
+
+    return lines.join('\n');
+}
+
+/**
+ * Decode UUEncoded text
+ */
+export function uudecode(input: string): { filename: string; data: string } {
+    if (!input) return { filename: '', data: '' };
+
+    const lines = input.trim().split(/\r?\n/);
+    let filename = 'data.txt';
+    const bytes: number[] = [];
+
+    let inData = false;
+
+    for (const line of lines) {
+        if (line.startsWith('begin ')) {
+            const parts = line.match(/^begin\s+(\d+)\s+(.+)$/);
+            if (parts) {
+                filename = parts[2];
+            }
+            inData = true;
+            continue;
+        }
+
+        if (line === 'end' || line === '`') {
+            inData = false;
+            continue;
+        }
+
+        if (!inData || line.length === 0) continue;
+
+        const length = line.charCodeAt(0) - 32;
+        if (length <= 0) continue;
+
+        // Decode the line
+        for (let i = 1; i < line.length; i += 4) {
+            const c1 = (line.charCodeAt(i) - 32) & 0x3F;
+            const c2 = (line.charCodeAt(i + 1) - 32) & 0x3F;
+            const c3 = (line.charCodeAt(i + 2) - 32) & 0x3F;
+            const c4 = (line.charCodeAt(i + 3) - 32) & 0x3F;
+
+            bytes.push((c1 << 2) | (c2 >> 4));
+            bytes.push(((c2 << 4) | (c3 >> 2)) & 0xFF);
+            bytes.push(((c3 << 6) | c4) & 0xFF);
+        }
+    }
+
+    // Trim to actual length
+    const decoder = new TextDecoder();
+    return {
+        filename,
+        data: decoder.decode(new Uint8Array(bytes))
+    };
+}

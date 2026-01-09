@@ -10,7 +10,7 @@ interface SkeletonProps extends React.HTMLAttributes<HTMLDivElement> {
 
 export function Skeleton({ className, lines = 1, variant = "text", ...props }: SkeletonProps) {
   const baseClasses = "animate-shimmer bg-gradient-to-r from-muted via-muted/50 to-muted bg-[length:200%_100%] rounded-md";
-  
+
   const variants = {
     text: "h-4 w-full",
     card: "h-24 w-full",
@@ -120,11 +120,11 @@ interface ProgressBarProps {
   size?: "sm" | "md" | "lg";
 }
 
-export function ProgressBar({ 
-  progress, 
-  variant = "default", 
+export function ProgressBar({
+  progress,
+  variant = "default",
   showPercentage = false,
-  size = "md" 
+  size = "md"
 }: ProgressBarProps) {
   const variants = {
     default: "bg-primary",
@@ -186,45 +186,3 @@ export function LoadingOverlay({ isLoading, message, children }: LoadingOverlayP
     </div>
   );
 }
-
-// Skeleton components for specific use cases
-export const ToolSkeleton = () => (
-  <div className="space-y-4 p-4">
-    <Skeleton variant="text" className="h-6 w-48" />
-    <Skeleton variant="text" lines={2} />
-    <Skeleton variant="input" />
-    <Skeleton variant="button" />
-  </div>
-);
-
-export const SidebarSkeleton = () => (
-  <div className="space-y-4 p-4">
-    <Skeleton variant="text" className="h-8 w-32" />
-    <div className="space-y-2">
-      {Array.from({ length: 5 }).map((_, i) => (
-        <div key={i} className="space-y-2">
-          <Skeleton variant="text" className="h-5 w-40" />
-          <div className="ml-4 space-y-1">
-            <Skeleton variant="text" className="h-4 w-32" />
-            <Skeleton variant="text" className="h-4 w-28" />
-          </div>
-        </div>
-      ))}
-    </div>
-  </div>
-);
-
-export const MagicBarSkeleton = () => (
-  <div className="space-y-4 p-6">
-    <div className="space-y-2">
-      <Skeleton variant="text" className="h-6 w-32" />
-      <Skeleton variant="text" className="h-4 w-64" />
-    </div>
-    <Skeleton variant="input" className="h-24" />
-    <div className="space-y-2">
-      <Skeleton variant="text" className="h-4 w-40" />
-      <Skeleton variant="card" />
-      <Skeleton variant="card" />
-    </div>
-  </div>
-);

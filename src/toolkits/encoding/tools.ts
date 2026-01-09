@@ -969,6 +969,6 @@ export const encodingTools: Tool[] = [
             // Output raw base64 without prefix
             return base64;
         }, { label: 'Convert to Base64' }),
-    }
+    },
 ];
 

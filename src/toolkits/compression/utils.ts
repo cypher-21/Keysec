@@ -140,4 +140,118 @@ export class Compress {
             }
         }
     }
+
+    /**
+     * LZ-String compression (pure JS implementation for maximum compatibility)
+     * This is a client-side only compression that works in all browsers
+     */
+    static lzCompress(input: string): string {
+        if (!input || input.trim().length === 0) {
+            throw new Error('Input text is required for compression.');
+        }
+        // Simple LZ-based compression using built-in methods
+        // Uses a dictionary-based approach
+        const dict = new Map<string, number>();
+        let dictSize = 256;
+        const result: number[] = [];
+        let w = '';
+
+        for (const c of input) {
+            const wc = w + c;
+            if (dict.has(wc)) {
+                w = wc;
+            } else {
+                result.push(w.length > 0 ? (dict.get(w) ?? w.charCodeAt(0)) : 0);
+                dict.set(wc, dictSize++);
+                w = c;
+            }
+        }
+
+        if (w.length > 0) {
+            result.push(dict.get(w) ?? w.charCodeAt(0));
+        }
+
+        // Convert to base64-safe string
+        const bytes = new Uint8Array(result.length * 2);
+        for (let i = 0; i < result.length; i++) {
+            bytes[i * 2] = (result[i] >> 8) & 0xFF;
+            bytes[i * 2 + 1] = result[i] & 0xFF;
+        }
+        return this.uint8ToBase64(bytes);
+    }
+
+    static lzDecompress(compressed: string): string {
+        if (!compressed || compressed.trim().length === 0) {
+            throw new Error('Compressed data is required.');
+        }
+
+        const bytes = this.base64ToUint8(compressed);
+        const codes: number[] = [];
+        for (let i = 0; i < bytes.length; i += 2) {
+            codes.push((bytes[i] << 8) | bytes[i + 1]);
+        }
+
+        const dict: string[] = [];
+        for (let i = 0; i < 256; i++) {
+            dict[i] = String.fromCharCode(i);
+        }
+
+        let w = String.fromCharCode(codes[0]);
+        let result = w;
+        let dictSize = 256;
+
+        for (let i = 1; i < codes.length; i++) {
+            const k = codes[i];
+            let entry: string;
+            if (dict[k] !== undefined) {
+                entry = dict[k];
+            } else if (k === dictSize) {
+                entry = w + w.charAt(0);
+            } else {
+                throw new Error('Invalid compressed data.');
+            }
+            result += entry;
+            dict[dictSize++] = w + entry.charAt(0);
+            w = entry;
+        }
+
+        return result;
+    }
+
+    /**
+     * Raw deflate without wrapper (useful for CTF/forensics)
+     */
+    static async deflateRaw(input: string): Promise<string> {
+        if (!input || input.trim().length === 0) {
+            throw new Error('Input text is required for compression.');
+        }
+        if (typeof CompressionStream === 'undefined') {
+            throw new Error('CompressionStream API not supported. Please use Chrome/Edge.');
+        }
+        const data = await this.strToUint8(input);
+        const out = await this.streamProcess(
+            data,
+            (new CompressionStream('deflate-raw') as unknown) as TransformStream<Uint8Array, Uint8Array>
+        );
+        return this.uint8ToBase64(out);
+    }
+
+    static async inflateRaw(base64Input: string): Promise<string> {
+        if (!base64Input || base64Input.trim().length === 0) {
+            throw new Error('Base64-encoded compressed data is required.');
+        }
+        if (typeof DecompressionStream === 'undefined') {
+            throw new Error('DecompressionStream API not supported. Please use Chrome/Edge.');
+        }
+        const bytes = this.base64ToUint8(base64Input);
+        try {
+            const out = await this.streamProcess(
+                bytes,
+                (new DecompressionStream('deflate-raw') as unknown) as TransformStream<Uint8Array, Uint8Array>
+            );
+            return this.uint8ToStr(out);
+        } catch {
+            throw new Error('Decompression failed. The data may be corrupted.');
+        }
+    }
 }

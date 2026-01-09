@@ -32,6 +32,7 @@ export const jwtTools: Tool[] = [
         inputs: [],
         execute: async () => ({ success: true, output: '' }),
         customComponent: 'jwt-encode',
+        recipeCompatible: false,
     },
     {
         id: 'jwt-interactive',
@@ -42,5 +43,6 @@ export const jwtTools: Tool[] = [
         inputs: [],
         execute: async () => ({ success: true, output: '' }),
         customComponent: 'jwt-interactive',
+        recipeCompatible: false,
     },
 ];

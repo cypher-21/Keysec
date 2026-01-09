@@ -80,9 +80,7 @@
     border-color: hsl(var(--border));
   }
 
-  html {
-    scroll-behavior: smooth;
-  }
+  /* Note: scroll-behavior is set via data-scroll-behavior="smooth" on html element for Next.js compatibility */
 
   body {
     background: linear-gradient(135deg, hsl(var(--background)) 0%, hsl(var(--muted)) 100%);
@@ -257,6 +255,25 @@
 }
 
 /* Enhanced Animations */
+.scrollbar-xs {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--muted-foreground)) transparent;
+}
+
+.scrollbar-xs::-webkit-scrollbar {
+  width: 4px;
+}
+
+.scrollbar-xs::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scrollbar-xs::-webkit-scrollbar-thumb {
+  background-color: hsl(var(--muted-foreground));
+  border-radius: 2px;
+  border: transparent;
+}
+
 @keyframes fadeIn {
   from {
     opacity: 0;

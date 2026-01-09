@@ -20,6 +20,7 @@ export const securityTools: Tool[] = [
         description: 'Generate XSS test payloads with various encodings (for authorized testing)',
         category: 'security',
         keywords: ['xss', 'payload', 'cross-site', 'scripting', 'injection', 'security', 'test'],
+        recipeCompatible: false,
         inputs: [
             { name: 'payload', type: 'text', label: 'Custom Payload', placeholder: 'alert(1)', defaultValue: 'alert(1)' },
             {
@@ -149,6 +150,7 @@ export const securityTools: Tool[] = [
         category: 'security',
         keywords: ['sql', 'injection', 'sqli', 'database', 'payload', 'security', 'mysql', 'postgres'],
         informational: true,
+        recipeCompatible: false,
         inputs: [
             {
                 name: 'dbType',
@@ -290,6 +292,7 @@ export const securityTools: Tool[] = [
         description: 'Generate reverse shell commands for various languages (for authorized testing)',
         category: 'security',
         keywords: ['reverse', 'shell', 'netcat', 'bash', 'python', 'powershell', 'nc', 'pentest'],
+        recipeCompatible: false,
         inputs: [
             { name: 'ip', type: 'text', label: 'Listener IP', placeholder: '10.10.10.10', defaultValue: '10.10.10.10', required: true },
             { name: 'port', type: 'number', label: 'Listener Port', defaultValue: 4444, min: 1, max: 65535, required: true },
@@ -419,6 +422,7 @@ export const securityTools: Tool[] = [
         description: 'Generate SSRF test URLs including localhost bypasses and cloud metadata (for authorized testing)',
         category: 'security',
         keywords: ['ssrf', 'server-side', 'request', 'forgery', 'localhost', 'metadata', 'aws', 'gcp'],
+        recipeCompatible: false,
         inputs: [
             {
                 name: 'type',
@@ -594,6 +598,7 @@ export const securityTools: Tool[] = [
         category: 'security',
         keywords: ['command', 'injection', 'os', 'rce', 'shell', 'linux', 'windows', 'payload'],
         informational: true,
+        recipeCompatible: false,
         inputs: [
             {
                 name: 'os',
@@ -674,6 +679,7 @@ export const securityTools: Tool[] = [
         category: 'security',
         keywords: ['lfi', 'path', 'traversal', 'directory', 'file', 'inclusion', 'dot-dot-slash'],
         informational: true,
+        recipeCompatible: false,
         inputs: [
             {
                 name: 'os',

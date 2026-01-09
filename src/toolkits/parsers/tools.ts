@@ -214,4 +214,178 @@ export const parsersTools: Tool[] = [
         inputs: [{ name: 'text', type: 'textarea', label: 'XML Input', placeholder: 'Paste XML to format...', required: true, validation: { maxLength: 500000 } }],
         execute: async (inputs) => wrapTool(() => ParseUtils.formatXml(S(inputs.text)), { timeoutMs: 5000, label: 'XML Format' }),
     },
+    // ==================== DATA TYPE DETECTION ====================
+    {
+        id: 'data-type-detect',
+        name: 'Data Type Detection',
+        description: 'Analyze input and detect data format (JSON, XML, JWT, Base64, Hex, etc.)',
+        category: 'parsers',
+        keywords: ['detect', 'type', 'format', 'identify', 'magic', 'json', 'xml', 'jwt', 'base64', 'hex'],
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'Input Data', placeholder: 'Paste data to analyze...', required: true, validation: { maxLength: 100000 } },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const text = S(inputs.text).trim();
+            if (!text) throw new Error('Input data is required');
+
+            const detections: { type: string; confidence: number; details: string; suggestedTool: string }[] = [];
+
+            // JSON detection
+            if ((text.startsWith('{') && text.endsWith('}')) || (text.startsWith('[') && text.endsWith(']'))) {
+                try {
+                    JSON.parse(text);
+                    detections.push({
+                        type: 'JSON',
+                        confidence: 100,
+                        details: text.startsWith('{') ? 'JSON Object' : 'JSON Array',
+                        suggestedTool: 'json-formatter'
+                    });
+                } catch {
+                    detections.push({
+                        type: 'JSON (Invalid)',
+                        confidence: 30,
+                        details: 'Looks like JSON but has syntax errors',
+                        suggestedTool: 'json-validator'
+                    });
+                }
+            }
+
+            // JWT detection
+            const jwtPattern = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
+            if (jwtPattern.test(text)) {
+                const parts = text.split('.');
+                try {
+                    const header = JSON.parse(atob(parts[0].replace(/-/g, '+').replace(/_/g, '/')));
+                    detections.push({
+                        type: 'JWT (JSON Web Token)',
+                        confidence: 95,
+                        details: `Algorithm: ${header.alg || 'unknown'}, Type: ${header.typ || 'JWT'}`,
+                        suggestedTool: 'jwt-decode'
+                    });
+                } catch {
+                    detections.push({
+                        type: 'JWT (Possibly malformed)',
+                        confidence: 50,
+                        details: 'Three-part dot-separated string but header decode failed',
+                        suggestedTool: 'jwt-decode'
+                    });
+                }
+            }
+
+            // Base64 detection
+            const base64Pattern = /^[A-Za-z0-9+/]+={0,2}$/;
+            if (base64Pattern.test(text) && text.length >= 4 && text.length % 4 === 0) {
+                try {
+                    const decoded = atob(text);
+                    const printable = decoded.replace(/[^\x20-\x7E]/g, '').length;
+                    const ratio = printable / decoded.length;
+                    detections.push({
+                        type: 'Base64',
+                        confidence: ratio > 0.8 ? 90 : ratio > 0.5 ? 70 : 50,
+                        details: `Decoded length: ${decoded.length}, Printable: ${(ratio * 100).toFixed(0)}%`,
+                        suggestedTool: 'base64-decode'
+                    });
+                } catch {
+                    // Not valid base64
+                }
+            }
+
+            // Hex detection
+            const hexPattern = /^[0-9A-Fa-f]+$/;
+            const hexWithSpaces = /^([0-9A-Fa-f]{2}\s*)+$/;
+            if (hexPattern.test(text) && text.length % 2 === 0) {
+                detections.push({
+                    type: 'Hexadecimal',
+                    confidence: 85,
+                    details: `${text.length / 2} bytes when decoded`,
+                    suggestedTool: 'hex-decode'
+                });
+            } else if (hexWithSpaces.test(text)) {
+                const bytes = text.trim().split(/\s+/).length;
+                detections.push({
+                    type: 'Hexadecimal (space-separated)',
+                    confidence: 90,
+                    details: `${bytes} bytes`,
+                    suggestedTool: 'hex-decode'
+                });
+            }
+
+            // URL-encoded detection
+            if (/%[0-9A-Fa-f]{2}/.test(text)) {
+                const encoded = (text.match(/%[0-9A-Fa-f]{2}/g) || []).length;
+                const ratio = (encoded * 3) / text.length;
+                detections.push({
+                    type: 'URL Encoded',
+                    confidence: ratio > 0.2 ? 80 : 50,
+                    details: `${encoded} encoded sequences found`,
+                    suggestedTool: 'url-decode'
+                });
+            }
+
+            // XML detection
+            if (text.startsWith('<?xml') || (text.startsWith('<') && text.endsWith('>'))) {
+                const hasXmlDecl = text.startsWith('<?xml');
+                const tagCount = (text.match(/<[^>]+>/g) || []).length;
+                if (tagCount > 1) {
+                    detections.push({
+                        type: 'XML',
+                        confidence: hasXmlDecl ? 100 : 70,
+                        details: `${tagCount} tags detected`,
+                        suggestedTool: 'xml-to-json'
+                    });
+                }
+            }
+
+            // HTML detection
+            if (/<(!DOCTYPE|html|head|body|div|span|p|a|script|style)\b/i.test(text)) {
+                detections.push({
+                    type: 'HTML',
+                    confidence: 85,
+                    details: 'Contains HTML tags',
+                    suggestedTool: 'html-decode'
+                });
+            }
+
+            // YAML detection (if not JSON)
+            if (!detections.some(d => d.type === 'JSON')) {
+                if (/^[\s]*[\w-]+:/.test(text) && !text.includes('{')) {
+                    const colonLines = text.split('\n').filter(l => /^\s*[\w-]+:\s*.+/.test(l)).length;
+                    if (colonLines > 1) {
+                        detections.push({
+                            type: 'YAML',
+                            confidence: 70,
+                            details: `${colonLines} key-value pairs detected`,
+                            suggestedTool: 'yaml-to-json'
+                        });
+                    }
+                }
+            }
+
+            // Sort by confidence
+            detections.sort((a, b) => b.confidence - a.confidence);
+
+            if (detections.length === 0) {
+                return 'No specific data format detected.\n\nThe input appears to be plain text.';
+            }
+
+            const output: string[] = [];
+            output.push('Data Type Detection Results');
+            output.push('='.repeat(40));
+            output.push('');
+
+            for (const d of detections) {
+                output.push(`Type: ${d.type}`);
+                output.push(`Confidence: ${d.confidence}%`);
+                output.push(`Details: ${d.details}`);
+                output.push(`Suggested Tool: ${d.suggestedTool}`);
+                output.push('');
+            }
+
+            if (detections.length > 1) {
+                output.push('Note: Multiple formats detected. Most likely: ' + detections[0].type);
+            }
+
+            return output.join('\n');
+        }, { timeoutMs: 5000, label: 'Data Type Detection' }),
+    },
 ];

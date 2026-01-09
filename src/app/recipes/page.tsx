@@ -3,8 +3,28 @@
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { RecipeBuilder } from '@/components/recipe-builder';
+
+import dynamic from 'next/dynamic';
 import { Recipe } from '@/types';
+
+const RecipeBuilder = dynamic(
+  () => import('@/components/recipe-builder').then((mod) => mod.RecipeBuilder),
+  {
+    loading: () => (
+      <div className="h-screen flex items-center justify-center bg-background">
+        <div className="flex flex-col items-center gap-4">
+          {/* Using Loader from lucide-react which is already imported in the file */}
+          <div className="animate-spin text-primary">
+            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-loader"><path d="M12 2v4" /><path d="m16.2 7.8 2.9-2.9" /><path d="M18 12h4" /><path d="m16.2 16.2 2.9 2.9" /><path d="M12 18v4" /><path d="m4.9 19.1 2.9-2.9" /><path d="M2 12h4" /><path d="m4.9 4.9 2.9 2.9" /></svg>
+          </div>
+          <p className="text-muted-foreground font-medium">Loading Editor...</p>
+        </div>
+      </div>
+    ),
+    ssr: false,
+  }
+);
+
 import { RecipeEngine } from '@/core/recipe';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -186,9 +206,12 @@ function RecipesPageContent() {
 
   const formatIsoDate = (iso: string) => iso?.slice(0, 10);
 
+  // Common button style consistent with TopNavbar
+  const navButtonClass = "flex items-center gap-2 px-3 py-2 rounded-xl border border-border bg-background hover:bg-accent hover:border-primary/50 transition-all text-sm font-medium shadow-sm";
+
   if (showBuilder) {
     return (
-      <div className="h-screen flex flex-col overflow-hidden">
+      <div className="h-[100dvh] lg:h-screen flex flex-col lg:overflow-hidden overflow-y-auto">
         <div className="flex-1 p-4 overflow-hidden">
           <RecipeBuilder
             initialRecipe={currentRecipe || undefined}
@@ -203,22 +226,20 @@ function RecipesPageContent() {
 
   return (
     <div className="h-screen bg-background overflow-auto">
-
-      <div className="container mx-auto p-4">
-        {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-6">
+      <header className="sticky top-0 z-50 w-full border-b border-border shadow-sm">
+        <div className="absolute inset-0 bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/60 -z-10" />
+        <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between relative">
           <div className="flex items-center gap-4">
-
             <div>
               <h1 className="text-xl sm:text-2xl font-bold">Recipes</h1>
-              <p className="text-xs sm:text-sm text-muted-foreground">Create and manage multi-step data transformation workflows</p>
+              <p className="text-xs sm:text-sm text-muted-foreground hidden sm:block">Create and manage multi-step data transformation workflows</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
             <Button
               variant="outline"
               asChild
-              className="gap-2 border border-border/80 bg-card shadow-sm hover:shadow-md hover:bg-accent/50 transition-all dark:border-border dark:bg-card/80 dark:shadow-[0_2px_8px_rgba(0,0,0,0.3)] dark:hover:shadow-[0_4px_12px_rgba(0,0,0,0.4)]"
+              className={navButtonClass}
             >
               <Link href="/">
                 <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -230,7 +251,7 @@ function RecipesPageContent() {
             <Button
               variant="outline"
               onClick={handleImportRecipe}
-              className="gap-2 border border-border/80 bg-card shadow-sm hover:shadow-md hover:bg-accent/50 transition-all dark:border-border dark:bg-card/80 dark:shadow-[0_2px_8px_rgba(0,0,0,0.3)] dark:hover:shadow-[0_4px_12px_rgba(0,0,0,0.4)]"
+              className={navButtonClass}
             >
               <Download className="h-4 w-4" />
               <span className="hidden sm:inline">Import</span>
@@ -238,13 +259,16 @@ function RecipesPageContent() {
             <Button
               variant="outline"
               onClick={handleCreateNew}
-              className="gap-2 border border-border/80 bg-card shadow-sm hover:shadow-md hover:bg-accent/50 transition-all dark:border-border dark:bg-card/80 dark:shadow-[0_2px_8px_rgba(0,0,0,0.3)] dark:hover:shadow-[0_4px_12px_rgba(0,0,0,0.4)]"
+              className={navButtonClass}
             >
               <Plus className="h-4 w-4" />
               <span className="hidden sm:inline">Create Recipe</span>
             </Button>
           </div>
         </div>
+      </header>
+
+      <div className="container mx-auto p-4 max-w-7xl pt-6">
 
         {/* Search and filters */}
         <Card className="mb-6">

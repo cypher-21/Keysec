@@ -13,7 +13,7 @@ export class ColorUtils {
   static hexToRgb(hex: string): RGB {
     // Remove # if present
     hex = hex.replace(/^#/, '');
-    
+
     // Parse r, g, b values
     const bigint = parseInt(hex, 16);
     const r = (bigint >> 16) & 255;
@@ -52,13 +52,13 @@ export class ColorUtils {
     } else {
       const d = max - min;
       s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-      
+
       switch (max) {
         case r: h = (g - b) / d + (g < b ? 6 : 0); break;
         case g: h = (b - r) / d + 2; break;
         case b: h = (r - g) / d + 4; break;
       }
-      
+
       h /= 6;
     }
 
@@ -81,18 +81,18 @@ export class ColorUtils {
       const hue2rgb = (p: number, q: number, t: number) => {
         if (t < 0) t += 1;
         if (t > 1) t -= 1;
-        if (t < 1/6) return p + (q - p) * 6 * t;
-        if (t < 1/2) return q;
-        if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+        if (t < 1 / 6) return p + (q - p) * 6 * t;
+        if (t < 1 / 2) return q;
+        if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
         return p;
       };
 
       const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
       const p = 2 * l - q;
 
-      r = hue2rgb(p, q, h + 1/3);
+      r = hue2rgb(p, q, h + 1 / 3);
       g = hue2rgb(p, q, h);
-      b = hue2rgb(p, q, h - 1/3);
+      b = hue2rgb(p, q, h - 1 / 3);
     }
 
     return {
@@ -171,10 +171,10 @@ export class ColorUtils {
   static contrastRatio(color1: string, color2: string): number {
     const luminance1 = this.calculateLuminance(color1);
     const luminance2 = this.calculateLuminance(color2);
-    
+
     const lighter = Math.max(luminance1, luminance2);
     const darker = Math.min(luminance1, luminance2);
-    
+
     return (lighter + 0.05) / (darker + 0.05);
   }
 
@@ -184,7 +184,7 @@ export class ColorUtils {
   private static calculateLuminance(color: string): number {
     // Convert to RGB if needed
     let r, g, b;
-    
+
     if (color.startsWith('#')) {
       const rgb = this.hexToRgb(color);
       r = rgb.r;
@@ -197,15 +197,15 @@ export class ColorUtils {
     } else {
       return 0;
     }
-    
+
     // Convert sRGB to linear RGB
     const toLinear = (c: number) => {
       c /= 255;
       return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
     };
-    
+
     const [R, G, B] = [r, g, b].map(toLinear);
-    
+
     // Calculate relative luminance
     return 0.2126 * R + 0.7152 * G + 0.0722 * B;
   }
@@ -216,7 +216,7 @@ export class ColorUtils {
    */
   static checkContrast(color1: string, color2: string) {
     const ratio = this.contrastRatio(color1, color2);
-    
+
     return {
       ratio: Math.round(ratio * 100) / 100, // Round to 2 decimal places
       aa: ratio >= 4.5,
@@ -239,7 +239,7 @@ export class ColorUtils {
    */
   static checkWCAGCompliance(color1: string, color2: string) {
     const ratio = this.contrastRatio(color1, color2);
-    
+
     return {
       ratio: Math.round(ratio * 100) / 100, // Round to 2 decimal places
       aa: ratio >= 4.5,
@@ -255,10 +255,10 @@ export class ColorUtils {
   static adjustLightness(hex: string, percent: number): string {
     const { r, g, b } = this.hexToRgb(hex);
     const hsl = this.rgbToHsl(r, g, b);
-    
+
     // Adjust lightness
     hsl.l = Math.max(0, Math.min(100, hsl.l + percent));
-    
+
     // Convert back to RGB and then to HEX
     const newRgb = this.hslToRgb(hsl.h, hsl.s, hsl.l);
     return this.rgbToHex(newRgb.r, newRgb.g, newRgb.b);
@@ -277,5 +277,127 @@ export class ColorUtils {
    */
   static getContrastTextColor(backgroundColor: string): string {
     return this.isLight(backgroundColor) ? '#000000' : '#FFFFFF';
+  }
+
+  /**
+   * Convert RGB to CMYK
+   */
+  static rgbToCmyk(r: number, g: number, b: number): { c: number; m: number; y: number; k: number } {
+    r /= 255;
+    g /= 255;
+    b /= 255;
+
+    const k = 1 - Math.max(r, g, b);
+    if (k === 1) {
+      return { c: 0, m: 0, y: 0, k: 100 };
+    }
+
+    const c = (1 - r - k) / (1 - k);
+    const m = (1 - g - k) / (1 - k);
+    const y = (1 - b - k) / (1 - k);
+
+    return {
+      c: Math.round(c * 100),
+      m: Math.round(m * 100),
+      y: Math.round(y * 100),
+      k: Math.round(k * 100)
+    };
+  }
+
+  /**
+   * Convert CMYK to RGB
+   */
+  static cmykToRgb(c: number, m: number, y: number, k: number): RGB {
+    c /= 100;
+    m /= 100;
+    y /= 100;
+    k /= 100;
+
+    return {
+      r: Math.round(255 * (1 - c) * (1 - k)),
+      g: Math.round(255 * (1 - m) * (1 - k)),
+      b: Math.round(255 * (1 - y) * (1 - k))
+    };
+  }
+
+  /**
+   * Blend two colors together
+   */
+  static blendColors(hex1: string, hex2: string, ratio: number = 0.5): string {
+    const rgb1 = this.hexToRgb(hex1);
+    const rgb2 = this.hexToRgb(hex2);
+
+    const r = Math.round(rgb1.r * (1 - ratio) + rgb2.r * ratio);
+    const g = Math.round(rgb1.g * (1 - ratio) + rgb2.g * ratio);
+    const b = Math.round(rgb1.b * (1 - ratio) + rgb2.b * ratio);
+
+    return this.rgbToHex(r, g, b);
+  }
+
+  /**
+   * Get complementary color (opposite on color wheel)
+   */
+  static getComplementary(hex: string): string {
+    const rgb = this.hexToRgb(hex);
+    const hsl = this.rgbToHsl(rgb.r, rgb.g, rgb.b);
+    hsl.h = (hsl.h + 180) % 360;
+    const newRgb = this.hslToRgb(hsl.h, hsl.s, hsl.l);
+    return this.rgbToHex(newRgb.r, newRgb.g, newRgb.b);
+  }
+
+  /**
+   * Get triadic colors (120° apart on color wheel)
+   */
+  static getTriadic(hex: string): string[] {
+    const rgb = this.hexToRgb(hex);
+    const hsl = this.rgbToHsl(rgb.r, rgb.g, rgb.b);
+
+    const colors = [hex];
+    for (const offset of [120, 240]) {
+      const newH = (hsl.h + offset) % 360;
+      const newRgb = this.hslToRgb(newH, hsl.s, hsl.l);
+      colors.push(this.rgbToHex(newRgb.r, newRgb.g, newRgb.b));
+    }
+    return colors;
+  }
+
+  /**
+   * Get analogous colors (30° apart on color wheel)
+   */
+  static getAnalogous(hex: string): string[] {
+    const rgb = this.hexToRgb(hex);
+    const hsl = this.rgbToHsl(rgb.r, rgb.g, rgb.b);
+
+    const colors = [];
+    for (const offset of [-60, -30, 0, 30, 60]) {
+      const newH = (hsl.h + offset + 360) % 360;
+      const newRgb = this.hslToRgb(newH, hsl.s, hsl.l);
+      colors.push(this.rgbToHex(newRgb.r, newRgb.g, newRgb.b));
+    }
+    return colors;
+  }
+
+  /**
+   * Generate shades of a color (darker versions)
+   */
+  static getShades(hex: string, count: number = 5): string[] {
+    const shades = [];
+    for (let i = 0; i < count; i++) {
+      const percent = -((i + 1) * (80 / count));
+      shades.push(this.adjustLightness(hex, percent));
+    }
+    return shades;
+  }
+
+  /**
+   * Generate tints of a color (lighter versions)
+   */
+  static getTints(hex: string, count: number = 5): string[] {
+    const tints = [];
+    for (let i = 0; i < count; i++) {
+      const percent = (i + 1) * (80 / count);
+      tints.push(this.adjustLightness(hex, percent));
+    }
+    return tints;
   }
 }

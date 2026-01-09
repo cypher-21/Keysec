@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useState, useCallback, useMemo } from 'react';
+import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { Command } from 'cmdk';
 import { Search, Hash, Code, Key, FileText, Zap, Clock, Star, FileCheck, Lock, Layers, Palette, Terminal, Calculator, FileCode, BookOpen, Sparkles, Globe, Package } from 'lucide-react';
 import { Tool, Category } from '@/types';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import * as VisuallyHidden from '@radix-ui/react-visually-hidden';
-// removed unused cn import
+
 import { fuzzySearchTools } from '@/lib/search-utils';
 
 interface CommandPaletteProps {
@@ -36,6 +36,15 @@ export function CommandPalette({
       setSearch('');
     }
   }, [open]);
+
+  const listRef = useRef<HTMLDivElement>(null);
+
+  // Reset scroll when search changes
+  useEffect(() => {
+    if (listRef.current) {
+      listRef.current.scrollTop = 0;
+    }
+  }, [search]);
 
   const getCategoryIcon = (categoryId: string) => {
     switch (categoryId) {
@@ -95,7 +104,7 @@ export function CommandPalette({
               className="flex h-11 w-full rounded-md bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"
             />
           </div>
-          <Command.List className="max-h-[400px] overflow-y-auto overflow-x-hidden p-2">
+          <Command.List ref={listRef} className="max-h-[400px] overflow-y-auto overflow-x-hidden p-2">
             <Command.Empty className="py-6 text-center text-sm text-muted-foreground">
               No tools found.
             </Command.Empty>
@@ -206,18 +215,6 @@ export function CommandPalette({
 
           <div className="border-t p-2 text-xs text-muted-foreground flex items-center justify-between">
             <div className="flex gap-4">
-              <div className="flex items-center gap-1">
-                <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium">
-                  ↑↓
-                </kbd>
-                <span>Navigate</span>
-              </div>
-              <div className="flex items-center gap-1">
-                <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium">
-                  ↵
-                </kbd>
-                <span>Select</span>
-              </div>
               <div className="flex items-center gap-1">
                 <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium">
                   Esc

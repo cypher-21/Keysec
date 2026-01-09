@@ -32,6 +32,12 @@ export const metadata: Metadata = {
   authors: [{ name: "Keyora Team" }],
   creator: "Keyora Team",
   publisher: "Keyora Team",
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Keyora",
+  },
   formatDetection: {
     email: false,
     address: false,
@@ -64,6 +70,15 @@ export const metadata: Metadata = {
   verification: {
     google: process.env.GOOGLE_SITE_VERIFICATION,
   },
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+  },
 };
 
 export default function RootLayout({
@@ -72,7 +87,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${jetbrainsMono.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${jetbrainsMono.variable}`} data-scroll-behavior="smooth">
       <body suppressHydrationWarning className={inter.className} data-no-hydrate>
         <ThemeProvider
           defaultTheme="system"

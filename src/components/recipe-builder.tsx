@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useEffect, useMemo, ComponentType } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
 import {
   Play,
@@ -24,26 +24,10 @@ import {
   Star,
   Clock,
   Hash,
-  Code,
-  Key,
-  FileText,
-  Package,
-  FileCode,
-  Lock,
-  Layers,
-  Palette,
-  Terminal,
-  Calculator,
-  Sparkles,
-  Globe,
-  Wand2,
-  Brain,
-  Shield,
-  Binary,
-  KeyRound,
   Moon,
   Sun,
-  X
+  X,
+  Wand2
 } from 'lucide-react';
 import { useTheme } from '@/components/theme-provider';
 
@@ -56,35 +40,12 @@ import { Recipe, RecipeOperation, RecipeEngine, RecipeExecution } from '@/core/r
 import { allTools, categories as allCategories } from '@/core/registry';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { categoryIcons } from '@/lib/category-ui';
 import { useDebouncedAsync } from '@/hooks/use-debounced-async';
 import { runMagicChain, detectEncoding, MagicResult, getToolById } from '@/lib/magic-detection';
 import { useFavorites } from '@/hooks/use-favorites';
 import Link from 'next/link';
 
-// Category icons map (same as sidebar.tsx)
-const categoryIcons: Record<string, ComponentType<{ className?: string }>> = {
-  hash: Hash,
-  encoding: Code,
-  cipher: Key,
-  text: FileText,
-  compression: Package,
-  formats: FileCode,
-  parsers: FileCode,
-  jwt: KeyRound,
-  'password-hashing': Lock,
-  certificates: FileCode,
-  blockchain: Layers,
-  color: Palette,
-  developer: Terminal,
-  math: Calculator,
-  generators: Sparkles,
-  networking: Globe,
-  magic: Wand2,
-  ai: Brain,
-  security: Shield,
-  'security-analysis': Shield,
-  forensics: Binary,
-};
 
 interface RecipeBuilderProps {
   initialRecipe?: Recipe;
@@ -132,11 +93,11 @@ export function RecipeBuilder({
   const { getFavoriteTools } = useFavorites();
   const recipeEngine = RecipeEngine.getInstance();
 
-  // Get recipe-safe categories (exclude informational tools)
+  // Get recipe-safe categories (exclude informational tools and recipe-incompatible tools)
   const recipeSafeCategories = useMemo(() => {
     return allCategories.map(cat => ({
       ...cat,
-      tools: cat.tools.filter(tool => !tool.informational)
+      tools: cat.tools.filter(tool => !tool.informational && tool.recipeCompatible !== false)
     })).filter(cat => cat.tools.length > 0);
   }, []);
 
@@ -147,7 +108,7 @@ export function RecipeBuilder({
   const recentTools = useMemo(() => {
     return recentToolIds
       .map(id => allTools.find(t => t.id === id))
-      .filter((t): t is Tool => t !== undefined && !t.informational)
+      .filter((t): t is Tool => t !== undefined && !t.informational && t.recipeCompatible !== false)
       .slice(0, 5);
   }, [recentToolIds]);
 
@@ -488,7 +449,7 @@ export function RecipeBuilder({
 
   return (
     <DragDropContext onDragEnd={handleDragEnd}>
-      <div className={cn("h-full flex flex-col overflow-hidden", className)}>
+      <div className={cn("flex flex-col h-full lg:overflow-hidden", className)}>
         {/* Header */}
         <Card className="mb-2 flex-shrink-0 border border-border/60 shadow-sm">
           <CardHeader className="py-2 px-4">
@@ -496,41 +457,41 @@ export function RecipeBuilder({
               <div className="flex-1 min-w-0">
                 <h2 className="text-lg font-semibold truncate">{recipe.name || 'Untitled Recipe'}</h2>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Button variant="outline" size="sm" asChild title="Home" className="border-border/60">
+              <div className="flex items-center gap-2 overflow-x-auto pb-2 -mb-2 no-scrollbar mask-fade-right">
+                <Button variant="outline" size="sm" asChild title="Home" className="border-border/60 flex-shrink-0">
                   <Link href="/"><HomeIcon className="h-4 w-4" /></Link>
                 </Button>
                 {onBack && (
-                  <Button variant="outline" size="sm" onClick={onBack} title="Back to Recipes" className="gap-1 border-border/60">
+                  <Button variant="outline" size="sm" onClick={onBack} title="Back to Recipes" className="gap-1 border-border/60 flex-shrink-0">
                     <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 17l-5-5m0 0l5-5m-5 5h12" />
                     </svg>
                     <span className="hidden sm:inline">Recipes</span>
                   </Button>
                 )}
-                <div className="flex items-center gap-2 px-2 py-1 rounded-lg border border-border/60 bg-muted/30">
+                <div className="flex items-center gap-2 px-2 py-1 rounded-lg border border-border/60 bg-muted/30 flex-shrink-0">
                   <span className="text-xs font-medium">Auto</span>
                   <div className="inline-flex items-center rounded-full border border-border overflow-hidden">
                     <button type="button" className={cn("px-2 py-0.5 text-xs font-medium transition-colors", !autoBake ? "bg-emerald-600/15 text-emerald-600" : "text-muted-foreground hover:bg-muted/50")} onClick={() => setAutoBakeMode(false)}>OFF</button>
                     <button type="button" className={cn("px-2 py-0.5 text-xs font-medium transition-colors", autoBake ? "bg-emerald-600/15 text-emerald-600" : "text-muted-foreground hover:bg-muted/50")} onClick={() => setAutoBakeMode(true)}>ON</button>
                   </div>
                 </div>
-                <Button variant="outline" size="sm" onClick={saveRecipe} title="Save" className="border-border/60"><Save className="h-4 w-4" /></Button>
-                <Button variant="outline" size="sm" onClick={exportRecipe} title="Export" className="border-border/60"><Download className="h-4 w-4" /></Button>
+                <Button variant="outline" size="sm" onClick={saveRecipe} title="Save" className="border-border/60 flex-shrink-0"><Save className="h-4 w-4" /></Button>
+                <Button variant="outline" size="sm" onClick={exportRecipe} title="Export" className="border-border/60 flex-shrink-0"><Download className="h-4 w-4" /></Button>
                 <Button variant="outline" size="sm" onClick={async () => {
                   try {
                     const shareUrl = recipeEngine.generateShareUrl(recipe, input);
                     await navigator.clipboard.writeText(shareUrl);
                     toast({ variant: "success", title: "Link copied!", description: "Share this link with anyone" });
                   } catch (err) { toast({ variant: "destructive", title: "Failed to copy", description: String(err) }); }
-                }} title="Share" className="border-border/60"><Share2 className="h-4 w-4" /></Button>
-                <Button variant="outline" size="sm" onClick={clearRecipe} title="Reset" className="border-border/60"><RotateCcw className="h-4 w-4" /></Button>
+                }} title="Share" className="border-border/60 flex-shrink-0"><Share2 className="h-4 w-4" /></Button>
+                <Button variant="outline" size="sm" onClick={clearRecipe} title="Reset" className="border-border/60 flex-shrink-0"><RotateCcw className="h-4 w-4" /></Button>
 
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-                  className="border-border/60"
+                  className="border-border/60 flex-shrink-0"
                   title={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
                 >
                   {theme === 'dark' ? (
@@ -545,11 +506,11 @@ export function RecipeBuilder({
           </CardHeader>
         </Card>
 
-        {/* Main 3-column layout - FIXED: overflow-hidden prevents page scroll */}
-        <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-2 min-h-0 overflow-hidden">
+        {/* Main 3-column layout - Responsive: scrollable on mobile, fixed on desktop */}
+        <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-2 min-h-0 lg:overflow-hidden h-full lg:h-auto">
 
           {/* LEFT: Operations Sidebar - col-span-3 */}
-          <div className={cn("lg:col-span-3 flex flex-col h-full overflow-hidden rounded-lg border-r border-border/50", panelStyles)}>
+          <div className={cn("lg:col-span-3 flex flex-col lg:h-full h-[500px] overflow-hidden rounded-lg border-r border-border/50 mb-4 lg:mb-0", panelStyles)}>
             {/* Search Header */}
             <div className="p-3 border-b border-border/50 flex-shrink-0">
               <div className="relative group">

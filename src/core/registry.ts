@@ -24,6 +24,8 @@ import { certificatesCategory } from '@/toolkits/certificates';
 import { parsersCategory } from '@/toolkits/parsers';
 import { jwtCategory } from '@/toolkits/jwt';
 import { securityCategory } from '@/toolkits/security';
+import { convertersCategory } from '@/toolkits/converters';
+import { imageCategory } from '@/toolkits/image';
 
 /**
  * All registered categories
@@ -43,6 +45,8 @@ export const categories: Category[] = [
     colorCategory,
     developerCategory,
     mathCategory,
+    convertersCategory,
+    imageCategory,
     networkingCategory,
     textCategory,
     aiCategory,

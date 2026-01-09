@@ -176,8 +176,8 @@ export const generatorsTools: Tool[] = [
         category: 'generators',
         keywords: ['random', 'number', 'generate', 'secure', 'rng'],
         inputs: [
-            { name: 'min', type: 'number', label: 'Minimum', defaultValue: 1, required: true },
-            { name: 'max', type: 'number', label: 'Maximum', defaultValue: 100, required: true },
+            { name: 'min', type: 'number', label: 'Minimum', defaultValue: 1, required: true, min: -1e15, max: 1e15 },
+            { name: 'max', type: 'number', label: 'Maximum', defaultValue: 100, required: true, min: -1e15, max: 1e15 },
             { name: 'count', type: 'number', label: 'Count', defaultValue: 1, min: 1, max: 1000, required: true },
         ],
         execute: async (inputs) => wrapTool(() => {

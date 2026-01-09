@@ -26,11 +26,10 @@ interface ToolExecutorProps {
   onMenuToggle?: () => void;
   initialInput?: string;
   initialInputs?: Record<string, unknown>;
-  onSendToMagicBar?: (value: string) => void;
   onPrimaryInputChange?: (value: string) => void;
 }
 
-export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', initialInputs, onSendToMagicBar, onPrimaryInputChange }: ToolExecutorProps) {
+export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', initialInputs, onPrimaryInputChange }: ToolExecutorProps) {
   const [inputs, setInputs] = useState<Record<string, unknown>>({});
   const [output, setOutput] = useState<string>('');
   const [outputMetadata, setOutputMetadata] = useState<Record<string, unknown> | undefined>();
@@ -778,17 +777,7 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
         <div className="flex items-center justify-between mb-2">
           <h2 className="text-2xl font-bold">{tool.name}</h2>
           <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                const primary = tool.inputs.find(i => i.type === 'textarea') || tool.inputs[0];
-                const value = inputs[primary?.name || ''] || '';
-                onSendToMagicBar?.(String(value || ''));
-              }}
-            >
-              Magic Bar Input
-            </Button>
+
             <Button
               variant="outline"
               size="sm"
@@ -817,10 +806,11 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
                   <RotateCcw className="h-4 w-4" />
                 </Button>
                 <Button
-                  variant="default"
+                  variant="outline"
                   size="sm"
                   onClick={() => executeSync(false)}
                   disabled={isLoading}
+                  className="border-primary/50 hover:border-primary hover:bg-primary/5"
                 >
                   <Play className="h-4 w-4 mr-1" />
                   Execute

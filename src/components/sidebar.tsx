@@ -1,21 +1,19 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import type { ComponentType } from 'react';
 
-// Theme import removed - unused
-import { Search, Hash, Code, Key, FileText, Moon, Sun, Sparkles, Star, BookOpen, FileCode, Globe, Package, Home, FileCheck, Lock, Layers, Palette, Terminal, Calculator, Wand2, Brain, Shield, Binary, Clock, KeyRound } from 'lucide-react';
+import { Search, Hash, Moon, Sun, Star, BookOpen, Home, Clock, Sparkles } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useTheme } from '@/components/theme-provider';
 import { cn } from '@/lib/utils';
+import { categoryIcons } from '@/lib/category-ui';
 import { Category, Tool } from '@/types';
 import { useFavorites } from '@/hooks/use-favorites';
 import { useKeyboardShortcuts, globalShortcuts } from '@/hooks/use-keyboard-shortcuts';
 import { HelpDialog } from '@/components/help-dialog';
 import Link from 'next/link';
 import { appVersion } from '@/lib/version';
-// fuzzySearchTools import removed - unused
 
 interface SidebarProps {
   categories: Category[];
@@ -28,29 +26,6 @@ interface SidebarProps {
   favoriteTools?: Tool[];
 }
 
-const categoryIcons: Record<string, ComponentType<{ className?: string }>> = {
-  hash: Hash,
-  encoding: Code,
-  cipher: Key,
-  text: FileText,
-  compression: Package,
-  formats: FileCode,
-  parsers: FileCode,
-  jwt: KeyRound,
-  'password-hashing': Lock,
-  certificates: FileCheck,
-  blockchain: Layers,
-  color: Palette,
-  developer: Terminal,
-  math: Calculator,
-  generators: Sparkles,
-  networking: Globe,
-  magic: Wand2,
-  ai: Brain,
-  security: Shield,
-  'security-analysis': Shield,
-  forensics: Binary,
-};
 
 export function Sidebar({ categories, selectedTool, onToolSelect, onSearch, onClose, onHome, recentTools = [], favoriteTools: propFavoriteTools }: SidebarProps) {
   const [searchQuery, setSearchQuery] = useState('');

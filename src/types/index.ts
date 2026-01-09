@@ -68,13 +68,6 @@ export interface Subcategory {
   tools: Tool[];
 }
 
-export interface MagicBarSuggestion {
-  tool: Tool;
-  confidence: number;
-  reason: string;
-  detectedFormat?: string;
-}
-
 export interface SearchResult {
   tool: Tool;
   matchType: 'name' | 'description' | 'keyword' | 'category';

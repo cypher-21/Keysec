@@ -330,4 +330,161 @@ export const textTools: Tool[] = [
             return flags.join('\n');
         }, { label: 'Flag Extractor' }),
     },
+    // ==================== FIND & REPLACE ====================
+    {
+        id: 'find-replace',
+        name: 'Find & Replace',
+        description: 'Search and replace text with support for regex and capture groups',
+        category: 'text',
+        keywords: ['find', 'replace', 'search', 'substitute', 'regex', 'sed'],
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to search...', required: true, validation: { maxLength: 500000 } },
+            { name: 'find', type: 'text', label: 'Find', placeholder: 'Text or pattern to find', required: true, validation: { maxLength: 1000 } },
+            { name: 'replace', type: 'text', label: 'Replace With', placeholder: 'Replacement (use $1, $2 for groups)', defaultValue: '' },
+            { name: 'useRegex', type: 'checkbox', label: 'Use Regular Expression', defaultValue: false },
+            { name: 'caseSensitive', type: 'checkbox', label: 'Case Sensitive', defaultValue: true },
+            { name: 'replaceAll', type: 'checkbox', label: 'Replace All Occurrences', defaultValue: true },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const text = S(inputs.text);
+            const findPattern = S(inputs.find);
+            const replaceWith = S(inputs.replace);
+            const useRegex = inputs.useRegex === true;
+            const caseSensitive = inputs.caseSensitive !== false;
+            const replaceAll = inputs.replaceAll !== false;
+
+            if (!findPattern) throw new Error('Find pattern is required');
+
+            let searchPattern: string | RegExp;
+
+            if (useRegex) {
+                try {
+                    const flags = (replaceAll ? 'g' : '') + (caseSensitive ? '' : 'i');
+                    searchPattern = new RegExp(findPattern, flags);
+                } catch (e) {
+                    throw new Error(`Invalid regex: ${(e as Error).message}`);
+                }
+            } else {
+                // For plain text, escape regex special characters
+                const escapedPattern = findPattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                const flags = (replaceAll ? 'g' : '') + (caseSensitive ? '' : 'i');
+                searchPattern = new RegExp(escapedPattern, flags);
+            }
+
+            const result = text.replace(searchPattern, replaceWith);
+            return result;
+        }, { timeoutMs: 5000, label: 'Find & Replace' }),
+    },
+    // ==================== CHARACTER SET DETECTION ====================
+    {
+        id: 'charset-detect',
+        name: 'Character Set Detection',
+        description: 'Detect character encoding and analyze Unicode properties of text',
+        category: 'text',
+        keywords: ['charset', 'encoding', 'unicode', 'utf8', 'ascii', 'detect', 'characters'],
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to analyze...', required: true, validation: { maxLength: 100000 } },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const text = S(inputs.text);
+            if (!text) throw new Error('Input text is required');
+
+            // Character analysis
+            let asciiCount = 0;
+            let extendedAsciiCount = 0;
+            let unicodeCount = 0;
+            let controlCharCount = 0;
+            let whitespaceCount = 0;
+
+            // Unicode range detection
+            const ranges: Record<string, number> = {
+                'Basic Latin (ASCII)': 0,
+                'Latin-1 Supplement': 0,
+                'Latin Extended-A': 0,
+                'Latin Extended-B': 0,
+                'Greek and Coptic': 0,
+                'Cyrillic': 0,
+                'Arabic': 0,
+                'Hebrew': 0,
+                'CJK Unified Ideographs': 0,
+                'Hiragana': 0,
+                'Katakana': 0,
+                'Hangul Syllables': 0,
+                'Emoji': 0,
+                'Other': 0,
+            };
+
+            for (const char of text) {
+                const code = char.codePointAt(0) || 0;
+
+                if (code < 32) {
+                    controlCharCount++;
+                } else if (code === 32 || code === 9 || code === 10 || code === 13) {
+                    whitespaceCount++;
+                }
+
+                if (code < 128) {
+                    asciiCount++;
+                    ranges['Basic Latin (ASCII)']++;
+                } else if (code < 256) {
+                    extendedAsciiCount++;
+                    ranges['Latin-1 Supplement']++;
+                } else {
+                    unicodeCount++;
+
+                    // Classify unicode ranges
+                    if (code >= 0x0100 && code <= 0x017F) ranges['Latin Extended-A']++;
+                    else if (code >= 0x0180 && code <= 0x024F) ranges['Latin Extended-B']++;
+                    else if (code >= 0x0370 && code <= 0x03FF) ranges['Greek and Coptic']++;
+                    else if (code >= 0x0400 && code <= 0x04FF) ranges['Cyrillic']++;
+                    else if (code >= 0x0600 && code <= 0x06FF) ranges['Arabic']++;
+                    else if (code >= 0x0590 && code <= 0x05FF) ranges['Hebrew']++;
+                    else if (code >= 0x4E00 && code <= 0x9FFF) ranges['CJK Unified Ideographs']++;
+                    else if (code >= 0x3040 && code <= 0x309F) ranges['Hiragana']++;
+                    else if (code >= 0x30A0 && code <= 0x30FF) ranges['Katakana']++;
+                    else if (code >= 0xAC00 && code <= 0xD7AF) ranges['Hangul Syllables']++;
+                    else if ((code >= 0x1F600 && code <= 0x1F64F) || (code >= 0x1F300 && code <= 0x1F5FF) ||
+                        (code >= 0x1F680 && code <= 0x1F6FF) || (code >= 0x2600 && code <= 0x26FF)) ranges['Emoji']++;
+                    else ranges['Other']++;
+                }
+            }
+
+            // Determine likely encoding
+            let detectedEncoding = 'ASCII';
+            if (unicodeCount > 0 || extendedAsciiCount > 0) {
+                detectedEncoding = 'UTF-8';
+            }
+
+            // Check for BOM markers in raw text
+            let bomDetected = 'None';
+            if (text.charCodeAt(0) === 0xFEFF) bomDetected = 'UTF-8 BOM';
+            else if (text.charCodeAt(0) === 0xFFFE) bomDetected = 'UTF-16 LE BOM';
+
+            const totalChars = text.length;
+            const output: string[] = [];
+
+            output.push('Character Set Detection');
+            output.push('='.repeat(40));
+            output.push(`Detected Encoding: ${detectedEncoding}`);
+            output.push(`BOM Detected: ${bomDetected}`);
+            output.push(`Total Characters: ${totalChars}`);
+            output.push('');
+            output.push('Character Breakdown:');
+            output.push(`  ASCII (0-127): ${asciiCount} (${((asciiCount / totalChars) * 100).toFixed(1)}%)`);
+            output.push(`  Extended ASCII (128-255): ${extendedAsciiCount} (${((extendedAsciiCount / totalChars) * 100).toFixed(1)}%)`);
+            output.push(`  Unicode (256+): ${unicodeCount} (${((unicodeCount / totalChars) * 100).toFixed(1)}%)`);
+            output.push(`  Control Characters: ${controlCharCount}`);
+            output.push(`  Whitespace: ${whitespaceCount}`);
+            output.push('');
+            output.push('Unicode Ranges Detected:');
+
+            for (const [range, count] of Object.entries(ranges)) {
+                if (count > 0) {
+                    output.push(`  ${range}: ${count}`);
+                }
+            }
+
+            return output.join('\n');
+        }, { label: 'Charset Detection' }),
+    },
 ];

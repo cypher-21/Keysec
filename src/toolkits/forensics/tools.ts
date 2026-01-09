@@ -37,6 +37,7 @@ export const forensicsTools: Tool[] = [
         description: 'Display file bytes in hexadecimal format with offset and ASCII columns',
         category: 'forensics',
         keywords: ['hex', 'hexdump', 'binary', 'bytes', 'forensics'],
+        recipeCompatible: false,
         inputs: [
             { name: 'file', type: 'file', label: 'File to view', required: true, maxSize: 10 * 1024 * 1024 },
             { name: 'bytesPerLine', type: 'number', label: 'Bytes per line', defaultValue: 16, min: 8, max: 32 },
@@ -58,6 +59,7 @@ export const forensicsTools: Tool[] = [
         description: 'Identify file type by checking magic byte signatures',
         category: 'forensics',
         keywords: ['magic', 'bytes', 'file', 'type', 'signature', 'forensics'],
+        recipeCompatible: false,
         inputs: [
             { name: 'file', type: 'file', label: 'File to analyze', required: true, maxSize: 50 * 1024 * 1024 },
         ],
@@ -82,6 +84,7 @@ export const forensicsTools: Tool[] = [
         description: 'Extract readable ASCII/Unicode strings from binary files',
         category: 'forensics',
         keywords: ['strings', 'extract', 'ascii', 'text', 'binary', 'forensics'],
+        recipeCompatible: false,
         inputs: [
             { name: 'file', type: 'file', label: 'Binary file', required: true, maxSize: 20 * 1024 * 1024 },
             { name: 'minLength', type: 'number', label: 'Minimum string length', defaultValue: 4, min: 1, max: 100 },
@@ -122,6 +125,7 @@ export const forensicsTools: Tool[] = [
         category: 'forensics',
         keywords: ['hash', 'checksum', 'md5', 'sha256', 'file', 'integrity'],
         heavy: true,
+        recipeCompatible: false,
         inputs: [
             { name: 'file', type: 'file', label: 'File to hash', required: true, maxSize: 100 * 1024 * 1024 },
         ],
@@ -160,6 +164,7 @@ export const forensicsTools: Tool[] = [
         category: 'forensics',
         heavy: true,
         keywords: ['entropy', 'heatmap', 'compression', 'encryption', 'analysis'],
+        recipeCompatible: false,
         inputs: [
             { name: 'file', type: 'file', label: 'File to analyze', required: true, maxSize: 10 * 1024 * 1024 },
             { name: 'chunkSize', type: 'number', label: 'Chunk size (bytes)', defaultValue: 256, min: 64, max: 4096 },
@@ -190,6 +195,7 @@ export const forensicsTools: Tool[] = [
         description: 'Parse Windows Portable Executable (PE) structure and headers',
         category: 'forensics',
         keywords: ['pe', 'exe', 'dll', 'windows', 'executable', 'portable'],
+        recipeCompatible: false,
         inputs: [
             { name: 'file', type: 'file', label: 'PE file (.exe, .dll)', required: true, accept: '.exe,.dll', maxSize: 50 * 1024 * 1024 },
         ],
@@ -207,6 +213,7 @@ export const forensicsTools: Tool[] = [
         description: 'Parse Linux ELF (Executable and Linkable Format) headers',
         category: 'forensics',
         keywords: ['elf', 'linux', 'executable', 'binary', 'unix'],
+        recipeCompatible: false,
         inputs: [
             { name: 'file', type: 'file', label: 'ELF file', required: true, maxSize: 50 * 1024 * 1024 },
         ],
@@ -224,6 +231,7 @@ export const forensicsTools: Tool[] = [
         description: 'Parse macOS Mach-O executable headers and architecture',
         category: 'forensics',
         keywords: ['macho', 'mach-o', 'macos', 'executable', 'darwin'],
+        recipeCompatible: false,
         inputs: [
             { name: 'file', type: 'file', label: 'Mach-O file', required: true, maxSize: 50 * 1024 * 1024 },
         ],
@@ -241,6 +249,7 @@ export const forensicsTools: Tool[] = [
         description: 'Extract camera, GPS, and timestamp metadata from images (JPEG, PNG, WEBP)',
         category: 'forensics',
         keywords: ['exif', 'metadata', 'image', 'photo', 'gps', 'camera'],
+        recipeCompatible: false,
         inputs: [
             { name: 'file', type: 'file', label: 'Image file', required: true, accept: 'image/*', maxSize: 20 * 1024 * 1024 },
         ],
@@ -258,6 +267,7 @@ export const forensicsTools: Tool[] = [
         description: 'Strip metadata from images for privacy (re-encodes image)',
         category: 'forensics',
         keywords: ['exif', 'metadata', 'remove', 'privacy', 'strip', 'image'],
+        recipeCompatible: false,
         inputs: [
             { name: 'file', type: 'file', label: 'Image file', required: true, accept: 'image/*', maxSize: 20 * 1024 * 1024 },
         ],
@@ -298,6 +308,7 @@ export const forensicsTools: Tool[] = [
         description: 'Scan and decode QR codes from uploaded images (uses browser BarcodeDetector API)',
         category: 'forensics',
         keywords: ['qr', 'code', 'scan', 'decode', 'reader', 'barcode'],
+        recipeCompatible: false,
         inputs: [
             { name: 'file', type: 'file', label: 'Image with QR code', required: true, accept: 'image/*', maxSize: 10 * 1024 * 1024 },
         ],
@@ -343,6 +354,7 @@ export const forensicsTools: Tool[] = [
         description: 'Decode barcodes (Code128, EAN, UPC, etc.) from images (uses browser BarcodeDetector API)',
         category: 'forensics',
         keywords: ['barcode', 'code128', 'ean', 'upc', 'scan', 'decode'],
+        recipeCompatible: false,
         inputs: [
             { name: 'file', type: 'file', label: 'Image with barcode', required: true, accept: 'image/*', maxSize: 10 * 1024 * 1024 },
         ],
@@ -389,6 +401,7 @@ export const forensicsTools: Tool[] = [
         description: 'Convert uploaded images into ASCII art using brightness mapping',
         category: 'forensics',
         keywords: ['ascii', 'art', 'image', 'convert', 'text'],
+        recipeCompatible: false,
         inputs: [
             { name: 'file', type: 'file', label: 'Image file', required: true, accept: 'image/*', maxSize: 5 * 1024 * 1024 },
             { name: 'width', type: 'number', label: 'ASCII width (chars)', defaultValue: 80, min: 20, max: 200 },

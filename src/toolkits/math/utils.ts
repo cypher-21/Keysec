@@ -2,7 +2,7 @@
  * Math and Logic utility functions
  * Big numbers, modular arithmetic, RSA validation, matrix operations, boolean algebra
  */
-/* eslint-disable */
+/* eslint-disable @typescript-eslint/no-unused-vars, prefer-const */
 
 import Big from 'big.js';
 

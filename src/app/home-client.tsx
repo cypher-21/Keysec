@@ -1,13 +1,13 @@
 "use client";
 
-import { useMemo, useState, useEffect } from 'react';
+import React, { useMemo, useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { Tool } from '@/types';
 import { Sidebar } from '@/components/sidebar';
 import { ToolExecutor } from '@/components/tool-executor';
 import { JWTInteractive } from '@/toolkits/jwt/jwt-interactive';
 import { JWTEncode } from '@/toolkits/jwt/jwt-encode';
-import { MagicBar } from '@/components/magic-bar';
+import { TopNavbar } from '@/components/TopNavbar';
 import { CommandPalette } from '@/components/command-palette';
 import { AllToolsModal } from '@/components/all-tools-modal';
 import { categories as allCategories, allTools } from '@/core/registry';
@@ -16,14 +16,33 @@ import { useFavorites } from '@/hooks/use-favorites';
 import { useKeyboardShortcuts } from '@/hooks/use-keyboard-shortcuts';
 import { useSearchParams } from 'next/navigation';
 import { parseShareableLink } from '@/lib/export-utils';
+import { cn } from '@/lib/utils';
+import { categoryIcons, categoryColors } from '@/lib/category-ui';
+import {
+    Search, Hash, Package,
+    Shield, BookOpen, X, ArrowRight, Zap, ChevronDown, Wand2
+} from 'lucide-react';
 
 export function HomeClient() {
     const [selectedTool, setSelectedTool] = useState<Tool | null>(null);
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-    const [magicBarInput, setMagicBarInput] = useState('');
+    const [toolInput, setToolInput] = useState('');
     const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
     const [allToolsModalOpen, setAllToolsModalOpen] = useState(false);
     const [prefilledInputs, setPrefilledInputs] = useState<Record<string, unknown> | undefined>(undefined);
+    const [searchQuery, setSearchQuery] = useState('');
+    const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
+    const [searchFocused, setSearchFocused] = useState(false);
+    const searchInputRef = useRef<HTMLInputElement>(null);
+    const searchContainerRef = useRef<HTMLDivElement>(null);
+    const searchResultsRef = useRef<HTMLDivElement>(null);
+
+    // Reset scroll when search query changes
+    useEffect(() => {
+        if (searchResultsRef.current) {
+            searchResultsRef.current.scrollTop = 0;
+        }
+    }, [searchQuery]);
     const { addRecentTool, getRecentTools } = useRecentTools();
     const { favorites } = useFavorites();
 
@@ -43,9 +62,7 @@ export function HomeClient() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-
-
-    // All categories with all tools - no filtering
+    // All categories with tools
     const filteredCategories = useMemo(() => {
         return allCategories.filter(cat => cat.tools.length > 0);
     }, []);
@@ -53,46 +70,67 @@ export function HomeClient() {
     // Get recent tools as Tool objects
     const recentToolsList = useMemo(() => getRecentTools(allTools), [getRecentTools]);
 
-    const handleToolSelect = (tool: Tool) => {
-        setSelectedTool(tool);
-        setIsSidebarOpen(false); // Close sidebar on mobile when tool is selected
-        addRecentTool(tool); // Track recent tool
-        // Preserve Magic Bar input so it can prefill the newly selected tool's first field
-        setPrefilledInputs(undefined);
-    };
-
-    // Preserve Magic Bar input when selecting a detected suggestion from the Magic Bar
-    const handleToolSelectFromMagicBar = (tool: Tool) => {
-        setSelectedTool(tool);
-        setIsSidebarOpen(false);
-        addRecentTool(tool);
-        // Intentionally do NOT clear magicBarInput here so ToolExecutor receives it via initialInput
-        setPrefilledInputs(undefined);
-    };
-
-    const handleBackFromTool = () => {
-        setSelectedTool(null);
-        // Keep magicBarInput so user can continue where they left off
-    };
-
-    const handleSendToMagicBar = (value: string) => {
-        setMagicBarInput(value || '');
-        setSelectedTool(null);
-        // Focus and scroll to Magic Bar
-        setTimeout(() => {
-            const el = document.getElementById('magic-bar');
-            el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            // try focus inside MagicBar input if it exposes an input
-            const input = el?.querySelector('textarea, input') as HTMLTextAreaElement | HTMLInputElement | null;
-            input?.focus();
-        }, 50);
-    };
-
     // Get favorite tools as Tool objects
     const favoriteTools = useMemo(() => {
         const favoriteIds = new Set(favorites.map(f => f.toolId));
         return allTools.filter(t => favoriteIds.has(t.id));
     }, [favorites]);
+
+    // Filter categories and tools based on search
+    const searchFilteredCategories = useMemo(() => {
+        if (!searchQuery.trim()) return filteredCategories;
+
+        const query = searchQuery.toLowerCase();
+        return filteredCategories
+            .map(category => ({
+                ...category,
+                tools: category.tools.filter(tool =>
+                    tool.name.toLowerCase().includes(query) ||
+                    tool.description.toLowerCase().includes(query) ||
+                    tool.keywords.some(k => k.toLowerCase().includes(query))
+                )
+            }))
+            .filter(category => category.tools.length > 0);
+    }, [filteredCategories, searchQuery]);
+
+    // Direct search results for dropdown
+    const searchResults = useMemo(() => {
+        if (!searchQuery.trim()) return [];
+        const query = searchQuery.toLowerCase();
+        return allTools
+            .filter(tool =>
+                tool.name.toLowerCase().includes(query) ||
+                tool.description.toLowerCase().includes(query) ||
+                tool.keywords.some(k => k.toLowerCase().includes(query))
+            )
+            .slice(0, 8); // Show max 8 results
+    }, [searchQuery]);
+
+    // Close search dropdown when clicking outside
+    useEffect(() => {
+        function handleClickOutside(event: MouseEvent) {
+            if (searchContainerRef.current && !searchContainerRef.current.contains(event.target as Node)) {
+                setSearchFocused(false);
+            }
+        }
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
+    const handleToolSelect = (tool: Tool) => {
+        setSelectedTool(tool);
+        setIsSidebarOpen(false);
+        addRecentTool(tool);
+        setPrefilledInputs(undefined);
+        setSearchQuery('');
+        setExpandedCategory(null);
+    };
+
+    const handleBackFromTool = () => {
+        setSelectedTool(null);
+    };
+
+
 
     // Keyboard shortcuts
     useKeyboardShortcuts([
@@ -138,19 +176,21 @@ export function HomeClient() {
     const goHome = () => {
         setSelectedTool(null);
         setIsSidebarOpen(false);
-        setMagicBarInput('');
-        setTimeout(() => {
-            const el = document.getElementById('magic-bar');
-            el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            const input = el?.querySelector('textarea, input') as HTMLTextAreaElement | HTMLInputElement | null;
-            input?.focus();
-        }, 50);
+        setToolInput('');
+        setSearchQuery('');
+        setExpandedCategory(null);
     };
 
     const handleSearch = () => {
         // Search is handled by the Sidebar component
-        // This function is passed to maintain the interface
     };
+
+    const toggleCategory = (categoryId: string) => {
+        setExpandedCategory(expandedCategory === categoryId ? null : categoryId);
+    };
+
+    // Total tools count
+    const totalTools = filteredCategories.reduce((sum, c) => sum + c.tools.length, 0);
 
     return (
         <div className="flex h-screen bg-background relative overflow-hidden">
@@ -159,40 +199,41 @@ export function HomeClient() {
                 <div className="absolute -top-40 -right-40 w-80 h-80 rounded-full bg-gradient-to-br from-primary/10 to-transparent blur-3xl animate-pulse" />
                 <div className="absolute -bottom-40 -left-40 w-80 h-80 rounded-full bg-gradient-to-tr from-primary/5 to-transparent blur-3xl animate-pulse" style={{ animationDelay: '1s' }} />
             </div>
-            {/* Mobile Sidebar Overlay */}
-            {isSidebarOpen && (
+
+            {/* Mobile Sidebar Overlay - Only when tool selected */}
+            {selectedTool && isSidebarOpen && (
                 <div
                     className="fixed inset-0 bg-black/50 z-40 lg:hidden"
                     onClick={() => setIsSidebarOpen(false)}
                 />
             )}
 
-            {/* Sidebar */}
-            <div className={`
-        fixed lg:relative lg:translate-x-0 
-        w-80 h-full z-50 
-        transform transition-transform duration-300 ease-in-out
-        ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}
-        lg:flex-shrink-0
-      `}>
-                <Sidebar
-                    categories={filteredCategories}
-                    selectedTool={selectedTool || undefined}
-                    onToolSelect={handleToolSelect}
-                    onSearch={handleSearch}
-                    onClose={() => setIsSidebarOpen(false)}
-                    onHome={goHome}
-                    recentTools={recentToolsList}
-                    favoriteTools={favoriteTools}
-                />
-            </div>
+            {/* Sidebar - Only visible when a tool is selected */}
+            {selectedTool && (
+                <div className={`
+                    fixed lg:relative lg:translate-x-0 
+                    w-80 h-full z-50 
+                    transform transition-transform duration-300 ease-in-out
+                    ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}
+                    lg:flex-shrink-0
+                `}>
+                    <Sidebar
+                        categories={filteredCategories}
+                        selectedTool={selectedTool || undefined}
+                        onToolSelect={handleToolSelect}
+                        onSearch={handleSearch}
+                        onClose={() => setIsSidebarOpen(false)}
+                        onHome={goHome}
+                        recentTools={recentToolsList}
+                        favoriteTools={favoriteTools}
+                    />
+                </div>
+            )}
 
             {/* Main Content */}
             <div className="flex-1 flex flex-col min-w-0 relative">
-                {/* Magic Bar - Always accessible in a floating button when tool is selected */}
-                {/* Floating 'New Paste' removed; action moved into Tool header as 'Magic Bar Input' */}
-
                 {selectedTool ? (
+                    // Tool Executor View
                     selectedTool.customComponent === 'jwt-interactive' ? (
                         <JWTInteractive
                             key={selectedTool.id}
@@ -215,43 +256,37 @@ export function HomeClient() {
                             key={selectedTool.id}
                             onBack={handleBackFromTool}
                             onMenuToggle={toggleSidebar}
-                            initialInput={magicBarInput}
+                            initialInput={toolInput}
                             initialInputs={prefilledInputs}
-                            onSendToMagicBar={handleSendToMagicBar}
-                            onPrimaryInputChange={setMagicBarInput}
+                            onPrimaryInputChange={setToolInput}
                         />
                     )
                 ) : (
-                    <div className="flex-1 overflow-auto">
-                        {/* Enhanced Mobile Header */}
-                        <div className="lg:hidden bg-card/80 backdrop-blur-md border-b px-4 py-3 flex items-center justify-between sticky top-0 z-30">
-                            <h1 className="text-lg font-bold">
-                                <Link href="/" className="text-gradient inline-block no-underline pb-1">Keyora</Link>
-                            </h1>
-                            <button
-                                onClick={toggleSidebar}
-                                className="p-2 hover:bg-accent rounded-lg transition-all duration-200 hover-lift"
-                            >
-                                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-                                </svg>
-                            </button>
-                        </div>
+                    // Landing Page View
+                    <div className="flex-1 flex flex-col overflow-auto">
+                        {/* Top Navigation */}
+                        <TopNavbar
+                            onHome={goHome}
+                            recentTools={recentToolsList}
+                            favoriteTools={favoriteTools}
+                            onToolSelect={handleToolSelect}
+                        />
 
-                        <div className="p-4 lg:p-6">
-                            <div className="max-w-5xl mx-auto space-y-6">
-                                {/* Welcome Header */}
-                                <div className="text-center space-y-2 hidden lg:block py-2">
-                                    <h1 className="text-5xl xl:text-6xl font-bold tracking-tight pb-1">
+                        <div className="flex-1 p-3 lg:p-6">
+                            <div className="max-w-6xl mx-auto space-y-5">
+                                {/* Branding Section */}
+                                <div className="text-center space-y-3 py-4 lg:py-6">
+                                    <h1 className="text-5xl lg:text-6xl font-bold tracking-tight">
                                         <Link href="/" className="text-gradient inline-block no-underline pb-2">
                                             Keyora
                                         </Link>
                                     </h1>
-                                    <p className="text-xl text-foreground font-medium">
+                                    <p className="text-xl lg:text-2xl text-foreground font-medium">
                                         Next-Generation Cryptographic Toolkit
                                     </p>
-                                    <p className="text-base text-muted-foreground max-w-2xl mx-auto">
-                                        Perform secure hashing, encoding, decoding, and cipher operations — all in your browser.
+                                    <p className="text-base lg:text-lg text-muted-foreground max-w-3xl mx-auto leading-relaxed">
+                                        Keyora is a Powerful Cryptography and Data-Transformation Toolkit for Developers, Security Testers, and Researchers.
+                                        Perform Secure Hashing, Encoding, Decoding, and Cipher Operations.
                                     </p>
 
                                     {/* Stats Pills */}
@@ -263,204 +298,309 @@ export function HomeClient() {
                                         </div>
                                         <div className="flex items-center gap-2 px-4 py-2 bg-card rounded-full border border-border shadow-sm">
                                             <div className="w-2 h-2 rounded-full bg-blue-500" />
-                                            <span className="font-semibold text-foreground">{filteredCategories.reduce((sum, c) => sum + c.tools.length, 0)}</span>
+                                            <span className="font-semibold text-foreground">{totalTools}</span>
                                             <span className="text-muted-foreground text-sm">Tools</span>
                                         </div>
                                     </div>
                                 </div>
 
-                                {/* Magic Bar */}
-                                <div id="magic-bar">
-                                    <MagicBar
-                                        onToolSelect={handleToolSelectFromMagicBar}
-                                        onInputChange={setMagicBarInput}
-                                        initialInput={magicBarInput}
-                                    />
+                                {/* Central Search Bar */}
+                                <div className="max-w-2xl mx-auto" ref={searchContainerRef}>
+                                    <div className="relative group">
+                                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground transition-colors group-focus-within:text-primary z-10" />
+                                        <input
+                                            ref={searchInputRef}
+                                            type="text"
+                                            placeholder="Search tools..."
+                                            value={searchQuery}
+                                            onChange={(e) => setSearchQuery(e.target.value)}
+                                            onFocus={() => setSearchFocused(true)}
+                                            className="w-full h-14 pl-12 pr-24 text-lg bg-card border-2 border-border rounded-2xl outline-none transition-all duration-200 focus:border-primary focus:ring-4 focus:ring-primary/10 placeholder:text-muted-foreground"
+                                        />
+                                        {searchQuery ? (
+                                            <button
+                                                onClick={() => setSearchQuery('')}
+                                                className="absolute right-4 top-1/2 -translate-y-1/2 p-1.5 rounded-lg hover:bg-muted transition-colors z-10"
+                                            >
+                                                <X className="h-5 w-5 text-muted-foreground" />
+                                            </button>
+                                        ) : (
+                                            <button
+                                                onClick={() => setCommandPaletteOpen(true)}
+                                                className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-1 px-2 py-1 bg-muted rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground transition-colors z-10"
+                                            >
+                                                <kbd className="font-mono">Ctrl</kbd>
+                                                <span>+</span>
+                                                <kbd className="font-mono">K</kbd>
+                                            </button>
+                                        )}
+
+                                        {/* Direct Search Results Dropdown */}
+                                        {/* Direct Search Results Dropdown */}
+                                        {searchFocused && searchQuery && searchResults.length > 0 && (
+                                            <div className="absolute left-0 right-0 top-full mt-2 bg-card text-card-foreground border border-border rounded-xl shadow-xl ring-1 ring-black/5 dark:ring-white/10 backdrop-blur-sm z-50 overflow-hidden animate-scale-in">
+                                                <div className="px-4 py-3 border-b border-border bg-muted/50">
+                                                    <span className="text-sm font-semibold text-foreground">Search Results ({searchResults.length})</span>
+                                                </div>
+                                                <div ref={searchResultsRef} className="max-h-80 overflow-y-auto p-2">
+                                                    {searchResults.map((tool) => (
+                                                        <button
+                                                            key={tool.id}
+                                                            onClick={() => {
+                                                                handleToolSelect(tool);
+                                                                setSearchFocused(false);
+                                                            }}
+                                                            className="w-full text-left px-3 py-3 text-sm rounded-lg hover:bg-accent border border-transparent hover:border-border transition-all flex items-center gap-3"
+                                                        >
+                                                            <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                                                                <Search className="h-4 w-4 text-primary" />
+                                                            </div>
+                                                            <div className="min-w-0 flex-1">
+                                                                <div className="font-medium truncate text-foreground">{tool.name}</div>
+                                                                <div className="text-xs text-muted-foreground truncate">{tool.description}</div>
+                                                            </div>
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {/* No results message */}
+                                        {searchFocused && searchQuery && searchResults.length === 0 && (
+                                            <div className="absolute left-0 right-0 top-full mt-2 bg-card text-card-foreground border border-border rounded-xl shadow-xl ring-1 ring-black/5 dark:ring-white/10 backdrop-blur-sm z-50 overflow-hidden animate-scale-in">
+                                                <div className="p-6 text-center text-sm text-muted-foreground">
+                                                    No tools found for &quot;{searchQuery}&quot;
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>
 
-                                {/* Browse All Tools - Prominent Card */}
-                                <div
-                                    onClick={() => setAllToolsModalOpen(true)}
-                                    className="bg-gradient-to-r from-primary/10 via-primary/5 to-primary/10 border-2 border-primary/30 rounded-2xl p-6 cursor-pointer hover:border-primary/50 hover:shadow-lg transition-all group"
-                                >
+                                {/* Recipe Highlight Section */}
+                                <div className="bg-gradient-to-r from-primary/10 via-primary/5 to-purple-500/10 border-2 border-primary/30 rounded-2xl p-6 lg:p-8 hover:border-primary/50 transition-all">
+                                    <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+                                        <div className="flex-1">
+                                            <div className="flex items-center gap-3 mb-3">
+                                                <div className="w-12 h-12 rounded-xl bg-primary/20 flex items-center justify-center">
+                                                    <BookOpen className="w-6 h-6 text-primary" />
+                                                </div>
+                                                <h2 className="text-2xl font-bold text-foreground">
+                                                    Recipes: Chain Tools Together
+                                                </h2>
+                                            </div>
+                                            <p className="text-muted-foreground mb-4 max-w-2xl">
+                                                Build multi-step data transformation pipelines by chaining tools together.
+                                                Decode multi-layer encodings, create reusable transformations, and perform advanced security analysis all in one workflow.
+                                            </p>
+                                            <div className="flex flex-wrap gap-2 text-sm">
+                                                <span className="px-3 py-1 bg-card rounded-full border border-border">Multi-layer decoding</span>
+                                                <span className="px-3 py-1 bg-card rounded-full border border-border">Reusable pipelines</span>
+                                                <span className="px-3 py-1 bg-card rounded-full border border-border">Auto-bake mode</span>
+                                                <span className="px-3 py-1 bg-card rounded-full border border-border">Share & export</span>
+                                            </div>
+                                        </div>
+                                        <Link
+                                            href="/recipes"
+                                            className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-primary-foreground rounded-xl font-semibold hover:bg-primary/90 transition-colors shadow-lg hover:shadow-xl group"
+                                        >
+                                            Try Recipe Builder
+                                            <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                                        </Link>
+                                    </div>
+                                </div>
+
+                                {/* Categories Grid */}
+                                <div className="space-y-4">
                                     <div className="flex items-center justify-between">
-                                        <div className="flex items-center gap-4">
-                                            <div className="w-12 h-12 rounded-xl bg-primary/20 flex items-center justify-center group-hover:bg-primary/30 transition-colors">
-                                                <svg className="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
-                                                </svg>
-                                            </div>
-                                            <div>
-                                                <h3 className="text-lg font-bold text-foreground group-hover:text-primary transition-colors">
-                                                    Browse All {filteredCategories.reduce((sum, c) => sum + c.tools.length, 0)} Tools
-                                                </h3>
-                                                <p className="text-sm text-muted-foreground">
-                                                    Explore all available cryptographic tools organized by category
-                                                </p>
-                                            </div>
-                                        </div>
-                                        <svg className="w-6 h-6 text-primary opacity-50 group-hover:opacity-100 group-hover:translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                                        </svg>
-                                    </div>
-                                </div>
-
-                                {/* Feature Cards Grid */}
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-
-                                    {/* Quick Start Card */}
-                                    <div className="bg-card border border-border rounded-2xl p-6 shadow-md hover:shadow-lg transition-shadow">
-                                        <div className="flex items-center gap-3 mb-5">
-                                            <div className="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center">
-                                                <svg className="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-                                                </svg>
-                                            </div>
-                                            <h3 className="text-lg font-bold text-foreground">Quick Start</h3>
-                                        </div>
-                                        <ul className="space-y-3">
-                                            <li className="flex items-start gap-3">
-                                                <span className="w-6 h-6 rounded-full bg-blue-500/10 flex items-center justify-center flex-shrink-0 text-xs font-bold text-blue-500">1</span>
-                                                <span className="text-sm text-foreground">Paste data in the <strong>Magic Bar</strong></span>
-                                            </li>
-                                            <li className="flex items-start gap-3">
-                                                <span className="w-6 h-6 rounded-full bg-blue-500/10 flex items-center justify-center flex-shrink-0 text-xs font-bold text-blue-500">2</span>
-                                                <span className="text-sm text-foreground">Browse tools in <strong>Sidebar</strong></span>
-                                            </li>
-                                            <li className="flex items-start gap-3">
-                                                <span className="w-6 h-6 rounded-full bg-blue-500/10 flex items-center justify-center flex-shrink-0 text-xs font-bold text-blue-500">3</span>
-                                                <span className="text-sm text-foreground">Press <kbd className="px-1.5 py-0.5 bg-muted rounded text-xs font-mono font-semibold">Ctrl+K</kbd> to search</span>
-                                            </li>
-                                            <li className="flex items-start gap-3">
-                                                <span className="w-6 h-6 rounded-full bg-blue-500/10 flex items-center justify-center flex-shrink-0 text-xs font-bold text-blue-500">4</span>
-                                                <span className="text-sm text-foreground">Click <strong>Browse All Tools</strong></span>
-                                            </li>
-                                            <li className="flex items-start gap-3">
-                                                <span className="w-6 h-6 rounded-full bg-blue-500/10 flex items-center justify-center flex-shrink-0 text-xs font-bold text-blue-500">5</span>
-                                                <span className="text-sm text-foreground">Add favorites with the <strong>★ Star</strong></span>
-                                            </li>
-                                            <li className="flex items-start gap-3">
-                                                <span className="w-6 h-6 rounded-full bg-blue-500/10 flex items-center justify-center flex-shrink-0 text-xs font-bold text-blue-500">6</span>
-                                                <span className="text-sm text-foreground">Copy results to clipboard instantly</span>
-                                            </li>
-                                        </ul>
+                                        <h2 className="text-xl font-bold text-foreground">
+                                            Categories
+                                        </h2>
                                     </div>
 
-                                    {/* Categories Card */}
-                                    <div className="bg-card border border-border rounded-2xl p-6 shadow-md hover:shadow-lg transition-shadow">
-                                        <div className="flex items-center gap-3 mb-5">
-                                            <div className="w-10 h-10 rounded-xl bg-purple-500/10 flex items-center justify-center">
-                                                <svg className="w-5 h-5 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-                                                </svg>
-                                            </div>
-                                            <h3 className="text-lg font-bold text-foreground">Top Categories</h3>
-                                        </div>
-                                        <div className="space-y-3">
-                                            {filteredCategories.slice(0, 5).map((category) => {
+                                    <div className="flex flex-wrap gap-3">
+                                        {filteredCategories.map((category) => {
+                                            const IconComponent = categoryIcons[category.id] || Hash;
+                                            const colorClass = categoryColors[category.id] || 'bg-muted text-muted-foreground';
+                                            const isExpanded = expandedCategory === category.id;
 
-                                                return (
-                                                    <div key={category.id} className="flex items-center justify-between py-1">
-                                                        <div className="flex items-center gap-3">
-                                                            <span className="text-sm font-medium text-foreground">{category.name}</span>
+                                            return (
+                                                <React.Fragment key={category.id}>
+                                                    <button
+                                                        onClick={() => toggleCategory(category.id)}
+                                                        className={cn(
+                                                            "flex-1 min-w-[calc(50%-0.375rem)] md:min-w-[calc(33.333%-0.5rem)] lg:min-w-[calc(25%-0.5625rem)] max-w-[calc(50%-0.375rem)] md:max-w-[calc(33.333%-0.5rem)] lg:max-w-[calc(25%-0.5625rem)] text-left p-4 bg-card border border-border rounded-xl hover:border-primary/50 hover:shadow-lg transition-all group",
+                                                            isExpanded && "border-primary/50 shadow-lg ring-2 ring-primary/20"
+                                                        )}
+                                                    >
+                                                        <div className="flex items-center justify-between">
+                                                            <div className="flex items-center gap-3">
+                                                                <div className={cn("w-10 h-10 rounded-lg flex items-center justify-center", colorClass)}>
+                                                                    <IconComponent className="h-5 w-5" />
+                                                                </div>
+                                                                <div>
+                                                                    <h3 className="font-semibold text-foreground group-hover:text-primary transition-colors">
+                                                                        {category.name}
+                                                                    </h3>
+                                                                    <p className="text-sm text-muted-foreground">
+                                                                        {category.tools.length} tools
+                                                                    </p>
+                                                                </div>
+                                                            </div>
+                                                            <ChevronDown className={cn(
+                                                                "h-5 w-5 text-muted-foreground transition-transform duration-200",
+                                                                isExpanded && "rotate-180"
+                                                            )} />
                                                         </div>
-                                                        <span className="px-2.5 py-1 bg-muted rounded-full text-xs font-semibold text-foreground">
-                                                            {category.tools.length}
-                                                        </span>
+                                                    </button>
+
+                                                    {/* Inline expanded tools - shows right after this category */}
+                                                    {isExpanded && (
+                                                        <div className="w-full p-5 bg-card rounded-xl border border-primary/30 shadow-lg animate-fade-in">
+                                                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                                                                {category.tools.map((tool) => (
+                                                                    <button
+                                                                        key={tool.id}
+                                                                        onClick={() => handleToolSelect(tool)}
+                                                                        className="text-left p-4 bg-background rounded-lg border border-border hover:border-primary/50 hover:bg-accent transition-all group"
+                                                                    >
+                                                                        <div className="font-medium text-foreground group-hover:text-primary transition-colors">
+                                                                            {tool.name}
+                                                                        </div>
+                                                                        <div className="text-xs text-muted-foreground line-clamp-2 mt-1">
+                                                                            {tool.description}
+                                                                        </div>
+                                                                    </button>
+                                                                ))}
+                                                            </div>
+                                                        </div>
+                                                    )}
+                                                </React.Fragment>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+
+                                {searchQuery && searchFilteredCategories.length === 0 && (
+                                    <div className="text-center py-12 text-muted-foreground">
+                                        <Search className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                                        <p className="text-lg font-medium">No tools found for &quot;{searchQuery}&quot;</p>
+                                        <p className="text-sm mt-1">Try a different search term or browse all categories</p>
+                                    </div>
+                                )}
+
+                                {/* Feature Cards Grid - Only show when not searching */}
+                                {!searchQuery && (
+                                    <div className="mt-6 space-y-4">
+                                        {/* Top Row - 3 Cards */}
+                                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                            {/* Quick Start Card */}
+                                            <div className="bg-card border border-border rounded-2xl p-6 shadow-md hover:shadow-lg transition-shadow">
+                                                <div className="flex items-center gap-3 mb-5">
+                                                    <div className="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center">
+                                                        <Zap className="w-5 h-5 text-blue-500" />
                                                     </div>
-                                                );
-                                            })}
-                                        </div>
-                                    </div>
-
-                                    {/* Features Card */}
-                                    <div className="bg-card border border-border rounded-2xl p-6 shadow-md hover:shadow-lg transition-shadow">
-                                        <div className="flex items-center gap-3 mb-5">
-                                            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center">
-                                                <svg className="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                                                </svg>
+                                                    <h3 className="text-lg font-bold text-foreground">Quick Start</h3>
+                                                </div>
+                                                <ul className="space-y-3">
+                                                    <li className="flex items-start gap-3">
+                                                        <span className="w-6 h-6 rounded-full bg-blue-500/10 flex items-center justify-center flex-shrink-0 text-xs font-bold text-blue-500">1</span>
+                                                        <span className="text-sm text-foreground">Select tools from <strong> Search Bar </strong></span>
+                                                    </li>
+                                                    <li className="flex items-start gap-3">
+                                                        <span className="w-6 h-6 rounded-full bg-blue-500/10 flex items-center justify-center flex-shrink-0 text-xs font-bold text-blue-500">2</span>
+                                                        <span className="text-sm text-foreground">Browse tools in <strong>Sidebar</strong></span>
+                                                    </li>
+                                                    <li className="flex items-start gap-3">
+                                                        <span className="w-6 h-6 rounded-full bg-blue-500/10 flex items-center justify-center flex-shrink-0 text-xs font-bold text-blue-500">3</span>
+                                                        <span className="text-sm text-foreground">Press <kbd className="px-1.5 py-0.5 bg-muted rounded text-xs font-mono font-semibold">Ctrl+K</kbd> to search</span>
+                                                    </li>
+                                                    <li className="flex items-start gap-3">
+                                                        <span className="w-6 h-6 rounded-full bg-blue-500/10 flex items-center justify-center flex-shrink-0 text-xs font-bold text-blue-500">4</span>
+                                                        <span className="text-sm text-foreground">Add favorites with the <strong>★ Star</strong></span>
+                                                    </li>
+                                                    <li className="flex items-start gap-3">
+                                                        <span className="w-6 h-6 rounded-full bg-blue-500/10 flex items-center justify-center flex-shrink-0 text-xs font-bold text-blue-500">5</span>
+                                                        <span className="text-sm text-foreground">Copy results to clipboard instantly</span>
+                                                    </li>
+                                                </ul>
                                             </div>
-                                            <h3 className="text-lg font-bold text-foreground">Key Features</h3>
-                                        </div>
-                                        <ul className="space-y-3">
-                                            <li className="flex items-center gap-2">
-                                                <svg className="w-4 h-4 text-emerald-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                                                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                                                </svg>
-                                                <span className="text-sm font-medium text-foreground">100% Client-Side Processing</span>
-                                            </li>
-                                            <li className="flex items-center gap-2">
-                                                <svg className="w-4 h-4 text-emerald-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                                                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                                                </svg>
-                                                <span className="text-sm font-medium text-foreground">Your Data Never Leaves Browser</span>
-                                            </li>
-                                            <li className="flex items-center gap-2">
-                                                <svg className="w-4 h-4 text-emerald-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                                                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                                                </svg>
-                                                <span className="text-sm font-medium text-foreground">Real-Time Processing</span>
-                                            </li>
-                                            <li className="flex items-center gap-2">
-                                                <svg className="w-4 h-4 text-emerald-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                                                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                                                </svg>
-                                                <span className="text-sm font-medium text-foreground">Dark/Light Theme Support</span>
-                                            </li>
-                                            <li className="flex items-center gap-2">
-                                                <svg className="w-4 h-4 text-emerald-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                                                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                                                </svg>
-                                                <span className="text-sm font-medium text-foreground">No Tracking or Logging</span>
-                                            </li>
-                                            <li className="flex items-center gap-2">
-                                                <svg className="w-4 h-4 text-emerald-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                                                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                                                </svg>
-                                                <span className="text-sm font-medium text-foreground">Wide Tool Coverage</span>
-                                            </li>
-                                            <li className="flex items-center gap-2">
-                                                <svg className="w-4 h-4 text-emerald-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                                                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                                                </svg>
-                                                <span className="text-sm font-medium text-foreground">No Registration Required</span>
-                                            </li>
-                                        </ul>
-                                    </div>
-                                </div>
 
-                                {/* Pro Tips */}
-                                <div className="bg-card border border-border rounded-2xl p-6 shadow-md">
-                                    <div className="flex items-center gap-3 mb-5">
-                                        <div className="w-10 h-10 rounded-xl bg-orange-500/10 flex items-center justify-center">
-                                            <svg className="w-5 h-5 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-                                            </svg>
+                                            {/* Top Categories Card */}
+                                            <div className="bg-card border border-border rounded-2xl p-6 shadow-md hover:shadow-lg transition-shadow">
+                                                <div className="flex items-center gap-3 mb-5">
+                                                    <div className="w-10 h-10 rounded-xl bg-purple-500/10 flex items-center justify-center">
+                                                        <Package className="w-5 h-5 text-purple-500" />
+                                                    </div>
+                                                    <h3 className="text-lg font-bold text-foreground">Top Categories</h3>
+                                                </div>
+                                                <div className="space-y-3">
+                                                    {filteredCategories.slice(0, 5).map((category) => (
+                                                        <div key={category.id} className="flex items-center justify-between py-1">
+                                                            <span className="text-sm font-medium text-foreground">{category.name}</span>
+                                                            <span className="text-sm text-muted-foreground font-medium">{category.tools.length}</span>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+
+                                            {/* Key Features Card */}
+                                            <div className="bg-card border border-border rounded-2xl p-6 shadow-md hover:shadow-lg transition-shadow">
+                                                <div className="flex items-center gap-3 mb-5">
+                                                    <div className="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center">
+                                                        <Shield className="w-5 h-5 text-emerald-500" />
+                                                    </div>
+                                                    <h3 className="text-lg font-bold text-foreground">Key Features</h3>
+                                                </div>
+                                                <ul className="space-y-3">
+                                                    {[
+                                                        '100% Client-Side Processing',
+                                                        'Your Data Never Leaves Browser',
+                                                        'Real-Time Processing',
+                                                        'Dark/Light Theme Support',
+                                                        'No Tracking or Logging',
+                                                        'Wide Tool Coverage',
+                                                    ].map((feature, i) => (
+                                                        <li key={i} className="flex items-center gap-2">
+                                                            <svg className="w-4 h-4 text-emerald-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                                                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                                            </svg>
+                                                            <span className="text-sm font-medium text-foreground">{feature}</span>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            </div>
                                         </div>
-                                        <h3 className="text-lg font-bold text-foreground">Pro Tips</h3>
+
+                                        {/* Pro Tips - Full Width Section */}
+                                        <div className="bg-card border border-border rounded-2xl p-6 shadow-md">
+                                            <div className="flex items-center gap-3 mb-5">
+                                                <div className="w-10 h-10 rounded-xl bg-orange-500/10 flex items-center justify-center">
+                                                    <Wand2 className="w-5 h-5 text-orange-500" />
+                                                </div>
+                                                <h3 className="text-lg font-bold text-foreground">Pro Tips</h3>
+                                            </div>
+                                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                                                <div className="p-4 bg-muted/30 rounded-xl border border-border/50">
+                                                    <div className="font-semibold text-foreground mb-1">Chain Tools</div>
+                                                    <div className="text-sm text-muted-foreground">Copy output from one tool and paste into another</div>
+                                                </div>
+                                                <div className="p-4 bg-muted/30 rounded-xl border border-border/50">
+                                                    <div className="font-semibold text-foreground mb-1">Batch Mode</div>
+                                                    <div className="text-sm text-muted-foreground">Process multiple values at once with newlines</div>
+                                                </div>
+                                                <div className="p-4 bg-muted/30 rounded-xl border border-border/50">
+                                                    <div className="font-semibold text-foreground mb-1">Smart Detection</div>
+                                                    <div className="text-sm text-muted-foreground">Automatically detects input format</div>
+                                                </div>
+                                                <div className="p-4 bg-muted/30 rounded-xl border border-border/50">
+                                                    <div className="font-semibold text-foreground mb-1">Share Results</div>
+                                                    <div className="text-sm text-muted-foreground">Generate shareable links for tools</div>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                                        <div className="p-4 bg-muted/30 rounded-xl border border-border/50">
-                                            <div className="font-semibold text-foreground mb-1">Chain Tools</div>
-                                            <div className="text-sm text-muted-foreground">Copy output from one tool and paste into another</div>
-                                        </div>
-                                        <div className="p-4 bg-muted/30 rounded-xl border border-border/50">
-                                            <div className="font-semibold text-foreground mb-1">Batch Mode</div>
-                                            <div className="text-sm text-muted-foreground">Process multiple values at once with newlines</div>
-                                        </div>
-                                        <div className="p-4 bg-muted/30 rounded-xl border border-border/50">
-                                            <div className="font-semibold text-foreground mb-1">Smart Detection</div>
-                                            <div className="text-sm text-muted-foreground">Magic Bar auto-detects input format</div>
-                                        </div>
-                                        <div className="p-4 bg-muted/30 rounded-xl border border-border/50">
-                                            <div className="font-semibold text-foreground mb-1">Share Results</div>
-                                            <div className="text-sm text-muted-foreground">Generate shareable links for tools</div>
-                                        </div>
-                                    </div>
-                                </div>
+                                )}
                             </div>
-
                         </div>
                     </div>
                 )}
@@ -482,6 +622,6 @@ export function HomeClient() {
                 onClose={() => setAllToolsModalOpen(false)}
                 onToolSelect={handleToolSelect}
             />
-        </div >
+        </div>
     );
 }

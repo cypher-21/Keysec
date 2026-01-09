@@ -19,6 +19,8 @@ export interface Tool {
   heavy?: boolean;
   /** If true, tool is informational/lookup only (e.g., cheatsheets) and won't appear in recipes */
   informational?: boolean;
+  /** If false, tool cannot be used in recipes (e.g., file inputs, custom components). Default: true */
+  recipeCompatible?: boolean;
 }
 
 export interface ToolInput {
@@ -68,13 +70,6 @@ export interface Subcategory {
   name: string;
   description: string;
   tools: Tool[];
-}
-
-export interface MagicBarSuggestion {
-  tool: Tool;
-  confidence: number;
-  reason: string;
-  detectedFormat?: string;
 }
 
 export interface SearchResult {

@@ -58,24 +58,7 @@ export function sanitizeFilePath(input: string): string {
   return sanitized.trim();
 }
 
-/**
- * Validate input to prevent SQL injection patterns
- * Note: This is for display/prevention, not database queries
- */
-export function isPotentiallyDangerousSQL(input: string): boolean {
-  if (typeof input !== 'string') {
-    return false;
-  }
 
-  const sqlPatterns = [
-    /(\b(SELECT|INSERT|UPDATE|DELETE|DROP|CREATE|ALTER|EXEC|EXECUTE|UNION|SCRIPT)\b)/i,
-    /(--|#|\/\*|\*\/)/,
-    /(\b(OR|AND)\b\s*\d+\s*=\s*\d+)/i,
-    /(\b(OR|AND)\b\s*['"]\s*['"])/i,
-  ];
-
-  return sqlPatterns.some((pattern) => pattern.test(input));
-}
 
 /**
  * Sanitize for safe display (prevent script injection)
@@ -208,10 +191,7 @@ export function validateToolInput(
       }
     }
 
-    // Check for dangerous patterns
-    if (isPotentiallyDangerousSQL(value)) {
-      errors.push('Input contains potentially dangerous SQL patterns');
-    }
+
   }
 
   return {
