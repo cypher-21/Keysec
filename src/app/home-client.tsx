@@ -9,7 +9,6 @@ import { JWTInteractive } from '@/toolkits/jwt/jwt-interactive';
 import { JWTEncode } from '@/toolkits/jwt/jwt-encode';
 import { TopNavbar } from '@/components/TopNavbar';
 import { CommandPalette } from '@/components/command-palette';
-import { AllToolsModal } from '@/components/all-tools-modal';
 import { categories as allCategories, allTools } from '@/core/registry';
 import { useRecentTools } from '@/hooks/use-recent-tools';
 import { useFavorites } from '@/hooks/use-favorites';
@@ -28,7 +27,6 @@ export function HomeClient() {
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [toolInput, setToolInput] = useState('');
     const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
-    const [allToolsModalOpen, setAllToolsModalOpen] = useState(false);
     const [prefilledInputs, setPrefilledInputs] = useState<Record<string, unknown> | undefined>(undefined);
     const [searchQuery, setSearchQuery] = useState('');
     const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
@@ -191,21 +189,9 @@ export function HomeClient() {
             scope: 'global'
         },
         {
-            key: 'a',
-            ctrlKey: true,
-            shiftKey: true,
-            description: 'Open all tools',
-            action: () => setAllToolsModalOpen(true),
-            scope: 'global'
-        },
-        {
             key: 'Escape',
             description: 'Close open panels',
             action: () => {
-                if (allToolsModalOpen) {
-                    setAllToolsModalOpen(false);
-                    return;
-                }
                 if (commandPaletteOpen) {
                     setCommandPaletteOpen(false);
                     return;
@@ -474,6 +460,7 @@ export function HomeClient() {
                                         </div>
                                         <Link
                                             href="/recipes"
+                                            prefetch={true}
                                             className="inline-flex w-fit items-center gap-2 px-6 py-3 bg-primary text-primary-foreground rounded-xl font-semibold hover:bg-primary/90 transition-all shadow-lg hover:shadow-primary/25 border-2 border-primary-foreground/10 hover:border-primary-foreground/20 group hover:-translate-y-0.5 active:translate-y-0 active:shadow-md"
                                         >
                                             Try Recipe Builder
@@ -687,13 +674,6 @@ export function HomeClient() {
                 onToolSelect={handleToolSelect}
                 recentTools={recentToolsList}
                 favoriteTools={favoriteTools}
-            />
-
-            {/* All Tools Modal */}
-            <AllToolsModal
-                isOpen={allToolsModalOpen}
-                onClose={() => setAllToolsModalOpen(false)}
-                onToolSelect={handleToolSelect}
             />
         </div>
     );

@@ -161,6 +161,7 @@ export function TopNavbar({ onHome, recentTools, favoriteTools, onToolSelect }: 
                     {/* Recipes Link */}
                     <Link
                         href="/recipes"
+                        prefetch={true}
                         className={cn(navButtonClass, "hidden sm:flex")}
                     >
                         <BookOpen className="h-4 w-4" />

@@ -116,7 +116,6 @@ export const keyboardShortcutsHelp = [
     category: 'Navigation',
     shortcuts: [
       { key: 'Ctrl + K', description: 'Open command palette (quick search)' },
-      { key: 'Ctrl + Shift + A', description: 'Browse all tools' },
       { key: 'Esc', description: 'Close dialogs & modals' },
     ]
   },
