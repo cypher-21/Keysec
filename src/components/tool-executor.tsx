@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo, Fragment } from 'react';
 import Image from 'next/image';
 
-import { Copy, CheckCircle, AlertCircle, Play, RotateCcw, Download, Star, Share2 } from 'lucide-react';
+import { Copy, CheckCircle, AlertCircle, Play, RotateCcw, Download, Star, Share2, Plus, Minus } from 'lucide-react';
 import { CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -511,21 +511,50 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
       case 'number':
         return (
           <div className="space-y-1">
-            <Input
-              type="number"
-              placeholder={inputConfig.placeholder}
-              value={String(rawValue ?? '')}
-              onChange={(e) => {
-                const val = e.target.value;
-                // Keep empty string to let validation handle it, otherwise parse as number
-                handleInputChange(inputConfig.name, val === '' ? '' : Number(val));
-              }}
-              onBlur={() => setTouched(prev => ({ ...prev, [inputConfig.name]: true }))}
-              min={inputConfig.min}
-              max={inputConfig.max}
-              disabled={false}
-              aria-invalid={errors.length > 0}
-            />
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  const currentVal = Number(inputs[inputConfig.name] ?? inputConfig.defaultValue ?? 0);
+                  const minVal = inputConfig.min ?? -Infinity;
+                  const newVal = Math.max(minVal, currentVal - 1);
+                  handleInputChange(inputConfig.name, newVal);
+                }}
+                className="flex items-center justify-center h-10 w-10 rounded-md border border-border/60 bg-muted/50 hover:bg-primary/10 hover:border-primary/50 hover:text-primary active:scale-95 transition-all duration-150 shadow-sm"
+                title="Decrease"
+              >
+                <Minus className="h-4 w-4" />
+              </button>
+              <Input
+                type="number"
+                placeholder={inputConfig.placeholder}
+                value={String(rawValue ?? '')}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  // Keep empty string to let validation handle it, otherwise parse as number
+                  handleInputChange(inputConfig.name, val === '' ? '' : Number(val));
+                }}
+                onBlur={() => setTouched(prev => ({ ...prev, [inputConfig.name]: true }))}
+                min={inputConfig.min}
+                max={inputConfig.max}
+                disabled={false}
+                aria-invalid={errors.length > 0}
+                className="text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const currentVal = Number(inputs[inputConfig.name] ?? inputConfig.defaultValue ?? 0);
+                  const maxVal = inputConfig.max ?? Infinity;
+                  const newVal = Math.min(maxVal, currentVal + 1);
+                  handleInputChange(inputConfig.name, newVal);
+                }}
+                className="flex items-center justify-center h-10 w-10 rounded-md border border-border/60 bg-muted/50 hover:bg-primary/10 hover:border-primary/50 hover:text-primary active:scale-95 transition-all duration-150 shadow-sm"
+                title="Increase"
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+            </div>
             {errors.length > 0 && tool.category !== 'parsers' && (
               <div className="text-xs text-destructive">
                 {errors.map((err, idx) => <div key={idx}>• {err}</div>)}

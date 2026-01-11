@@ -31,7 +31,13 @@ export function Select({
 }: SelectProps) {
     const [isOpen, setIsOpen] = React.useState(false);
     const [mounted, setMounted] = React.useState(false);
-    const [position, setPosition] = React.useState({ top: 0, left: 0, width: 0 });
+    const [position, setPosition] = React.useState<{
+        top?: number;
+        bottom?: number;
+        left: number;
+        width: number;
+        maxHeight: number;
+    }>({ top: 0, left: 0, width: 0, maxHeight: 300 });
     const containerRef = React.useRef<HTMLDivElement>(null);
     const triggerRef = React.useRef<HTMLButtonElement>(null);
 
@@ -49,11 +55,29 @@ export function Select({
         if (!triggerRef.current) return;
 
         const rect = triggerRef.current.getBoundingClientRect();
-        setPosition({
-            top: rect.bottom + 4, // 4px gap below trigger
-            left: rect.left,
-            width: rect.width,
-        });
+        const viewportHeight = window.innerHeight;
+        const spaceBelow = viewportHeight - rect.bottom;
+        const spaceAbove = rect.top;
+
+        // Decide whether to open down or up
+        // Open down if there's enough space (e.g. 200px) OR if there's more space below than above
+        const openDown = spaceBelow >= 200 || spaceBelow > spaceAbove;
+
+        if (openDown) {
+            setPosition({
+                top: rect.bottom + 4,
+                left: rect.left,
+                width: rect.width,
+                maxHeight: Math.min(300, spaceBelow - 10),
+            });
+        } else {
+            setPosition({
+                bottom: viewportHeight - rect.top + 4,
+                left: rect.left,
+                width: rect.width,
+                maxHeight: Math.min(300, spaceAbove - 10),
+            });
+        }
     }, []);
 
     // Update position on open and on scroll/resize
@@ -186,6 +210,7 @@ export function Select({
                     style={{
                         position: 'fixed',
                         top: position.top,
+                        bottom: position.bottom,
                         left: position.left,
                         width: position.width,
                         zIndex: 99999,
@@ -193,7 +218,7 @@ export function Select({
                 >
                     <div
                         style={{
-                            maxHeight: '200px',
+                            maxHeight: position.maxHeight,
                             overflowY: 'auto',
                             overflowX: 'hidden',
                         }}
@@ -201,12 +226,14 @@ export function Select({
                             "rounded-lg border border-border shadow-xl",
                             "bg-card text-card-foreground",
                             "ring-1 ring-black/5 dark:ring-white/10",
-                            "backdrop-blur-sm"
+                            "backdrop-blur-sm",
+                            "scrollbar-thin scrollbar-thumb-muted-foreground/20 scrollbar-track-transparent"
                         )}
                     >
                         <div className="py-1">
-                            {options.map((option) => {
+                            {options.map((option, index) => {
                                 const isSelected = String(option.value) === value;
+                                const isLast = index === options.length - 1;
                                 return (
                                     <button
                                         key={option.value}
@@ -215,12 +242,13 @@ export function Select({
                                         aria-selected={isSelected}
                                         onClick={(e) => handleOptionClick(option.value, e)}
                                         className={cn(
-                                            "flex w-full items-center gap-2 px-3 py-2",
+                                            "flex w-full items-center gap-2 px-3 py-2.5",
                                             "text-sm text-popover-foreground",
                                             "outline-none transition-colors cursor-pointer",
                                             "hover:bg-accent hover:text-accent-foreground",
                                             "focus:bg-accent focus:text-accent-foreground",
-                                            isSelected && "bg-primary/10 text-primary font-medium"
+                                            isSelected && "bg-primary/10 text-primary font-medium",
+                                            !isLast && "border-b border-border/40"
                                         )}
                                     >
                                         <span className="flex-1 text-left truncate">{option.label}</span>
