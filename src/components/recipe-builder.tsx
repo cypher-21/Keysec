@@ -31,6 +31,11 @@ import {
 } from 'lucide-react';
 import { useTheme } from '@/components/theme-provider';
 
+
+
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription, DialogClose
+} from '@/components/ui/dialog';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -45,7 +50,6 @@ import { categoryIcons } from '@/lib/category-ui';
 import { useDebouncedAsync } from '@/hooks/use-debounced-async';
 import { runMagicChain, detectEncoding, MagicResult, getToolById } from '@/lib/magic-detection';
 import { useFavorites } from '@/hooks/use-favorites';
-import { useRecentTools } from '@/hooks/use-recent-tools';
 import { useKeyboardShortcuts } from '@/hooks/use-keyboard-shortcuts';
 import { CommandPalette } from '@/components/command-palette';
 import Link from 'next/link';
@@ -99,6 +103,10 @@ export function RecipeBuilder({
 
   // Command Palette state
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+
+  // Save Dialog state
+  const [saveDialogOpen, setSaveDialogOpen] = useState(false);
+  const [newRecipeName, setNewRecipeName] = useState('');
 
   const { toast } = useToast();
 
@@ -448,7 +456,24 @@ export function RecipeBuilder({
     }
   };
 
-  const saveRecipe = () => { onSave?.(recipe); };
+  const saveRecipe = () => {
+    setNewRecipeName(recipe.name || 'Untitled Recipe');
+    setSaveDialogOpen(true);
+  };
+
+  const handleSaveConfirm = () => {
+    if (!newRecipeName.trim()) {
+      toast({ variant: "destructive", title: "Name required", description: "Please enter a name for your recipe" });
+      return;
+    }
+
+    // Update recipe name and save
+    const updatedRecipe = { ...recipe, name: newRecipeName.trim() };
+    setRecipe(updatedRecipe);
+    onSave?.(updatedRecipe);
+    setSaveDialogOpen(false);
+    toast({ variant: "success", title: "Recipe saved", description: `Saved as "${updatedRecipe.name}"` });
+  };
 
   const exportRecipe = () => {
     try {
@@ -469,7 +494,14 @@ export function RecipeBuilder({
 
   const clearRecipe = () => {
     setRecipe(recipeEngine.createEmptyRecipe());
+    setInput('');
+    setOutput('');
     setCurrentExecution(null);
+    setMagicResult(null);
+    setShowMagicSuggestion(false);
+    setInputHasMagic(false);
+    setOutputHasMagic(false);
+    toast({ variant: "success", title: "Reset complete", description: "All fields and operations cleared" });
   };
 
   const clearInput = () => {
@@ -1229,6 +1261,42 @@ export function RecipeBuilder({
         recentTools={recentTools}
         favoriteTools={favoriteTools}
       />
+
+      {/* Save Recipe Dialog */}
+      <Dialog open={saveDialogOpen} onOpenChange={setSaveDialogOpen}>
+        <DialogContent className="sm:max-w-md p-5 gap-3">
+          <DialogHeader>
+            <DialogTitle>Save Recipe</DialogTitle>
+            <DialogDescription>
+              Enter a name for your recipe to save it for later use.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-3">
+            <div className="grid flex-1 gap-2">
+              <label htmlFor="recipe-name" className="sr-only">
+                Recipe name
+              </label>
+              <Input
+                id="recipe-name"
+                value={newRecipeName}
+                onChange={(e) => setNewRecipeName(e.target.value)}
+                placeholder="e.g., Base64 Decoder Pipeline"
+                onKeyDown={(e) => { if (e.key === 'Enter') handleSaveConfirm(); }}
+              />
+            </div>
+          </div>
+          <DialogFooter className="sm:justify-end gap-2">
+            <DialogClose asChild>
+              <Button type="button" variant="outline" className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive hover:border-destructive/60">
+                Cancel
+              </Button>
+            </DialogClose>
+            <Button type="button" variant="outline" onClick={handleSaveConfirm} className="border-2 border-primary text-primary hover:bg-primary/5 hover:text-primary">
+              Save Recipe
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </DragDropContext >
   );
 }

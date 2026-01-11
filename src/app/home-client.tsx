@@ -37,7 +37,9 @@ export function HomeClient() {
     const searchInputRef = useRef<HTMLInputElement>(null);
     const searchContainerRef = useRef<HTMLDivElement>(null);
     const searchResultsRef = useRef<HTMLDivElement>(null);
+
     const searchItemRefs = useRef<(HTMLButtonElement | null)[]>([]);
+    const mainScrollRef = useRef<HTMLDivElement>(null);
 
     // Reset scroll and selection when search query changes
     useEffect(() => {
@@ -226,6 +228,10 @@ export function HomeClient() {
         setToolInput('');
         setSearchQuery('');
         setExpandedCategory(null);
+        // Scroll to top of landing page
+        if (mainScrollRef.current) {
+            mainScrollRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+        }
     };
 
     const handleSearch = () => {
@@ -310,7 +316,7 @@ export function HomeClient() {
                     )
                 ) : (
                     // Landing Page View
-                    <div className="flex-1 flex flex-col overflow-auto">
+                    <div ref={mainScrollRef} className="flex-1 flex flex-col overflow-auto">
                         {/* Top Navigation */}
                         <TopNavbar
                             onHome={goHome}
@@ -468,7 +474,7 @@ export function HomeClient() {
                                         </div>
                                         <Link
                                             href="/recipes"
-                                            className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-primary-foreground rounded-xl font-semibold hover:bg-primary/90 transition-colors shadow-lg hover:shadow-xl group"
+                                            className="inline-flex w-fit items-center gap-2 px-6 py-3 bg-primary text-primary-foreground rounded-xl font-semibold hover:bg-primary/90 transition-all shadow-lg hover:shadow-primary/25 border-2 border-primary-foreground/10 hover:border-primary-foreground/20 group hover:-translate-y-0.5 active:translate-y-0 active:shadow-md"
                                         >
                                             Try Recipe Builder
                                             <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
