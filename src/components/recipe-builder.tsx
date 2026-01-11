@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
 import {
   Play,
   Save,
@@ -27,7 +26,9 @@ import {
   Moon,
   Sun,
   X,
-  Wand2
+  Wand2,
+  Plus,
+  Minus
 } from 'lucide-react';
 import { useTheme } from '@/components/theme-provider';
 
@@ -57,6 +58,7 @@ import Link from 'next/link';
 
 interface RecipeBuilderProps {
   initialRecipe?: Recipe;
+  initialInput?: string;
   onSave?: (recipe: Recipe) => void;
   onExport?: (recipe: Recipe) => void;
   onBack?: () => void;
@@ -65,6 +67,7 @@ interface RecipeBuilderProps {
 
 export function RecipeBuilder({
   initialRecipe,
+  initialInput,
   onSave,
   onExport,
   onBack,
@@ -73,7 +76,7 @@ export function RecipeBuilder({
   const [recipe, setRecipe] = useState<Recipe>(() =>
     initialRecipe || RecipeEngine.getInstance().createEmptyRecipe()
   );
-  const [input, setInput] = useState<string>('');
+  const [input, setInput] = useState<string>(initialInput || '');
   const [output, setOutput] = useState<string>('');
   const [isExecuting, setIsExecuting] = useState(false);
   const [currentExecution, setCurrentExecution] = useState<RecipeExecution | null>(null);
@@ -272,7 +275,7 @@ export function RecipeBuilder({
       setOutput('');
     }
     return execution;
-  }, { delay: 300 });
+  }, { delay: 100 });
 
   useEffect(() => {
     if (autoBake && input.trim() && recipe.operations.length > 0) {
@@ -325,37 +328,29 @@ export function RecipeBuilder({
     }
   };
 
-  // Handle drag end for both sidebar tools and recipe reordering
-  const handleDragEnd = (result: DropResult) => {
-    const { source, destination, draggableId } = result;
-    if (!destination) return;
 
-    // Case 1: Dragging a tool from sidebar to recipe
-    if (source.droppableId.startsWith('tools-') && destination.droppableId === 'recipe-operations') {
-      const tool = allTools.find(t => t.id === draggableId);
-      if (tool) {
-        addOperation(tool, destination.index);
-      }
-      return;
-    }
+  // Native drag state for pipeline reordering
+  const [draggedOpId, setDraggedOpId] = useState<string | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
 
-    // Case 2: Reordering within recipe
-    if (source.droppableId === 'recipe-operations' && destination.droppableId === 'recipe-operations') {
-      const sourceIndex = source.index;
-      const destIndex = destination.index;
-      if (sourceIndex === destIndex) return;
+  // Native drag state for sidebar tool → pipeline
+  const [draggedToolId, setDraggedToolId] = useState<string | null>(null);
+  const [isPipelineDropTarget, setIsPipelineDropTarget] = useState(false);
 
-      const newOperations = Array.from(recipe.operations);
-      const [removed] = newOperations.splice(sourceIndex, 1);
-      newOperations.splice(destIndex, 0, removed);
-      newOperations.forEach((op, index) => { op.position = index; });
+  // Handle reordering within recipe pipeline (native HTML5 drag)
+  const reorderOperations = (fromIndex: number, toIndex: number) => {
+    if (fromIndex === toIndex) return;
 
-      setRecipe({
-        ...recipe,
-        operations: newOperations,
-        metadata: { ...recipe.metadata, modified: new Date().toISOString() }
-      });
-    }
+    const newOperations = Array.from(recipe.operations);
+    const [removed] = newOperations.splice(fromIndex, 1);
+    newOperations.splice(toIndex, 0, removed);
+    newOperations.forEach((op, index) => { op.position = index; });
+
+    setRecipe({
+      ...recipe,
+      operations: newOperations,
+      metadata: { ...recipe.metadata, modified: new Date().toISOString() }
+    });
   };
 
   const addOperation = (tool: Tool, position?: number) => {
@@ -540,7 +535,7 @@ export function RecipeBuilder({
   const panelStyles = "border border-border/60 shadow-sm bg-card dark:shadow-[0_2px_10px_rgba(0,0,0,0.25)]";
 
   return (
-    <DragDropContext onDragEnd={handleDragEnd}>
+    <>
       <div className={cn("flex flex-col h-full lg:overflow-hidden", className)}>
         {/* Header */}
         <Card className="mb-2 flex-shrink-0 border border-border/60 shadow-sm">
@@ -706,51 +701,42 @@ export function RecipeBuilder({
 
                   if (allFilteredTools.length > 0) {
                     return (
-                      <Droppable droppableId="tools-search" isDropDisabled={true}>
-                        {(provided) => (
-                          <div ref={provided.innerRef} {...provided.droppableProps} className="mb-4">
-                            <div className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-muted-foreground mb-2">
-                              <Search className="h-4 w-4 text-primary" />
-                              <span>Results ({allFilteredTools.length})</span>
+                      <div className="mb-4">
+                        <div className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-muted-foreground mb-2">
+                          <Search className="h-4 w-4 text-primary" />
+                          <span>Results ({allFilteredTools.length})</span>
+                        </div>
+                        <div className="flex flex-col rounded-lg border border-border/40 bg-card/20 overflow-hidden">
+                          {allFilteredTools.map((tool) => (
+                            <div
+                              key={`search-${tool.id}`}
+                              draggable
+                              onDragStart={() => setDraggedToolId(tool.id)}
+                              onDragEnd={() => setDraggedToolId(null)}
+                              onClick={() => addOperation(tool)}
+                              className={cn(
+                                "w-full text-left px-3 py-2.5 text-sm transition-all cursor-grab active:cursor-grabbing",
+                                "hover:bg-primary/10 hover:text-foreground",
+                                "border-b border-border/40 last:border-0",
+                                "active:scale-[0.98]",
+                                draggedToolId === tool.id && "opacity-50"
+                              )}
+                            >
+                              <div className="flex items-center gap-2">
+                                <GripVertical className="h-3 w-3 text-muted-foreground flex-shrink-0" />
+                                <div className="min-w-0 flex-1">
+                                  <div className="font-medium truncate">{tool.name}</div>
+                                  <div className="text-xs opacity-75 truncate mt-0.5 flex items-center gap-2">
+                                    <span>{tool.description}</span>
+                                    <span className="text-muted-foreground/60">•</span>
+                                    <span className="text-muted-foreground/80">{tool.categoryName}</span>
+                                  </div>
+                                </div>
+                              </div>
                             </div>
-                            <div className="flex flex-col rounded-lg border border-border/40 bg-card/20 overflow-hidden">
-                              {allFilteredTools.map((tool, index) => (
-                                <Draggable key={`search-${tool.id}`} draggableId={tool.id} index={index}>
-                                  {(provided, snapshot) => (
-                                    <div
-                                      ref={provided.innerRef}
-                                      {...provided.draggableProps}
-                                      {...provided.dragHandleProps}
-                                      onClick={() => addOperation(tool)}
-                                      className={cn(
-                                        "w-full text-left px-3 py-2.5 text-sm transition-all duration-300 cursor-grab",
-                                        "hover:bg-muted/80 hover:text-foreground",
-                                        "border-b border-border/40 last:border-0",
-                                        snapshot.isDragging && "shadow-xl bg-card border-2 border-primary/60 cursor-grabbing rounded-lg scale-[1.02]"
-                                      )}
-                                    >
-                                      <div className="flex items-center gap-2">
-                                        <GripVertical className="h-3 w-3 text-muted-foreground flex-shrink-0" />
-                                        <div className="min-w-0 flex-1">
-                                          <div className="font-medium truncate">{tool.name}</div>
-                                          <div className="text-xs opacity-75 truncate mt-0.5 flex items-center gap-2">
-                                            <span>{tool.description}</span>
-                                            <span className="text-muted-foreground/60">•</span>
-                                            <span className="text-muted-foreground/80">{tool.categoryName}</span>
-                                          </div>
-                                        </div>
-                                      </div>
-                                    </div>
-                                  )}
-                                </Draggable>
-                              ))}
-                            </div>
-                            {provided.placeholder}
-                          </div>
-
-                        )
-                        }
-                      </Droppable>
+                          ))}
+                        </div>
+                      </div>
                     );
                   }
                   return (
@@ -784,44 +770,38 @@ export function RecipeBuilder({
                       </svg>
                     </button>
                     {expandedCategories.has('favorites') && (
-                      <Droppable droppableId="tools-favorites" isDropDisabled={true}>
-                        {(provided) => (
-                          <div ref={provided.innerRef} {...provided.droppableProps} className="ml-6 mt-2 space-y-1">
-                            {favoriteTools.length > 0 ? (
-                              favoriteTools.map((tool, index) => (
-                                <Draggable key={`fav-${tool.id}`} draggableId={tool.id} index={index}>
-                                  {(provided, snapshot) => (
-                                    <div
-                                      ref={provided.innerRef}
-                                      {...provided.draggableProps}
-                                      {...provided.dragHandleProps}
-                                      onClick={() => addOperation(tool)}
-                                      className={cn(
-                                        "w-full text-left px-3 py-2 text-sm rounded-lg transition-all duration-300 cursor-grab",
-                                        "hover:bg-muted/80 hover:text-foreground border border-transparent hover:border-border/50",
-                                        snapshot.isDragging && "shadow-xl bg-card z-50 scale-[1.02] border-2 border-primary/60"
-                                      )}
-                                    >
-                                      <div className="flex items-center gap-2">
-                                        <Star className="h-3 w-3 text-warning fill-current flex-shrink-0" />
-                                        <div className="min-w-0 flex-1">
-                                          <div className="font-medium truncate">{tool.name}</div>
-                                          <div className="text-xs opacity-75 truncate">{tool.description}</div>
-                                        </div>
-                                      </div>
-                                    </div>
-                                  )}
-                                </Draggable>
-                              ))
-                            ) : (
-                              <div className="px-3 py-2 text-sm text-muted-foreground">
-                                No favorites yet.
+                      <div className="ml-6 mt-2 space-y-1">
+                        {favoriteTools.length > 0 ? (
+                          favoriteTools.map((tool) => (
+                            <div
+                              key={`fav-${tool.id}`}
+                              draggable
+                              onDragStart={() => setDraggedToolId(tool.id)}
+                              onDragEnd={() => setDraggedToolId(null)}
+                              onClick={() => addOperation(tool)}
+                              className={cn(
+                                "w-full text-left px-3 py-2 text-sm rounded-lg transition-all cursor-grab active:cursor-grabbing",
+                                "hover:bg-primary/10 hover:text-foreground border border-transparent hover:border-primary/30",
+                                "active:scale-[0.98]",
+                                draggedToolId === tool.id && "opacity-50"
+                              )}
+                            >
+                              <div className="flex items-center gap-2">
+                                <GripVertical className="h-3 w-3 text-muted-foreground flex-shrink-0" />
+                                <Star className="h-3 w-3 text-warning fill-current flex-shrink-0" />
+                                <div className="min-w-0 flex-1">
+                                  <div className="font-medium truncate">{tool.name}</div>
+                                  <div className="text-xs opacity-75 truncate">{tool.description}</div>
+                                </div>
                               </div>
-                            )}
-                            {provided.placeholder}
+                            </div>
+                          ))
+                        ) : (
+                          <div className="px-3 py-2 text-sm text-muted-foreground">
+                            No favorites yet.
                           </div>
                         )}
-                      </Droppable>
+                      </div>
                     )}
                     <div className="h-px bg-border/50 my-2 mx-3" />
                   </div>
@@ -850,38 +830,32 @@ export function RecipeBuilder({
                       </svg>
                     </button>
                     {expandedCategories.has('recent') && (
-                      <Droppable droppableId="tools-recent" isDropDisabled={true}>
-                        {(provided) => (
-                          <div ref={provided.innerRef} {...provided.droppableProps} className="ml-6 mt-2 space-y-1">
-                            {recentTools.map((tool, index) => (
-                              <Draggable key={`recent-${tool.id}`} draggableId={tool.id} index={index}>
-                                {(provided, snapshot) => (
-                                  <div
-                                    ref={provided.innerRef}
-                                    {...provided.draggableProps}
-                                    {...provided.dragHandleProps}
-                                    onClick={() => addOperation(tool)}
-                                    className={cn(
-                                      "w-full text-left px-3 py-2 text-sm rounded-lg transition-all duration-300 cursor-grab",
-                                      "hover:bg-muted/80 hover:text-foreground border border-transparent hover:border-border/50",
-                                      snapshot.isDragging && "shadow-xl bg-card border-2 border-primary/60 cursor-grabbing scale-[1.02]"
-                                    )}
-                                  >
-                                    <div className="flex items-center gap-2">
-                                      <GripVertical className="h-3 w-3 text-muted-foreground flex-shrink-0" />
-                                      <div className="min-w-0 flex-1">
-                                        <div className="font-medium truncate">{tool.name}</div>
-                                        <div className="text-xs opacity-75 truncate">{tool.description}</div>
-                                      </div>
-                                    </div>
-                                  </div>
-                                )}
-                              </Draggable>
-                            ))}
-                            {provided.placeholder}
+                      <div className="ml-6 mt-2 space-y-1">
+                        {recentTools.map((tool) => (
+                          <div
+                            key={`recent-${tool.id}`}
+                            draggable
+                            onDragStart={() => setDraggedToolId(tool.id)}
+                            onDragEnd={() => setDraggedToolId(null)}
+                            onClick={() => addOperation(tool)}
+                            className={cn(
+                              "w-full text-left px-3 py-2 text-sm rounded-lg transition-all cursor-grab active:cursor-grabbing",
+                              "hover:bg-primary/10 hover:text-foreground border border-transparent hover:border-primary/30",
+                              "active:scale-[0.98]",
+                              draggedToolId === tool.id && "opacity-50"
+                            )}
+                          >
+                            <div className="flex items-center gap-2">
+                              <GripVertical className="h-3 w-3 text-muted-foreground flex-shrink-0" />
+                              <Clock className="h-3 w-3 text-muted-foreground flex-shrink-0" />
+                              <div className="min-w-0 flex-1">
+                                <div className="font-medium truncate">{tool.name}</div>
+                                <div className="text-xs opacity-75 truncate">{tool.description}</div>
+                              </div>
+                            </div>
                           </div>
-                        )}
-                      </Droppable>
+                        ))}
+                      </div>
                     )}
                     <div className="h-px bg-border/50 my-2 mx-3" />
                   </div>
@@ -917,41 +891,34 @@ export function RecipeBuilder({
                         </svg>
                       </button>
                       {isExpanded && (
-                        <Droppable droppableId={`tools-${category.id}`} isDropDisabled={true}>
-                          {(provided) => (
-                            <div ref={provided.innerRef} {...provided.droppableProps} className="ml-6 mt-2">
-                              <div className="flex flex-col rounded-lg border border-border/40 bg-card/20 overflow-hidden">
-                                {filteredTools.map((tool, toolIndex) => (
-                                  <Draggable key={`${category.id}-${tool.id}`} draggableId={tool.id} index={toolIndex}>
-                                    {(provided, snapshot) => (
-                                      <div
-                                        ref={provided.innerRef}
-                                        {...provided.draggableProps}
-                                        {...provided.dragHandleProps}
-                                        onClick={() => addOperation(tool)}
-                                        className={cn(
-                                          "w-full text-left px-3 py-3 text-sm transition-all duration-300 cursor-grab",
-                                          "hover:bg-muted/80 hover:text-foreground",
-                                          "border-b border-border/40 last:border-0",
-                                          snapshot.isDragging && "shadow-xl bg-card border-2 border-primary/60 cursor-grabbing rounded-lg scale-[1.02]"
-                                        )}
-                                      >
-                                        <div className="flex items-center gap-2">
-                                          <GripVertical className="h-3 w-3 text-muted-foreground flex-shrink-0" />
-                                          <div className="min-w-0 flex-1">
-                                            <div className="font-medium">{tool.name}</div>
-                                            <div className="text-xs opacity-75 truncate mt-0.5">{tool.description}</div>
-                                          </div>
-                                        </div>
-                                      </div>
-                                    )}
-                                  </Draggable>
-                                ))}
+                        <div className="ml-6 mt-2">
+                          <div className="flex flex-col rounded-lg border border-border/40 bg-card/20 overflow-hidden">
+                            {filteredTools.map((tool) => (
+                              <div
+                                key={`${category.id}-${tool.id}`}
+                                draggable
+                                onDragStart={() => setDraggedToolId(tool.id)}
+                                onDragEnd={() => setDraggedToolId(null)}
+                                onClick={() => addOperation(tool)}
+                                className={cn(
+                                  "w-full text-left px-3 py-3 text-sm transition-all cursor-grab active:cursor-grabbing",
+                                  "hover:bg-primary/10 hover:text-foreground",
+                                  "border-b border-border/40 last:border-0",
+                                  "active:scale-[0.98]",
+                                  draggedToolId === tool.id && "opacity-50"
+                                )}
+                              >
+                                <div className="flex items-center gap-2">
+                                  <GripVertical className="h-3 w-3 text-muted-foreground flex-shrink-0" />
+                                  <div className="min-w-0 flex-1">
+                                    <div className="font-medium">{tool.name}</div>
+                                    <div className="text-xs opacity-75 truncate mt-0.5">{tool.description}</div>
+                                  </div>
+                                </div>
                               </div>
-                              {provided.placeholder}
-                            </div>
-                          )}
-                        </Droppable>
+                            ))}
+                          </div>
+                        </div>
                       )}
                     </div>
                   );
@@ -985,85 +952,160 @@ export function RecipeBuilder({
               </div>
             </CardHeader>
             <CardContent className="flex-1 p-2 overflow-y-auto">
-              <Droppable droppableId="recipe-operations" direction="vertical">
-                {(provided, snapshot) => (
-                  <div
-                    ref={provided.innerRef}
-                    {...provided.droppableProps}
-                    className={cn(
-                      "min-h-full space-y-2 rounded-lg transition-all duration-300",
-                      snapshot.isDraggingOver && "bg-primary/10 border-2 border-dashed border-primary/50 scale-[1.01]",
-                      recipe.operations.length === 0 && !snapshot.isDraggingOver && "flex flex-col items-center justify-center"
-                    )}
-                  >
-                    {recipe.operations.length === 0 && !snapshot.isDraggingOver ? (
-                      <div className="text-center text-muted-foreground py-12">
-                        <Settings className="h-10 w-10 mb-2 opacity-30 mx-auto" />
-                        <p className="text-sm">No operations yet</p>
-                        <p className="text-xs mt-1">Drag tools from the left or click to add</p>
-                      </div>
-                    ) : (
-                      recipe.operations.map((operation, index) => (
-                        <Draggable key={operation.id} draggableId={operation.id} index={index}>
-                          {(provided, snapshot) => (
-                            <div
-                              ref={provided.innerRef}
-                              {...provided.draggableProps}
-                              style={provided.draggableProps.style}
-                              className={cn(
-                                "border border-border/50 rounded-lg bg-card shadow-sm animate-in fade-in-0 slide-in-from-left-4 duration-300",
-                                snapshot.isDragging && "shadow-xl border-primary/60 bg-card/95 z-50 scale-[1.02]",
-                                !operation.enabled && "opacity-50"
-                              )}
-                            >
-                              <div className="p-3">
-                                <div className="flex items-center justify-between">
-                                  <div {...provided.dragHandleProps} className={cn("flex items-center gap-2 flex-1 min-w-0", snapshot.isDragging ? "cursor-grabbing" : "cursor-grab")}>
-                                    <GripVertical className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-                                    <span className="font-medium text-sm truncate">{operation.tool.name}</span>
-                                    {!validateOperation(operation) && <AlertCircle className="h-4 w-4 text-destructive flex-shrink-0" />}
-                                    {operation.result?.success && <CheckCircle className="h-4 w-4 text-success flex-shrink-0" />}
+              <div
+                onDragOver={(e) => {
+                  if (draggedToolId) {
+                    e.preventDefault();
+                    setIsPipelineDropTarget(true);
+                  }
+                }}
+                onDragEnter={(e) => {
+                  if (draggedToolId) {
+                    e.preventDefault();
+                    setIsPipelineDropTarget(true);
+                  }
+                }}
+                onDragLeave={(e) => {
+                  // Only trigger if leaving the container, not children
+                  if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+                    setIsPipelineDropTarget(false);
+                  }
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  if (draggedToolId) {
+                    const tool = allTools.find(t => t.id === draggedToolId);
+                    if (tool) {
+                      addOperation(tool);
+                    }
+                    setDraggedToolId(null);
+                    setIsPipelineDropTarget(false);
+                  }
+                }}
+                className={cn(
+                  "min-h-full space-y-2 rounded-lg transition-all duration-200",
+                  recipe.operations.length === 0 && "flex flex-col items-center justify-center",
+                  isPipelineDropTarget && "bg-primary/10 border-2 border-dashed border-primary ring-2 ring-primary/20"
+                )}
+              >
+                {recipe.operations.length === 0 ? (
+                  <div className="text-center text-muted-foreground py-12">
+                    <Settings className="h-10 w-10 mb-2 opacity-30 mx-auto" />
+                    <p className="text-sm">{isPipelineDropTarget ? "Drop to add tool" : "No operations yet"}</p>
+                    <p className="text-xs mt-1">{isPipelineDropTarget ? "" : "Drag or click tools from the left"}</p>
+                  </div>
+                ) : (
+                  recipe.operations.map((operation, index) => (
+                    <div
+                      key={operation.id}
+                      draggable
+                      onDragStart={() => setDraggedOpId(operation.id)}
+                      onDragEnd={() => {
+                        if (draggedOpId && dragOverIndex !== null) {
+                          const fromIndex = recipe.operations.findIndex(op => op.id === draggedOpId);
+                          if (fromIndex !== -1 && fromIndex !== dragOverIndex) {
+                            reorderOperations(fromIndex, dragOverIndex);
+                          }
+                        }
+                        setDraggedOpId(null);
+                        setDragOverIndex(null);
+                      }}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        setDragOverIndex(index);
+                      }}
+                      onDragLeave={() => setDragOverIndex(null)}
+                      className={cn(
+                        "border border-border/50 rounded-lg bg-card shadow-sm transition-all duration-200",
+                        draggedOpId === operation.id && "opacity-50 scale-[0.98]",
+                        dragOverIndex === index && draggedOpId !== operation.id && "ring-2 ring-primary border-primary",
+                        !operation.enabled && "opacity-50"
+                      )}
+                    >
+                      <div className="p-3">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2 flex-1 min-w-0 cursor-grab active:cursor-grabbing">
+                            <GripVertical className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                            <span className="font-medium text-sm truncate">{operation.tool.name}</span>
+                            {!validateOperation(operation) && <AlertCircle className="h-4 w-4 text-destructive flex-shrink-0" />}
+                            {operation.result?.success && <CheckCircle className="h-4 w-4 text-success flex-shrink-0" />}
+                          </div>
+                          <div className="flex items-center gap-1 flex-shrink-0">
+                            <Button variant="ghost" size="sm" onClick={() => moveOperationUp(operation.id)} className="h-7 w-7 p-0" title="Move up"><ChevronUp className="h-4 w-4" /></Button>
+                            <Button variant="ghost" size="sm" onClick={() => moveOperationDown(operation.id)} className="h-7 w-7 p-0" title="Move down"><ChevronDown className="h-4 w-4" /></Button>
+                            <Button variant="ghost" size="sm" onClick={() => toggleOperationEnabled(operation.id)} className="h-7 w-7 p-0" title={operation.enabled ? "Disable" : "Enable"}>{operation.enabled ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}</Button>
+                            <Button variant="ghost" size="sm" onClick={() => removeOperation(operation.id)} className="h-7 w-7 p-0 text-destructive hover:text-destructive" title="Delete"><Trash2 className="h-4 w-4" /></Button>
+                          </div>
+                        </div>
+                        {operation.tool.inputs.filter(inp => inp.name !== 'text').length > 0 && (
+                          <div className="mt-2 space-y-1.5 border-t border-border/30 pt-2">
+                            {operation.tool.inputs.filter(inp => inp.name !== 'text').map(inp => (
+                              <div key={inp.name}>
+                                <label className="text-xs font-medium text-muted-foreground">{inp.label}</label>
+                                {inp.type === 'textarea' ? (
+                                  <Textarea value={String(operation.inputs[inp.name] ?? '')} onChange={(e) => updateOperationInput(operation.id, inp.name, e.target.value)} placeholder={inp.placeholder} className="h-14 text-xs mt-0.5" />
+                                ) : inp.type === 'select' ? (
+                                  <Select
+                                    value={String(operation.inputs[inp.name] ?? inp.defaultValue ?? '')}
+                                    onChange={(value) => updateOperationInput(operation.id, inp.name, value)}
+                                    options={inp.options || []}
+                                    className="text-xs"
+                                  />
+                                ) : inp.type === 'checkbox' ? (
+                                  <div className="flex items-center gap-2 mt-0.5"><input type="checkbox" checked={Boolean(operation.inputs[inp.name])} onChange={(e) => updateOperationInput(operation.id, inp.name, e.target.checked)} className="rounded" /></div>
+                                ) : inp.type === 'number' ? (
+                                  <div className="flex items-center gap-1 mt-0.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const currentVal = Number(operation.inputs[inp.name] ?? inp.defaultValue ?? 0);
+                                        const minVal = inp.min ?? -Infinity;
+                                        const newVal = Math.max(minVal, currentVal - 1);
+                                        updateOperationInput(operation.id, inp.name, newVal);
+                                      }}
+                                      className="flex items-center justify-center h-7 w-7 rounded-md border border-border/60 bg-muted/50 hover:bg-primary/10 hover:border-primary/50 hover:text-primary active:scale-95 transition-all duration-150 shadow-sm"
+                                      title="Decrease"
+                                    >
+                                      <Minus className="h-3.5 w-3.5" />
+                                    </button>
+                                    <Input
+                                      type="number"
+                                      value={String(operation.inputs[inp.name] ?? inp.defaultValue ?? '')}
+                                      onChange={(e) => {
+                                        const val = e.target.value;
+                                        updateOperationInput(operation.id, inp.name, val === '' ? '' : Number(val));
+                                      }}
+                                      placeholder={inp.placeholder}
+                                      className="text-xs h-7 w-16 text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                      min={inp.min}
+                                      max={inp.max}
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const currentVal = Number(operation.inputs[inp.name] ?? inp.defaultValue ?? 0);
+                                        const maxVal = inp.max ?? Infinity;
+                                        const newVal = Math.min(maxVal, currentVal + 1);
+                                        updateOperationInput(operation.id, inp.name, newVal);
+                                      }}
+                                      className="flex items-center justify-center h-7 w-7 rounded-md border border-border/60 bg-muted/50 hover:bg-primary/10 hover:border-primary/50 hover:text-primary active:scale-95 transition-all duration-150 shadow-sm"
+                                      title="Increase"
+                                    >
+                                      <Plus className="h-3.5 w-3.5" />
+                                    </button>
                                   </div>
-                                  <div className="flex items-center gap-1 flex-shrink-0">
-                                    <Button variant="ghost" size="sm" onClick={() => moveOperationUp(operation.id)} className="h-7 w-7 p-0" title="Move up"><ChevronUp className="h-4 w-4" /></Button>
-                                    <Button variant="ghost" size="sm" onClick={() => moveOperationDown(operation.id)} className="h-7 w-7 p-0" title="Move down"><ChevronDown className="h-4 w-4" /></Button>
-                                    <Button variant="ghost" size="sm" onClick={() => toggleOperationEnabled(operation.id)} className="h-7 w-7 p-0" title={operation.enabled ? "Disable" : "Enable"}>{operation.enabled ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}</Button>
-                                    <Button variant="ghost" size="sm" onClick={() => removeOperation(operation.id)} className="h-7 w-7 p-0 text-destructive hover:text-destructive" title="Delete"><Trash2 className="h-4 w-4" /></Button>
-                                  </div>
-                                </div>
-                                {operation.tool.inputs.filter(inp => inp.name !== 'text').length > 0 && (
-                                  <div className="mt-2 space-y-1.5 border-t border-border/30 pt-2">
-                                    {operation.tool.inputs.filter(inp => inp.name !== 'text').map(inp => (
-                                      <div key={inp.name}>
-                                        <label className="text-xs font-medium text-muted-foreground">{inp.label}</label>
-                                        {inp.type === 'textarea' ? (
-                                          <Textarea value={String(operation.inputs[inp.name] ?? '')} onChange={(e) => updateOperationInput(operation.id, inp.name, e.target.value)} placeholder={inp.placeholder} className="h-14 text-xs mt-0.5" />
-                                        ) : inp.type === 'select' ? (
-                                          <Select
-                                            value={String(operation.inputs[inp.name] ?? inp.defaultValue ?? '')}
-                                            onChange={(value) => updateOperationInput(operation.id, inp.name, value)}
-                                            options={inp.options || []}
-                                            className="text-xs"
-                                          />
-                                        ) : inp.type === 'checkbox' ? (
-                                          <div className="flex items-center gap-2 mt-0.5"><input type="checkbox" checked={Boolean(operation.inputs[inp.name])} onChange={(e) => updateOperationInput(operation.id, inp.name, e.target.checked)} className="rounded" /></div>
-                                        ) : (
-                                          <Input type={inp.type} value={String(operation.inputs[inp.name] ?? '')} onChange={(e) => updateOperationInput(operation.id, inp.name, e.target.value)} placeholder={inp.placeholder} className="text-xs h-7 mt-0.5" min={inp.min} max={inp.max} />
-                                        )}
-                                      </div>
-                                    ))}
-                                  </div>
+                                ) : (
+                                  <Input type={inp.type} value={String(operation.inputs[inp.name] ?? '')} onChange={(e) => updateOperationInput(operation.id, inp.name, e.target.value)} placeholder={inp.placeholder} className="text-xs h-7 mt-0.5" min={inp.min} max={inp.max} />
                                 )}
                               </div>
-                            </div>
-                          )}
-                        </Draggable>
-                      ))
-                    )}
-                    {provided.placeholder}
-                  </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))
                 )}
-              </Droppable>
+              </div>
             </CardContent>
           </Card>
 
@@ -1297,7 +1339,7 @@ export function RecipeBuilder({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </DragDropContext >
+    </>
   );
 }
 

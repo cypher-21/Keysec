@@ -37,6 +37,7 @@ import { useToast } from '@/hooks/use-toast';
 // Inner component that uses useSearchParams
 function RecipesPageContent() {
   const [currentRecipe, setCurrentRecipe] = useState<Recipe | null>(null);
+  const [sharedInput, setSharedInput] = useState<string | undefined>();
   const [savedRecipes, setSavedRecipes] = useState<Recipe[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [showBuilder, setShowBuilder] = useState(false);
@@ -65,6 +66,7 @@ function RecipesPageContent() {
         const result = engine.deserializeFromUrl(encodedRecipe);
         if (result) {
           setCurrentRecipe(result.recipe);
+          setSharedInput(result.input);
           setShowBuilder(true);
           toast({
             variant: "success",
@@ -215,6 +217,7 @@ function RecipesPageContent() {
         <div className="flex-1 p-4 overflow-hidden">
           <RecipeBuilder
             initialRecipe={currentRecipe || undefined}
+            initialInput={sharedInput}
             onSave={handleSaveRecipe}
             onBack={() => setShowBuilder(false)}
             className="h-full"
