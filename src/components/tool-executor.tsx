@@ -8,6 +8,7 @@ import { CardContent, CardDescription, CardHeader, CardTitle } from '@/component
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { Tool, ToolInput, ToolResult } from '@/types';
 import { copyToClipboard, cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -535,31 +536,13 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
       case 'select':
         return (
           <div className="space-y-1">
-            <select
+            <Select
               value={String(rawValue ?? '')}
-              onChange={(e) => handleInputChange(inputConfig.name, e.target.value)}
-              onBlur={() => setTouched(prev => ({ ...prev, [inputConfig.name]: true }))}
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 appearance-none cursor-pointer hover:bg-muted/50 transition-colors bg-card"
-              style={{
-                colorScheme: 'dark',
-                backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23999' d='M6 9L1 4h10z'/%3E%3C/svg%3E")`,
-                backgroundRepeat: 'no-repeat',
-                backgroundPosition: 'right 0.75rem center',
-                paddingRight: '2.5rem'
-              }}
+              onChange={(value) => handleInputChange(inputConfig.name, value)}
+              options={inputConfig.options || []}
               disabled={false}
               aria-invalid={errors.length > 0}
-            >
-              {inputConfig.options?.map((option) => (
-                <option
-                  key={option.value}
-                  value={option.value}
-                  className="bg-popover text-popover-foreground"
-                >
-                  {option.label}
-                </option>
-              ))}
-            </select>
+            />
             {errors.length > 0 && tool.category !== 'parsers' && (
               <div className="text-xs text-destructive">
                 {errors.map((err, idx) => <div key={idx}>• {err}</div>)}

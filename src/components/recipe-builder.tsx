@@ -35,6 +35,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { Select } from '@/components/ui/select';
 import { Tool } from '@/types';
 import { Recipe, RecipeOperation, RecipeEngine, RecipeExecution } from '@/core/recipe';
 import { allTools, categories as allCategories } from '@/core/registry';
@@ -44,6 +45,9 @@ import { categoryIcons } from '@/lib/category-ui';
 import { useDebouncedAsync } from '@/hooks/use-debounced-async';
 import { runMagicChain, detectEncoding, MagicResult, getToolById } from '@/lib/magic-detection';
 import { useFavorites } from '@/hooks/use-favorites';
+import { useRecentTools } from '@/hooks/use-recent-tools';
+import { useKeyboardShortcuts } from '@/hooks/use-keyboard-shortcuts';
+import { CommandPalette } from '@/components/command-palette';
 import Link from 'next/link';
 
 
@@ -87,11 +91,23 @@ export function RecipeBuilder({
   const [inputHasMagic, setInputHasMagic] = useState(false);
   const [outputHasMagic, setOutputHasMagic] = useState(false);
 
+  // Resizable Input/Output panels state
+  const [splitRatio, setSplitRatio] = useState(0.5); // 0.0 to 1.0, represents Input panel's share
+  const [isDraggingSplit, setIsDraggingSplit] = useState(false);
+  const splitContainerRef = useRef<HTMLDivElement>(null);
+
+
+  // Command Palette state
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+
   const { toast } = useToast();
 
   const { theme, setTheme } = useTheme();
   const { getFavoriteTools } = useFavorites();
   const recipeEngine = RecipeEngine.getInstance();
+
+  // Get recent tools mapped to actual tool objects
+
 
   // Get recipe-safe categories (exclude informational tools and recipe-incompatible tools)
   const recipeSafeCategories = useMemo(() => {
@@ -167,6 +183,50 @@ export function RecipeBuilder({
       document.removeEventListener('keydown', onKey);
     };
   }, [exportMenuOpen]);
+
+  // Handle split divider drag
+  useEffect(() => {
+    if (!isDraggingSplit) return;
+
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!splitContainerRef.current) return;
+      const rect = splitContainerRef.current.getBoundingClientRect();
+      const y = e.clientY - rect.top;
+      const containerHeight = rect.height;
+      // Calculate ratio with min/max constraints (20% - 80%)
+      const newRatio = Math.max(0.2, Math.min(0.8, y / containerHeight));
+      setSplitRatio(newRatio);
+    };
+
+    const handleMouseUp = () => {
+      setIsDraggingSplit(false);
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+    };
+
+    document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseup', handleMouseUp);
+    document.body.style.cursor = 'row-resize';
+    document.body.style.userSelect = 'none';
+
+    return () => {
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+    };
+  }, [isDraggingSplit]);
+
+  // Keyboard shortcuts for Command Palette
+  useKeyboardShortcuts([
+    {
+      key: 'k',
+      ctrlKey: true,
+      description: 'Open command palette',
+      action: () => setCommandPaletteOpen(true),
+      scope: 'global'
+    }
+  ]);
 
   // Check for magic detection availability when input/output changes
   useEffect(() => {
@@ -457,7 +517,7 @@ export function RecipeBuilder({
               <div className="flex-1 min-w-0">
                 <h2 className="text-lg font-semibold truncate">{recipe.name || 'Untitled Recipe'}</h2>
               </div>
-              <div className="flex items-center gap-2 overflow-x-auto pb-2 -mb-2 no-scrollbar mask-fade-right">
+              <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
                 <Button variant="outline" size="sm" asChild title="Home" className="border-border/60 flex-shrink-0">
                   <Link href="/"><HomeIcon className="h-4 w-4" /></Link>
                 </Button>
@@ -506,11 +566,77 @@ export function RecipeBuilder({
           </CardHeader>
         </Card>
 
-        {/* Main 3-column layout - Responsive: scrollable on mobile, fixed on desktop */}
-        <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-2 min-h-0 lg:overflow-hidden h-full lg:h-auto">
+        {/* Main layout - Mobile: stacked (Input/Output first), Desktop: 3-column grid */}
+        <div className="flex-1 flex flex-col lg:grid lg:grid-cols-12 gap-2 min-h-0 overflow-auto lg:overflow-hidden">
 
-          {/* LEFT: Operations Sidebar - col-span-3 */}
-          <div className={cn("lg:col-span-3 flex flex-col lg:h-full h-[500px] overflow-hidden rounded-lg border-r border-border/50 mb-4 lg:mb-0", panelStyles)}>
+          {/* MOBILE: Input/Output first for better UX */}
+          <div className="lg:hidden flex flex-col gap-2 mb-2">
+            {/* Mobile Input */}
+            <Card className={cn("flex flex-col min-h-[200px] max-h-[300px] overflow-hidden", panelStyles)}>
+              <CardHeader className="py-2 px-3 flex-shrink-0 border-b border-border/40">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-sm font-medium">Input</CardTitle>
+                  <div className="flex items-center gap-1">
+                    {inputHasMagic && (
+                      <Button variant="ghost" size="sm" onClick={() => runMagic('input')} className="h-7 w-7 p-0 animate-pulse" title="Magic">
+                        <Wand2 className="h-4 w-4 text-primary" />
+                      </Button>
+                    )}
+                    {input && (
+                      <>
+                        <Button variant="ghost" size="sm" onClick={async () => {
+                          try { await navigator.clipboard.writeText(input); toast({ variant: "success", title: "Copied" }); }
+                          catch (err) { toast({ variant: "destructive", title: "Failed", description: String(err) }); }
+                        }} className="h-7 w-7 p-0" title="Copy"><Copy className="h-4 w-4" /></Button>
+                        <Button variant="ghost" size="sm" onClick={clearInput} className="h-7 w-7 p-0" title="Clear"><X className="h-4 w-4" /></Button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="flex-1 p-0 overflow-hidden">
+                <Textarea value={input} onChange={(e) => setInput(e.target.value)} placeholder="Enter your input..." className="h-full w-full resize-none border-0 rounded-none text-sm font-mono p-3 focus-visible:ring-0" />
+              </CardContent>
+            </Card>
+
+            {/* Mobile Output */}
+            <Card className={cn("flex flex-col min-h-[200px] max-h-[300px] overflow-hidden", panelStyles)}>
+              <CardHeader className="py-2 px-3 flex-shrink-0 border-b border-border/40">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-sm font-medium">Output</CardTitle>
+                  <div className="flex items-center gap-1">
+                    {outputHasMagic && (
+                      <Button variant="ghost" size="sm" onClick={() => runMagic('output')} className="h-7 w-7 p-0 animate-pulse" title="Magic">
+                        <Wand2 className="h-4 w-4 text-primary" />
+                      </Button>
+                    )}
+                    {output && (
+                      <>
+                        <Button variant="ghost" size="sm" onClick={async () => {
+                          try { await navigator.clipboard.writeText(output); toast({ variant: "success", title: "Copied" }); }
+                          catch (err) { toast({ variant: "destructive", title: "Failed", description: String(err) }); }
+                        }} className="h-7 w-7 p-0" title="Copy"><Copy className="h-4 w-4" /></Button>
+                        <Button variant="ghost" size="sm" onClick={clearOutput} className="h-7 w-7 p-0" title="Clear"><X className="h-4 w-4" /></Button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="flex-1 p-0 overflow-hidden">
+                {output.trim().startsWith('data:image/') ? (
+                  <div className="flex-1 overflow-auto p-3 flex items-center justify-center bg-muted/20">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={output} alt="Output" className="max-w-full max-h-full object-contain rounded-lg" />
+                  </div>
+                ) : (
+                  <Textarea value={output} readOnly placeholder="Output..." className="h-full resize-none border-0 rounded-none font-mono text-sm p-3 focus-visible:ring-0" />
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* LEFT: Operations Sidebar - hidden on mobile initially, shown after I/O */}
+          <div className={cn("lg:col-span-3 flex flex-col min-h-[300px] lg:h-full overflow-hidden rounded-lg border-r border-border/50 order-3 lg:order-1", panelStyles)}>
             {/* Search Header */}
             <div className="p-3 border-b border-border/50 flex-shrink-0">
               <div className="relative group">
@@ -802,8 +928,8 @@ export function RecipeBuilder({
             </div>
           </div>
 
-          {/* CENTER: Recipe Pipeline - reduced from col-span-5 to col-span-4 */}
-          <Card className={cn("lg:col-span-4 flex flex-col h-full overflow-hidden", panelStyles)}>
+          {/* CENTER: Recipe Pipeline - order-2 on mobile, col-span-4 on desktop */}
+          <Card className={cn("lg:col-span-4 flex flex-col min-h-[250px] lg:h-full overflow-hidden order-2 lg:order-2", panelStyles)}>
             <CardHeader className="py-2 px-3 flex-shrink-0 border-b border-border/40">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-sm font-medium">Recipe ({recipe.operations.length})</CardTitle>
@@ -881,9 +1007,12 @@ export function RecipeBuilder({
                                         {inp.type === 'textarea' ? (
                                           <Textarea value={String(operation.inputs[inp.name] ?? '')} onChange={(e) => updateOperationInput(operation.id, inp.name, e.target.value)} placeholder={inp.placeholder} className="h-14 text-xs mt-0.5" />
                                         ) : inp.type === 'select' ? (
-                                          <select value={String(operation.inputs[inp.name] ?? inp.defaultValue ?? '')} onChange={(e) => updateOperationInput(operation.id, inp.name, e.target.value)} className="w-full p-1.5 border border-border/60 rounded text-xs mt-0.5 bg-background">
-                                            {inp.options?.map(option => (<option key={option.value} value={option.value}>{option.label}</option>))}
-                                          </select>
+                                          <Select
+                                            value={String(operation.inputs[inp.name] ?? inp.defaultValue ?? '')}
+                                            onChange={(value) => updateOperationInput(operation.id, inp.name, value)}
+                                            options={inp.options || []}
+                                            className="text-xs"
+                                          />
                                         ) : inp.type === 'checkbox' ? (
                                           <div className="flex items-center gap-2 mt-0.5"><input type="checkbox" checked={Boolean(operation.inputs[inp.name])} onChange={(e) => updateOperationInput(operation.id, inp.name, e.target.checked)} className="rounded" /></div>
                                         ) : (
@@ -906,9 +1035,10 @@ export function RecipeBuilder({
             </CardContent>
           </Card>
 
-          {/* RIGHT: Stacked Input/Output - col-span-5 */}
-          <div className="lg:col-span-5 flex flex-col gap-2 h-full overflow-hidden">
-            <Card className={cn("flex-1 flex flex-col min-h-0 overflow-hidden", panelStyles)}>
+          {/* RIGHT: Stacked Input/Output with resizable divider - hidden on mobile (shown above), visible on desktop */}
+          <div ref={splitContainerRef} className="hidden lg:flex lg:col-span-5 flex-col h-full overflow-hidden order-3">
+            {/* Input Panel */}
+            <Card className={cn("flex flex-col overflow-hidden", panelStyles)} style={{ height: `calc(${splitRatio * 100}% - 4px)` }}>
               <CardHeader className="py-2.5 px-4 flex-shrink-0 border-b border-border/40 h-12">
                 <div className="flex items-center justify-between h-full">
                   <CardTitle className="text-base font-medium">Input</CardTitle>
@@ -941,7 +1071,25 @@ export function RecipeBuilder({
               </CardContent>
             </Card>
 
-            <Card className={cn("flex-1 flex flex-col min-h-0 overflow-hidden", panelStyles)}>
+            {/* Draggable Divider */}
+            <div
+              className={cn(
+                "h-2 flex-shrink-0 cursor-row-resize flex items-center justify-center group transition-colors",
+                isDraggingSplit ? "bg-primary/20" : "hover:bg-muted/80"
+              )}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                setIsDraggingSplit(true);
+              }}
+            >
+              <div className={cn(
+                "w-12 h-1 rounded-full transition-all",
+                isDraggingSplit ? "bg-primary w-16" : "bg-border group-hover:bg-primary/50 group-hover:w-16"
+              )} />
+            </div>
+
+            {/* Output Panel */}
+            <Card className={cn("flex flex-col overflow-hidden", panelStyles)} style={{ height: `calc(${(1 - splitRatio) * 100}% - 4px)` }}>
               <CardHeader className="py-2.5 px-4 flex-shrink-0 border-b border-border/40 h-12">
                 <div className="flex items-center justify-between h-full">
                   <CardTitle className="text-base font-medium">Output</CardTitle>
@@ -1072,6 +1220,15 @@ export function RecipeBuilder({
           </div>
         )
       }
+      {/* Command Palette */}
+      <CommandPalette
+        open={commandPaletteOpen}
+        onOpenChange={setCommandPaletteOpen}
+        categories={allCategories}
+        onToolSelect={(tool) => addOperation(tool)}
+        recentTools={recentTools}
+        favoriteTools={favoriteTools}
+      />
     </DragDropContext >
   );
 }

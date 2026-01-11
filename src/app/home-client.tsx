@@ -33,15 +33,19 @@ export function HomeClient() {
     const [searchQuery, setSearchQuery] = useState('');
     const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
     const [searchFocused, setSearchFocused] = useState(false);
+    const [selectedSearchIndex, setSelectedSearchIndex] = useState(-1);
     const searchInputRef = useRef<HTMLInputElement>(null);
     const searchContainerRef = useRef<HTMLDivElement>(null);
     const searchResultsRef = useRef<HTMLDivElement>(null);
+    const searchItemRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
-    // Reset scroll when search query changes
+    // Reset scroll and selection when search query changes
     useEffect(() => {
         if (searchResultsRef.current) {
             searchResultsRef.current.scrollTop = 0;
         }
+        // Auto-select first result when searching, reset when cleared
+        setSelectedSearchIndex(searchQuery.trim() ? 0 : -1);
     }, [searchQuery]);
     const { addRecentTool, getRecentTools } = useRecentTools();
     const { favorites } = useFavorites();
@@ -105,6 +109,49 @@ export function HomeClient() {
             )
             .slice(0, 8); // Show max 8 results
     }, [searchQuery]);
+
+    // Handle keyboard navigation in search
+    const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+        if (!searchFocused || searchResults.length === 0) return;
+
+        switch (e.key) {
+            case 'ArrowDown':
+                e.preventDefault();
+                setSelectedSearchIndex(prev =>
+                    prev < searchResults.length - 1 ? prev + 1 : 0
+                );
+                break;
+            case 'ArrowUp':
+                e.preventDefault();
+                setSelectedSearchIndex(prev =>
+                    prev > 0 ? prev - 1 : searchResults.length - 1
+                );
+                break;
+            case 'Enter':
+                e.preventDefault();
+                if (selectedSearchIndex >= 0 && selectedSearchIndex < searchResults.length) {
+                    handleToolSelect(searchResults[selectedSearchIndex]);
+                    setSearchFocused(false);
+                }
+                break;
+            case 'Escape':
+                e.preventDefault();
+                setSearchFocused(false);
+                setSearchQuery('');
+                searchInputRef.current?.blur();
+                break;
+        }
+    };
+
+    // Scroll selected item into view
+    useEffect(() => {
+        if (selectedSearchIndex >= 0 && searchItemRefs.current[selectedSearchIndex]) {
+            searchItemRefs.current[selectedSearchIndex]?.scrollIntoView({
+                block: 'nearest',
+                behavior: 'smooth'
+            });
+        }
+    }, [selectedSearchIndex]);
 
     // Close search dropdown when clicking outside
     useEffect(() => {
@@ -315,6 +362,7 @@ export function HomeClient() {
                                             value={searchQuery}
                                             onChange={(e) => setSearchQuery(e.target.value)}
                                             onFocus={() => setSearchFocused(true)}
+                                            onKeyDown={handleSearchKeyDown}
                                             className="w-full h-14 pl-12 pr-24 text-lg bg-card border-2 border-border rounded-2xl outline-none transition-all duration-200 focus:border-primary focus:ring-4 focus:ring-primary/10 placeholder:text-muted-foreground"
                                         />
                                         {searchQuery ? (
@@ -343,21 +391,40 @@ export function HomeClient() {
                                                     <span className="text-sm font-semibold text-foreground">Search Results ({searchResults.length})</span>
                                                 </div>
                                                 <div ref={searchResultsRef} className="max-h-80 overflow-y-auto p-2">
-                                                    {searchResults.map((tool) => (
+                                                    {searchResults.map((tool, index) => (
                                                         <button
                                                             key={tool.id}
+                                                            ref={(el) => { searchItemRefs.current[index] = el; }}
                                                             onClick={() => {
                                                                 handleToolSelect(tool);
                                                                 setSearchFocused(false);
                                                             }}
-                                                            className="w-full text-left px-3 py-3 text-sm rounded-lg hover:bg-accent border border-transparent hover:border-border transition-all flex items-center gap-3"
+                                                            onMouseEnter={() => setSelectedSearchIndex(index)}
+                                                            className={cn(
+                                                                "w-full text-left px-3 py-3 text-sm rounded-lg transition-colors flex items-center gap-3 border-2",
+                                                                selectedSearchIndex === index
+                                                                    ? "bg-primary/15 border-primary/50 text-foreground shadow-md ring-2 ring-primary/20"
+                                                                    : "border-transparent hover:bg-accent hover:border-border"
+                                                            )}
                                                         >
-                                                            <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-                                                                <Search className="h-4 w-4 text-primary" />
+                                                            <div className={cn(
+                                                                "w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors",
+                                                                selectedSearchIndex === index ? "bg-primary text-primary-foreground" : "bg-primary/10"
+                                                            )}>
+                                                                <Search className={cn("h-4 w-4", selectedSearchIndex === index ? "text-primary-foreground" : "text-primary")} />
                                                             </div>
                                                             <div className="min-w-0 flex-1">
-                                                                <div className="font-medium truncate text-foreground">{tool.name}</div>
+                                                                <div className={cn("font-medium truncate", selectedSearchIndex === index && "text-primary")}>{tool.name}</div>
                                                                 <div className="text-xs text-muted-foreground truncate">{tool.description}</div>
+                                                            </div>
+                                                            <div className={cn(
+                                                                "flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all flex-shrink-0",
+                                                                selectedSearchIndex === index
+                                                                    ? "bg-primary text-primary-foreground shadow-sm"
+                                                                    : "bg-muted/50 text-muted-foreground/50"
+                                                            )}>
+                                                                <span>Enter</span>
+                                                                <span className="text-sm">↵</span>
                                                             </div>
                                                         </button>
                                                     ))}

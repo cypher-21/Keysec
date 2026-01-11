@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 
 import { Search, Hash, Moon, Sun, Star, BookOpen, Home, Clock, Sparkles } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -58,6 +58,16 @@ export function Sidebar({ categories, selectedTool, onToolSelect, onSearch, onCl
       setExpandedCategories(new Set(manuallyExpandedCategories));
     }
   }, [searchQuery, categories, manuallyExpandedCategories]);
+
+  // Reference to the scrollable container
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  // Reset scroll position when search query changes
+  useEffect(() => {
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTop = 0;
+    }
+  }, [searchQuery]);
 
   // Use favorites from props if provided, otherwise get from hook
   const visibleTools = categories.flatMap((c) => c.tools);
@@ -210,7 +220,7 @@ export function Sidebar({ categories, selectedTool, onToolSelect, onSearch, onCl
       </div>
 
       {/* Enhanced Categories */}
-      <div className="flex-1 overflow-y-auto scrollbar-thin p-3 transition-all duration-300 ease-in-out">
+      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto scrollbar-thin p-3 transition-all duration-300 ease-in-out">
         <div className="space-y-2">
           {/* Favorites Section - Always visible */}
           <div className="animate-fade-in">

@@ -39,11 +39,13 @@ export function CommandPalette({
 
   const listRef = useRef<HTMLDivElement>(null);
 
-  // Reset scroll when search changes
+  // Reset scroll when search changes - use requestAnimationFrame to ensure DOM is updated
   useEffect(() => {
-    if (listRef.current) {
-      listRef.current.scrollTop = 0;
-    }
+    requestAnimationFrame(() => {
+      if (listRef.current) {
+        listRef.current.scrollTop = 0;
+      }
+    });
   }, [search]);
 
   const getCategoryIcon = (categoryId: string) => {
@@ -94,7 +96,7 @@ export function CommandPalette({
         <VisuallyHidden.Root>
           <DialogTitle>Command Palette - Search Tools</DialogTitle>
         </VisuallyHidden.Root>
-        <Command className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5">
+        <Command shouldFilter={!search} className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5 [&_[cmdk-item][data-selected=true]]:bg-primary/15 [&_[cmdk-item][data-selected=true]]:border-2 [&_[cmdk-item][data-selected=true]]:border-primary/50 [&_[cmdk-item][data-selected=true]]:shadow-md [&_[cmdk-item][data-selected=true]]:ring-2 [&_[cmdk-item][data-selected=true]]:ring-primary/20">
           <div className="flex items-center border-b px-3">
             <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
             <Command.Input
@@ -187,8 +189,8 @@ export function CommandPalette({
               </Command.Group>
             )}
 
-            {/* All Categories */}
-            {categories.map((category) => {
+            {/* All Categories - only show when NOT searching */}
+            {!search && categories.map((category) => {
               const Icon = getCategoryIcon(category.id);
               return (
                 <Command.Group key={category.id} heading={category.name}>
@@ -215,6 +217,18 @@ export function CommandPalette({
 
           <div className="border-t p-2 text-xs text-muted-foreground flex items-center justify-between">
             <div className="flex gap-4">
+              <div className="flex items-center gap-1">
+                <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium">
+                  ↑↓
+                </kbd>
+                <span>Navigate</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium">
+                  Enter
+                </kbd>
+                <span>Select</span>
+              </div>
               <div className="flex items-center gap-1">
                 <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium">
                   Esc
