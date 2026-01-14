@@ -388,11 +388,11 @@ export function RecipeBuilder({
   const applyMagicSuggestion = () => {
     if (!magicResult) return;
 
-    // Add each tool in the chain to the recipe
+    // Add each tool in the chain to the recipe, preserving detected inputs (e.g., delimiter)
     for (const detection of magicResult.chain) {
       const tool = getToolById(detection.toolId);
       if (tool) {
-        recipeEngine.addOperationToRecipe(recipe, tool);
+        recipeEngine.addOperationToRecipe(recipe, tool, undefined, detection.detectedInputs);
       }
     }
     setRecipe({ ...recipe });

@@ -125,29 +125,56 @@ export const certificatesTools: Tool[] = [
     {
         id: 'x509-parser',
         name: 'X.509 Certificate Parser',
-        description: 'Parse X.509 certificates',
+        description: 'Parse and analyze X.509 certificates',
         category: 'certificates',
-        keywords: ['x509', 'certificate', 'ssl', 'tls', 'parse'],
+        keywords: ['x509', 'certificate', 'ssl', 'tls', 'parse', 'analyze'],
         inputs: [
-            { name: 'certificate', type: 'textarea', label: 'Certificate (PEM)', placeholder: 'Paste certificate...', required: true, validation: { maxLength: 50000 } },
+            { name: 'certificate', type: 'textarea', label: 'Certificate (PEM)', placeholder: 'Paste PEM certificate starting with -----BEGIN CERTIFICATE-----', required: true, validation: { maxLength: 50000 } },
         ],
         execute: async (inputs) => wrapTool(() => {
             const parsed = CertificateUtils.parseCertificate(S(inputs.certificate));
-            return `Version: ${String((parsed as { version?: unknown }).version)}\nSerial: ${String((parsed as { serialNumber?: unknown }).serialNumber)}\nIssuer: ${JSON.stringify((parsed as { issuer?: unknown }).issuer)}\nSubject: ${JSON.stringify((parsed as { subject?: unknown }).subject)}\nValid From: ${String((parsed as { validFrom?: unknown }).validFrom)}\nValid To: ${String((parsed as { validTo?: unknown }).validTo)}\nFingerprint: ${String((parsed as { fingerprint?: unknown }).fingerprint)}`;
+            const formatDN = (dn: Record<string, string>) => Object.entries(dn).map(([k, v]) => `${k}=${v}`).join(', ') || 'N/A';
+            return `=== X.509 Certificate ===\n\n` +
+                `Version: ${parsed.version}\n` +
+                `Serial Number: ${parsed.serialNumber}\n\n` +
+                `Subject: ${formatDN(parsed.subject)}\n` +
+                `Issuer: ${formatDN(parsed.issuer)}\n\n` +
+                `Valid From: ${parsed.validFrom}\n` +
+                `Valid To: ${parsed.validTo}\n\n` +
+                `Signature Algorithm: ${parsed.signatureAlgorithm}\n` +
+                `Public Key Algorithm: ${parsed.publicKeyAlgorithm}\n\n` +
+                `Fingerprint (SHA-256): ${parsed.fingerprint}`;
         }, { label: 'X.509 Parser' }),
     },
     {
         id: 'ssh-keygen',
         name: 'SSH Key Generator',
-        description: 'Generate SSH key pairs',
+        description: 'Generate real SSH key pairs (RSA or ECDSA)',
         category: 'certificates',
-        keywords: ['ssh', 'key', 'rsa', 'generate'],
+        keywords: ['ssh', 'key', 'rsa', 'ecdsa', 'generate', 'openssh'],
         inputs: [
-            { name: 'keySize', type: 'select', label: 'Key Size', defaultValue: 2048, options: [{ label: '2048', value: 2048 }, { label: '4096', value: 4096 }] },
+            {
+                name: 'keyType', type: 'select', label: 'Key Type', defaultValue: 'rsa', options: [
+                    { label: 'RSA', value: 'rsa' },
+                    { label: 'ECDSA (P-256)', value: 'ecdsa' },
+                ]
+            },
+            {
+                name: 'keySize', type: 'select', label: 'Key Size (RSA only)', defaultValue: 2048, options: [
+                    { label: '2048 bits', value: 2048 },
+                    { label: '3072 bits', value: 3072 },
+                    { label: '4096 bits', value: 4096 },
+                ]
+            },
         ],
         execute: async (inputs) => wrapTool(async () => {
-            const result = await CertificateUtils.generateSSHKey('rsa', N(inputs.keySize, 2048));
-            return `Public Key:\n${result.publicKey}\n\nPrivate Key:\n${result.privateKey}\n\nFingerprint:\n${result.fingerprint}`;
+            const keyType = S(inputs.keyType, 'rsa');
+            const result = await CertificateUtils.generateSSHKey(keyType, N(inputs.keySize, 2048));
+            return `=== SSH ${result.type.toUpperCase()} Key Pair ===\n\n` +
+                `PUBLIC KEY (add to ~/.ssh/authorized_keys):\n${result.publicKey}\n\n` +
+                `PRIVATE KEY (save as ~/.ssh/id_${result.type}):\n${result.privateKey}\n\n` +
+                `Fingerprint: ${result.fingerprint}\n\n` +
+                `⚠️ Keep your private key secure and never share it!`;
         }, { label: 'SSH Keygen' }),
     },
     {

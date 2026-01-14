@@ -28,9 +28,11 @@ interface ToolExecutorProps {
   initialInput?: string;
   initialInputs?: Record<string, unknown>;
   onPrimaryInputChange?: (value: string) => void;
+  /** Called when inputs change, for URL persistence */
+  onInputsChange?: (inputs: Record<string, unknown>) => void;
 }
 
-export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', initialInputs, onPrimaryInputChange }: ToolExecutorProps) {
+export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', initialInputs, onPrimaryInputChange, onInputsChange }: ToolExecutorProps) {
   const [inputs, setInputs] = useState<Record<string, unknown>>({});
   const [output, setOutput] = useState<string>('');
   const [outputMetadata, setOutputMetadata] = useState<Record<string, unknown> | undefined>();
@@ -321,14 +323,18 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
   }, [inputs, isHeavyTool, tool.inputs, touched]);
 
   const handleInputChange = (name: string, value: unknown) => {
-    setInputs(prev => ({
-      ...prev,
+    const newInputs = {
+      ...inputs,
       [name]: value,
-    }));
+    };
+    setInputs(newInputs);
     setTouched(prev => ({
       ...prev,
       [name]: true
     }));
+
+    // Notify parent of input change for URL persistence
+    onInputsChange?.(newInputs);
 
     // Run validation if rules are provided
     const config = tool.inputs.find(i => i.name === name);

@@ -20,6 +20,8 @@ import {
     generateYARARule,
 } from './utils';
 
+const SEPARATOR = '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━';
+
 export const aiTools: Tool[] = [
     // ==================== TOKEN COUNTER ====================
     {
@@ -78,31 +80,35 @@ export const aiTools: Tool[] = [
                 const cost = estimateCost(tokens, model);
                 const chars = text.length;
 
-                return `═══════════════════════════════════
-TOKEN COUNT RESULTS
-═══════════════════════════════════
+                return `${SEPARATOR}
+📊 TOKEN COUNT RESULTS
+${SEPARATOR}
 
 Model: ${model}
 Method: ${method}
 
-📊 Statistics:
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+${SEPARATOR}
+� Statistics
+${SEPARATOR}
 • Tokens: ${tokens.toLocaleString()}
 • Characters: ${chars.toLocaleString()}
 • Ratio: ${(chars / tokens).toFixed(2)} chars/token
 
-💰 Estimated Cost (USD):
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+${SEPARATOR}
+💰 Estimated Cost (USD)
+${SEPARATOR}
 • Input:  $${cost.input.toFixed(6)}
 • Output: $${cost.output.toFixed(6)}
 
-📝 For 1,000 tokens:
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+${SEPARATOR}
+📝 Per 1,000 Tokens
+${SEPARATOR}
 • Input:  $${(cost.input * 1000 / tokens).toFixed(6)}
 • Output: $${(cost.output * 1000 / tokens).toFixed(6)}
 
-Note: Costs are approximate and based on current pricing.
-GPT models use accurate tokenization, others use estimation.`;
+${SEPARATOR}
+
+Note: Costs are approximate. GPT uses accurate tokenization, others use estimation.`;
             }, {
                 timeoutMs: 5000,
                 label: 'Token Count',
@@ -171,15 +177,20 @@ users[2]
                 const toonTokens = await countTokensGPT(toon);
                 const savings = ((jsonTokens - toonTokens) / jsonTokens * 100).toFixed(1);
 
-                return `TOON Format Output:
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                return `${SEPARATOR}
+📦 TOON FORMAT OUTPUT
+${SEPARATOR}
+
 ${toon}
 
-📊 Token Savings:
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+${SEPARATOR}
+📊 Token Savings
+${SEPARATOR}
 • JSON:    ${jsonTokens} tokens
 • TOON:    ${toonTokens} tokens
 • Savings: ${savings}% reduction
+
+${SEPARATOR}
 
 💡 Use TOON format in LLM prompts to save tokens and reduce costs!`;
             }, {
@@ -224,15 +235,20 @@ ${toon}
                 const charSavings = prompt.length - cleaned.length;
                 const tokenSavings = originalTokens - cleanedTokens;
 
-                return `Cleaned Prompt:
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                return `${SEPARATOR}
+🧹 CLEANED PROMPT
+${SEPARATOR}
+
 ${cleaned}
 
-📊 Cleaning Statistics:
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+${SEPARATOR}
+📊 Cleaning Statistics
+${SEPARATOR}
 • Original: ${prompt.length} chars, ${originalTokens} tokens
 • Cleaned:  ${cleaned.length} chars, ${cleanedTokens} tokens
 • Removed:  ${charSavings} chars, ${tokenSavings} tokens
+
+${SEPARATOR}
 
 ${preserveCodeBlocks ? '✓ Code blocks preserved' : '✗ Code blocks not preserved'}`;
             }, {
@@ -285,12 +301,11 @@ ${preserveCodeBlocks ? '✓ Code blocks preserved' : '✗ Code blocks not preser
                     return 'No matches found for the selected patterns.';
                 }
 
-                let output = 'LOG ANALYSIS RESULTS\n';
-                output += '═══════════════════════════════════\n\n';
+                let output = `${SEPARATOR}\n📋 LOG ANALYSIS RESULTS\n${SEPARATOR}\n\n`;
 
                 for (const result of results) {
                     output += `📋 ${result.pattern}\n`;
-                    output += '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n';
+                    output += `${SEPARATOR}\n`;
                     output += `Total matches: ${result.count}\n\n`;
 
                     if (result.matches.length > 0) {
@@ -397,23 +412,28 @@ ${preserveCodeBlocks ? '✓ Code blocks preserved' : '✗ Code blocks not preser
                     condition,
                 });
 
-                return `Generated YARA Rule:
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                return `${SEPARATOR}
+🔒 GENERATED YARA RULE
+${SEPARATOR}
 
 ${rule}
 
-💡 Usage:
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+${SEPARATOR}
+💡 Usage
+${SEPARATOR}
 Save this rule to a .yar file and use it with:
   yara rule.yar target_file
   yara -r rule.yar target_directory
 
-📚 Documentation:
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+${SEPARATOR}
+📚 Documentation
+${SEPARATOR}
 • String patterns are case-sensitive by default
 • Hex patterns support wildcards with ?
 • Conditions can use: and, or, not, any of, all of
-• Example: "all of them" or "$str1 and $hex1"`;
+• Example: "all of them" or "$str1 and $hex1"
+
+${SEPARATOR}`;
             }, {
                 timeoutMs: 3000,
                 label: 'YARA Generate',

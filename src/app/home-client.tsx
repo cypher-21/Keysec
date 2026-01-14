@@ -13,8 +13,7 @@ import { categories as allCategories, allTools } from '@/core/registry';
 import { useRecentTools } from '@/hooks/use-recent-tools';
 import { useFavorites } from '@/hooks/use-favorites';
 import { useKeyboardShortcuts } from '@/hooks/use-keyboard-shortcuts';
-import { useSearchParams } from 'next/navigation';
-import { parseShareableLink } from '@/lib/export-utils';
+import { useUrlState, usePopStateListener } from '@/hooks/use-url-state';
 import { cn } from '@/lib/utils';
 import { categoryIcons, categoryColors } from '@/lib/category-ui';
 import {
@@ -50,21 +49,40 @@ export function HomeClient() {
     const { addRecentTool, getRecentTools } = useRecentTools();
     const { favorites } = useFavorites();
 
-    // Parse shareable link params and prefill tool/inputs
-    const searchParams = useSearchParams();
+    // URL state management for persistence
+    const { toolId: urlToolId, inputs: urlInputs, updateUrl, updateInputs, clearUrl } = useUrlState();
+
+    // Initialize state from URL on mount
     useEffect(() => {
-        try {
-            const config = parseShareableLink(searchParams as unknown as URLSearchParams);
-            if (config?.toolId) {
-                const tool = allTools.find(t => t.id === config.toolId);
-                if (tool) {
-                    setSelectedTool(tool);
-                    setPrefilledInputs(config.inputs as Record<string, unknown>);
-                }
+        if (urlToolId) {
+            const tool = allTools.find(t => t.id === urlToolId);
+            if (tool) {
+                setSelectedTool(tool);
+                setPrefilledInputs(urlInputs as Record<string, unknown>);
             }
-        } catch { }
+        }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, []); // Only run on mount
+
+    // Handle browser back/forward navigation
+    usePopStateListener((state) => {
+        if (state.toolId) {
+            const tool = allTools.find(t => t.id === state.toolId);
+            if (tool) {
+                setSelectedTool(tool);
+                setPrefilledInputs(state.inputs as Record<string, unknown>);
+                setIsSidebarOpen(false);
+            } else {
+                // Invalid tool, go home
+                setSelectedTool(null);
+                setPrefilledInputs(undefined);
+            }
+        } else {
+            // No tool in URL, go to landing page
+            setSelectedTool(null);
+            setPrefilledInputs(undefined);
+        }
+    });
 
     // All categories with tools
     const filteredCategories = useMemo(() => {
@@ -171,6 +189,8 @@ export function HomeClient() {
         setPrefilledInputs(undefined);
         setSearchQuery('');
         setExpandedCategory(null);
+        // Update URL for persistence
+        updateUrl(tool.id, {});
     };
 
     const handleBackFromTool = () => {
@@ -214,6 +234,9 @@ export function HomeClient() {
         setToolInput('');
         setSearchQuery('');
         setExpandedCategory(null);
+        setPrefilledInputs(undefined);
+        // Clear URL params
+        clearUrl();
         // Scroll to top of landing page
         if (mainScrollRef.current) {
             mainScrollRef.current.scrollTo({ top: 0, behavior: 'smooth' });
@@ -298,6 +321,7 @@ export function HomeClient() {
                             initialInput={toolInput}
                             initialInputs={prefilledInputs}
                             onPrimaryInputChange={setToolInput}
+                            onInputsChange={updateInputs}
                         />
                     )
                 ) : (

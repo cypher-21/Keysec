@@ -4,6 +4,7 @@ import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/toaster";
 import { HydrationFix } from "@/components/hydration-fix";
+import { ServiceWorkerRegistration } from "@/components/service-worker-registration";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -97,6 +98,7 @@ export default function RootLayout({
           {/* Removed footer credit and external link */}
           <Toaster />
           <HydrationFix />
+          <ServiceWorkerRegistration />
         </ThemeProvider>
       </body>
     </html>

@@ -205,10 +205,13 @@ export class PublicKeyCrypto {
                 ['sign']
             );
 
+            // Use appropriate hash algorithm for the curve
+            const hash = curve === 'P-521' ? 'SHA-512' : curve === 'P-384' ? 'SHA-384' : 'SHA-256';
+
             const encoder = new TextEncoder();
             const data = encoder.encode(message);
             const signature = await crypto.subtle.sign(
-                { name: 'ECDSA', hash: 'SHA-256' },
+                { name: 'ECDSA', hash },
                 privateKey,
                 data
             );
@@ -233,12 +236,15 @@ export class PublicKeyCrypto {
                 ['verify']
             );
 
+            // Use appropriate hash algorithm for the curve
+            const hash = curve === 'P-521' ? 'SHA-512' : curve === 'P-384' ? 'SHA-384' : 'SHA-256';
+
             const encoder = new TextEncoder();
             const data = encoder.encode(message);
             const signatureBuffer = this.base64ToArrayBuffer(signature);
 
             return await crypto.subtle.verify(
-                { name: 'ECDSA', hash: 'SHA-256' },
+                { name: 'ECDSA', hash },
                 publicKey,
                 signatureBuffer,
                 data
@@ -298,10 +304,13 @@ export class PublicKeyCrypto {
                 []
             );
 
+            // Use correct bit length based on curve
+            const bitLength = curve === 'P-521' ? 528 : curve === 'P-384' ? 384 : 256;
+
             const sharedSecret = await crypto.subtle.deriveBits(
                 { name: 'ECDH', public: publicKey },
                 privateKey,
-                256
+                bitLength
             );
 
             return this.arrayBufferToHex(sharedSecret);

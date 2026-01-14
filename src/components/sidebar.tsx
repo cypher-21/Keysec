@@ -59,6 +59,37 @@ export function Sidebar({ categories, selectedTool, onToolSelect, onSearch, onCl
     }
   }, [searchQuery, categories, manuallyExpandedCategories]);
 
+  // Refs for category elements to enable scroll-into-view
+  const categoryRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+
+  // Auto-expand the category containing the selected tool and scroll into view
+  useEffect(() => {
+    if (selectedTool && searchQuery === '') {
+      // Find the category that contains this tool
+      const category = categories.find(cat =>
+        cat.tools.some(t => t.id === selectedTool.id)
+      );
+
+      if (category) {
+        // Expand this category if not already expanded
+        if (!expandedCategories.has(category.id)) {
+          setManuallyExpandedCategories(new Set([category.id]));
+          setExpandedCategories(new Set([category.id]));
+        }
+
+        // Scroll the category into view after a short delay (for expand animation)
+        setTimeout(() => {
+          const categoryEl = categoryRefs.current.get(category.id);
+          if (categoryEl) {
+            categoryEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }, 100);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedTool, categories, searchQuery]); // Don't include expandedCategories to avoid loop
+
+
   // Reference to the scrollable container
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
@@ -419,6 +450,10 @@ export function Sidebar({ categories, selectedTool, onToolSelect, onSearch, onCl
             return (
               <div key={category.id} className="animate-fade-in" style={{ animationDelay: `${categoryIndex * 0.1}s` }}>
                 <button
+                  ref={(el) => {
+                    if (el) categoryRefs.current.set(category.id, el);
+                    else categoryRefs.current.delete(category.id);
+                  }}
                   onClick={() => toggleCategory(category.id)}
                   className={cn(
                     "w-full flex items-center justify-between px-3 py-2.5 text-left text-sm font-medium rounded-xl transition-all duration-200 border border-border bg-card/50",

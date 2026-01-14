@@ -471,37 +471,67 @@ export const forensicsTools: Tool[] = [
             },
             {
                 name: 'fileType', type: 'select', label: 'File Type (for Lookup mode)', defaultValue: 'png', options: [
+                    // Images
                     { label: 'PNG Image', value: 'png' },
                     { label: 'JPEG Image', value: 'jpeg' },
                     { label: 'GIF Image', value: 'gif' },
                     { label: 'BMP Image', value: 'bmp' },
                     { label: 'WebP Image', value: 'webp' },
                     { label: 'ICO Icon', value: 'ico' },
+                    { label: 'CUR Cursor', value: 'cur' },
                     { label: 'TIFF Image', value: 'tiff' },
+                    { label: 'PSD (Photoshop)', value: 'psd' },
+                    { label: 'HEIC/HEIF Image', value: 'heic' },
+                    { label: 'AVIF Image', value: 'avif' },
+                    // Documents
                     { label: 'PDF Document', value: 'pdf' },
+                    { label: 'RTF Document', value: 'rtf' },
+                    { label: 'Microsoft Office (DOCX/XLSX/PPTX)', value: 'office' },
+                    { label: 'Microsoft Office (DOC/XLS/PPT)', value: 'ole' },
+                    { label: 'XML Document', value: 'xml' },
+                    { label: 'HTML Document', value: 'html' },
+                    { label: 'JSON (common patterns)', value: 'json' },
+                    // Archives
                     { label: 'ZIP Archive', value: 'zip' },
                     { label: 'RAR Archive', value: 'rar' },
                     { label: '7-Zip Archive', value: '7z' },
                     { label: 'GZIP Archive', value: 'gzip' },
+                    { label: 'XZ Archive', value: 'xz' },
+                    { label: 'BZIP2 Archive', value: 'bz2' },
                     { label: 'TAR Archive', value: 'tar' },
+                    // Audio
                     { label: 'MP3 Audio', value: 'mp3' },
-                    { label: 'MP4 Video', value: 'mp4' },
-                    { label: 'AVI Video', value: 'avi' },
-                    { label: 'MKV Video', value: 'mkv' },
                     { label: 'WAV Audio', value: 'wav' },
                     { label: 'FLAC Audio', value: 'flac' },
                     { label: 'OGG Audio', value: 'ogg' },
+                    { label: 'AAC Audio', value: 'aac' },
+                    { label: 'MIDI Audio', value: 'midi' },
+                    // Video
+                    { label: 'MP4 Video', value: 'mp4' },
+                    { label: 'MOV (QuickTime)', value: 'mov' },
+                    { label: 'AVI Video', value: 'avi' },
+                    { label: 'MKV Video', value: 'mkv' },
+                    { label: 'WebM Video', value: 'webm' },
+                    // Executables
                     { label: 'EXE (Windows)', value: 'exe' },
                     { label: 'ELF (Linux)', value: 'elf' },
                     { label: 'Mach-O (macOS)', value: 'macho' },
                     { label: 'Java Class', value: 'class' },
-                    { label: 'SQLite Database', value: 'sqlite' },
-                    { label: 'Microsoft Office (DOCX/XLSX/PPTX)', value: 'office' },
-                    { label: 'Microsoft Office (DOC/XLS/PPT)', value: 'ole' },
-                    { label: 'RTF Document', value: 'rtf' },
-                    { label: 'XML Document', value: 'xml' },
-                    { label: 'JSON (common patterns)', value: 'json' },
+                    { label: 'Android DEX', value: 'dex' },
                     { label: 'WASM (WebAssembly)', value: 'wasm' },
+                    // Database & Other
+                    { label: 'SQLite Database', value: 'sqlite' },
+                    { label: 'Flash SWF', value: 'swf' },
+                    { label: 'ISO Disk Image', value: 'iso' },
+                    { label: 'DMG (Apple Disk)', value: 'dmg' },
+                    { label: 'EPS (PostScript)', value: 'eps' },
+                    // Fonts
+                    { label: 'TrueType Font', value: 'ttf' },
+                    { label: 'OpenType Font', value: 'otf' },
+                    { label: 'WOFF Font', value: 'woff' },
+                    { label: 'WOFF2 Font', value: 'woff2' },
+                    // Other
+                    { label: 'Windows Shortcut (LNK)', value: 'lnk' },
                 ]
             },
             { name: 'hexInput', type: 'text', label: 'Hex Input (for Identify mode)', placeholder: '89 50 4E 47 0D 0A 1A 0A' },
@@ -511,39 +541,424 @@ export const forensicsTools: Tool[] = [
             const fileType = String(inputs.fileType || 'png');
             const hexInput = String(inputs.hexInput || '').trim();
 
-            // Comprehensive file signature database
+            // Comprehensive file signature database with extended magic bytes
             const signatures: Record<string, { hex: string; ascii: string; offset: number; ext: string[]; mime: string; description: string }> = {
-                'png': { hex: '89 50 4E 47 0D 0A 1A 0A', ascii: '.PNG....', offset: 0, ext: ['.png'], mime: 'image/png', description: 'Portable Network Graphics - lossless compressed image format' },
-                'jpeg': { hex: 'FF D8 FF', ascii: '...', offset: 0, ext: ['.jpg', '.jpeg', '.jpe'], mime: 'image/jpeg', description: 'JPEG image - lossy compressed photo format' },
-                'gif': { hex: '47 49 46 38', ascii: 'GIF8', offset: 0, ext: ['.gif'], mime: 'image/gif', description: 'Graphics Interchange Format - supports animation' },
-                'bmp': { hex: '42 4D', ascii: 'BM', offset: 0, ext: ['.bmp', '.dib'], mime: 'image/bmp', description: 'Windows Bitmap - uncompressed raster image' },
-                'webp': { hex: '52 49 46 46 ?? ?? ?? ?? 57 45 42 50', ascii: 'RIFF....WEBP', offset: 0, ext: ['.webp'], mime: 'image/webp', description: 'WebP image - modern web image format by Google' },
-                'ico': { hex: '00 00 01 00', ascii: '....', offset: 0, ext: ['.ico'], mime: 'image/x-icon', description: 'Windows Icon format' },
-                'tiff': { hex: '49 49 2A 00 (LE) or 4D 4D 00 2A (BE)', ascii: 'II*. or MM.*', offset: 0, ext: ['.tif', '.tiff'], mime: 'image/tiff', description: 'Tagged Image File Format - high-quality images' },
-                'pdf': { hex: '25 50 44 46 2D', ascii: '%PDF-', offset: 0, ext: ['.pdf'], mime: 'application/pdf', description: 'Portable Document Format by Adobe' },
-                'zip': { hex: '50 4B 03 04', ascii: 'PK..', offset: 0, ext: ['.zip', '.zipx', '.jar', '.apk', '.docx', '.xlsx', '.pptx'], mime: 'application/zip', description: 'ZIP archive (also used by Office Open XML, JAR, APK)' },
-                'rar': { hex: '52 61 72 21 1A 07', ascii: 'Rar!..', offset: 0, ext: ['.rar'], mime: 'application/x-rar-compressed', description: 'RAR archive - proprietary compression format' },
-                '7z': { hex: '37 7A BC AF 27 1C', ascii: "7z....'", offset: 0, ext: ['.7z'], mime: 'application/x-7z-compressed', description: '7-Zip archive - high compression ratio' },
-                'gzip': { hex: '1F 8B 08', ascii: '...', offset: 0, ext: ['.gz', '.gzip'], mime: 'application/gzip', description: 'GZIP compressed file' },
-                'tar': { hex: '75 73 74 61 72', ascii: 'ustar', offset: 257, ext: ['.tar'], mime: 'application/x-tar', description: 'TAR archive (signature at offset 257)' },
-                'mp3': { hex: '49 44 33 (ID3) or FF FB/FF FA/FF F3 (MPEG)', ascii: 'ID3 or ...', offset: 0, ext: ['.mp3'], mime: 'audio/mpeg', description: 'MPEG Audio Layer III' },
-                'mp4': { hex: '?? ?? ?? ?? 66 74 79 70', ascii: '....ftyp', offset: 0, ext: ['.mp4', '.m4a', '.m4v', '.mov'], mime: 'video/mp4', description: 'MPEG-4 Part 14 multimedia container' },
-                'avi': { hex: '52 49 46 46 ?? ?? ?? ?? 41 56 49 20', ascii: 'RIFF....AVI ', offset: 0, ext: ['.avi'], mime: 'video/x-msvideo', description: 'Audio Video Interleave by Microsoft' },
-                'mkv': { hex: '1A 45 DF A3', ascii: '.E..', offset: 0, ext: ['.mkv', '.webm', '.mka'], mime: 'video/x-matroska', description: 'Matroska multimedia container' },
-                'wav': { hex: '52 49 46 46 ?? ?? ?? ?? 57 41 56 45', ascii: 'RIFF....WAVE', offset: 0, ext: ['.wav'], mime: 'audio/wav', description: 'Waveform Audio File Format' },
-                'flac': { hex: '66 4C 61 43', ascii: 'fLaC', offset: 0, ext: ['.flac'], mime: 'audio/flac', description: 'Free Lossless Audio Codec' },
-                'ogg': { hex: '4F 67 67 53', ascii: 'OggS', offset: 0, ext: ['.ogg', '.oga', '.ogv'], mime: 'audio/ogg', description: 'Ogg multimedia container' },
-                'exe': { hex: '4D 5A', ascii: 'MZ', offset: 0, ext: ['.exe', '.dll', '.sys', '.scr'], mime: 'application/x-msdownload', description: 'Windows Portable Executable (PE)' },
-                'elf': { hex: '7F 45 4C 46', ascii: '.ELF', offset: 0, ext: ['(no extension)', '.so', '.o'], mime: 'application/x-executable', description: 'Linux/Unix Executable and Linkable Format' },
-                'macho': { hex: 'FE ED FA CE (32-bit) or FE ED FA CF (64-bit) or CA FE BA BE (Universal)', ascii: '....', offset: 0, ext: ['(no extension)', '.dylib'], mime: 'application/x-mach-binary', description: 'macOS/iOS Mach-O executable' },
-                'class': { hex: 'CA FE BA BE', ascii: '....', offset: 0, ext: ['.class'], mime: 'application/java-vm', description: 'Java compiled class file' },
-                'sqlite': { hex: '53 51 4C 69 74 65 20 66 6F 72 6D 61 74 20 33 00', ascii: 'SQLite format 3.', offset: 0, ext: ['.db', '.sqlite', '.sqlite3'], mime: 'application/x-sqlite3', description: 'SQLite database file' },
-                'office': { hex: '50 4B 03 04', ascii: 'PK..', offset: 0, ext: ['.docx', '.xlsx', '.pptx', '.odt', '.ods'], mime: 'application/vnd.openxmlformats-officedocument', description: 'Microsoft Office Open XML (ZIP-based)' },
-                'ole': { hex: 'D0 CF 11 E0 A1 B1 1A E1', ascii: '........', offset: 0, ext: ['.doc', '.xls', '.ppt', '.msg'], mime: 'application/msword', description: 'Microsoft OLE Compound Document (legacy Office)' },
-                'rtf': { hex: '7B 5C 72 74 66', ascii: '{\\rtf', offset: 0, ext: ['.rtf'], mime: 'application/rtf', description: 'Rich Text Format document' },
-                'xml': { hex: '3C 3F 78 6D 6C', ascii: '<?xml', offset: 0, ext: ['.xml', '.xsl', '.xslt'], mime: 'application/xml', description: 'Extensible Markup Language' },
-                'json': { hex: '7B (object) or 5B (array)', ascii: '{ or [', offset: 0, ext: ['.json'], mime: 'application/json', description: 'JavaScript Object Notation (text-based, no fixed signature)' },
-                'wasm': { hex: '00 61 73 6D', ascii: '.asm', offset: 0, ext: ['.wasm'], mime: 'application/wasm', description: 'WebAssembly binary format' },
+                'png': {
+                    hex: '89 50 4E 47 0D 0A 1A 0A 00 00 00 0D 49 48 44 52',
+                    ascii: '.PNG........IHDR',
+                    offset: 0,
+                    ext: ['.png'],
+                    mime: 'image/png',
+                    description: 'Portable Network Graphics - lossless compressed image format. First chunk is always IHDR (image header).'
+                },
+                'jpeg': {
+                    hex: 'FF D8 FF E0 00 10 4A 46 49 46 00 01 (JFIF) or FF D8 FF E1 ?? ?? 45 78 69 66 00 00 (EXIF)',
+                    ascii: '......JFIF.. or ......Exif..',
+                    offset: 0,
+                    ext: ['.jpg', '.jpeg', '.jpe', '.jfif'],
+                    mime: 'image/jpeg',
+                    description: 'JPEG image - lossy compressed photo format. Contains JFIF or EXIF metadata header after SOI marker.'
+                },
+                'gif': {
+                    hex: '47 49 46 38 39 61 (GIF89a) or 47 49 46 38 37 61 (GIF87a)',
+                    ascii: 'GIF89a or GIF87a',
+                    offset: 0,
+                    ext: ['.gif'],
+                    mime: 'image/gif',
+                    description: 'Graphics Interchange Format - supports animation. Version 89a supports transparency and animation.'
+                },
+                'bmp': {
+                    hex: '42 4D ?? ?? ?? ?? 00 00 00 00 ?? ?? ?? ?? 28 00 00 00',
+                    ascii: 'BM..............(...',
+                    offset: 0,
+                    ext: ['.bmp', '.dib'],
+                    mime: 'image/bmp',
+                    description: 'Windows Bitmap - uncompressed raster image. Bytes 2-5 contain file size, bytes 14-17 contain DIB header size (0x28 = Windows BITMAPINFOHEADER).'
+                },
+                'webp': {
+                    hex: '52 49 46 46 ?? ?? ?? ?? 57 45 42 50 56 50 38 (VP8/VP8L/VP8X)',
+                    ascii: 'RIFF....WEBPVP8',
+                    offset: 0,
+                    ext: ['.webp'],
+                    mime: 'image/webp',
+                    description: 'WebP image - modern web image format by Google. Uses RIFF container with VP8/VP8L/VP8X chunk for lossy/lossless/extended.'
+                },
+                'ico': {
+                    hex: '00 00 01 00 ?? 00 ?? ?? ?? ?? ?? ?? ?? ?? 16 00',
+                    ascii: '................',
+                    offset: 0,
+                    ext: ['.ico'],
+                    mime: 'image/x-icon',
+                    description: 'Windows Icon format. Byte 4 contains number of images, followed by image directory entries.'
+                },
+                'cur': {
+                    hex: '00 00 02 00 ?? 00 ?? ?? ?? ?? ?? ?? ?? ?? ?? ??',
+                    ascii: '................',
+                    offset: 0,
+                    ext: ['.cur'],
+                    mime: 'image/x-icon',
+                    description: 'Windows Cursor format. Similar to ICO but with type 2 at offset 2.'
+                },
+                'tiff': {
+                    hex: '49 49 2A 00 08 00 00 00 (LE) or 4D 4D 00 2A 00 00 00 08 (BE)',
+                    ascii: 'II*..... or MM..*...',
+                    offset: 0,
+                    ext: ['.tif', '.tiff'],
+                    mime: 'image/tiff',
+                    description: 'Tagged Image File Format - high-quality images. Little-endian (II) or big-endian (MM) with IFD offset at bytes 4-7.'
+                },
+                'psd': {
+                    hex: '38 42 50 53 00 01 00 00 00 00 00 00 00 ?? ?? ??',
+                    ascii: '8BPS............',
+                    offset: 0,
+                    ext: ['.psd', '.psb'],
+                    mime: 'image/vnd.adobe.photoshop',
+                    description: 'Adobe Photoshop Document. Version 1 for PSD, version 2 for large document PSB format.'
+                },
+                'heic': {
+                    hex: '00 00 00 ?? 66 74 79 70 68 65 69 63 (heic) or 00 00 00 ?? 66 74 79 70 6D 69 66 31 (mif1)',
+                    ascii: '....ftypheic or ....ftypmif1',
+                    offset: 0,
+                    ext: ['.heic', '.heif'],
+                    mime: 'image/heic',
+                    description: 'High Efficiency Image Container - HEVC/H.265 based image format used by Apple devices.'
+                },
+                'avif': {
+                    hex: '00 00 00 ?? 66 74 79 70 61 76 69 66 00 00 00 00',
+                    ascii: '....ftypavif....',
+                    offset: 0,
+                    ext: ['.avif'],
+                    mime: 'image/avif',
+                    description: 'AV1 Image File Format - next-gen image format with excellent compression.'
+                },
+                'pdf': {
+                    hex: '25 50 44 46 2D 31 2E ?? 0D 0A 25 ?? ?? ?? ??',
+                    ascii: '%PDF-1.x..%....',
+                    offset: 0,
+                    ext: ['.pdf'],
+                    mime: 'application/pdf',
+                    description: 'Portable Document Format by Adobe. Version number at byte 7 (e.g., 31-37 for 1.0-1.7, 32 2E 30 for 2.0).'
+                },
+                'zip': {
+                    hex: '50 4B 03 04 14 00 ?? ?? 08 00 ?? ?? ?? ?? ?? ?? ?? ??',
+                    ascii: 'PK..................',
+                    offset: 0,
+                    ext: ['.zip', '.zipx', '.jar', '.apk', '.docx', '.xlsx', '.pptx', '.epub', '.xpi'],
+                    mime: 'application/zip',
+                    description: 'ZIP archive. Bytes 4-5 contain version needed, byte 8 contains compression method (08 = Deflate).'
+                },
+                'rar': {
+                    hex: '52 61 72 21 1A 07 01 00 (v5.0+) or 52 61 72 21 1A 07 00 (v4.x)',
+                    ascii: 'Rar!....',
+                    offset: 0,
+                    ext: ['.rar'],
+                    mime: 'application/x-rar-compressed',
+                    description: 'RAR archive - proprietary compression format. Version 5+ uses 01 00 suffix, version 4.x uses 00 suffix.'
+                },
+                '7z': {
+                    hex: '37 7A BC AF 27 1C 00 04 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ??',
+                    ascii: "7z..'...................",
+                    offset: 0,
+                    ext: ['.7z'],
+                    mime: 'application/x-7z-compressed',
+                    description: '7-Zip archive - high compression ratio. Bytes 6-7 contain format version, followed by CRC and header info.'
+                },
+                'gzip': {
+                    hex: '1F 8B 08 ?? ?? ?? ?? ?? ?? ?? (+ filename if flag set)',
+                    ascii: '..........',
+                    offset: 0,
+                    ext: ['.gz', '.gzip', '.tgz'],
+                    mime: 'application/gzip',
+                    description: 'GZIP compressed file. Byte 3 contains flags (bit 3 = original filename present), byte 9 contains OS.'
+                },
+                'xz': {
+                    hex: 'FD 37 7A 58 5A 00 00 01 69 22 DE 36',
+                    ascii: '.7zXZ.....".6',
+                    offset: 0,
+                    ext: ['.xz', '.txz'],
+                    mime: 'application/x-xz',
+                    description: 'XZ compressed file - LZMA2 compression with high ratio. Contains stream header with flags and CRC.'
+                },
+                'bz2': {
+                    hex: '42 5A 68 ?? 31 41 59 26 53 59',
+                    ascii: 'BZh.1AY&SY',
+                    offset: 0,
+                    ext: ['.bz2', '.tbz2'],
+                    mime: 'application/x-bzip2',
+                    description: 'BZIP2 compressed file. Byte 3 contains block size (31-39 = 100k-900k blocks).'
+                },
+                'tar': {
+                    hex: '75 73 74 61 72 00 30 30 (POSIX) or 75 73 74 61 72 20 20 00 (GNU)',
+                    ascii: 'ustar.00 or ustar  .',
+                    offset: 257,
+                    ext: ['.tar'],
+                    mime: 'application/x-tar',
+                    description: 'TAR archive (signature at offset 257). POSIX format uses "ustar\\0030" and GNU format uses "ustar  \\0".'
+                },
+                'mp3': {
+                    hex: '49 44 33 ?? ?? ?? ?? ?? ?? ?? (ID3v2) or FF FB ?? ?? (MPEG) or FF FA ?? ?? or FF F3 ?? ??',
+                    ascii: 'ID3....... or ....',
+                    offset: 0,
+                    ext: ['.mp3'],
+                    mime: 'audio/mpeg',
+                    description: 'MPEG Audio Layer III. ID3v2 tag starts with "ID3" + version + flags + size. Raw MPEG starts with sync word FF Fx.'
+                },
+                'mp4': {
+                    hex: '00 00 00 ?? 66 74 79 70 69 73 6F 6D (isom) or 66 74 79 70 6D 70 34 ?? (mp4x)',
+                    ascii: '....ftypisom or ftypmp4x',
+                    offset: 0,
+                    ext: ['.mp4', '.m4a', '.m4v', '.m4p', '.m4b', '.m4r'],
+                    mime: 'video/mp4',
+                    description: 'MPEG-4 Part 14 multimedia container. ftyp box contains brand (isom, mp41, mp42, M4A, etc.).'
+                },
+                'mov': {
+                    hex: '00 00 00 ?? 66 74 79 70 71 74 20 20 (qt  ) or 6D 6F 6F 76 (moov atom)',
+                    ascii: '....ftypqt   or moov',
+                    offset: 0,
+                    ext: ['.mov', '.qt'],
+                    mime: 'video/quicktime',
+                    description: 'Apple QuickTime Movie. Uses "qt  " brand in ftyp or begins with moov atom for legacy files.'
+                },
+                'avi': {
+                    hex: '52 49 46 46 ?? ?? ?? ?? 41 56 49 20 4C 49 53 54',
+                    ascii: 'RIFF....AVI LIST',
+                    offset: 0,
+                    ext: ['.avi'],
+                    mime: 'video/x-msvideo',
+                    description: 'Audio Video Interleave by Microsoft. RIFF container with AVI form type followed by LIST chunk.'
+                },
+                'mkv': {
+                    hex: '1A 45 DF A3 93 42 82 88 6D 61 74 72 6F 73 6B 61',
+                    ascii: '.E...B..matroska',
+                    offset: 0,
+                    ext: ['.mkv', '.mka', '.mks'],
+                    mime: 'video/x-matroska',
+                    description: 'Matroska multimedia container. EBML header followed by DocType "matroska" or "webm".'
+                },
+                'webm': {
+                    hex: '1A 45 DF A3 93 42 82 84 77 65 62 6D',
+                    ascii: '.E...B..webm',
+                    offset: 0,
+                    ext: ['.webm'],
+                    mime: 'video/webm',
+                    description: 'WebM multimedia container - open, royalty-free format. EBML with DocType "webm".'
+                },
+                'wav': {
+                    hex: '52 49 46 46 ?? ?? ?? ?? 57 41 56 45 66 6D 74 20',
+                    ascii: 'RIFF....WAVEfmt ',
+                    offset: 0,
+                    ext: ['.wav', '.wave'],
+                    mime: 'audio/wav',
+                    description: 'Waveform Audio File Format. RIFF container with WAVE form type and fmt chunk for format info.'
+                },
+                'flac': {
+                    hex: '66 4C 61 43 00 00 00 22 ?? ?? ?? ?? ?? ?? ?? ??',
+                    ascii: 'fLaC..."........',
+                    offset: 0,
+                    ext: ['.flac'],
+                    mime: 'audio/flac',
+                    description: 'Free Lossless Audio Codec. Stream marker followed by STREAMINFO metadata block (type 0, length 34 bytes).'
+                },
+                'ogg': {
+                    hex: '4F 67 67 53 00 02 00 00 00 00 00 00 00 00 ?? ??',
+                    ascii: 'OggS............',
+                    offset: 0,
+                    ext: ['.ogg', '.oga', '.ogv', '.ogx', '.spx', '.opus'],
+                    mime: 'audio/ogg',
+                    description: 'Ogg multimedia container. Capture pattern "OggS" + version + flags + granule position + stream serial.'
+                },
+                'aac': {
+                    hex: 'FF F1 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? (ADTS) or FF F9 ?? ??',
+                    ascii: '............',
+                    offset: 0,
+                    ext: ['.aac', '.adts'],
+                    mime: 'audio/aac',
+                    description: 'Advanced Audio Coding. ADTS frame header with sync word FF F1 (MPEG-4) or FF F9 (MPEG-2).'
+                },
+                'midi': {
+                    hex: '4D 54 68 64 00 00 00 06 ?? ?? ?? ?? ?? ??',
+                    ascii: 'MThd..........',
+                    offset: 0,
+                    ext: ['.mid', '.midi'],
+                    mime: 'audio/midi',
+                    description: 'MIDI Musical Instrument Digital Interface. Header chunk "MThd" + length (6) + format + tracks + division.'
+                },
+                'exe': {
+                    hex: '4D 5A 90 00 03 00 00 00 04 00 00 00 FF FF 00 00',
+                    ascii: 'MZ..............',
+                    offset: 0,
+                    ext: ['.exe', '.dll', '.sys', '.scr', '.ocx', '.drv'],
+                    mime: 'application/x-msdownload',
+                    description: 'Windows Portable Executable (PE). MZ DOS header with bytes used on last page, pages in file, relocations.'
+                },
+                'elf': {
+                    hex: '7F 45 4C 46 02 01 01 00 00 00 00 00 00 00 00 00',
+                    ascii: '.ELF............',
+                    offset: 0,
+                    ext: ['(no extension)', '.so', '.o', '.ko'],
+                    mime: 'application/x-executable',
+                    description: 'Linux/Unix ELF. Bytes: class (01=32-bit, 02=64-bit), data (01=LE, 02=BE), version, OS/ABI, padding.'
+                },
+                'macho': {
+                    hex: 'FE ED FA CE ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? (32-bit) or FE ED FA CF ?? ?? ?? ?? ?? ?? ?? ?? (64-bit) or CA FE BA BE 00 00 00 02 (Universal)',
+                    ascii: '................ or ........',
+                    offset: 0,
+                    ext: ['(no extension)', '.dylib', '.bundle', '.app'],
+                    mime: 'application/x-mach-binary',
+                    description: 'macOS/iOS Mach-O executable. Magic + CPU type + subtype + file type + ncmds + sizeofcmds + flags.'
+                },
+                'class': {
+                    hex: 'CA FE BA BE 00 00 00 ?? 00 ?? ?? ??',
+                    ascii: '............',
+                    offset: 0,
+                    ext: ['.class'],
+                    mime: 'application/java-vm',
+                    description: 'Java compiled class file. Magic + minor version + major version (52=Java 8, 55=Java 11, 61=Java 17).'
+                },
+                'dex': {
+                    hex: '64 65 78 0A 30 33 35 00 ?? ?? ?? ?? ?? ?? ?? ??',
+                    ascii: 'dex.035.........',
+                    offset: 0,
+                    ext: ['.dex'],
+                    mime: 'application/vnd.android.dex',
+                    description: 'Android Dalvik Executable. Magic "dex\\n" + version ("035\\0" for Android 7+) + checksum + SHA1.'
+                },
+                'sqlite': {
+                    hex: '53 51 4C 69 74 65 20 66 6F 72 6D 61 74 20 33 00 ?? ?? ?? ??',
+                    ascii: 'SQLite format 3.....',
+                    offset: 0,
+                    ext: ['.db', '.sqlite', '.sqlite3', '.db3'],
+                    mime: 'application/x-sqlite3',
+                    description: 'SQLite database file. Header string + page size (bytes 16-17) + file format versions.'
+                },
+                'office': {
+                    hex: '50 4B 03 04 14 00 06 00 08 00 ?? ?? ?? ?? ?? ??',
+                    ascii: 'PK..............',
+                    offset: 0,
+                    ext: ['.docx', '.xlsx', '.pptx', '.odt', '.ods', '.odp'],
+                    mime: 'application/vnd.openxmlformats-officedocument',
+                    description: 'Microsoft Office Open XML (ZIP-based). Standard ZIP with specific internal structure ([Content_Types].xml).'
+                },
+                'ole': {
+                    hex: 'D0 CF 11 E0 A1 B1 1A E1 00 00 00 00 00 00 00 00',
+                    ascii: '................',
+                    offset: 0,
+                    ext: ['.doc', '.xls', '.ppt', '.msg', '.msi', '.vsd'],
+                    mime: 'application/msword',
+                    description: 'Microsoft OLE Compound Document (legacy Office). Signature + CLSID + minor version + major version (3 or 4).'
+                },
+                'rtf': {
+                    hex: '7B 5C 72 74 66 31 5C ?? ?? ?? ?? ?? ?? ?? ?? ??',
+                    ascii: '{\\rtf1\\........',
+                    offset: 0,
+                    ext: ['.rtf'],
+                    mime: 'application/rtf',
+                    description: 'Rich Text Format document. Starts with "{\\rtf1" followed by character set (\\ansi, \\mac, \\pc, \\pca).'
+                },
+                'xml': {
+                    hex: '3C 3F 78 6D 6C 20 76 65 72 73 69 6F 6E 3D 22 31',
+                    ascii: '<?xml version="1',
+                    offset: 0,
+                    ext: ['.xml', '.xsl', '.xslt', '.xsd', '.svg', '.rss', '.atom'],
+                    mime: 'application/xml',
+                    description: 'Extensible Markup Language. Prolog with version and optional encoding declaration.'
+                },
+                'html': {
+                    hex: '3C 21 44 4F 43 54 59 50 45 20 68 74 6D 6C (DOCTYPE) or 3C 68 74 6D 6C (<html)',
+                    ascii: '<!DOCTYPE html or <html',
+                    offset: 0,
+                    ext: ['.html', '.htm', '.xhtml'],
+                    mime: 'text/html',
+                    description: 'HyperText Markup Language. Typically starts with DOCTYPE declaration or html element.'
+                },
+                'json': {
+                    hex: '7B 22 ?? ?? (object) or 5B 7B ?? ?? (array) or 5B 22 ?? ?? (string array)',
+                    ascii: '{" or [{ or ["',
+                    offset: 0,
+                    ext: ['.json', '.geojson'],
+                    mime: 'application/json',
+                    description: 'JavaScript Object Notation (text-based). Objects start with {, arrays with [. No fixed binary signature.'
+                },
+                'wasm': {
+                    hex: '00 61 73 6D 01 00 00 00 ?? ?? ?? ?? ?? ?? ?? ??',
+                    ascii: '.asm............',
+                    offset: 0,
+                    ext: ['.wasm'],
+                    mime: 'application/wasm',
+                    description: 'WebAssembly binary format. Magic "\\0asm" + version (01 00 00 00) + sections (type, import, function, etc.).'
+                },
+                'swf': {
+                    hex: '46 57 53 ?? ?? ?? ?? ?? ?? ?? (uncompressed) or 43 57 53 ?? ?? ?? ?? ?? 78 (zlib) or 5A 57 53 (LZMA)',
+                    ascii: 'FWS... or CWS... or ZWS',
+                    offset: 0,
+                    ext: ['.swf'],
+                    mime: 'application/x-shockwave-flash',
+                    description: 'Adobe Flash SWF. FWS = uncompressed, CWS = zlib compressed (v6+), ZWS = LZMA compressed (v13+).'
+                },
+                'iso': {
+                    hex: '43 44 30 30 31 01 00 (at offset 32769) or 43 44 30 30 31 (at offset 34817)',
+                    ascii: 'CD001..',
+                    offset: 32769,
+                    ext: ['.iso'],
+                    mime: 'application/x-iso9660-image',
+                    description: 'ISO 9660 CD/DVD image. Volume descriptor "CD001" at sector 16 (offset 32768) for standard or Joliet.'
+                },
+                'dmg': {
+                    hex: '78 01 73 0D 62 62 60 ?? ?? ?? ?? ?? ?? ?? ?? ??',
+                    ascii: 'x.s.bb`.........',
+                    offset: 0,
+                    ext: ['.dmg'],
+                    mime: 'application/x-apple-diskimage',
+                    description: 'Apple Disk Image. zlib compressed with specific plist trailer containing koly block.'
+                },
+                'eps': {
+                    hex: '25 21 50 53 2D 41 64 6F 62 65 2D ?? ?? ?? ?? ??',
+                    ascii: '%!PS-Adobe-....',
+                    offset: 0,
+                    ext: ['.eps', '.epsf', '.epsi'],
+                    mime: 'application/postscript',
+                    description: 'Encapsulated PostScript. Starts with "%!PS-Adobe-" followed by version and EPSF specification.'
+                },
+                'ttf': {
+                    hex: '00 01 00 00 00 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ??',
+                    ascii: '................',
+                    offset: 0,
+                    ext: ['.ttf'],
+                    mime: 'font/ttf',
+                    description: 'TrueType Font. Scalar type (00 01 00 00) + number of tables + search range + entry selector + range shift.'
+                },
+                'otf': {
+                    hex: '4F 54 54 4F 00 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ??',
+                    ascii: 'OTTO............',
+                    offset: 0,
+                    ext: ['.otf'],
+                    mime: 'font/otf',
+                    description: 'OpenType Font with PostScript outlines. OTTO tag + number of tables + table directory.'
+                },
+                'woff': {
+                    hex: '77 4F 46 46 00 01 00 00 ?? ?? ?? ?? ?? ?? ?? ??',
+                    ascii: 'wOFF............',
+                    offset: 0,
+                    ext: ['.woff'],
+                    mime: 'font/woff',
+                    description: 'Web Open Font Format 1.0. Signature + flavor (sfnt version) + length + reserved + total size.'
+                },
+                'woff2': {
+                    hex: '77 4F 46 32 00 01 00 00 ?? ?? ?? ?? ?? ?? ?? ??',
+                    ascii: 'wOF2............',
+                    offset: 0,
+                    ext: ['.woff2'],
+                    mime: 'font/woff2',
+                    description: 'Web Open Font Format 2.0. Uses Brotli compression for smaller file sizes than WOFF 1.0.'
+                },
+                'lnk': {
+                    hex: '4C 00 00 00 01 14 02 00 00 00 00 00 C0 00 00 00 00 00 00 46',
+                    ascii: 'L..................F',
+                    offset: 0,
+                    ext: ['.lnk'],
+                    mime: 'application/x-ms-shortcut',
+                    description: 'Windows Shell Link (shortcut). Header size (0x4C) + CLSID for shell link + flags.'
+                },
             };
 
             if (mode === 'all') {

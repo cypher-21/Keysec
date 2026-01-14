@@ -303,12 +303,12 @@ export class RecipeEngine {
   /**
    * Add operation to recipe
    */
-  addOperationToRecipe(recipe: Recipe, tool: Tool, position?: number): RecipeOperation {
+  addOperationToRecipe(recipe: Recipe, tool: Tool, position?: number, initialInputs?: Record<string, unknown>): RecipeOperation {
     const operation: RecipeOperation = {
       id: `op_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
       toolId: tool.id,
       tool,
-      inputs: this.getDefaultInputs(tool),
+      inputs: { ...this.getDefaultInputs(tool), ...initialInputs },
       enabled: true,
       breakpoint: false,
       position: position ?? recipe.operations.length

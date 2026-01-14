@@ -17,6 +17,8 @@ import {
     formatBytes,
 } from './utils';
 
+const SEPARATOR = '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━';
+
 export const imageTools: Tool[] = [
     // ==================== IMAGE FORMAT CONVERTER ====================
     {
@@ -200,16 +202,22 @@ export const imageTools: Tool[] = [
             const result = await extractColors(file, numColors);
 
             const output: string[] = [];
-            output.push('Extracted Color Palette');
-            output.push('='.repeat(40));
+            output.push(SEPARATOR);
+            output.push('🎨 EXTRACTED COLOR PALETTE');
+            output.push(SEPARATOR);
             output.push('');
 
             result.palette.forEach((color, i) => {
-                output.push(`${i + 1}. ${color.hex}  |  ${color.rgb}`);
+                output.push(`  ${i + 1}. ${color.hex}  |  ${color.rgb}`);
             });
 
             output.push('');
-            output.push('Hex codes: ' + result.colors.join(', '));
+            output.push(SEPARATOR);
+            output.push('📋 HEX CODES');
+            output.push(SEPARATOR);
+            output.push('  ' + result.colors.join(', '));
+            output.push('');
+            output.push(SEPARATOR);
 
             return output.join('\n');
         }, { timeoutMs: 30000, label: 'Color Extract' }),
@@ -233,14 +241,17 @@ export const imageTools: Tool[] = [
             const info = await getImageInfo(file);
 
             const output: string[] = [];
-            output.push('Image Information');
-            output.push('='.repeat(40));
-            output.push(`File Name: ${info.name}`);
-            output.push(`File Type: ${info.type}`);
-            output.push(`File Size: ${formatBytes(info.size)}`);
-            output.push(`Dimensions: ${info.width} × ${info.height} pixels`);
-            output.push(`Aspect Ratio: ${info.aspectRatio}`);
-            output.push(`Total Pixels: ${(info.width * info.height).toLocaleString()}`);
+            output.push(SEPARATOR);
+            output.push('📷 IMAGE INFORMATION');
+            output.push(SEPARATOR);
+            output.push(`  File Name:     ${info.name}`);
+            output.push(`  File Type:     ${info.type}`);
+            output.push(`  File Size:     ${formatBytes(info.size)}`);
+            output.push(`  Dimensions:    ${info.width} × ${info.height} pixels`);
+            output.push(`  Aspect Ratio:  ${info.aspectRatio}`);
+            output.push(`  Total Pixels:  ${(info.width * info.height).toLocaleString()}`);
+            output.push('');
+            output.push(SEPARATOR);
 
             return output.join('\n');
         }, { timeoutMs: 10000, label: 'Image Info' }),

@@ -11,6 +11,8 @@ export interface DetectionResult {
     toolId: string;
     toolName: string;
     preview?: string;
+    /** Detected input parameters (e.g., delimiter) to use when applying the tool */
+    detectedInputs?: Record<string, unknown>;
 }
 
 export interface MagicResult {
@@ -27,16 +29,50 @@ const DETECTION_TOOL_MAP: Record<string, string> = {
     'base32': 'base32-decode',
     'url': 'url-decode',
     'jwt': 'jwt-decode',
-    'binary': 'binary-to-text',
+    'binary': 'binary-decode',
     'morse': 'morse-code-decode',
 };
+
+/**
+ * Infer delimiter from input string for tools that use delimiter parameter.
+ * This checks for common delimiter patterns in order of specificity.
+ */
+function inferDelimiter(input: string): string {
+    // Check for prefixed formats first (most specific)
+    if (/0x[0-9a-fA-F]{2}/i.test(input)) return '0x';
+    if (/\\x[0-9a-fA-F]{2}/i.test(input)) return '\\x';
+    // Check for common delimiters
+    if (input.includes(' ')) return ' ';
+    if (input.includes(',')) return ',';
+    if (input.includes(';')) return ';';
+    if (input.includes(':')) return ':';
+    if (input.includes('%')) return '%';
+    if (input.includes('\r\n')) return '\r\n';
+    if (input.includes('\n')) return '\n';
+    // No delimiter found - continuous string
+    return '';
+}
 
 /**
  * Detect if input is valid hexadecimal
  * STRICT: Requires high printable ratio in decoded output
  */
 function detectHex(input: string): DetectionResult | null {
-    const cleaned = input.replace(/[\s\n\r]/g, '');
+    // First, infer the delimiter from the raw input before cleaning
+    const detectedDelimiter = inferDelimiter(input);
+
+    // Clean based on detected delimiter
+    let cleaned: string;
+    if (detectedDelimiter === '0x' || detectedDelimiter === '\\x') {
+        // Remove prefixes
+        cleaned = input.replace(new RegExp(detectedDelimiter.replace(/\\/g, '\\\\'), 'gi'), '').replace(/[\s\n\r]/g, '');
+    } else if (detectedDelimiter) {
+        // Split by delimiter and join
+        cleaned = input.split(detectedDelimiter).join('').replace(/[\s\n\r]/g, '');
+    } else {
+        // No delimiter - just remove whitespace
+        cleaned = input.replace(/[\s\n\r]/g, '');
+    }
 
     // Require at least 8 hex chars (4 bytes) to avoid short random matches
     if (cleaned.length < 8) return null;
@@ -56,7 +92,8 @@ function detectHex(input: string): DetectionResult | null {
             confidence: 0.92,
             toolId: DETECTION_TOOL_MAP['hex'],
             toolName: 'Hex Decode',
-            preview: decoded.slice(0, 100)
+            preview: decoded.slice(0, 100),
+            detectedInputs: { delimiter: detectedDelimiter }
         };
     } catch {
         return null;
@@ -194,7 +231,17 @@ function detectJwt(input: string): DetectionResult | null {
  * Detect if input is binary (0s and 1s)
  */
 function detectBinary(input: string): DetectionResult | null {
-    const cleaned = input.replace(/[\s\n\r]/g, '');
+    // Infer delimiter for binary input
+    const detectedDelimiter = inferDelimiter(input);
+
+    // Clean based on detected delimiter
+    let cleaned: string;
+    if (detectedDelimiter) {
+        cleaned = input.split(detectedDelimiter).join('').replace(/[\s\n\r]/g, '');
+    } else {
+        cleaned = input.replace(/[\s\n\r]/g, '');
+    }
+
     if (cleaned.length < 8) return null;
     if (cleaned.length % 8 !== 0) return null;
     if (!/^[01]+$/.test(cleaned)) return null;
@@ -211,7 +258,8 @@ function detectBinary(input: string): DetectionResult | null {
             confidence: 0.9,
             toolId: DETECTION_TOOL_MAP['binary'],
             toolName: 'Binary to Text',
-            preview: decoded.slice(0, 100)
+            preview: decoded.slice(0, 100),
+            detectedInputs: { delimiter: detectedDelimiter }
         };
     } catch {
         return null;
