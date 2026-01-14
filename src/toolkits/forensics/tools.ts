@@ -174,18 +174,27 @@ export const forensicsTools: Tool[] = [
                 const file = getFile(inputs.file);
                 const chunkSize = Number(inputs.chunkSize) || 256;
                 const entropyMap = calculateEntropyMap(file.data, chunkSize);
-                let result = `File: ${file.name} (${file.size} bytes)\n`;
-                result += `Chunk size: ${chunkSize} bytes\nTotal chunks: ${entropyMap.length}\n\n`;
-                result += 'Entropy Map (0.0 = uniform, 8.0 = random):\n\nOffset      Entropy  Bar\n--------    -------  ----\n';
-                entropyMap.forEach(({ offset, entropy }) => {
-                    const barLength = Math.round((entropy / 8) * 40);
-                    const bar = '█'.repeat(barLength) + '░'.repeat(40 - barLength);
-                    result += `${offset.toString(16).padStart(8, '0')}    ${entropy.toFixed(2)}     ${bar}\n`;
-                });
+
                 const avgEntropy = entropyMap.reduce((sum, e) => sum + e.entropy, 0) / entropyMap.length;
-                result += `\nAverage entropy: ${avgEntropy.toFixed(2)} bits/byte\n`;
-                result += avgEntropy > 7.5 ? 'Note: High entropy suggests compressed or encrypted data' : '';
-                return result;
+
+                return JSON.stringify({
+                    file: {
+                        name: file.name,
+                        size: file.size,
+                        type: file.type || 'application/octet-stream'
+                    },
+                    analysis: {
+                        chunkSize: chunkSize,
+                        totalChunks: entropyMap.length,
+                        averageEntropy: Number(avgEntropy.toFixed(4)),
+                        isHighEntropy: avgEntropy > 7.5,
+                        note: avgEntropy > 7.5 ? 'High entropy suggests compressed or encrypted data' : 'Normal entropy levels'
+                    },
+                    entropyMap: entropyMap.map(e => ({
+                        offset: `0x${e.offset.toString(16).padStart(8, '0')}`,
+                        entropy: Number(e.entropy.toFixed(4))
+                    }))
+                }, null, 2);
             }, { timeoutMs: 20000, label: 'Entropy Analysis' });
         },
     },
@@ -272,34 +281,62 @@ export const forensicsTools: Tool[] = [
             { name: 'file', type: 'file', label: 'Image file', required: true, accept: 'image/*', maxSize: 20 * 1024 * 1024 },
         ],
         execute: async (inputs) => {
-            return wrapTool(async () => {
-                const file = getFile(inputs.file);
-                const blob = new Blob([file.data], { type: file.type });
-                const url = URL.createObjectURL(blob);
-                return new Promise<string>((resolve, reject) => {
-                    const img = new Image();
-                    img.onload = () => {
-                        const canvas = document.createElement('canvas');
-                        canvas.width = img.width;
-                        canvas.height = img.height;
-                        const ctx = canvas.getContext('2d');
-                        if (!ctx) {
-                            URL.revokeObjectURL(url);
-                            reject(new Error('Failed to create canvas context'));
-                            return;
-                        }
-                        ctx.drawImage(img, 0, 0);
-                        const cleanImageData = canvas.toDataURL('image/png');
-                        URL.revokeObjectURL(url);
-                        resolve(`EXIF metadata has been removed.\n\nOriginal: ${file.name} (${file.size} bytes)\nCleaned image data (Base64 PNG):\n\n${cleanImageData}`);
-                    };
-                    img.onerror = () => {
-                        URL.revokeObjectURL(url);
-                        reject(new Error('Failed to load image'));
-                    };
-                    img.src = url;
+            try {
+                const timeoutMs = 15000;
+                // Manually handle timeout since we're bypassing wrapTool to return metadata
+                const timeoutPromise = new Promise<never>((_, reject) => {
+                    setTimeout(() => reject(new Error(`EXIF Removal timed out after ${timeoutMs}ms`)), timeoutMs);
                 });
-            }, { timeoutMs: 15000, label: 'EXIF Removal' });
+
+                const processorPromise = (async () => {
+                    const file = getFile(inputs.file);
+                    const blob = new Blob([file.data], { type: file.type });
+                    const url = URL.createObjectURL(blob);
+
+                    return new Promise<{ dataUrl: string; info: string }>((resolve, reject) => {
+                        const img = new Image();
+                        img.onload = () => {
+                            const canvas = document.createElement('canvas');
+                            canvas.width = img.width;
+                            canvas.height = img.height;
+                            const ctx = canvas.getContext('2d');
+                            if (!ctx) {
+                                URL.revokeObjectURL(url);
+                                reject(new Error('Failed to create canvas context'));
+                                return;
+                            }
+                            ctx.drawImage(img, 0, 0);
+                            const cleanImageData = canvas.toDataURL('image/png');
+                            URL.revokeObjectURL(url);
+                            resolve({
+                                dataUrl: cleanImageData,
+                                info: `EXIF metadata has been removed.\nOriginal: ${file.name} (${file.size} bytes)`
+                            });
+                        };
+                        img.onerror = () => {
+                            URL.revokeObjectURL(url);
+                            reject(new Error('Failed to load image. Ensure CSP allows blob: sources.'));
+                        };
+                        img.src = url;
+                    });
+                })();
+
+                const result = await Promise.race([processorPromise, timeoutPromise]);
+
+                return {
+                    success: true,
+                    output: result.dataUrl,
+                    metadata: {
+                        isImage: true,
+                        preview: result.info
+                    }
+                };
+            } catch (error) {
+                return {
+                    success: false,
+                    error: error instanceof Error ? error.message : String(error),
+                };
+            }
         },
     },
     {
