@@ -263,7 +263,7 @@ ${preserveCodeBlocks ? '✓ Code blocks preserved' : '✗ Code blocks not preser
         id: 'log-analyzer',
         name: 'Log Analyzer',
         description: 'Analyze logs using regex patterns (extract IPs, timestamps, errors, URLs)',
-        category: 'security-analysis',
+        category: 'ai',
         keywords: ['log', 'analyze', 'regex', 'pattern', 'parse', 'error', 'ip', 'timestamp'],
         inputs: [
             {
@@ -337,7 +337,7 @@ ${preserveCodeBlocks ? '✓ Code blocks preserved' : '✗ Code blocks not preser
         id: 'yara-helper',
         name: 'YARA Rule Helper',
         description: 'Generate YARA rules for malware scanning and pattern matching',
-        category: 'security-analysis',
+        category: 'ai',
         keywords: ['yara', 'rule', 'malware', 'scan', 'pattern', 'security', 'detection'],
         inputs: [
             {

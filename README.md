@@ -18,18 +18,16 @@
 
 ---
 
-## 🆕 What's New in v1.7.0
+## 🆕 What's New in v1.8.0
 
 ### New Features
-- **URL State Persistence**: Your tool selection and inputs persist in the URL — reload to restore, share links with prefilled data
-- **Sidebar Auto-Expand**: Selected tool's category automatically expands and scrolls into view
-- **PWA Service Worker**: Proper service worker registration for offline support and faster loading
-- **Enhanced File Signatures**: Expanded magic bytes database with 35+ file types and extended byte sequences
+- **Modern Checkbox Component**: Redesigned checkbox using Radix UI for a premium look
+- **Streamlined Toolkits**: Removed Date/Time category (Unix timestamp, timezone converters, etc.)
 
 ### Improvements
-- **Better Navigation**: Browser back/forward now works with tool selection
-- **Smoother UX**: Input changes sync to URL with debouncing
-- **Refined Categories**: Better organization and tool discoverability
+- **Dependency Cleanup**: Removed 3 unused dependencies for smaller bundle size
+- **Better Package Organization**: Moved @types packages to devDependencies
+- **Code Quality**: Full audit and cleanup for production readiness
 
 ---
 

@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Tool, ToolInput, ToolResult } from '@/types';
 import { copyToClipboard, cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -589,17 +590,15 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
         return (
           <div className="space-y-1">
             <div className="flex items-center space-x-2">
-              <input
-                type="checkbox"
+              <Checkbox
                 id={inputConfig.name}
                 checked={Boolean(rawValue)}
-                onChange={(e) => handleInputChange(inputConfig.name, e.target.checked)}
+                onCheckedChange={(checked) => handleInputChange(inputConfig.name, checked === true)}
                 onBlur={() => setTouched(prev => ({ ...prev, [inputConfig.name]: true }))}
-                className="h-4 w-4 rounded border border-input"
                 disabled={false}
                 aria-invalid={errors.length > 0}
               />
-              <label htmlFor={inputConfig.name} className="text-sm">
+              <label htmlFor={inputConfig.name} className="text-sm cursor-pointer select-none">
                 {inputConfig.label}
               </label>
             </div>

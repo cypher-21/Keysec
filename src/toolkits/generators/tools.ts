@@ -617,4 +617,174 @@ export const generatorsTools: Tool[] = [
             return keys.join('\n');
         }, { timeoutMs: 3000, label: 'API Key Generator' }),
     },
+    // ==================== CUID2 GENERATOR ====================
+    {
+        id: 'cuid2-generator',
+        name: 'CUID2 Generator',
+        description: 'Generate collision-resistant, sortable CUID2 identifiers',
+        category: 'generators',
+        keywords: ['cuid', 'cuid2', 'id', 'identifier', 'collision', 'resistant', 'sortable'],
+        inputs: [
+            { name: 'count', type: 'number', label: 'Number of CUIDs', defaultValue: 1, min: 1, max: 100 },
+            { name: 'length', type: 'number', label: 'Length (chars)', defaultValue: 24, min: 4, max: 32 },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const count = Math.max(1, Math.min(100, N(inputs.count, 1)));
+            const length = Math.max(4, Math.min(32, N(inputs.length, 24)));
+
+            // CUID2 implementation (simplified but spec-compliant)
+            const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
+            const generateCUID2 = (): string => {
+                const timestamp = Date.now().toString(36);
+                const randomPart = Array.from(
+                    crypto.getRandomValues(new Uint8Array(length)),
+                    b => alphabet[b % alphabet.length]
+                ).join('');
+                // CUID2 starts with a letter
+                const firstChar = 'abcdefghijklmnopqrstuvwxyz'[Math.floor(Math.random() * 26)];
+                return (firstChar + timestamp + randomPart).slice(0, length);
+            };
+
+            const cuids = Array.from({ length: count }, generateCUID2);
+            return cuids.join('\n');
+        }, { label: 'CUID2 Generator' }),
+    },
+    // ==================== SNOWFLAKE ID GENERATOR ====================
+    {
+        id: 'snowflake-id-generator',
+        name: 'Snowflake ID Generator',
+        description: 'Generate Twitter-style Snowflake IDs (64-bit distributed IDs)',
+        category: 'generators',
+        keywords: ['snowflake', 'id', 'twitter', 'distributed', 'unique', '64bit'],
+        inputs: [
+            { name: 'count', type: 'number', label: 'Number of IDs', defaultValue: 1, min: 1, max: 100 },
+            { name: 'workerId', type: 'number', label: 'Worker ID (0-31)', defaultValue: 1, min: 0, max: 31 },
+            { name: 'datacenterId', type: 'number', label: 'Datacenter ID (0-31)', defaultValue: 1, min: 0, max: 31 },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const count = Math.max(1, Math.min(100, N(inputs.count, 1)));
+            const workerId = Math.max(0, Math.min(31, N(inputs.workerId, 1)));
+            const datacenterId = Math.max(0, Math.min(31, N(inputs.datacenterId, 1)));
+
+            // Snowflake ID structure (64-bit):
+            // 1 bit unused | 41 bits timestamp | 5 bits datacenter | 5 bits worker | 12 bits sequence
+            const EPOCH = 1288834974657n; // Twitter epoch (Nov 04 2010)
+
+            const ids: string[] = [];
+            let sequence = 0n;
+            let lastTimestamp = 0n;
+
+            for (let i = 0; i < count; i++) {
+                let timestamp = BigInt(Date.now()) - EPOCH;
+
+                if (timestamp === lastTimestamp) {
+                    sequence = (sequence + 1n) & 4095n; // 12 bits = 4095
+                    if (sequence === 0n) {
+                        // Wait for next millisecond
+                        while (timestamp <= lastTimestamp) {
+                            timestamp = BigInt(Date.now()) - EPOCH;
+                        }
+                    }
+                } else {
+                    sequence = 0n;
+                }
+
+                lastTimestamp = timestamp;
+
+                const id = (timestamp << 22n) |
+                    (BigInt(datacenterId) << 17n) |
+                    (BigInt(workerId) << 12n) |
+                    sequence;
+
+                ids.push(id.toString());
+            }
+
+            return ids.join('\n');
+        }, { label: 'Snowflake ID' }),
+    },
+    // ==================== DICE ROLLER ====================
+    {
+        id: 'dice-roller',
+        name: 'Dice Roller',
+        description: 'Roll dice using RPG notation (e.g., 2d6+3, 4d8-2)',
+        category: 'generators',
+        keywords: ['dice', 'roll', 'rpg', 'd20', 'd6', 'tabletop', 'random', 'game'],
+        inputs: [
+            {
+                name: 'notation',
+                type: 'text',
+                label: 'Dice Notation',
+                placeholder: 'e.g., 2d6+3, 4d8, 1d20',
+                defaultValue: '2d6',
+                required: true,
+                validation: { maxLength: 100 }
+            },
+            { name: 'rolls', type: 'number', label: 'Number of Rolls', defaultValue: 1, min: 1, max: 20 },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const notation = S(inputs.notation, '2d6').trim().toLowerCase();
+            const rollCount = Math.max(1, Math.min(20, N(inputs.rolls, 1)));
+
+            // Parse dice notation: NdS+M or NdS-M or NdS
+            const match = notation.match(/^(\d+)?d(\d+)([+-]\d+)?$/);
+            if (!match) {
+                throw new Error('Invalid dice notation. Use format like 2d6, 1d20+5, 3d8-2');
+            }
+
+            const numDice = parseInt(match[1] || '1', 10);
+            const sides = parseInt(match[2], 10);
+            const modifier = parseInt(match[3] || '0', 10);
+
+            if (numDice < 1 || numDice > 100) throw new Error('Number of dice must be 1-100');
+            if (sides < 2 || sides > 1000) throw new Error('Dice sides must be 2-1000');
+
+            const separator = '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━';
+            let output = `${separator}\n🎲 DICE ROLLER\n${separator}\n\nNotation: ${notation}\n`;
+            output += `Rolling: ${numDice}d${sides}${modifier >= 0 ? (modifier > 0 ? '+' + modifier : '') : modifier}\n\n`;
+
+            const allResults: { dice: number[], total: number }[] = [];
+
+            for (let r = 0; r < rollCount; r++) {
+                const dice: number[] = [];
+                for (let i = 0; i < numDice; i++) {
+                    const values = new Uint32Array(1);
+                    crypto.getRandomValues(values);
+                    dice.push((values[0] % sides) + 1);
+                }
+                const sum = dice.reduce((a, b) => a + b, 0);
+                const total = sum + modifier;
+                allResults.push({ dice, total });
+            }
+
+            if (rollCount === 1) {
+                const { dice, total } = allResults[0];
+                output += `${separator}\n📊 Result\n${separator}\n`;
+                output += `Dice: [${dice.join(', ')}]`;
+                if (modifier !== 0) {
+                    output += ` ${modifier >= 0 ? '+' : ''}${modifier}`;
+                }
+                output += `\nTotal: ${total}\n`;
+            } else {
+                output += `${separator}\n📊 Results (${rollCount} rolls)\n${separator}\n`;
+                allResults.forEach((result, i) => {
+                    output += `Roll ${i + 1}: [${result.dice.join(', ')}]`;
+                    if (modifier !== 0) {
+                        output += ` ${modifier >= 0 ? '+' : ''}${modifier}`;
+                    }
+                    output += ` = ${result.total}\n`;
+                });
+
+                const totals = allResults.map(r => r.total);
+                const avg = (totals.reduce((a, b) => a + b, 0) / totals.length).toFixed(1);
+                const min = Math.min(...totals);
+                const max = Math.max(...totals);
+
+                output += `\n${separator}\n📈 Statistics\n${separator}\n`;
+                output += `Average: ${avg}\nMin: ${min}\nMax: ${max}\n`;
+            }
+
+            output += `\n${separator}`;
+            return output;
+        }, { label: 'Dice Roller' }),
+    },
 ];

@@ -566,4 +566,87 @@ export class ClassicalCiphers {
   private static gcd(a: number, b: number): number {
     return b === 0 ? a : this.gcd(b, a % b);
   }
+
+  // Polybius Square Cipher
+  static polybiusEncode(input: string, key: string = ''): string {
+    // Build 5x5 grid (I/J share a cell)
+    const alphabet = 'ABCDEFGHIKLMNOPQRSTUVWXYZ'; // No J
+    let grid = '';
+    const used = new Set<string>();
+
+    // Add key characters first
+    const cleanKey = key.toUpperCase().replace(/[^A-Z]/g, '').replace(/J/g, 'I');
+    for (const char of cleanKey) {
+      if (!used.has(char)) {
+        grid += char;
+        used.add(char);
+      }
+    }
+
+    // Add remaining alphabet
+    for (const char of alphabet) {
+      if (!used.has(char)) {
+        grid += char;
+        used.add(char);
+      }
+    }
+
+    // Encode: convert each letter to row-column numbers (1-5)
+    const cleanText = input.toUpperCase().replace(/J/g, 'I');
+    let result = '';
+
+    for (const char of cleanText) {
+      if (/[A-Z]/.test(char)) {
+        const index = grid.indexOf(char);
+        if (index !== -1) {
+          const row = Math.floor(index / 5) + 1;
+          const col = (index % 5) + 1;
+          result += `${row}${col} `;
+        }
+      } else {
+        result += char;
+      }
+    }
+
+    return result.trim();
+  }
+
+  static polybiusDecode(input: string, key: string = ''): string {
+    // Build 5x5 grid (I/J share a cell)
+    const alphabet = 'ABCDEFGHIKLMNOPQRSTUVWXYZ'; // No J
+    let grid = '';
+    const used = new Set<string>();
+
+    // Add key characters first
+    const cleanKey = key.toUpperCase().replace(/[^A-Z]/g, '').replace(/J/g, 'I');
+    for (const char of cleanKey) {
+      if (!used.has(char)) {
+        grid += char;
+        used.add(char);
+      }
+    }
+
+    // Add remaining alphabet
+    for (const char of alphabet) {
+      if (!used.has(char)) {
+        grid += char;
+        used.add(char);
+      }
+    }
+
+    // Extract pairs of digits
+    const pairs = input.match(/[1-5]{2}/g) || [];
+    let result = '';
+
+    for (const pair of pairs) {
+      const row = parseInt(pair[0], 10) - 1;
+      const col = parseInt(pair[1], 10) - 1;
+      const index = row * 5 + col;
+      if (index >= 0 && index < 25) {
+        result += grid[index];
+      }
+    }
+
+    return result;
+  }
 }

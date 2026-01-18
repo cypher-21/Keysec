@@ -602,4 +602,29 @@ export const cipherTools: Tool[] = [
             return outputLines.join('\n');
         }, { label: 'Vigenère Analyzer' }),
     },
+    // ==================== POLYBIUS SQUARE CIPHER ====================
+    {
+        id: 'polybius-encode',
+        name: 'Polybius Square Encode',
+        description: 'Encode using Polybius Square cipher (5x5 grid, A-Z without J)',
+        category: 'cipher',
+        keywords: ['polybius', 'square', 'grid', 'encode', 'classical', 'cipher'],
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to encode...', required: true, validation: { maxLength: 50000 } },
+            { name: 'key', type: 'text', label: 'Key (optional)', placeholder: 'Leave empty for standard ABCDEFGHIKLMNOPQRSTUVWXYZ', validation: { maxLength: 25, pattern: '^[a-zA-Z]*$', message: 'Key must contain only letters' } },
+        ],
+        execute: async (inputs) => wrapTool(() => ClassicalCiphers.polybiusEncode(S(inputs.text), S(inputs.key, '')), { label: 'Polybius Encode' }),
+    },
+    {
+        id: 'polybius-decode',
+        name: 'Polybius Square Decode',
+        description: 'Decode using Polybius Square cipher (pairs of digits 1-5)',
+        category: 'cipher',
+        keywords: ['polybius', 'square', 'grid', 'decode', 'classical', 'cipher'],
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'Encoded Text', placeholder: 'Enter pairs of digits (e.g., 23 15 31 31 34)...', required: true, validation: { maxLength: 100000 } },
+            { name: 'key', type: 'text', label: 'Key (optional)', placeholder: 'Leave empty for standard ABCDEFGHIKLMNOPQRSTUVWXYZ', validation: { maxLength: 25, pattern: '^[a-zA-Z]*$', message: 'Key must contain only letters' } },
+        ],
+        execute: async (inputs) => wrapTool(() => ClassicalCiphers.polybiusDecode(S(inputs.text), S(inputs.key, '')), { label: 'Polybius Decode' }),
+    },
 ];
