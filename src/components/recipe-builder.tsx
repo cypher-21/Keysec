@@ -1298,7 +1298,7 @@ export function RecipeBuilder({
       <CommandPalette
         open={commandPaletteOpen}
         onOpenChange={setCommandPaletteOpen}
-        categories={allCategories}
+        categories={recipeSafeCategories}
         onToolSelect={(tool) => addOperation(tool)}
         recentTools={recentTools}
         favoriteTools={favoriteTools}
