@@ -30,9 +30,9 @@ export const metadata: Metadata = {
     "cryptographic algorithms", "data transformation", "security analysis",
     "client-side crypto", "web crypto tools"
   ],
-  authors: [{ name: "Keyora Team" }],
-  creator: "Keyora Team",
-  publisher: "Keyora Team",
+  authors: [{ name: "Parosh" }],
+  creator: "Parosh",
+  publisher: "Parosh",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
