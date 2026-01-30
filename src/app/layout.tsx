@@ -48,9 +48,9 @@ export const metadata: Metadata = {
     "cryptography toolkit online", "security analysis tools", "developer tools",
     "data transformation", "client-side crypto", "web crypto tools"
   ],
-  authors: [{ name: "KeySec Team" }],
-  creator: "Parosh Biswas",
-  publisher: "Parosh Biswas",
+  authors: [{ name: "Keyora Team" }],
+  creator: "Keyora Team",
+  publisher: "Keyora Team",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
