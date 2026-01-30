@@ -13,7 +13,6 @@ import { useFavorites } from '@/hooks/use-favorites';
 import { useKeyboardShortcuts, globalShortcuts } from '@/hooks/use-keyboard-shortcuts';
 import { HelpDialog } from '@/components/help-dialog';
 import Link from 'next/link';
-import { appVersion } from '@/lib/version';
 
 interface SidebarProps {
   categories: Category[];
@@ -550,8 +549,7 @@ export function Sidebar({ categories, selectedTool, onToolSelect, onSearch, onCl
       <div className="p-4 border-t border-border/50 bg-muted/30">
         <div className="space-y-2 text-xs">
           <div className="flex items-center justify-between">
-            <span className="font-medium text-foreground">keysec</span>
-            <span className="text-muted-foreground">v{appVersion}</span>
+            <span className="font-medium text-foreground">KeySec</span>
           </div>
           <div className="flex items-center justify-between">
             <span className="text-muted-foreground">
