@@ -705,4 +705,130 @@ ${ulids.join('\n')}`;
             }
         }, { timeoutMs: 3000, label: 'Unix Timestamp' }),
     },
+
+    // ==================== SQL FORMATTER ====================
+    {
+        id: 'sql-formatter',
+        name: 'SQL Formatter',
+        description: 'Format and beautify SQL queries with customizable indentation',
+        category: 'developer',
+        keywords: ['sql', 'format', 'beautify', 'query', 'database', 'mysql', 'postgres', 'sqlite'],
+        recipeCompatible: true,
+        inputs: [
+            {
+                name: 'sql',
+                type: 'textarea',
+                label: 'SQL Query',
+                placeholder: 'SELECT * FROM users WHERE id = 1 AND status = "active"',
+                required: true,
+                validation: { maxLength: 200000 }
+            },
+            {
+                name: 'indent',
+                type: 'select',
+                label: 'Indentation',
+                defaultValue: '2',
+                options: [
+                    { label: '2 spaces', value: '2' },
+                    { label: '4 spaces', value: '4' },
+                    { label: 'Tab', value: 'tab' },
+                ]
+            },
+            {
+                name: 'uppercase',
+                type: 'checkbox',
+                label: 'Uppercase Keywords',
+                defaultValue: true
+            },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const sql = S(inputs.sql);
+            const indentValue = S(inputs.indent, '2');
+            const uppercase = inputs.uppercase !== false;
+            const indent = indentValue === 'tab' ? '\t' : ' '.repeat(parseInt(indentValue));
+
+            // SQL keywords that should start a new line
+            const newLineKeywords = [
+                'SELECT', 'FROM', 'WHERE', 'AND', 'OR', 'ORDER BY', 'GROUP BY',
+                'HAVING', 'LIMIT', 'OFFSET', 'UNION', 'INTERSECT', 'EXCEPT',
+                'LEFT JOIN', 'RIGHT JOIN', 'INNER JOIN', 'OUTER JOIN', 'FULL JOIN',
+                'CROSS JOIN', 'NATURAL JOIN', 'JOIN', 'ON', 'SET', 'VALUES',
+                'INSERT INTO', 'UPDATE', 'DELETE FROM', 'CREATE TABLE', 'ALTER TABLE',
+                'DROP TABLE', 'CREATE INDEX', 'DROP INDEX', 'CASE', 'WHEN', 'THEN', 'ELSE', 'END'
+            ];
+
+            // Subquery keywords that increase indent
+            const indentKeywords = ['SELECT', 'FROM', 'WHERE', 'SET', 'VALUES'];
+            // Keywords that close indent
+            const dedentKeywords = ['FROM', 'WHERE', 'ORDER BY', 'GROUP BY', 'HAVING', 'LIMIT'];
+
+            let formatted = sql
+                // Normalize whitespace
+                .replace(/\s+/g, ' ')
+                .trim();
+
+            // Add newlines before main keywords
+            for (const keyword of newLineKeywords) {
+                const regex = new RegExp(`\\b(${keyword})\\b`, 'gi');
+                formatted = formatted.replace(regex, '\n$1');
+            }
+
+            // Handle parentheses for subqueries
+            formatted = formatted.replace(/\(/g, '(\n');
+            formatted = formatted.replace(/\)/g, '\n)');
+
+            // Split into lines and process
+            const lines = formatted.split('\n').map(line => line.trim()).filter(line => line);
+            const result: string[] = [];
+            let indentLevel = 0;
+
+            for (let i = 0; i < lines.length; i++) {
+                let line = lines[i];
+
+                // Check for dedent
+                if (line === ')' || dedentKeywords.some(k => line.toUpperCase().startsWith(k))) {
+                    indentLevel = Math.max(0, indentLevel - 1);
+                }
+
+                // Handle opening parens
+                if (line === '(') {
+                    result.push(indent.repeat(indentLevel) + line);
+                    indentLevel++;
+                    continue;
+                }
+
+                // Format keywords
+                if (uppercase) {
+                    for (const keyword of newLineKeywords) {
+                        const regex = new RegExp(`\\b(${keyword})\\b`, 'gi');
+                        line = line.replace(regex, keyword.toUpperCase());
+                    }
+                }
+
+                // Add indented line
+                result.push(indent.repeat(indentLevel) + line);
+
+                // Check for indent after this line
+                if (indentKeywords.some(k => line.toUpperCase().startsWith(k))) {
+                    indentLevel++;
+                }
+            }
+
+            // Clean up result
+            let output = result.join('\n')
+                // Remove empty lines
+                .replace(/\n\s*\n/g, '\n')
+                // Clean up parentheses
+                .replace(/\(\n\s*\n/g, '(\n')
+                .replace(/\n\s*\n\)/g, '\n)')
+                // Trim
+                .trim();
+
+            // Add commas on same line as preceding content
+            output = output.replace(/\n\s*,/g, ',');
+
+            return `📝 Formatted SQL\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n${output}`;
+        }, { timeoutMs: 5000, label: 'SQL Format' }),
+    },
 ];
+

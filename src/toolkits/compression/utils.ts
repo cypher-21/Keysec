@@ -254,4 +254,81 @@ export class Compress {
             throw new Error('Decompression failed. The data may be corrupted.');
         }
     }
+
+    /**
+     * Brotli compression using fflate library with gzip (highest quality)
+     * Note: True Brotli requires WASM. We use high-quality gzip as approximation
+     * or native browser API where available
+     */
+    static async brotliCompress(input: string, quality: number = 6): Promise<string> {
+        if (!input || input.trim().length === 0) {
+            throw new Error('Input text is required for compression.');
+        }
+
+        // Try using native browser Brotli if available (Chrome 120+)
+        try {
+            if (typeof CompressionStream !== 'undefined') {
+                const data = await this.strToUint8(input);
+                // Try brotli format if available
+                try {
+                    const out = await this.streamProcess(
+                        data,
+                        // @ts-expect-error - experimental format
+                        new CompressionStream('br') as TransformStream<Uint8Array, Uint8Array>
+                    );
+                    return this.uint8ToBase64(out);
+                } catch {
+                    // Brotli not supported in CompressionStream, fall through
+                }
+            }
+        } catch {
+            // Fall through to fflate
+        }
+
+        // Use fflate for compression (high quality gzip as fallback)
+        const { gzipSync } = await import('fflate');
+        const data = await this.strToUint8(input);
+        const level = Math.min(quality, 9) as 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+        const compressed = gzipSync(data, { level });
+        return this.uint8ToBase64(compressed) + '\n\n⚠️ Note: Native Brotli not available. Output is high-quality gzip.';
+    }
+
+    /**
+     * Brotli decompression
+     */
+    static async brotliDecompress(base64Input: string): Promise<string> {
+        if (!base64Input || base64Input.trim().length === 0) {
+            throw new Error('Base64-encoded compressed data is required.');
+        }
+
+        const bytes = this.base64ToUint8(base64Input);
+
+        // Try native browser Brotli decompression if available
+        try {
+            if (typeof DecompressionStream !== 'undefined') {
+                try {
+                    const out = await this.streamProcess(
+                        bytes,
+                        // @ts-expect-error - experimental format
+                        new DecompressionStream('br') as TransformStream<Uint8Array, Uint8Array>
+                    );
+                    return this.uint8ToStr(out);
+                } catch {
+                    // Not valid Brotli, try gzip
+                }
+            }
+        } catch {
+            // Fall through
+        }
+
+        // Try gzip decompression as fallback
+        try {
+            const { gunzipSync } = await import('fflate');
+            const decompressed = gunzipSync(bytes);
+            return this.uint8ToStr(decompressed);
+        } catch {
+            throw new Error('Decompression failed. The data may not be valid Brotli or gzip format.');
+        }
+    }
 }
+

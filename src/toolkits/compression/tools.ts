@@ -142,5 +142,50 @@ export const compressionTools: Tool[] = [
             return await Compress.inflateRaw(S(inputs.text));
         }, { label: 'Raw Inflate' }),
     },
+
+    // ==================== BROTLI COMPRESS ====================
+    {
+        id: 'brotli-compress',
+        name: 'Brotli Compress',
+        description: 'Compress text using Brotli algorithm (fast, better ratio than gzip)',
+        category: 'compression',
+        keywords: ['brotli', 'br', 'compress', 'web'],
+        recipeCompatible: true,
+        heavy: true,
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to compress...', required: true, validation: { maxLength: 10000000 } },
+            {
+                name: 'quality',
+                type: 'select',
+                label: 'Quality',
+                defaultValue: '6',
+                options: [
+                    { label: 'Fast (1)', value: '1' },
+                    { label: 'Balanced (6)', value: '6' },
+                    { label: 'Maximum (11)', value: '11' },
+                ]
+            },
+        ],
+        execute: async (inputs) => wrapTool(async () => {
+            return await Compress.brotliCompress(S(inputs.text), parseInt(S(inputs.quality, '6')));
+        }, { label: 'Brotli Compress' }),
+    },
+
+    // ==================== BROTLI DECOMPRESS ====================
+    {
+        id: 'brotli-decompress',
+        name: 'Brotli Decompress',
+        description: 'Decompress Brotli data (used by many web servers)',
+        category: 'compression',
+        keywords: ['brotli', 'br', 'decompress', 'web'],
+        recipeCompatible: true,
+        heavy: true,
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'Compressed Data (Base64)', placeholder: 'Enter Base64-encoded Brotli data...', required: true, validation: { maxLength: 15000000 } },
+        ],
+        execute: async (inputs) => wrapTool(async () => {
+            return await Compress.brotliDecompress(S(inputs.text));
+        }, { label: 'Brotli Decompress' }),
+    },
 ];
 
