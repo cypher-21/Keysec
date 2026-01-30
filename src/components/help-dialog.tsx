@@ -45,7 +45,7 @@ const tips = [
   {
     icon: Zap,
     title: 'Magic Bar Detection',
-    description: 'Paste any text in the Magic Bar and keysec will automatically detect the format and suggest tools.',
+    description: 'Paste any text in the Magic Bar and KeySec will automatically detect the format and suggest tools.',
     color: 'text-yellow-500 bg-yellow-500/10'
   },
   {
@@ -80,24 +80,24 @@ export function HelpDialog({ children }: HelpDialogProps) {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-xl">
             <Book className="h-5 w-5" />
-            keysec Help & Guide
+            KeySec Help & Guide
           </DialogTitle>
           <DialogDescription>
-            Learn how to use keysec efficiently with keyboard shortcuts, tips, and guides.
+            Learn how to use KeySec efficiently with keyboard shortcuts, tips, and guides.
           </DialogDescription>
         </DialogHeader>
 
         <Tabs defaultValue="shortcuts" className="w-full">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="shortcuts" className="flex items-center gap-2">
+          <TabsList className="grid w-full grid-cols-3 gap-2">
+            <TabsTrigger value="shortcuts" className="flex items-center gap-2 border border-input data-[state=active]:border-primary data-[state=active]:bg-background data-[state=active]:ring-1 data-[state=active]:ring-primary transition-all shadow-sm">
               <Keyboard className="h-4 w-4" />
               Shortcuts
             </TabsTrigger>
-            <TabsTrigger value="tips" className="flex items-center gap-2">
+            <TabsTrigger value="tips" className="flex items-center gap-2 border border-input data-[state=active]:border-primary data-[state=active]:bg-background data-[state=active]:ring-1 data-[state=active]:ring-primary transition-all shadow-sm">
               <Zap className="h-4 w-4" />
               Tips & Tricks
             </TabsTrigger>
-            <TabsTrigger value="about" className="flex items-center gap-2">
+            <TabsTrigger value="about" className="flex items-center gap-2 border border-input data-[state=active]:border-primary data-[state=active]:bg-background data-[state=active]:ring-1 data-[state=active]:ring-primary transition-all shadow-sm">
               <Book className="h-4 w-4" />
               About
             </TabsTrigger>
@@ -180,7 +180,7 @@ export function HelpDialog({ children }: HelpDialogProps) {
               animate={{ opacity: 1, scale: 1 }}
               className="text-center py-8"
             >
-              <h2 className="text-4xl font-black text-gradient mb-3">keysec</h2>
+              <h2 className="text-4xl font-black text-gradient mb-3">KeySec</h2>
               <p className="text-lg text-foreground font-medium">Next-Generation Cryptographic Toolkit</p>
               <p className="text-sm text-muted-foreground mt-2">Version {appVersion}</p>
             </motion.div>
@@ -242,7 +242,7 @@ export function HelpDialog({ children }: HelpDialogProps) {
                 </div>
                 <div>
                   <h3 className="font-bold text-foreground text-sm mb-1">Open Source</h3>
-                  <p className="text-sm font-medium text-muted-foreground">keysec is open source and free to use for everyone.</p>
+                  <p className="text-sm font-medium text-muted-foreground">KeySec is open source and free to use for everyone.</p>
                 </div>
               </motion.div>
             </div>
@@ -256,7 +256,7 @@ export function HelpDialog({ children }: HelpDialogProps) {
               <div className="flex justify-center">
                 <Link
                   href="/recipes"
-                  className="flex items-center gap-2 px-6 py-3 bg-primary text-primary-foreground rounded-xl text-sm font-bold hover:bg-primary/90 transition-colors shadow-lg hover:shadow-xl"
+                  className="flex items-center gap-2 px-6 py-3 bg-primary text-primary-foreground rounded-xl text-sm font-bold hover:bg-primary/90 transition-colors shadow-lg hover:shadow-xl border-2 border-primary-foreground/20 hover:border-primary-foreground/40"
                   onClick={() => setOpen(false)}
                 >
                   Explore Recipes

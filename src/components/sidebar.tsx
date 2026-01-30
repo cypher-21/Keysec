@@ -549,9 +549,6 @@ export function Sidebar({ categories, selectedTool, onToolSelect, onSearch, onCl
       <div className="p-4 border-t border-border/50 bg-muted/30">
         <div className="space-y-2 text-xs">
           <div className="flex items-center justify-between">
-            <span className="font-medium text-foreground">KeySec</span>
-          </div>
-          <div className="flex items-center justify-between">
             <span className="text-muted-foreground">
               {categories.reduce((sum, cat) => sum + cat.tools.length, 0)} tools
             </span>
