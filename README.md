@@ -1,8 +1,8 @@
-# Keyora
+# keysec
 
 <div align="center">
 
-![Keyora](https://img.shields.io/badge/Keyora-Cryptographic%20Toolkit-blueviolet?style=for-the-badge)
+![keysec](https://img.shields.io/badge/keysec-Cryptographic%20Toolkit-blueviolet?style=for-the-badge)
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-blue?style=flat-square&logo=typescript)
 ![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
@@ -12,7 +12,7 @@
 
 *280+ tools for secure hashing, encoding/decoding, cipher operations, and security analysis — all in your browser.*
 
-[Live Demo](https://keyora.vercel.app) • [Report Bug](https://github.com/cypher-21/Keyora/issues) • [Request Feature](https://github.com/cypher-21/Keyora/issues)
+[Live Demo](https://keysec.in) • [Report Bug](https://github.com/cypher-21/keysec/issues) • [Request Feature](https://github.com/cypher-21/keysec/issues)
 
 </div>
 
@@ -82,8 +82,8 @@
 
 ```bash
 # Clone the repository
-git clone https://github.com/cypher-21/Keyora.git
-cd Keyora
+git clone https://github.com/cypher-21/keysec.git
+cd keysec
 
 # Install dependencies
 npm install
@@ -111,13 +111,13 @@ npm run check  # Runs lint + typecheck + build
 
 ## 📱 PWA Installation
 
-Keyora can be installed as a native app:
+keysec can be installed as a native app:
 
 1. **Desktop (Chrome/Edge)**: Click the install icon in the address bar
 2. **iOS**: Tap Share → Add to Home Screen
 3. **Android**: Tap the install banner or menu → Install app
 
-Once installed, Keyora works offline with cached tools and data.
+Once installed, keysec works offline with cached tools and data.
 
 ---
 
@@ -152,7 +152,7 @@ Create multi-step workflows by chaining tools:
 
 ## 🛡️ Security
 
-Keyora uses industry-standard cryptographic libraries:
+keysec uses industry-standard cryptographic libraries:
 
 - `hash-wasm` — WebAssembly hash implementations
 - `@noble/hashes` — Audited hash implementations
@@ -195,7 +195,7 @@ This project is licensed under the MIT License — see the [LICENSE](LICENSE) fi
 
 ## ☕ Support
 
-If you find Keyora useful, consider buying me a coffee!
+If you find keysec useful, consider buying me a coffee!
 
 [![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-Support-orange?style=for-the-badge&logo=buy-me-a-coffee)](https://buymeacoffee.com/cypher_21)
 

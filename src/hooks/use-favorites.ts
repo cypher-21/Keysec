@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Tool } from '@/types';
 
-const FAVORITES_KEY = 'keyora-favorites';
+const FAVORITES_KEY = 'keysec-favorites';
 
 /**
  * Default favorite tools that appear on first load

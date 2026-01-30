@@ -1,5 +1,5 @@
 /**
- * Core type definitions for Keyora tools
+ * Core type definitions for keysec tools
  * Consolidated from src/types/index.ts
  */
 

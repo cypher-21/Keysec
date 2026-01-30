@@ -141,7 +141,7 @@ export function RecipeBuilder({
 
   const setAutoBakeMode = (next: boolean) => {
     setAutoBake(next);
-    try { localStorage.setItem('keyora:autoBake', String(next)); } catch { }
+    try { localStorage.setItem('keysec:autoBake', String(next)); } catch { }
     if (next) {
       if (input.trim() && recipe.operations.length > 0) {
         debouncedExec.run().catch(() => { });
@@ -154,11 +154,11 @@ export function RecipeBuilder({
   useEffect(() => {
     setMounted(true);
     try {
-      const saved = localStorage.getItem('keyora:autoBake');
+      const saved = localStorage.getItem('keysec:autoBake');
       if (saved !== null) {
         setAutoBake(saved === 'true');
       }
-      const savedRecent = localStorage.getItem('keyora:recentRecipeTools');
+      const savedRecent = localStorage.getItem('keysec:recentRecipeTools');
       if (savedRecent) {
         setRecentToolIds(JSON.parse(savedRecent));
       }
@@ -359,7 +359,7 @@ export function RecipeBuilder({
 
     setRecentToolIds(prev => {
       const updated = [tool.id, ...prev.filter(id => id !== tool.id)].slice(0, 10);
-      try { localStorage.setItem('keyora:recentRecipeTools', JSON.stringify(updated)); } catch { }
+      try { localStorage.setItem('keysec:recentRecipeTools', JSON.stringify(updated)); } catch { }
       return updated;
     });
 
@@ -497,6 +497,12 @@ export function RecipeBuilder({
     setInputHasMagic(false);
     setOutputHasMagic(false);
     toast({ variant: "success", title: "Reset complete", description: "All fields and operations cleared" });
+  };
+
+  const clearOperations = () => {
+    setRecipe(recipeEngine.createEmptyRecipe());
+    setCurrentExecution(null);
+    toast({ variant: "success", title: "Operations cleared", description: "Recipe pipeline cleared" });
   };
 
   const clearInput = () => {
@@ -937,9 +943,9 @@ export function RecipeBuilder({
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={clearRecipe}
+                      onClick={clearOperations}
                       className="h-7 border-border/60 text-destructive hover:text-destructive hover:border-destructive/50 hover:bg-destructive/5 gap-1.5"
-                      title="Clear all operations"
+                      title="Clear recipe operations"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                       <span className="text-xs">Clear All</span>

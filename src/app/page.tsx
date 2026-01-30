@@ -20,14 +20,14 @@ export async function generateMetadata(
     const tool = allTools.find(t => t.id === config.toolId);
     if (tool) {
       return {
-        title: `${tool.name} - Keyora`,
+        title: `${tool.name} - keysec`,
         description: tool.description,
         openGraph: {
-          title: `${tool.name} - Keyora`,
+          title: `${tool.name} - keysec`,
           description: tool.description,
         },
         twitter: {
-          title: `${tool.name} - Keyora`,
+          title: `${tool.name} - keysec`,
           description: tool.description,
         }
       };

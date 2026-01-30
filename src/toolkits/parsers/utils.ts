@@ -102,11 +102,17 @@ export class FormatConverters {
     try {
       const data = JSON.parse(jsonString);
 
+      // Handle single object by wrapping in array
+      let arrayData = data;
       if (!Array.isArray(data)) {
-        throw new Error('JSON must be an array of objects');
+        if (typeof data === 'object' && data !== null) {
+          arrayData = [data];
+        } else {
+          throw new Error('JSON must be an object or array of objects');
+        }
       }
 
-      const csv = Papa.unparse(data, {
+      const csv = Papa.unparse(arrayData, {
         header: includeHeader,
         quotes: true
       });

@@ -434,7 +434,7 @@ export const CertificateUtils = {
             const sshKey = this.buildSSHKey([keyTypeBytes, eBytes, nBytes]);
             const base64Key = btoa(String.fromCharCode(...sshKey));
 
-            return `ssh-rsa ${base64Key} generated@keyora`;
+            return `ssh-rsa ${base64Key} generated@keysec`;
         } else {
             // ECDSA key
             const curveMatch = keyType.match(/nistp(\d+)/);
@@ -446,7 +446,7 @@ export const CertificateUtils = {
             const sshKey = this.buildSSHKey([keyTypeBytes, curveBytes, pubKeyData]);
             const base64Key = btoa(String.fromCharCode(...sshKey));
 
-            return `ecdsa-sha2-${curveName} ${base64Key} generated@keyora`;
+            return `ecdsa-sha2-${curveName} ${base64Key} generated@keysec`;
         }
     },
 

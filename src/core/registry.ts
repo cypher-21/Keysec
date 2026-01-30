@@ -1,5 +1,5 @@
 /**
- * Central registry for all Keyora tools and categories
+ * Central registry for all keysec tools and categories
  * This file aggregates toolkits and provides lookup utilities
  */
 

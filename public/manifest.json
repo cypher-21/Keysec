@@ -1,7 +1,7 @@
 {
-    "name": "Keyora - Cryptographic Toolkit",
-    "short_name": "Keyora",
-    "description": "Professional-grade cryptographic operations, encoding transformations, and security analysis tools with client-side processing.",
+    "name": "KeySec - Cryptographic Toolkit",
+    "short_name": "KeySec",
+    "description": "Professional-grade cryptographic toolkit with 280+ tools for hashing, encoding, decoding, encryption, and security analysis. Features Base64, Hex, MD5, SHA256, AES, RSA, JWT, and more.",
     "start_url": "/",
     "display": "standalone",
     "background_color": "#0a0f1c",
@@ -25,7 +25,8 @@
     "categories": [
         "utilities",
         "productivity",
-        "developer tools"
+        "developer tools",
+        "security"
     ],
     "lang": "en",
     "dir": "ltr",

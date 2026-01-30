@@ -342,7 +342,7 @@ export const forensicsTools: Tool[] = [
     {
         id: 'qr-reader',
         name: 'QR Code Reader',
-        description: 'Scan and decode QR codes from uploaded images (uses browser BarcodeDetector API)',
+        description: 'Scan and decode QR codes from uploaded images (cross-browser compatible)',
         category: 'forensics',
         keywords: ['qr', 'code', 'scan', 'decode', 'reader', 'barcode'],
         recipeCompatible: false,
@@ -352,34 +352,84 @@ export const forensicsTools: Tool[] = [
         execute: async (inputs) => {
             return wrapTool(async () => {
                 const file = getFile(inputs.file);
-
-                // Check for BarcodeDetector API support
-                if (!('BarcodeDetector' in window)) {
-                    return `QR Code Reader\n\nFile: ${file.name}\n\n⚠️ Browser Compatibility Issue:\nThe BarcodeDetector API is not supported in this browser.\n\nSupported browsers:\n• Chrome 83+ (Desktop & Android)\n• Edge 83+\n• Opera 69+\n\nNot supported:\n• Firefox (use a flag: dom.barcodedetector.enabled)\n• Safari\n\nAlternative: Install the 'jsQR' npm package for cross-browser support.`;
-                }
-
                 const blob = new Blob([file.data], { type: file.type });
-                const imageBitmap = await createImageBitmap(blob);
 
-                // Use BarcodeDetector API
-                const detector = new (window as unknown as { BarcodeDetector: new (options: { formats: string[] }) => { detect: (image: ImageBitmap) => Promise<Array<{ rawValue: string; format: string; boundingBox?: DOMRectReadOnly }>> } }).BarcodeDetector({ formats: ['qr_code'] });
-                const barcodes = await detector.detect(imageBitmap);
+                // Helper to get ImageData from blob
+                const getImageData = async (): Promise<ImageData> => {
+                    const url = URL.createObjectURL(blob);
+                    return new Promise((resolve, reject) => {
+                        const img = new Image();
+                        img.onload = () => {
+                            const canvas = document.createElement('canvas');
+                            canvas.width = img.width;
+                            canvas.height = img.height;
+                            const ctx = canvas.getContext('2d');
+                            if (!ctx) {
+                                URL.revokeObjectURL(url);
+                                reject(new Error('Failed to create canvas context'));
+                                return;
+                            }
+                            ctx.drawImage(img, 0, 0);
+                            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                            URL.revokeObjectURL(url);
+                            resolve(imageData);
+                        };
+                        img.onerror = () => {
+                            URL.revokeObjectURL(url);
+                            reject(new Error('Failed to load image'));
+                        };
+                        img.src = url;
+                    });
+                };
 
-                if (barcodes.length === 0) {
-                    return `QR Code Reader\n\nFile: ${file.name}\n\n❌ No QR code detected in the image.\n\nTips:\n• Ensure the QR code is clearly visible\n• Try cropping the image closer to the QR code\n• Ensure good lighting and contrast`;
+                // Try native BarcodeDetector first (Chrome, Edge, Opera)
+                if ('BarcodeDetector' in window) {
+                    try {
+                        const imageBitmap = await createImageBitmap(blob);
+                        const detector = new (window as unknown as { BarcodeDetector: new (options: { formats: string[] }) => { detect: (image: ImageBitmap) => Promise<Array<{ rawValue: string; format: string; boundingBox?: DOMRectReadOnly }>> } }).BarcodeDetector({ formats: ['qr_code'] });
+                        const barcodes = await detector.detect(imageBitmap);
+
+                        if (barcodes.length > 0) {
+                            let result = `${file.name}\n\nFound ${barcodes.length} QR code(s):\n\n`;
+                            barcodes.forEach((barcode, idx) => {
+                                result += `--- QR Code ${idx + 1} ---\n`;
+                                result += `Content: ${barcode.rawValue}\n`;
+                                result += `Format: ${barcode.format}\n`;
+                                if (barcode.boundingBox) {
+                                    result += `Position: (${Math.round(barcode.boundingBox.x)}, ${Math.round(barcode.boundingBox.y)})\n`;
+                                    result += `Size: ${Math.round(barcode.boundingBox.width)}x${Math.round(barcode.boundingBox.height)}\n`;
+                                }
+                                result += '\n';
+                            });
+                            return result;
+                        }
+                    } catch {
+                        // Fall through to jsQR fallback
+                    }
                 }
 
-                let result = `QR Code Reader\n\nFile: ${file.name}\n\n✅ Found ${barcodes.length} QR code(s):\n\n`;
-                barcodes.forEach((barcode, idx) => {
-                    result += `--- QR Code ${idx + 1} ---\n`;
-                    result += `Content: ${barcode.rawValue}\n`;
-                    result += `Format: ${barcode.format}\n`;
-                    if (barcode.boundingBox) {
-                        result += `Position: (${Math.round(barcode.boundingBox.x)}, ${Math.round(barcode.boundingBox.y)})\n`;
-                        result += `Size: ${Math.round(barcode.boundingBox.width)}x${Math.round(barcode.boundingBox.height)}\n`;
-                    }
-                    result += '\n';
-                });
+                // Fallback to jsQR for cross-browser support
+                const jsQR = (await import('jsqr')).default;
+                const imageData = await getImageData();
+                const code = jsQR(imageData.data, imageData.width, imageData.height);
+
+                if (!code) {
+                    return `${file.name}\n\nNo QR Code Detected in the Image.\n\nTips:\n• Ensure the QR Code is Clearly Visible\n• Try Cropping the Image Closer to the QR Code\n• Ensure Good Lighting and Contrast`;
+                }
+
+                let result = `${file.name}\n\nFound QR Code:\n\n`;
+                result += `Content: ${code.data}\n`;
+                result += `Format: qr_code\n`;
+                if (code.location) {
+                    const loc = code.location;
+                    const x = Math.min(loc.topLeftCorner.x, loc.topRightCorner.x, loc.bottomLeftCorner.x, loc.bottomRightCorner.x);
+                    const y = Math.min(loc.topLeftCorner.y, loc.topRightCorner.y, loc.bottomLeftCorner.y, loc.bottomRightCorner.y);
+                    const width = Math.max(loc.topLeftCorner.x, loc.topRightCorner.x, loc.bottomLeftCorner.x, loc.bottomRightCorner.x) - x;
+                    const height = Math.max(loc.topLeftCorner.y, loc.topRightCorner.y, loc.bottomLeftCorner.y, loc.bottomRightCorner.y) - y;
+                    result += `Position: (${Math.round(x)}, ${Math.round(y)})\n`;
+                    result += `Size: ${Math.round(width)}x${Math.round(height)}\n`;
+                }
+                result += '\n';
 
                 return result;
             }, { timeoutMs: 10000, label: 'QR Reading' });
@@ -388,7 +438,7 @@ export const forensicsTools: Tool[] = [
     {
         id: 'barcode-reader',
         name: 'Barcode Reader',
-        description: 'Decode barcodes (Code128, EAN, UPC, etc.) from images (uses browser BarcodeDetector API)',
+        description: 'Decode barcodes (Code128, EAN, UPC, QR, etc.) from images (cross-browser compatible)',
         category: 'forensics',
         keywords: ['barcode', 'code128', 'ean', 'upc', 'scan', 'decode'],
         recipeCompatible: false,
@@ -398,38 +448,79 @@ export const forensicsTools: Tool[] = [
         execute: async (inputs) => {
             return wrapTool(async () => {
                 const file = getFile(inputs.file);
-
-                // Check for BarcodeDetector API support
-                if (!('BarcodeDetector' in window)) {
-                    return `Barcode Reader\n\nFile: ${file.name}\n\n⚠️ Browser Compatibility Issue:\nThe BarcodeDetector API is not supported in this browser.\n\nSupported browsers:\n• Chrome 83+ (Desktop & Android)\n• Edge 83+\n• Opera 69+\n\nNot supported:\n• Firefox (use a flag: dom.barcodedetector.enabled)\n• Safari\n\nAlternative: Install '@zxing/library' npm package for cross-browser support.`;
-                }
-
                 const blob = new Blob([file.data], { type: file.type });
-                const imageBitmap = await createImageBitmap(blob);
 
-                // Use BarcodeDetector API with multiple barcode formats
-                const formats = ['code_128', 'code_39', 'code_93', 'ean_8', 'ean_13', 'upc_a', 'upc_e', 'itf', 'codabar', 'data_matrix', 'aztec', 'pdf417'];
-                const detector = new (window as unknown as { BarcodeDetector: new (options: { formats: string[] }) => { detect: (image: ImageBitmap) => Promise<Array<{ rawValue: string; format: string; boundingBox?: DOMRectReadOnly }>> } }).BarcodeDetector({ formats });
-                const barcodes = await detector.detect(imageBitmap);
+                // Try native BarcodeDetector first (Chrome, Edge, Opera)
+                if ('BarcodeDetector' in window) {
+                    try {
+                        const imageBitmap = await createImageBitmap(blob);
+                        const formats = ['code_128', 'code_39', 'code_93', 'ean_8', 'ean_13', 'upc_a', 'upc_e', 'itf', 'codabar', 'data_matrix', 'aztec', 'pdf417', 'qr_code'];
+                        const detector = new (window as unknown as { BarcodeDetector: new (options: { formats: string[] }) => { detect: (image: ImageBitmap) => Promise<Array<{ rawValue: string; format: string; boundingBox?: DOMRectReadOnly }>> } }).BarcodeDetector({ formats });
+                        const barcodes = await detector.detect(imageBitmap);
 
-                if (barcodes.length === 0) {
-                    return `Barcode Reader\n\nFile: ${file.name}\n\n❌ No barcode detected in the image.\n\nSupported formats: Code128, Code39, Code93, EAN-8, EAN-13, UPC-A, UPC-E, ITF, Codabar, DataMatrix, Aztec, PDF417\n\nTips:\n• Ensure the barcode is clearly visible\n• Try cropping the image closer to the barcode\n• Ensure good lighting and contrast`;
+                        if (barcodes.length > 0) {
+                            let result = `Barcode Reader\n\nFile: ${file.name}\n\nFound ${barcodes.length} Barcode(s):\n\n`;
+                            barcodes.forEach((barcode, idx) => {
+                                result += `--- Barcode ${idx + 1} ---\n`;
+                                result += `Content: ${barcode.rawValue}\n`;
+                                result += `Format: ${barcode.format}\n`;
+                                if (barcode.boundingBox) {
+                                    result += `Position: (${Math.round(barcode.boundingBox.x)}, ${Math.round(barcode.boundingBox.y)})\n`;
+                                    result += `Size: ${Math.round(barcode.boundingBox.width)}x${Math.round(barcode.boundingBox.height)}\n`;
+                                }
+                                result += '\n';
+                            });
+                            return result;
+                        }
+                    } catch {
+                        // Fall through to html5-qrcode fallback
+                    }
                 }
 
-                let result = `Barcode Reader\n\nFile: ${file.name}\n\n✅ Found ${barcodes.length} barcode(s):\n\n`;
-                barcodes.forEach((barcode, idx) => {
-                    result += `--- Barcode ${idx + 1} ---\n`;
-                    result += `Content: ${barcode.rawValue}\n`;
-                    result += `Format: ${barcode.format}\n`;
-                    if (barcode.boundingBox) {
-                        result += `Position: (${Math.round(barcode.boundingBox.x)}, ${Math.round(barcode.boundingBox.y)})\n`;
-                        result += `Size: ${Math.round(barcode.boundingBox.width)}x${Math.round(barcode.boundingBox.height)}\n`;
-                    }
-                    result += '\n';
-                });
+                // Fallback to html5-qrcode library for cross-browser support
+                const { Html5Qrcode } = await import('html5-qrcode');
 
-                return result;
-            }, { timeoutMs: 10000, label: 'Barcode Reading' });
+                try {
+                    // Create a temporary hidden container element for the scanner
+                    const tempContainer = document.createElement('div');
+                    tempContainer.id = 'temp-qr-scanner-' + Date.now();
+                    tempContainer.style.display = 'none';
+                    document.body.appendChild(tempContainer);
+
+                    try {
+                        // Create scanner instance
+                        const scanner = new Html5Qrcode(tempContainer.id);
+
+                        // Create a temporary file for the scanner
+                        const imageFile = new File([blob], file.name, { type: file.type || 'image/png' });
+
+                        // Use Html5Qrcode to scan the file
+                        const results = await scanner.scanFile(imageFile, false);
+
+                        // Clean up
+                        scanner.clear();
+                        document.body.removeChild(tempContainer);
+
+                        // scanFile returns a single result string
+                        if (results) {
+                            let result = `Barcode Reader\n\nFile: ${file.name}\n\n Found Barcode:\n\n`;
+                            result += `Content: ${results}\n`;
+                            result += `Format: auto-detected\n\n`;
+                            return result;
+                        }
+                    } catch (scanError) {
+                        // Clean up temp element on error
+                        if (document.body.contains(tempContainer)) {
+                            document.body.removeChild(tempContainer);
+                        }
+                        throw scanError;
+                    }
+                } catch {
+                    // No barcode found or error during scanning
+                }
+
+                return `Barcode Reader\n\nFile: ${file.name}\n\n No Barcode Detected in the Image.\n\nSupported formats: Code128, Code39, Code93, EAN-8, EAN-13, UPC-A, UPC-E, ITF, Codabar, DataMatrix, Aztec, PDF417, QR Code\n\nTips:\n• Ensure the barcode is clearly visible\n• Try cropping the image closer to the barcode\n• Ensure good lighting and contrast`;
+            }, { timeoutMs: 15000, label: 'Barcode Reading' });
         },
     },
     {

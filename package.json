@@ -1,7 +1,7 @@
 {
-  "name": "keyora",
+  "name": "keysec",
   "version": "1.8.0",
-  "description": "Keyora - The Next Generation Cryptography Toolkit",
+  "description": "Keysec - The Next Generation Cryptography Toolkit",
   "author": "Parosh",
   "private": true,
   "scripts": {
@@ -34,8 +34,10 @@
     "gpt-tokenizer": "^3.4.0",
     "hash-wasm": "^4.12.0",
     "highlight.js": "^11.11.1",
+    "html5-qrcode": "^2.3.8",
     "js-beautify": "^1.15.4",
     "js-yaml": "^4.1.0",
+    "jsqr": "^1.4.0",
     "lucide-react": "^0.541.0",
     "marked": "^17.0.1",
     "marked-highlight": "^2.2.3",
@@ -53,10 +55,13 @@
     "@eslint/eslintrc": "^3",
     "@tailwindcss/postcss": "^4",
     "@tailwindcss/typography": "^0.5.19",
+    "@types/bcryptjs": "^2.4.6",
     "@types/big.js": "^6.2.2",
     "@types/highlight.js": "^9.12.4",
     "@types/jest": "^30.0.0",
     "@types/js-beautify": "^1.14.3",
+    "@types/js-yaml": "^4.0.9",
+    "@types/marked": "^5.0.2",
     "@types/node": "^20.19.23",
     "@types/papaparse": "^5.3.16",
     "@types/qrcode": "^1.5.6",
@@ -71,9 +76,6 @@
     "jsdom": "^27.3.0",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "vitest": "^4.0.16",
-    "@types/bcryptjs": "^2.4.6",
-    "@types/js-yaml": "^4.0.9",
-    "@types/marked": "^5.0.2"
+    "vitest": "^4.0.16"
   }
 }

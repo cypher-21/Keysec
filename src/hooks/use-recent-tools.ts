@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Tool } from '@/types';
 
-const RECENT_TOOLS_KEY = 'keyora-recent-tools';
+const RECENT_TOOLS_KEY = 'keysec-recent-tools';
 const MAX_RECENT_TOOLS = 10;
 
 export interface RecentToolEntry {

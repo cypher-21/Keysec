@@ -5,6 +5,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/toaster";
 import { HydrationFix } from "@/components/hydration-fix";
 import { ServiceWorkerRegistration } from "@/components/service-worker-registration";
+import { StructuredData } from "@/components/structured-data";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -20,41 +21,58 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Keyora - Next-Generation Cryptographic Toolkit",
-    template: "%s | Keyora"
+    default: "KeySec - Next-Generation Cryptographic Toolkit",
+    template: "%s | KeySec"
   },
   description: "Professional-grade cryptographic operations, encoding transformations, and security analysis tools. Featuring client-side processing, real-time operations, and a modern interface for developers and security researchers.",
   keywords: [
+    // Brand
+    "keysec", "key sec", "keysec.in", "keysec toolkit",
+    // Core Features
     "cryptography", "encryption", "decryption", "encoding", "decoding",
-    "hash functions", "cipher", "base64", "hex", "security tools",
-    "cryptographic algorithms", "data transformation", "security analysis",
-    "client-side crypto", "web crypto tools"
+    "hash functions", "cipher", "security tools", "cryptographic algorithms",
+    // Specific Tools
+    "base64 encoder", "base64 decoder", "base64 encode online", "base64 decode online",
+    "hex to text", "text to hex", "hex encoder", "hex decoder",
+    "md5 hash generator", "md5 hash online", "sha256 hash generator", "sha256 online",
+    "aes encryption online", "aes decryption online", "rsa encryption",
+    "jwt decoder", "jwt encoder", "jwt decode online",
+    "url encoder", "url decoder", "url encode online",
+    "binary to text", "text to binary", "binary converter",
+    "morse code translator", "morse code decoder", "morse code encoder",
+    "caesar cipher", "vigenere cipher", "rot13 decoder",
+    "qr code reader", "barcode reader", "qr code decoder",
+    // Categories  
+    "online hashing tools", "online encoding tools", "online decoding tools",
+    "online cipher tools", "online encryption tools", "online decryption tools",
+    "cryptography toolkit online", "security analysis tools", "developer tools",
+    "data transformation", "client-side crypto", "web crypto tools"
   ],
-  authors: [{ name: "Keyora Team" }],
-  creator: "Keyora Team",
-  publisher: "Keyora Team",
+  authors: [{ name: "KeySec Team" }],
+  creator: "Parosh Biswas",
+  publisher: "Parosh Biswas",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "Keyora",
+    title: "KeySec",
   },
   formatDetection: {
     email: false,
     address: false,
     telephone: false,
   },
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://keyora.vercel.app'),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://keysec.in'),
   openGraph: {
-    title: "Keyora - Next-Generation Cryptographic Toolkit",
+    title: "KeySec - Next-Generation Cryptographic Toolkit",
     description: "Professional cryptographic operations and security tools with modern interface and client-side processing.",
     type: "website",
     locale: "en_US",
-    siteName: "Keyora",
+    siteName: "KeySec",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Keyora - Next-Generation Cryptographic Toolkit",
+    title: "KeySec - Next-Generation Cryptographic Toolkit",
     description: "Professional cryptographic operations and security tools with modern interface.",
   },
   robots: {
@@ -89,10 +107,13 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning className={`${inter.variable} ${jetbrainsMono.variable}`} data-scroll-behavior="smooth">
+      <head>
+        <StructuredData />
+      </head>
       <body suppressHydrationWarning className={inter.className} data-no-hydrate>
         <ThemeProvider
           defaultTheme="system"
-          storageKey="keyora-theme"
+          storageKey="keysec-theme"
         >
           {children}
           {/* Removed footer credit and external link */}

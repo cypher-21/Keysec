@@ -627,4 +627,81 @@ export const cipherTools: Tool[] = [
         ],
         execute: async (inputs) => wrapTool(() => ClassicalCiphers.polybiusDecode(S(inputs.text), S(inputs.key, '')), { label: 'Polybius Decode' }),
     },
+    // ==================== HILL CIPHER ====================
+    {
+        id: 'hill-cipher-encrypt',
+        name: 'Hill Cipher Encrypt',
+        description: 'Encrypt using Hill cipher with a key matrix (2x2 or 3x3). Matrix must be invertible in mod 26.',
+        category: 'cipher',
+        keywords: ['hill', 'cipher', 'matrix', 'encrypt', 'linear', 'algebra', 'classical'],
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'Plain Text', placeholder: 'Enter text to encrypt (A-Z only)...', required: true, validation: { maxLength: 50000 } },
+            { name: 'matrix', type: 'textarea', label: 'Key Matrix', placeholder: 'Enter matrix rows separated by newlines.\nExample 2x2:\n3 2\n5 7\n\nExample 3x3:\n6 24 1\n13 16 10\n20 17 15', required: true },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const text = S(inputs.text);
+            const matrixStr = S(inputs.matrix);
+
+            // Parse matrix from string
+            const parseMatrix = (str: string): number[][] => {
+                const lines = str.trim().split('\n').filter(l => l.trim());
+                return lines.map(line =>
+                    line.trim().split(/[\s,]+/).map(n => parseInt(n, 10))
+                );
+            };
+
+            const matrix = parseMatrix(matrixStr);
+
+            // Validate matrix
+            if (matrix.length === 0) {
+                throw new Error('Matrix cannot be empty');
+            }
+            if (!matrix.every(row => row.length === matrix.length)) {
+                throw new Error('Matrix must be square (e.g., 2x2 or 3x3)');
+            }
+            if (matrix.some(row => row.some(n => isNaN(n)))) {
+                throw new Error('Matrix must contain only numbers');
+            }
+
+            return ClassicalCiphers.hillEncrypt(text, matrix);
+        }, { label: 'Hill Cipher Encrypt' }),
+    },
+    {
+        id: 'hill-cipher-decrypt',
+        name: 'Hill Cipher Decrypt',
+        description: 'Decrypt using Hill cipher with a key matrix (2x2 or 3x3). Matrix must be invertible in mod 26.',
+        category: 'cipher',
+        keywords: ['hill', 'cipher', 'matrix', 'decrypt', 'linear', 'algebra', 'classical'],
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'Cipher Text', placeholder: 'Enter text to decrypt (A-Z only)...', required: true, validation: { maxLength: 50000 } },
+            { name: 'matrix', type: 'textarea', label: 'Key Matrix', placeholder: 'Enter the SAME matrix used for encryption.\nExample 2x2:\n3 2\n5 7', required: true },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const text = S(inputs.text);
+            const matrixStr = S(inputs.matrix);
+
+            // Parse matrix from string
+            const parseMatrix = (str: string): number[][] => {
+                const lines = str.trim().split('\n').filter(l => l.trim());
+                return lines.map(line =>
+                    line.trim().split(/[\s,]+/).map(n => parseInt(n, 10))
+                );
+            };
+
+            const matrix = parseMatrix(matrixStr);
+
+            // Validate matrix
+            if (matrix.length === 0) {
+                throw new Error('Matrix cannot be empty');
+            }
+            if (!matrix.every(row => row.length === matrix.length)) {
+                throw new Error('Matrix must be square (e.g., 2x2 or 3x3)');
+            }
+            if (matrix.some(row => row.some(n => isNaN(n)))) {
+                throw new Error('Matrix must contain only numbers');
+            }
+
+            return ClassicalCiphers.hillDecrypt(text, matrix);
+        }, { label: 'Hill Cipher Decrypt' }),
+    },
 ];

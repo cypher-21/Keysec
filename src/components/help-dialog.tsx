@@ -45,7 +45,7 @@ const tips = [
   {
     icon: Zap,
     title: 'Magic Bar Detection',
-    description: 'Paste any text in the Magic Bar and Keyora will automatically detect the format and suggest tools.',
+    description: 'Paste any text in the Magic Bar and keysec will automatically detect the format and suggest tools.',
     color: 'text-yellow-500 bg-yellow-500/10'
   },
   {
@@ -80,10 +80,10 @@ export function HelpDialog({ children }: HelpDialogProps) {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-xl">
             <Book className="h-5 w-5" />
-            Keyora Help & Guide
+            keysec Help & Guide
           </DialogTitle>
           <DialogDescription>
-            Learn how to use Keyora efficiently with keyboard shortcuts, tips, and guides.
+            Learn how to use keysec efficiently with keyboard shortcuts, tips, and guides.
           </DialogDescription>
         </DialogHeader>
 
@@ -180,7 +180,7 @@ export function HelpDialog({ children }: HelpDialogProps) {
               animate={{ opacity: 1, scale: 1 }}
               className="text-center py-8"
             >
-              <h2 className="text-4xl font-black text-gradient mb-3">Keyora</h2>
+              <h2 className="text-4xl font-black text-gradient mb-3">keysec</h2>
               <p className="text-lg text-foreground font-medium">Next-Generation Cryptographic Toolkit</p>
               <p className="text-sm text-muted-foreground mt-2">Version {appVersion}</p>
             </motion.div>
@@ -242,7 +242,7 @@ export function HelpDialog({ children }: HelpDialogProps) {
                 </div>
                 <div>
                   <h3 className="font-bold text-foreground text-sm mb-1">Open Source</h3>
-                  <p className="text-sm font-medium text-muted-foreground">Keyora is open source and free to use for everyone.</p>
+                  <p className="text-sm font-medium text-muted-foreground">keysec is open source and free to use for everyone.</p>
                 </div>
               </motion.div>
             </div>

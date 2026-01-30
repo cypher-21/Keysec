@@ -165,7 +165,7 @@ export function Sidebar({ categories, selectedTool, onToolSelect, onSearch, onCl
               <Sparkles className="h-4 w-4 text-primary-foreground" />
             </div>
             <h1 className="text-xl font-bold">
-              <Link href="/" className="text-gradient inline-block hover:opacity-90 transition-opacity no-underline" onClick={(e) => { e.preventDefault(); onHome?.(); }}>Keyora</Link>
+              <Link href="/" className="text-gradient inline-block hover:opacity-90 transition-opacity no-underline" onClick={(e) => { e.preventDefault(); onHome?.(); }}>keysec</Link>
             </h1>
           </div>
           <div className="flex items-center gap-1">
@@ -550,7 +550,7 @@ export function Sidebar({ categories, selectedTool, onToolSelect, onSearch, onCl
       <div className="p-4 border-t border-border/50 bg-muted/30">
         <div className="space-y-2 text-xs">
           <div className="flex items-center justify-between">
-            <span className="font-medium text-foreground">Keyora</span>
+            <span className="font-medium text-foreground">keysec</span>
             <span className="text-muted-foreground">v{appVersion}</span>
           </div>
           <div className="flex items-center justify-between">

@@ -31,6 +31,7 @@ const DETECTION_TOOL_MAP: Record<string, string> = {
     'jwt': 'jwt-decode',
     'binary': 'binary-decode',
     'morse': 'morse-code-decode',
+    'decimal': 'decimal-decode',
 };
 
 /**
@@ -357,6 +358,49 @@ function detectMorse(input: string): DetectionResult | null {
     }
 }
 
+/**
+ * Detect if input is decimal-encoded text
+ * Format: space, comma, or semicolon separated decimal values (0-255)
+ */
+function detectDecimal(input: string): DetectionResult | null {
+    // Infer delimiter
+    const detectedDelimiter = inferDelimiter(input);
+
+    // Split by common delimiters
+    const parts = input.trim().split(/[\s,;]+/).filter(p => p.length > 0);
+
+    // Need at least 3 numbers to avoid false positives
+    if (parts.length < 3) return null;
+
+    // All parts must be valid decimal numbers 0-255 (ASCII range)
+    const numbers = parts.map(p => parseInt(p, 10));
+    if (numbers.some(n => isNaN(n) || n < 0 || n > 255)) return null;
+
+    // Check if these look like actual ASCII chars (not all zeros, not all same)
+    const uniqueValues = new Set(numbers);
+    if (uniqueValues.size < 2) return null; // All same value - unlikely real text
+
+    try {
+        const decoded = String.fromCharCode(...numbers);
+        if (!decoded) return null;
+
+        // Require high printable ratio
+        const printableRatio = countPrintable(decoded) / decoded.length;
+        if (printableRatio < 0.80) return null;
+
+        return {
+            encoding: 'decimal',
+            confidence: 0.88,
+            toolId: DETECTION_TOOL_MAP['decimal'],
+            toolName: 'Decimal Decode',
+            preview: decoded.slice(0, 100),
+            detectedInputs: { delimiter: detectedDelimiter || ' ' }
+        };
+    } catch {
+        return null;
+    }
+}
+
 // Morse code character map
 const MORSE_TO_CHAR: Record<string, string> = {
     '.-': 'A', '-...': 'B', '-.-.': 'C', '-..': 'D', '.': 'E',
@@ -476,6 +520,7 @@ export const detectEncoding = (input: string): DetectionResult | null => {
         detectMorse,    // Morse is very unique - check first
         detectJwt,      // Most specific, check first
         detectUrlEncoding,
+        detectDecimal,  // Check before hex (decimal uses 0-255 range)
         detectHex,
         detectBinary,
         detectBase32,   // Check Base32 before Base64 (more specific charset)
@@ -530,6 +575,12 @@ function applyDecoding(input: string, encoding: string): string | null {
             case 'morse': {
                 // Decode morse code
                 return morseDecode(input);
+            }
+            case 'decimal': {
+                // Decode decimal (space/comma separated ASCII codes)
+                const parts = input.trim().split(/[\s,;]+/).filter(p => p.length > 0);
+                const numbers = parts.map(p => parseInt(p, 10));
+                return String.fromCharCode(...numbers);
             }
             default:
                 return null;

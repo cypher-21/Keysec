@@ -1,4 +1,4 @@
-const CACHE_NAME = 'keyora-v1';
+const CACHE_NAME = 'keysec-v1';
 const STATIC_ASSETS = [
     '/',
     '/recipes',

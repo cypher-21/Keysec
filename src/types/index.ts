@@ -1,5 +1,5 @@
 /**
- * Type definitions for Keyora
+ * Type definitions for keysec
  * Re-exports from core/types.ts to maintain backward compatibility
  */
 

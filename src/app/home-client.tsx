@@ -341,14 +341,14 @@ export function HomeClient() {
                                 <div className="text-center space-y-3 py-4 lg:py-6">
                                     <h1 className="text-5xl lg:text-6xl font-bold tracking-tight">
                                         <Link href="/" className="text-gradient inline-block no-underline pb-2">
-                                            Keyora
+                                            KeySec
                                         </Link>
                                     </h1>
                                     <p className="text-xl lg:text-2xl text-foreground font-medium">
                                         Next-Generation Cryptographic Toolkit
                                     </p>
                                     <p className="text-base lg:text-lg text-muted-foreground max-w-3xl mx-auto leading-relaxed">
-                                        Keyora is a Powerful Cryptography and Data-Transformation Toolkit for Developers, Security Testers, and Researchers.
+                                        KeySec is a Powerful Cryptography and Data-Transformation Toolkit for Developers, Security Testers, and Researchers.
                                         Perform Secure Hashing, Encoding, Decoding, and Cipher Operations.
                                     </p>
 

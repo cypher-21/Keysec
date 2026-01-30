@@ -1,5 +1,5 @@
 /**
- * Shared helper functions for Keyora tools
+ * Shared helper functions for keysec tools
  * Consolidated from duplicates across tools-*.ts files
  */
 
