@@ -57,10 +57,12 @@ export const metadata: Metadata = {
     statusBarStyle: "black-translucent",
     title: "KeySec",
   },
-  formatDetection: {
-    email: false,
-    address: false,
-    telephone: false,
+
+  alternates: {
+    canonical: "./",
+    languages: {
+      'en-US': '/en-US',
+    },
   },
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://keysec.in'),
   openGraph: {
@@ -69,11 +71,20 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     siteName: "KeySec",
+    images: [
+      {
+        url: "/icons/icon-512.png",
+        width: 512,
+        height: 512,
+        alt: "KeySec Application Icon",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "KeySec - Next-Generation Cryptographic Toolkit",
     description: "Professional cryptographic operations and security tools with modern interface.",
+    images: ["/icons/icon-512.png"],
   },
   robots: {
     index: true,
@@ -86,11 +97,11 @@ export const metadata: Metadata = {
       'max-snippet': -1,
     },
   },
-  verification: {
-    google: process.env.GOOGLE_SITE_VERIFICATION,
-  },
+
   icons: {
     icon: [
+      { url: "/icons/icon-48.png", sizes: "48x48", type: "image/png" },
+      { url: "/icons/icon-96.png", sizes: "96x96", type: "image/png" },
       { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
       { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
     ],
