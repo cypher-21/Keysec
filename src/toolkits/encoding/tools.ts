@@ -37,7 +37,52 @@ export const encodingTools: Tool[] = [
         category: 'encoding',
         keywords: ['base64', 'decode', 'b64'],
         inputs: [{ name: 'text', type: 'textarea', label: 'Base64 Input', placeholder: 'Enter Base64 to decode...', required: true, validation: { maxLength: 150000 } }],
-        execute: async (inputs) => wrapTool(() => decodeURIComponent(escape(atob(S(inputs.text)))), { label: 'Base64 Decode' }),
+        execute: async (inputs) => wrapTool(() => {
+            let input = S(inputs.text);
+            if (!input || typeof input !== 'string') {
+                throw new Error('Input must be a non-empty string');
+            }
+
+            // Step 1: Strip all whitespace and newlines (handles multiline Base64)
+            let clean = input.replace(/[\s\r\n]+/g, '');
+
+            // Step 2: Detect and convert URL-safe Base64 to standard Base64
+            const isUrlSafe = /[-_]/.test(clean);
+            if (isUrlSafe) {
+                clean = clean.replace(/-/g, '+').replace(/_/g, '/');
+            }
+
+            // Step 3: Remove invalid characters (keep only valid Base64 alphabet)
+            clean = clean.replace(/[^A-Za-z0-9+/=]/g, '');
+
+            // Step 4: Auto-fix padding to ensure length is multiple of 4
+            const paddingNeeded = (4 - (clean.length % 4)) % 4;
+            if (paddingNeeded > 0) {
+                clean = clean + '='.repeat(paddingNeeded);
+            }
+
+            // Step 5: Validate final Base64 charset
+            if (!/^[A-Za-z0-9+/]*={0,2}$/.test(clean)) {
+                throw new Error('Invalid Base64 format');
+            }
+
+            // Step 6: Decode using atob -> binary string -> Uint8Array
+            const binary = atob(clean);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+
+            // Step 7: Decode as UTF-8
+            try {
+                return new TextDecoder('utf-8').decode(bytes);
+            } catch {
+                // Fallback to naive binary-to-text for non-UTF-8 sequences
+                let out = '';
+                for (let i = 0; i < bytes.length; i++) out += String.fromCharCode(bytes[i]);
+                return out;
+            }
+        }, { label: 'Base64 Decode' }),
     },
     // ==================== URL ====================
     {

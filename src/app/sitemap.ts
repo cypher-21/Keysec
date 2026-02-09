@@ -3,8 +3,6 @@ import type { MetadataRoute } from "next";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") || "https://keysec.in";
 
-
-
   const now = new Date();
 
   // Import tools to generate routes
@@ -21,12 +19,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: path === "" ? 1 : 0.7,
   }));
 
-  // Tool routes (using query params, but listed in sitemap)
-  // Note: Google treats query params as the same page unless we treat them as distinct.
-  // Ideally, these would be distinct paths /tool/[id].
-  // However, listing them helps discovery.
+  // Tool routes - using proper SEO-friendly paths
   const toolRoutes = allTools.map((tool) => ({
-    url: `${baseUrl}/?toolId=${tool.id}`,
+    url: `${baseUrl}/tools/${tool.id}`,
     lastModified: now,
     changeFrequency: "weekly" as const,
     priority: 0.8,
@@ -34,3 +29,4 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [...staticRoutes, ...toolRoutes];
 }
+

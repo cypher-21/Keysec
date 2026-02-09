@@ -32,6 +32,12 @@ const DETECTION_TOOL_MAP: Record<string, string> = {
     'binary': 'binary-decode',
     'morse': 'morse-code-decode',
     'decimal': 'decimal-decode',
+    'octal': 'octal-decode',
+    'uuencode': 'uudecode',
+    'unicode': 'unicode-decode',
+    'html': 'html-decode',
+    'quoted-printable': 'quoted-printable-decode',
+    'brainfuck': 'brainfuck-decode',
 };
 
 /**
@@ -401,6 +407,246 @@ function detectDecimal(input: string): DetectionResult | null {
     }
 }
 
+/**
+ * Detect if input is octal-encoded text
+ * Format: space, comma, or semicolon separated octal values (0-377 for ASCII)
+ */
+function detectOctal(input: string): DetectionResult | null {
+    // Infer delimiter
+    const detectedDelimiter = inferDelimiter(input);
+
+    // Split by common delimiters
+    const parts = input.trim().split(/[\s,;]+/).filter(p => p.length > 0);
+
+    // Need at least 3 numbers to avoid false positives
+    if (parts.length < 3) return null;
+
+    // All parts must be valid octal numbers (only 0-7 digits)
+    if (!parts.every(p => /^[0-7]+$/.test(p))) return null;
+
+    // Parse as octal and check range 0-377 (0-255 in decimal)
+    const numbers = parts.map(p => parseInt(p, 8));
+    if (numbers.some(n => isNaN(n) || n < 0 || n > 255)) return null;
+
+    // Check if these look like actual ASCII chars
+    const uniqueValues = new Set(numbers);
+    if (uniqueValues.size < 2) return null;
+
+    try {
+        const decoded = String.fromCharCode(...numbers);
+        if (!decoded) return null;
+
+        // Require high printable ratio
+        const printableRatio = countPrintable(decoded) / decoded.length;
+        if (printableRatio < 0.80) return null;
+
+        return {
+            encoding: 'octal',
+            confidence: 0.88,
+            toolId: DETECTION_TOOL_MAP['octal'],
+            toolName: 'Octal Decode',
+            preview: decoded.slice(0, 100),
+            detectedInputs: { delimiter: detectedDelimiter || ' ' }
+        };
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * Detect if input is UUEncoded
+ * Very unique format with "begin XXX filename" header
+ */
+function detectUUEncode(input: string): DetectionResult | null {
+    const trimmed = input.trim();
+
+    // Must start with "begin " followed by mode (octal) and filename
+    if (!/^begin\s+\d{3}\s+\S+/i.test(trimmed)) return null;
+
+    // Must contain "end" marker
+    if (!/\nend\s*$/i.test(trimmed) && !/\n`\s*\nend/i.test(trimmed)) return null;
+
+    // Check for valid UUEncoded lines (start with length char, printable ASCII)
+    const lines = trimmed.split('\n');
+    if (lines.length < 3) return null;
+
+    // Skip header, check at least one data line
+    const dataLines = lines.slice(1).filter(l => l.trim() && !l.startsWith('end') && l !== '`');
+    if (dataLines.length === 0) return null;
+
+    // Each data line should start with a length character (space to underscore range)
+    const validLines = dataLines.filter(l => {
+        const firstChar = l.charCodeAt(0);
+        return firstChar >= 32 && firstChar <= 96; // Valid UUEncode length chars
+    });
+
+    if (validLines.length < dataLines.length * 0.8) return null;
+
+    return {
+        encoding: 'uuencode',
+        confidence: 0.95,
+        toolId: DETECTION_TOOL_MAP['uuencode'],
+        toolName: 'UUDecode',
+        preview: 'Detected UUEncoded data'
+    };
+}
+
+/**
+ * Detect if input is Unicode code points (U+XXXX format)
+ */
+function detectUnicode(input: string): DetectionResult | null {
+    const cleaned = input.trim();
+
+    // Must contain U+ patterns
+    if (!/U\+[0-9A-Fa-f]{4,6}/i.test(cleaned)) return null;
+
+    // Extract all U+XXXX patterns
+    const matches = cleaned.match(/U\+[0-9A-Fa-f]{4,6}/gi);
+    if (!matches || matches.length < 2) return null;
+
+    // Most of the content should be U+ patterns
+    const patternLength = matches.join(' ').length;
+    const totalLength = cleaned.replace(/\s+/g, ' ').length;
+    if (patternLength / totalLength < 0.7) return null;
+
+    try {
+        // Try to decode
+        const decoded = matches.map(m => {
+            const codePoint = parseInt(m.slice(2), 16);
+            return String.fromCodePoint(codePoint);
+        }).join('');
+
+        if (!decoded) return null;
+
+        return {
+            encoding: 'unicode',
+            confidence: 0.92,
+            toolId: DETECTION_TOOL_MAP['unicode'],
+            toolName: 'Unicode Decode',
+            preview: decoded.slice(0, 100)
+        };
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * Detect if input contains HTML entities
+ */
+function detectHtmlEntities(input: string): DetectionResult | null {
+    const trimmed = input.trim();
+    if (trimmed.length < 4) return null;
+
+    // Count HTML entity patterns
+    const namedEntities = (trimmed.match(/&[a-zA-Z]+;/g) || []).length;
+    const numericEntities = (trimmed.match(/&#\d+;/g) || []).length;
+    const hexEntities = (trimmed.match(/&#x[0-9a-fA-F]+;/g) || []).length;
+
+    const totalEntities = namedEntities + numericEntities + hexEntities;
+
+    // Must have at least 2 entities to be meaningful
+    if (totalEntities < 2) return null;
+
+    // Entities should make up a reasonable portion of the content
+    const entityChars = (namedEntities * 5) + (numericEntities * 5) + (hexEntities * 6); // avg entity length
+    if (entityChars / trimmed.length < 0.15) return null;
+
+    try {
+        // Decode using DOM parser
+        const doc = new DOMParser().parseFromString(`<!doctype html><body>${trimmed}`, 'text/html');
+        const decoded = doc.body.textContent || '';
+
+        if (decoded === trimmed) return null; // No change means no entities
+
+        return {
+            encoding: 'html',
+            confidence: 0.90,
+            toolId: DETECTION_TOOL_MAP['html'],
+            toolName: 'HTML Decode',
+            preview: decoded.slice(0, 100)
+        };
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * Detect if input is Quoted-Printable encoded
+ */
+function detectQuotedPrintable(input: string): DetectionResult | null {
+    const trimmed = input.trim();
+    if (trimmed.length < 4) return null;
+
+    // Count =XX hex sequences (but not URL-style %XX)
+    const qpSequences = trimmed.match(/=[0-9A-Fa-f]{2}/g) || [];
+    if (qpSequences.length < 2) return null;
+
+    // Should not look like URL encoding (which uses %)
+    const urlSequences = (trimmed.match(/%[0-9A-Fa-f]{2}/g) || []).length;
+    if (urlSequences > qpSequences.length) return null;
+
+    // QP sequences should be a meaningful portion
+    const qpChars = qpSequences.length * 3;
+    if (qpChars / trimmed.length < 0.1) return null;
+
+    try {
+        // Decode: =XX -> char, =\n -> (soft line break, removed)
+        const decoded = trimmed
+            .replace(/=\r?\n/g, '')
+            .replace(/=([0-9A-Fa-f]{2})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+
+        if (decoded === trimmed) return null;
+
+        return {
+            encoding: 'quoted-printable',
+            confidence: 0.88,
+            toolId: DETECTION_TOOL_MAP['quoted-printable'],
+            toolName: 'Quoted-Printable Decode',
+            preview: decoded.slice(0, 100)
+        };
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * Detect if input is Brainfuck code
+ * Very unique - only 8 characters: ><+-.,[]  
+ */
+function detectBrainfuck(input: string): DetectionResult | null {
+    const cleaned = input.replace(/\s/g, '');
+
+    // Minimum length for meaningful Brainfuck
+    if (cleaned.length < 8) return null;
+
+    // Must only contain Brainfuck characters
+    if (!/^[><+\-.,\[\]]+$/.test(cleaned)) return null;
+
+    // Must have balanced brackets
+    let depth = 0;
+    for (const char of cleaned) {
+        if (char === '[') depth++;
+        else if (char === ']') depth--;
+        if (depth < 0) return null; // Unbalanced
+    }
+    if (depth !== 0) return null; // Unbalanced
+
+    // Should have at least one loop and some operations
+    if (!cleaned.includes('[') || !cleaned.includes(']')) return null;
+    if (!cleaned.includes('+') && !cleaned.includes('-')) return null;
+
+    // Should have output instruction for detection (otherwise just computation)
+    if (!cleaned.includes('.')) return null;
+
+    return {
+        encoding: 'brainfuck',
+        confidence: 0.95,
+        toolId: DETECTION_TOOL_MAP['brainfuck'],
+        toolName: 'Brainfuck Decoder',
+        preview: 'Detected Brainfuck code'
+    };
+}
+
 // Morse code character map
 const MORSE_TO_CHAR: Record<string, string> = {
     '.-': 'A', '-...': 'B', '-.-.': 'C', '-..': 'D', '.': 'E',
@@ -517,14 +763,20 @@ export const detectEncoding = (input: string): DetectionResult | null => {
     if (!input || input.trim().length === 0) return null;
 
     const detectors = [
-        detectMorse,    // Morse is very unique - check first
-        detectJwt,      // Most specific, check first
-        detectUrlEncoding,
-        detectDecimal,  // Check before hex (decimal uses 0-255 range)
-        detectHex,
-        detectBinary,
-        detectBase32,   // Check Base32 before Base64 (more specific charset)
-        detectBase64,
+        detectBrainfuck,    // Very unique - 8 chars only (95%)
+        detectUUEncode,     // Very unique - header format (95%)
+        detectMorse,        // Very unique - dots/dashes (95%)
+        detectJwt,          // Three-part structure (95%)
+        detectUnicode,      // U+XXXX format (92%)
+        detectUrlEncoding,  // %XX format (90%)
+        detectHtmlEntities, // &xxx; format (90%)
+        detectQuotedPrintable, // =XX format (88%)
+        detectDecimal,      // Before octal (88%)
+        detectOctal,        // 0-377 range (88%)
+        detectHex,          // Hex pairs (92%)
+        detectBinary,       // 8-bit groups (90%)
+        detectBase32,       // A-Z2-7 (88%)
+        detectBase64,       // A-Za-z0-9+/= (90%)
     ];
 
     let bestResult: DetectionResult | null = null;
@@ -581,6 +833,69 @@ function applyDecoding(input: string, encoding: string): string | null {
                 const parts = input.trim().split(/[\s,;]+/).filter(p => p.length > 0);
                 const numbers = parts.map(p => parseInt(p, 10));
                 return String.fromCharCode(...numbers);
+            }
+            case 'octal': {
+                // Decode octal (space/comma separated octal codes)
+                const parts = input.trim().split(/[\s,;]+/).filter(p => p.length > 0);
+                const numbers = parts.map(p => parseInt(p, 8));
+                return String.fromCharCode(...numbers);
+            }
+            case 'uuencode': {
+                // Decode UUEncoded data
+                const decode = (c: string) => c === '`' ? 0 : c.charCodeAt(0) - 32;
+                const lines = input.split('\n').filter(l => !l.startsWith('begin') && !l.startsWith('end') && l.trim());
+                const bytes: number[] = [];
+                for (const line of lines) {
+                    const len = decode(line[0]);
+                    for (let i = 1, b = 0; b < len && i < line.length; i += 4, b += 3) {
+                        const c1 = decode(line[i]), c2 = decode(line[i + 1] || '`'), c3 = decode(line[i + 2] || '`'), c4 = decode(line[i + 3] || '`');
+                        if (b < len) bytes.push((c1 << 2) | (c2 >> 4));
+                        if (b + 1 < len) bytes.push(((c2 & 15) << 4) | (c3 >> 2));
+                        if (b + 2 < len) bytes.push(((c3 & 3) << 6) | c4);
+                    }
+                }
+                return new TextDecoder().decode(new Uint8Array(bytes));
+            }
+            case 'unicode': {
+                // Decode U+XXXX format
+                const matches = input.match(/U\+[0-9A-Fa-f]{4,6}/gi) || [];
+                return matches.map(m => String.fromCodePoint(parseInt(m.slice(2), 16))).join('');
+            }
+            case 'html': {
+                // Decode HTML entities
+                const doc = new DOMParser().parseFromString(`<!doctype html><body>${input}`, 'text/html');
+                return doc.body.textContent || '';
+            }
+            case 'quoted-printable': {
+                // Decode Quoted-Printable
+                return input.replace(/=\r?\n/g, '').replace(/=([0-9A-Fa-f]{2})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+            }
+            case 'brainfuck': {
+                // Run Brainfuck interpreter
+                const code = input.replace(/[^><+\-.,\[\]]/g, '');
+                const tape = new Array(30000).fill(0);
+                let ptr = 0, output = '';
+                const loopStack: number[] = [];
+                for (let i = 0; i < code.length && output.length < 1000; i++) {
+                    const cmd = code[i];
+                    if (cmd === '>') ptr++;
+                    else if (cmd === '<') ptr--;
+                    else if (cmd === '+') tape[ptr] = (tape[ptr] + 1) & 255;
+                    else if (cmd === '-') tape[ptr] = (tape[ptr] - 1 + 256) & 255;
+                    else if (cmd === '.') output += String.fromCharCode(tape[ptr]);
+                    else if (cmd === '[') {
+                        if (tape[ptr] === 0) {
+                            let depth = 1;
+                            while (depth > 0) { i++; if (code[i] === '[') depth++; else if (code[i] === ']') depth--; }
+                        } else {
+                            loopStack.push(i);
+                        }
+                    } else if (cmd === ']') {
+                        if (tape[ptr] !== 0) i = loopStack[loopStack.length - 1] - 1;
+                        else loopStack.pop();
+                    }
+                }
+                return output;
             }
             default:
                 return null;
