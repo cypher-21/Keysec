@@ -38,50 +38,60 @@ export const encodingTools: Tool[] = [
         keywords: ['base64', 'decode', 'b64'],
         inputs: [{ name: 'text', type: 'textarea', label: 'Base64 Input', placeholder: 'Enter Base64 to decode...', required: true, validation: { maxLength: 150000 } }],
         execute: async (inputs) => wrapTool(() => {
-            let input = S(inputs.text);
+            const input = S(inputs.text);
             if (!input || typeof input !== 'string') {
                 throw new Error('Input must be a non-empty string');
             }
 
-            // Step 1: Strip all whitespace and newlines (handles multiline Base64)
-            let clean = input.replace(/[\s\r\n]+/g, '');
+            // Helper function to decode a single Base64 string
+            const decodeSingle = (str: string): string => {
+                // Strip whitespace
+                let clean = str.replace(/[\s\r\n]+/g, '');
+                if (!clean) return '';
 
-            // Step 2: Detect and convert URL-safe Base64 to standard Base64
-            const isUrlSafe = /[-_]/.test(clean);
-            if (isUrlSafe) {
-                clean = clean.replace(/-/g, '+').replace(/_/g, '/');
-            }
+                // Convert URL-safe Base64 to standard
+                if (/[-_]/.test(clean)) {
+                    clean = clean.replace(/-/g, '+').replace(/_/g, '/');
+                }
 
-            // Step 3: Remove invalid characters (keep only valid Base64 alphabet)
-            clean = clean.replace(/[^A-Za-z0-9+/=]/g, '');
+                // Remove invalid characters
+                clean = clean.replace(/[^A-Za-z0-9+/=]/g, '');
 
-            // Step 4: Auto-fix padding to ensure length is multiple of 4
-            const paddingNeeded = (4 - (clean.length % 4)) % 4;
-            if (paddingNeeded > 0) {
+                // Fix padding
+                clean = clean.replace(/=+$/, '');
+                const paddingNeeded = (4 - (clean.length % 4)) % 4;
                 clean = clean + '='.repeat(paddingNeeded);
+
+                if (!clean) return '';
+
+                // Decode
+                const binary = atob(clean);
+                const bytes = new Uint8Array(binary.length);
+                for (let i = 0; i < binary.length; i++) {
+                    bytes[i] = binary.charCodeAt(i);
+                }
+
+                try {
+                    return new TextDecoder('utf-8').decode(bytes);
+                } catch {
+                    let out = '';
+                    for (let i = 0; i < bytes.length; i++) out += String.fromCharCode(bytes[i]);
+                    return out;
+                }
+            };
+
+            // Split into separate Base64 segments:
+            // 1. Split where padding is followed by Base64 char (handles "abc==def")
+            // 2. Split by any whitespace (space, newline, tab)
+            const withPaddingSplit = input.replace(/(=+)([A-Za-z0-9+/])/g, '$1\n$2');
+            const segments = withPaddingSplit.split(/[\s\r\n]+/).filter(s => s.trim());
+
+            if (segments.length === 0) {
+                throw new Error('No valid Base64 input');
             }
 
-            // Step 5: Validate final Base64 charset
-            if (!/^[A-Za-z0-9+/]*={0,2}$/.test(clean)) {
-                throw new Error('Invalid Base64 format');
-            }
-
-            // Step 6: Decode using atob -> binary string -> Uint8Array
-            const binary = atob(clean);
-            const bytes = new Uint8Array(binary.length);
-            for (let i = 0; i < binary.length; i++) {
-                bytes[i] = binary.charCodeAt(i);
-            }
-
-            // Step 7: Decode as UTF-8
-            try {
-                return new TextDecoder('utf-8').decode(bytes);
-            } catch {
-                // Fallback to naive binary-to-text for non-UTF-8 sequences
-                let out = '';
-                for (let i = 0; i < bytes.length; i++) out += String.fromCharCode(bytes[i]);
-                return out;
-            }
+            // Decode each segment and concatenate results
+            return segments.map(seg => decodeSingle(seg)).join('');
         }, { label: 'Base64 Decode' }),
     },
     // ==================== URL ====================
@@ -415,12 +425,33 @@ export const encodingTools: Tool[] = [
         inputs: [{ name: 'text', type: 'textarea', label: 'Base32 Input', placeholder: 'Enter Base32 to decode...', required: true, validation: { maxLength: 100000 } }],
         execute: async (inputs) => wrapTool(() => {
             const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-            const input = S(inputs.text).replace(/=+$/, '').toUpperCase();
-            let bits = '';
-            for (const char of input) bits += alphabet.indexOf(char).toString(2).padStart(5, '0');
-            const bytes = [];
-            for (let i = 0; i + 8 <= bits.length; i += 8) bytes.push(parseInt(bits.substr(i, 8), 2));
-            return new TextDecoder().decode(new Uint8Array(bytes));
+
+            // Helper to decode a single Base32 string
+            const decodeSingle = (str: string): string => {
+                let clean = str.trim().toUpperCase();
+                if (!clean) return '';
+
+                // Remove invalid characters and padding
+                clean = clean.replace(/[^A-Z2-7=]/g, '').replace(/=+$/, '');
+                if (!clean) return '';
+
+                let bits = '';
+                for (const char of clean) bits += alphabet.indexOf(char).toString(2).padStart(5, '0');
+                const bytes = [];
+                for (let i = 0; i + 8 <= bits.length; i += 8) bytes.push(parseInt(bits.substr(i, 8), 2));
+                return new TextDecoder().decode(new Uint8Array(bytes));
+            };
+
+            // Split by padding-followed-by-content and whitespace
+            const input = S(inputs.text);
+            const withPaddingSplit = input.replace(/(=+)([A-Za-z2-7])/gi, '$1\n$2');
+            const segments = withPaddingSplit.split(/[\s\r\n]+/).filter(s => s.trim());
+
+            if (segments.length === 0) {
+                throw new Error('No valid Base32 input');
+            }
+
+            return segments.map(seg => decodeSingle(seg)).join('');
         }, { label: 'Base32 Decode' }),
     },
     // ==================== DECIMAL ====================
@@ -620,7 +651,8 @@ export const encodingTools: Tool[] = [
         inputs: [{ name: 'text', type: 'textarea', label: 'Base85 Input', placeholder: 'Enter Base85...', required: true, validation: { maxLength: 100000 } }],
         execute: async (inputs) => wrapTool(() => {
             const alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()*+-;<=>?@^_`{|}~";
-            const input = S(inputs.text);
+            // Strip whitespace/newlines
+            const input = S(inputs.text).replace(/[\s\r\n]+/g, '');
             const bytes: number[] = [];
             for (let i = 0; i < input.length; i += 5) {
                 let value = 0;
@@ -729,7 +761,9 @@ export const encodingTools: Tool[] = [
         ],
         execute: async (inputs) => {
             return wrapTool(async () => {
-                const result = await base58CheckDecode(S(inputs.text));
+                // Strip whitespace for multiline support
+                const cleanInput = S(inputs.text).replace(/[\s\r\n]+/g, '');
+                const result = await base58CheckDecode(cleanInput);
 
                 if (!result.valid) {
                     throw new Error(result.error || 'Invalid checksum');
