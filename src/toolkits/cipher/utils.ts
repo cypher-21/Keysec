@@ -649,4 +649,63 @@ export class ClassicalCiphers {
 
     return result;
   }
+
+  // A1Z26 Cipher (A=1, B=2, ..., Z=26)
+  static a1z26Encode(input: string, delimiter: string = ' '): string {
+    const parts: string[] = [];
+
+    for (const char of input) {
+      if (/[a-zA-Z]/.test(char)) {
+        const code = char.toUpperCase().charCodeAt(0) - 64; // A=1, Z=26
+        parts.push(code.toString());
+      } else {
+        // Preserve non-letter characters (spaces, punctuation, etc.)
+        parts.push(char);
+      }
+    }
+
+    // Join letter numbers with delimiter, but keep non-letter chars inline
+    let result = '';
+    let firstLetter = true;
+
+    for (const part of parts) {
+      const isNumber = /^\d+$/.test(part);
+      if (isNumber) {
+        if (!firstLetter) {
+          result += delimiter;
+        }
+        result += part;
+        firstLetter = false;
+      } else {
+        result += part;
+        firstLetter = true; // Reset after non-letter so next letter doesn't get extra delimiter
+      }
+    }
+
+    return result;
+  }
+
+  static a1z26Decode(input: string, delimiter: string = ' '): string {
+    // Split by the specified delimiter (or auto-detect common delimiters)
+    const effectiveDelim = delimiter || ' ';
+    const parts = input.trim().split(effectiveDelim).filter(s => s.length > 0);
+    let result = '';
+
+    for (const part of parts) {
+      const trimmed = part.trim();
+      if (!trimmed) continue;
+
+      const num = parseInt(trimmed, 10);
+      if (!isNaN(num) && num >= 1 && num <= 26) {
+        result += String.fromCharCode(num + 64); // 1=A, 26=Z
+      } else if (/^[^0-9]+$/.test(trimmed)) {
+        // Non-numeric parts preserved (e.g., spaces, punctuation)
+        result += trimmed;
+      } else {
+        throw new Error(`Invalid A1Z26 value: "${trimmed}" (must be 1-26)`);
+      }
+    }
+
+    return result;
+  }
 }

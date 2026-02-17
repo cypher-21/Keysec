@@ -38,6 +38,7 @@ const DETECTION_TOOL_MAP: Record<string, string> = {
     'html': 'html-decode',
     'quoted-printable': 'quoted-printable-decode',
     'brainfuck': 'brainfuck-decode',
+    'a1z26': 'a1z26-decode',
 };
 
 /**
@@ -358,6 +359,53 @@ function detectMorse(input: string): DetectionResult | null {
             toolId: DETECTION_TOOL_MAP['morse'],
             toolName: 'Morse Code Decode',
             preview: decoded.slice(0, 100)
+        };
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * Detect if input is A1Z26 cipher encoded (A=1, B=2, ..., Z=26)
+ * Format: delimiter-separated numbers strictly in range 1-26
+ * STRICT: Numbers must ALL be in 1-26 range to avoid overlap with decimal encoding
+ */
+function detectA1Z26(input: string): DetectionResult | null {
+    // Infer delimiter
+    const detectedDelimiter = inferDelimiter(input);
+
+    // Split by common delimiters
+    const parts = input.trim().split(/[\s,;-]+/).filter(p => p.length > 0);
+
+    // Need at least 3 numbers to avoid false positives on short sequences
+    if (parts.length < 3) return null;
+
+    // ALL parts must be valid numbers in 1-26 range (strict A1Z26)
+    const numbers: number[] = [];
+    for (const p of parts) {
+        // Must be purely numeric (no leading zeros except for single digit)
+        if (!/^\d+$/.test(p)) return null;
+        const num = parseInt(p, 10);
+        if (isNaN(num) || num < 1 || num > 26) return null;
+        numbers.push(num);
+    }
+
+    // Require some variety (not all same value)
+    const uniqueValues = new Set(numbers);
+    if (uniqueValues.size < 2) return null;
+
+    try {
+        // Decode: each number maps to a letter (1=A, 26=Z)
+        const decoded = numbers.map(n => String.fromCharCode(n + 64)).join('');
+        if (!decoded) return null;
+
+        return {
+            encoding: 'a1z26',
+            confidence: 0.85,
+            toolId: DETECTION_TOOL_MAP['a1z26'],
+            toolName: 'A1Z26 Decode',
+            preview: decoded.slice(0, 100),
+            detectedInputs: { delimiter: detectedDelimiter || ' ' }
         };
     } catch {
         return null;
@@ -771,6 +819,7 @@ export const detectEncoding = (input: string): DetectionResult | null => {
         detectUrlEncoding,  // %XX format (90%)
         detectHtmlEntities, // &xxx; format (90%)
         detectQuotedPrintable, // =XX format (88%)
+        detectA1Z26,        // 1-26 range, before decimal (85%)
         detectDecimal,      // Before octal (88%)
         detectOctal,        // 0-377 range (88%)
         detectHex,          // Hex pairs (92%)
@@ -833,6 +882,14 @@ function applyDecoding(input: string, encoding: string): string | null {
                 const parts = input.trim().split(/[\s,;]+/).filter(p => p.length > 0);
                 const numbers = parts.map(p => parseInt(p, 10));
                 return String.fromCharCode(...numbers);
+            }
+            case 'a1z26': {
+                // Decode A1Z26 cipher (1=A, 2=B, ..., 26=Z)
+                const a1z26Parts = input.trim().split(/[\s,;-]+/).filter(p => p.length > 0);
+                return a1z26Parts.map(p => {
+                    const num = parseInt(p, 10);
+                    return (num >= 1 && num <= 26) ? String.fromCharCode(num + 64) : '';
+                }).join('');
             }
             case 'octal': {
                 // Decode octal (space/comma separated octal codes)

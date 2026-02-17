@@ -704,4 +704,31 @@ export const cipherTools: Tool[] = [
             return ClassicalCiphers.hillDecrypt(text, matrix);
         }, { label: 'Hill Cipher Decrypt' }),
     },
+    // ==================== A1Z26 CIPHER ====================
+    {
+        id: 'a1z26-encode',
+        name: 'A1Z26 Encode',
+        description: 'Encode text using A1Z26 cipher (A=1, B=2, ..., Z=26)',
+        category: 'cipher',
+        keywords: ['a1z26', 'a1', 'z26', 'encode', 'alphabet', 'number', 'cipher', 'letter', 'position'],
+        example: 'Type HELLO to get 8 5 12 12 15',
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to encode (e.g., HELLO)...', required: true, validation: { maxLength: 50000 } },
+            { name: 'delimiter', type: 'select', label: 'Delimiter', defaultValue: ' ', options: delimiterOptions },
+        ],
+        execute: async (inputs) => wrapTool(() => ClassicalCiphers.a1z26Encode(S(inputs.text), S(inputs.delimiter, ' ')), { label: 'A1Z26 Encode' }),
+    },
+    {
+        id: 'a1z26-decode',
+        name: 'A1Z26 Decode',
+        description: 'Decode A1Z26 cipher (1=A, 2=B, ..., 26=Z) back to text',
+        category: 'cipher',
+        keywords: ['a1z26', 'a1', 'z26', 'decode', 'alphabet', 'number', 'cipher', 'letter', 'position'],
+        example: 'Paste 8 5 12 12 15 to get HELLO',
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'A1Z26 Encoded', placeholder: 'Enter numbers (e.g., 8 5 12 12 15)...', required: true, validation: { maxLength: 100000 } },
+            { name: 'delimiter', type: 'select', label: 'Delimiter', defaultValue: ' ', options: delimiterOptions },
+        ],
+        execute: async (inputs) => wrapTool(() => ClassicalCiphers.a1z26Decode(S(inputs.text), S(inputs.delimiter, ' ')), { label: 'A1Z26 Decode' }),
+    },
 ];
