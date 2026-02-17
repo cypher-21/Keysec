@@ -12,7 +12,6 @@ import { Select } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tool, ToolInput, ToolResult } from '@/types';
 import { copyToClipboard, cn } from '@/lib/utils';
-import { motion, AnimatePresence } from 'framer-motion';
 import { useToast } from '@/hooks/use-toast';
 import { useFavorites } from '@/hooks/use-favorites';
 import { useKeyboardShortcuts, toolShortcuts } from '@/hooks/use-keyboard-shortcuts';
@@ -739,18 +738,12 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
   ]);
 
   return (
-    <motion.div
+    <div
       className="flex flex-col h-full bg-background"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.2 }}
     >
       {/* Mobile Navigation Header */}
-      <motion.div
-        className="lg:hidden bg-card border-b px-4 py-3 flex items-center gap-3"
-        initial={{ y: -10, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.2 }}
+      <div
+        className="lg:hidden bg-card border-b px-4 py-3 flex items-center gap-3 animate-fade-in"
       >
         {/* Back button removed */}
         <h2 className="text-lg font-semibold truncate">{tool.name}</h2>
@@ -782,14 +775,11 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
             </Button>
           )}
         </div>
-      </motion.div>
+      </div>
 
       {/* Desktop Header */}
-      <motion.div
-        className="hidden lg:block p-6 border-b"
-        initial={{ y: -10, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.3, delay: 0.1 }}
+      <div
+        className="hidden lg:block p-6 border-b animate-fade-in"
       >
         <div className="flex items-center justify-between mb-2">
           <h2 className="text-2xl font-bold">{tool.name}</h2>
@@ -837,14 +827,11 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
           </div>
         </div>
         <p className="text-muted-foreground">{tool.description}</p>
-      </motion.div>
+      </div>
 
       {/* Main Content */}
-      <motion.div
-        className="relative flex-1 overflow-hidden flex flex-col md:flex-row min-h-0"
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3, delay: 0.2 }}
+      <div
+        className="relative flex-1 overflow-hidden flex flex-col md:flex-row min-h-0 animate-fade-in"
       >
         {isHeavyTool && isLoading && (
           <div className="absolute inset-0 z-10 bg-background/80 backdrop-blur-sm flex items-center justify-center">
@@ -855,18 +842,12 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
           </div>
         )}
         {/* Input Section */}
-        <motion.div
+        <div
           className="flex-1 border-b md:border-b-0 md:border-r border-border/50 p-4 flex flex-col min-h-0"
-          initial={{ x: -20, opacity: 0 }}
-          animate={{ x: 0, opacity: 1 }}
-          transition={{ duration: 0.3, delay: 0.3 }}
         >
           <CardHeader className="p-0">
-            <motion.div
+            <div
               className="px-4 py-3 min-h-[64px] flex items-center justify-between"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3, delay: 0.5 }}
             >
               <div>
                 <CardTitle className="text-lg">Input</CardTitle>
@@ -907,7 +888,7 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
                   <Play className="h-4 w-4" />
                 </Button>
               </div>
-            </motion.div>
+            </div>
           </CardHeader>
           <CardContent className={cn(
             "flex-1 flex flex-col space-y-4 min-h-0",
@@ -952,14 +933,11 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
               </div>
             )}
           </CardContent>
-        </motion.div>
+        </div>
 
         {/* Output Section */}
-        <motion.div
+        <div
           className="flex-1 p-4 flex flex-col min-h-0"
-          initial={{ x: 20, opacity: 0 }}
-          animate={{ x: 0, opacity: 1 }}
-          transition={{ duration: 0.3, delay: 0.4 }}
         >
           <CardHeader className="p-0">
             <div className="px-4 py-3 min-h-[64px] flex items-center justify-between gap-3">
@@ -1050,31 +1028,17 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
                   disabled={!output}
                   className="flex-1 sm:flex-initial"
                 >
-                  <AnimatePresence mode="wait">
-                    {copySuccess ? (
-                      <motion.div
-                        key="success"
-                        initial={{ scale: 0 }}
-                        animate={{ scale: 1 }}
-                        exit={{ scale: 0 }}
-                        className="flex items-center"
-                      >
-                        <CheckCircle className="h-4 w-4 text-green-500 mr-1" />
-                        <span className="hidden sm:inline">Copied!</span>
-                      </motion.div>
-                    ) : (
-                      <motion.div
-                        key="copy"
-                        initial={{ scale: 0 }}
-                        animate={{ scale: 1 }}
-                        exit={{ scale: 0 }}
-                        className="flex items-center"
-                      >
-                        <Copy className="h-4 w-4 mr-1" />
-                        <span className="hidden sm:inline">Copy</span>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
+                  {copySuccess ? (
+                    <span className="flex items-center">
+                      <CheckCircle className="h-4 w-4 text-green-500 mr-1" />
+                      <span className="hidden sm:inline">Copied!</span>
+                    </span>
+                  ) : (
+                    <span className="flex items-center">
+                      <Copy className="h-4 w-4 mr-1" />
+                      <span className="hidden sm:inline">Copy</span>
+                    </span>
+                  )}
                 </Button>
               </div>
             </div>
@@ -1097,13 +1061,8 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
                       </div>
                     </div>
                   ) : (
-                    <motion.div
-                      key="output-content"
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      transition={{ duration: 0.2 }}
-                      className="whitespace-pre-wrap break-all font-mono text-sm text-foreground"
+                    <div
+                      className="whitespace-pre-wrap break-all font-mono text-sm text-foreground animate-fade-in"
                     >
                       {Boolean(outputMetadata?.isImage) && output.startsWith('data:') ? (
                         <div className="flex flex-col items-center gap-4">
@@ -1134,15 +1093,15 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
                           output
                         )
                       )}
-                    </motion.div>
+                    </div>
                   )}
                 </div>
               </div>
             </div>
 
           </CardContent>
-        </motion.div>
-      </motion.div>
-    </motion.div >
+        </div>
+      </div>
+    </div>
   );
 }

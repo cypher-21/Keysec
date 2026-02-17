@@ -73,7 +73,7 @@
     "@typescript-eslint/parser": "^8.46.2",
     "ajv-formats": "^3.0.1",
     "eslint": "^9",
-    "eslint-config-next": "^0.2.4",
+    "eslint-config-next": "^16.1.6",
     "jsdom": "^27.3.0",
     "tailwindcss": "^4",
     "typescript": "^5",

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback, memo } from 'react';
+import dynamic from 'next/dynamic';
 
 import { Search, Hash, Moon, Sun, Star, BookOpen, Home, Clock, Sparkles } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -11,8 +12,10 @@ import { categoryIcons } from '@/lib/category-ui';
 import { Category, Tool } from '@/types';
 import { useFavorites } from '@/hooks/use-favorites';
 import { useKeyboardShortcuts, globalShortcuts } from '@/hooks/use-keyboard-shortcuts';
-import { HelpDialog } from '@/components/help-dialog';
 import Link from 'next/link';
+
+// Lazy-load the help dialog since it's only displayed on click
+const HelpDialog = dynamic(() => import('@/components/help-dialog').then(m => ({ default: m.HelpDialog })));
 
 interface SidebarProps {
   categories: Category[];
@@ -26,71 +29,93 @@ interface SidebarProps {
 }
 
 
-export function Sidebar({ categories, selectedTool, onToolSelect, onSearch, onClose, onHome, recentTools = [], favoriteTools: propFavoriteTools }: SidebarProps) {
+export const Sidebar = memo(function Sidebar({ categories, selectedTool, onToolSelect, onSearch, onClose, onHome, recentTools = [], favoriteTools: propFavoriteTools }: SidebarProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
   const [manuallyExpandedCategories, setManuallyExpandedCategories] = useState<Set<string>>(new Set());
   const { theme, setTheme } = useTheme();
   const { getFavoriteTools } = useFavorites();
 
+  // Refs for category elements to enable scroll-into-view
+  const categoryRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  // Refs for individual tool elements to scroll to the exact tool
+  const toolRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+
+  // Reference to the scrollable container
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  // Use favorites from props if provided, otherwise get from hook
+  const visibleTools = useMemo(() => categories.flatMap((c) => c.tools), [categories]);
+  const favoriteTools = propFavoriteTools ?? getFavoriteTools(visibleTools);
+
+  // ─── Memoized search: compute filtered tools ONCE per query change ───
+  const filteredData = useMemo(() => {
+    const queryLower = searchQuery.toLowerCase();
+    const matchesTool = (tool: Tool) =>
+      tool.name.toLowerCase().includes(queryLower) ||
+      tool.keywords.some(kw => kw.toLowerCase().includes(queryLower)) ||
+      tool.description.toLowerCase().includes(queryLower);
+
+    const perCategory = new Map<string, Tool[]>();
+    const matchingCategoryIds = new Set<string>();
+    const allFiltered: (Tool & { categoryName: string; categoryId: string })[] = [];
+
+    for (const cat of categories) {
+      const filtered = searchQuery === '' ? cat.tools : cat.tools.filter(matchesTool);
+      perCategory.set(cat.id, filtered);
+      if (searchQuery !== '' && filtered.length > 0) {
+        matchingCategoryIds.add(cat.id);
+        for (const tool of filtered) {
+          allFiltered.push({ ...tool, categoryName: cat.name, categoryId: cat.id });
+        }
+      }
+    }
+    return { perCategory, matchingCategoryIds, allFiltered };
+  }, [searchQuery, categories]);
+
   // Auto-expand categories with search results, collapse when search cleared
   useEffect(() => {
     if (searchQuery !== '') {
-      // When searching, auto-expand categories with matching tools
       const categoriesToExpand = new Set(manuallyExpandedCategories);
-      categories.forEach(category => {
-        const hasMatchingTools = category.tools.some(tool =>
-          tool.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          tool.keywords.some(keyword =>
-            keyword.toLowerCase().includes(searchQuery.toLowerCase())
-          ) ||
-          tool.description.toLowerCase().includes(searchQuery.toLowerCase())
-        );
-
-        if (hasMatchingTools) {
-          categoriesToExpand.add(category.id);
-        }
-      });
+      for (const id of filteredData.matchingCategoryIds) {
+        categoriesToExpand.add(id);
+      }
       setExpandedCategories(categoriesToExpand);
     } else {
-      // When search is cleared, collapse to only manually-expanded categories
       setExpandedCategories(new Set(manuallyExpandedCategories));
     }
-  }, [searchQuery, categories, manuallyExpandedCategories]);
-
-  // Refs for category elements to enable scroll-into-view
-  const categoryRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  }, [searchQuery, manuallyExpandedCategories, filteredData.matchingCategoryIds]);
 
   // Auto-expand the category containing the selected tool and scroll into view
   useEffect(() => {
     if (selectedTool && searchQuery === '') {
-      // Find the category that contains this tool
       const category = categories.find(cat =>
         cat.tools.some(t => t.id === selectedTool.id)
       );
 
       if (category) {
-        // Expand this category if not already expanded
         if (!expandedCategories.has(category.id)) {
           setManuallyExpandedCategories(new Set([category.id]));
           setExpandedCategories(new Set([category.id]));
         }
 
-        // Scroll the category into view after a short delay (for expand animation)
+        // Scroll to the exact tool element (not just the category)
         setTimeout(() => {
-          const categoryEl = categoryRefs.current.get(category.id);
-          if (categoryEl) {
-            categoryEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          const toolEl = toolRefs.current.get(selectedTool.id);
+          if (toolEl) {
+            toolEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          } else {
+            // Fallback: scroll to category if tool ref not yet mounted
+            const categoryEl = categoryRefs.current.get(category.id);
+            if (categoryEl) {
+              categoryEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
           }
-        }, 100);
+        }, 150); // Slightly longer delay to let category expand + tool render
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedTool, categories, searchQuery]); // Don't include expandedCategories to avoid loop
-
-
-  // Reference to the scrollable container
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  }, [selectedTool, categories, searchQuery]);
 
   // Reset scroll position when search query changes
   useEffect(() => {
@@ -98,10 +123,6 @@ export function Sidebar({ categories, selectedTool, onToolSelect, onSearch, onCl
       scrollContainerRef.current.scrollTop = 0;
     }
   }, [searchQuery]);
-
-  // Use favorites from props if provided, otherwise get from hook
-  const visibleTools = categories.flatMap((c) => c.tools);
-  const favoriteTools = propFavoriteTools ?? getFavoriteTools(visibleTools);
 
   const handleSearch = (value: string) => {
     setSearchQuery(value);
@@ -377,74 +398,50 @@ export function Sidebar({ categories, selectedTool, onToolSelect, onSearch, onCl
           )}
 
           {/* Direct Tool Search Results - Show when searching */}
-          {searchQuery !== '' && (() => {
-            const allFilteredTools = categories.flatMap(category =>
-              category.tools
-                .filter(tool =>
-                  tool.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                  tool.keywords.some(keyword =>
-                    keyword.toLowerCase().includes(searchQuery.toLowerCase())
-                  ) ||
-                  tool.description.toLowerCase().includes(searchQuery.toLowerCase())
-                )
-                .map(tool => ({ ...tool, categoryName: category.name, categoryId: category.id }))
-            );
-
-            if (allFilteredTools.length > 0) {
-              return (
-                <div className="animate-fade-in mb-4">
-                  <div className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-muted-foreground mb-2">
-                    <Search className="h-4 w-4 text-primary" />
-                    <span>Search Results ({allFilteredTools.length})</span>
-                  </div>
-                  <div className="space-y-1">
-                    {allFilteredTools.map((tool, index) => (
-                      <button
-                        key={tool.id}
-                        onClick={() => {
-                          onToolSelect(tool);
-                          // Auto-expand the category if not already expanded
-                          if (!expandedCategories.has(tool.categoryId)) {
-                            setExpandedCategories(prev => new Set([...prev, tool.categoryId]));
-                          }
-                        }}
-                        className={cn(
-                          "w-full text-left px-3 py-2.5 text-sm rounded-lg transition-all duration-200 hover-lift",
-                          "hover:bg-muted/80 hover:text-foreground border border-transparent hover:border-border/50",
-                          selectedTool?.id === tool.id && "bg-primary text-primary-foreground shadow-sm border-primary/20"
-                        )}
-                        style={{ animationDelay: `${index * 0.03}s` }}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex-1 min-w-0">
-                            <div className="font-medium truncate">{tool.name}</div>
-                            <div className="text-xs opacity-75 truncate mt-0.5 flex items-center gap-2">
-                              <span>{tool.description}</span>
-                              <span className="text-muted-foreground/60">•</span>
-                              <span className="text-muted-foreground/80">{tool.categoryName}</span>
-                            </div>
-                          </div>
+          {searchQuery !== '' && filteredData.allFiltered.length > 0 && (
+            <div className="animate-fade-in mb-4">
+              <div className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-muted-foreground mb-2">
+                <Search className="h-4 w-4 text-primary" />
+                <span>Search Results ({filteredData.allFiltered.length})</span>
+              </div>
+              <div className="space-y-1">
+                {filteredData.allFiltered.map((tool, index) => (
+                  <button
+                    key={tool.id}
+                    onClick={() => {
+                      onToolSelect(tool);
+                      if (!expandedCategories.has(tool.categoryId)) {
+                        setExpandedCategories(prev => new Set([...prev, tool.categoryId]));
+                      }
+                    }}
+                    className={cn(
+                      "w-full text-left px-3 py-2.5 text-sm rounded-lg transition-all duration-200 hover-lift",
+                      "hover:bg-muted/80 hover:text-foreground border border-transparent hover:border-border/50",
+                      selectedTool?.id === tool.id && "bg-primary text-primary-foreground shadow-sm border-primary/20"
+                    )}
+                    style={{ animationDelay: `${index * 0.03}s` }}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex-1 min-w-0">
+                        <div className="font-medium truncate">{tool.name}</div>
+                        <div className="text-xs opacity-75 truncate mt-0.5 flex items-center gap-2">
+                          <span>{tool.description}</span>
+                          <span className="text-muted-foreground/60">•</span>
+                          <span className="text-muted-foreground/80">{tool.categoryName}</span>
                         </div>
-                      </button>
-                    ))}
-                  </div>
-                  <div className="h-px bg-border my-3 mx-3" />
-                </div>
-              );
-            }
-            return null;
-          })()}
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+              <div className="h-px bg-border my-3 mx-3" />
+            </div>
+          )}
 
           {categories.map((category, categoryIndex) => {
             const IconComponent = categoryIcons[category.id] || Hash;
             const isExpanded = expandedCategories.has(category.id);
-            const filteredTools = category.tools.filter(tool =>
-              searchQuery === '' ||
-              tool.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-              tool.keywords.some(keyword =>
-                keyword.toLowerCase().includes(searchQuery.toLowerCase())
-              )
-            );
+            const filteredTools = filteredData.perCategory.get(category.id) || [];
 
             return (
               <div key={category.id} className="animate-fade-in" style={{ animationDelay: `${categoryIndex * 0.1}s` }}>
@@ -489,6 +486,10 @@ export function Sidebar({ categories, selectedTool, onToolSelect, onSearch, onCl
                         {filteredTools.map((tool, toolIndex) => (
                           <button
                             key={tool.id}
+                            ref={(el) => {
+                              if (el) toolRefs.current.set(tool.id, el);
+                              else toolRefs.current.delete(tool.id);
+                            }}
                             onClick={() => onToolSelect(tool)}
                             className={cn(
                               "w-full text-left px-3 py-3 text-sm transition-colors duration-200",
@@ -523,6 +524,10 @@ export function Sidebar({ categories, selectedTool, onToolSelect, onSearch, onCl
                           {filteredSubTools.map((tool) => (
                             <button
                               key={tool.id}
+                              ref={(el) => {
+                                if (el) toolRefs.current.set(tool.id, el);
+                                else toolRefs.current.delete(tool.id);
+                              }}
                               onClick={() => onToolSelect(tool)}
                               className={cn(
                                 "w-full text-left px-3 py-2 text-sm rounded-lg transition-all duration-200 hover-lift",
@@ -570,4 +575,6 @@ export function Sidebar({ categories, selectedTool, onToolSelect, onSearch, onCl
       </div>
     </div>
   );
-}
+});
+
+Sidebar.displayName = 'Sidebar';

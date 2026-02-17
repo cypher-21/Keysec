@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import dynamic from 'next/dynamic';
 import {
   Play,
   Save,
@@ -52,8 +53,10 @@ import { useDebouncedAsync } from '@/hooks/use-debounced-async';
 import { runMagicChain, detectEncoding, MagicResult, getToolById } from '@/lib/magic-detection';
 import { useFavorites } from '@/hooks/use-favorites';
 import { useKeyboardShortcuts } from '@/hooks/use-keyboard-shortcuts';
-import { CommandPalette } from '@/components/command-palette';
 import Link from 'next/link';
+
+// Lazy-load CommandPalette since it's only shown on Ctrl+K
+const CommandPalette = dynamic(() => import('@/components/command-palette').then(m => ({ default: m.CommandPalette })));
 
 
 interface RecipeBuilderProps {
@@ -97,6 +100,8 @@ export function RecipeBuilder({
   const [showMagicSuggestion, setShowMagicSuggestion] = useState(false);
   const [inputHasMagic, setInputHasMagic] = useState(false);
   const [outputHasMagic, setOutputHasMagic] = useState(false);
+  // Track tool IDs that were already applied via magic — suppress re-detection
+  const appliedMagicToolIds = useRef<Set<string>>(new Set());
 
   // Resizable Input/Output panels state
   const [splitRatio, setSplitRatio] = useState(0.5); // 0.0 to 1.0, represents Input panel's share
@@ -128,8 +133,30 @@ export function RecipeBuilder({
     })).filter(cat => cat.tools.length > 0);
   }, []);
 
-  const visibleTools = recipeSafeCategories.flatMap((c) => c.tools);
+  const visibleTools = useMemo(() => recipeSafeCategories.flatMap((c) => c.tools), [recipeSafeCategories]);
   const favoriteTools = getFavoriteTools(visibleTools);
+
+  // ─── Memoized search: compute filtered tools ONCE per query change ───
+  const filteredRecipeTools = useMemo(() => {
+    if (!searchQuery) return { allFiltered: [] as (Tool & { categoryName: string })[], perCategory: new Map<string, Tool[]>() };
+    const q = searchQuery.toLowerCase();
+    const matchesTool = (tool: Tool) =>
+      tool.name.toLowerCase().includes(q) ||
+      tool.description.toLowerCase().includes(q) ||
+      tool.keywords.some(k => k.toLowerCase().includes(q));
+
+    const perCategory = new Map<string, Tool[]>();
+    const allFiltered: (Tool & { categoryName: string })[] = [];
+
+    for (const cat of recipeSafeCategories) {
+      const filtered = cat.tools.filter(matchesTool);
+      perCategory.set(cat.id, filtered);
+      for (const tool of filtered) {
+        allFiltered.push({ ...tool, categoryName: cat.name });
+      }
+    }
+    return { allFiltered, perCategory };
+  }, [searchQuery, recipeSafeCategories]);
 
   // Get recent tools
   const recentTools = useMemo(() => {
@@ -241,8 +268,15 @@ export function RecipeBuilder({
 
   // Check for magic detection availability when input/output changes
   useEffect(() => {
+    // Clear applied magic history when user changes the input
+    appliedMagicToolIds.current.clear();
     const inputDetection = input.trim() ? detectEncoding(input) : null;
-    setInputHasMagic(!!inputDetection);
+    // Skip if this tool was already applied via magic
+    if (inputDetection && appliedMagicToolIds.current.has(inputDetection.toolId)) {
+      setInputHasMagic(false);
+    } else {
+      setInputHasMagic(!!inputDetection);
+    }
   }, [input]);
 
   useEffect(() => {
@@ -257,6 +291,11 @@ export function RecipeBuilder({
       // This is common with "viewers" like Base64 Image Viewer that return their input as output
       const lastOp = recipe.operations[recipe.operations.length - 1];
       if (lastOp && lastOp.toolId === outputDetection.toolId) {
+        setOutputHasMagic(false);
+        return;
+      }
+      // Skip if this tool was already applied via magic
+      if (appliedMagicToolIds.current.has(outputDetection.toolId)) {
         setOutputHasMagic(false);
         return;
       }
@@ -394,10 +433,15 @@ export function RecipeBuilder({
       if (tool) {
         recipeEngine.addOperationToRecipe(recipe, tool, undefined, detection.detectedInputs);
       }
+      // Track this tool ID so detection won't re-suggest it
+      appliedMagicToolIds.current.add(detection.toolId);
     }
     setRecipe({ ...recipe });
     setShowMagicSuggestion(false);
     setMagicResult(null);
+    // Immediately hide wand icons so they don't flash back
+    setInputHasMagic(false);
+    setOutputHasMagic(false);
 
     toast({
       variant: "success",
@@ -514,7 +558,7 @@ export function RecipeBuilder({
     setCurrentExecution(null);
   };
 
-  const filterTools = (tools: Tool[]) => {
+  const filterTools = useCallback((tools: Tool[]) => {
     if (!searchQuery) return tools;
     const q = searchQuery.toLowerCase();
     return tools.filter(tool =>
@@ -522,7 +566,7 @@ export function RecipeBuilder({
       tool.description.toLowerCase().includes(q) ||
       tool.keywords.some(k => k.toLowerCase().includes(q))
     );
-  };
+  }, [searchQuery]);
 
   const toggleCategory = (categoryId: string) => {
     setExpandedCategories(prev => {
@@ -695,25 +739,15 @@ export function RecipeBuilder({
               <div className="space-y-2">
                 {/* Direct Search Results - Show tools directly when searching */}
                 {searchQuery && (() => {
-                  const allFilteredTools = recipeSafeCategories.flatMap(category =>
-                    category.tools
-                      .filter(tool =>
-                        tool.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                        tool.keywords.some(keyword => keyword.toLowerCase().includes(searchQuery.toLowerCase())) ||
-                        tool.description.toLowerCase().includes(searchQuery.toLowerCase())
-                      )
-                      .map(tool => ({ ...tool, categoryName: category.name }))
-                  );
-
-                  if (allFilteredTools.length > 0) {
+                  if (filteredRecipeTools.allFiltered.length > 0) {
                     return (
                       <div className="mb-4">
                         <div className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-muted-foreground mb-2">
                           <Search className="h-4 w-4 text-primary" />
-                          <span>Results ({allFilteredTools.length})</span>
+                          <span>Results ({filteredRecipeTools.allFiltered.length})</span>
                         </div>
                         <div className="flex flex-col rounded-lg border border-border/40 bg-card/20 overflow-hidden">
-                          {allFilteredTools.map((tool) => (
+                          {filteredRecipeTools.allFiltered.map((tool) => (
                             <div
                               key={`search-${tool.id}`}
                               draggable

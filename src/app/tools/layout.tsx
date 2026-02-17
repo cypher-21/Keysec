@@ -1,0 +1,142 @@
+"use client";
+
+import React, { useMemo } from 'react';
+import { useRouter, usePathname } from 'next/navigation';
+import dynamic from 'next/dynamic';
+import { Sidebar } from '@/components/sidebar';
+import { categories as allCategories, allTools, getToolById } from '@/core/registry';
+import { useRecentTools } from '@/hooks/use-recent-tools';
+import { useFavorites } from '@/hooks/use-favorites';
+import { useKeyboardShortcuts } from '@/hooks/use-keyboard-shortcuts';
+import { Tool } from '@/types';
+import { ToolsLayoutProvider, useToolsLayout } from './tools-layout-context';
+
+const CommandPalette = dynamic(() => import('@/components/command-palette').then(m => ({ default: m.CommandPalette })));
+
+function ToolsLayoutInner({ children }: { children: React.ReactNode }) {
+    const router = useRouter();
+    const pathname = usePathname();
+    const { isSidebarOpen, closeSidebar, toggleSidebar } = useToolsLayout();
+    const [commandPaletteOpen, setCommandPaletteOpen] = React.useState(false);
+
+    const { addRecentTool, getRecentTools } = useRecentTools();
+    const { favorites } = useFavorites();
+
+    // Derive the selected tool from the URL path
+    const toolId = pathname.split('/').pop() || '';
+    const selectedTool = useMemo(() => getToolById(toolId) || undefined, [toolId]);
+
+    // All categories with tools
+    const filteredCategories = useMemo(() => {
+        return allCategories.filter(cat => cat.tools.length > 0);
+    }, []);
+
+    // Get recent tools as Tool objects
+    const recentToolsList = useMemo(() => getRecentTools(allTools), [getRecentTools]);
+
+    // Get favorite tools as Tool objects
+    const favoriteTools = useMemo(() => {
+        const favoriteIds = new Set(favorites.map(f => f.toolId));
+        return allTools.filter(t => favoriteIds.has(t.id));
+    }, [favorites]);
+
+    // Keyboard shortcuts
+    useKeyboardShortcuts([
+        {
+            key: 'k',
+            ctrlKey: true,
+            description: 'Open command palette',
+            action: () => setCommandPaletteOpen(true),
+            scope: 'global'
+        },
+        {
+            key: 'Escape',
+            description: 'Close open panels',
+            action: () => {
+                if (commandPaletteOpen) {
+                    setCommandPaletteOpen(false);
+                    return;
+                }
+                if (isSidebarOpen) {
+                    closeSidebar();
+                }
+            },
+            scope: 'global'
+        }
+    ]);
+
+    const handleToolSelect = (tool: Tool) => {
+        closeSidebar();
+        addRecentTool(tool);
+        router.push(`/tools/${tool.id}`, { scroll: false });
+    };
+
+    const goHome = () => {
+        router.push('/');
+    };
+
+    const handleSearch = () => {
+        // Search is handled by the Sidebar component
+    };
+
+    return (
+        <div className="flex h-screen bg-background relative overflow-hidden">
+            {/* Animated background elements */}
+            <div className="absolute inset-0 overflow-hidden pointer-events-none">
+                <div className="absolute -top-40 -right-40 w-80 h-80 rounded-full bg-gradient-to-br from-primary/10 to-transparent blur-3xl animate-pulse" />
+                <div className="absolute -bottom-40 -left-40 w-80 h-80 rounded-full bg-gradient-to-tr from-primary/5 to-transparent blur-3xl animate-pulse" style={{ animationDelay: '1s' }} />
+            </div>
+
+            {/* Mobile Sidebar Overlay */}
+            {isSidebarOpen && (
+                <div
+                    className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+                    onClick={closeSidebar}
+                />
+            )}
+
+            {/* Sidebar — persists across tool navigations */}
+            <div className={`
+        fixed lg:relative lg:translate-x-0 
+        w-80 h-full z-50 
+        transform transition-transform duration-300 ease-in-out
+        ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}
+        lg:flex-shrink-0
+      `}>
+                <Sidebar
+                    categories={filteredCategories}
+                    selectedTool={selectedTool}
+                    onToolSelect={handleToolSelect}
+                    onSearch={handleSearch}
+                    onClose={closeSidebar}
+                    onHome={goHome}
+                    recentTools={recentToolsList}
+                    favoriteTools={favoriteTools}
+                />
+            </div>
+
+            {/* Main Content — only this area changes between tools */}
+            <div className="flex-1 flex flex-col min-w-0 relative">
+                {children}
+            </div>
+
+            {/* Command Palette */}
+            <CommandPalette
+                open={commandPaletteOpen}
+                onOpenChange={setCommandPaletteOpen}
+                categories={filteredCategories}
+                onToolSelect={handleToolSelect}
+                recentTools={recentToolsList}
+                favoriteTools={favoriteTools}
+            />
+        </div>
+    );
+}
+
+export default function ToolsLayout({ children }: { children: React.ReactNode }) {
+    return (
+        <ToolsLayoutProvider>
+            <ToolsLayoutInner>{children}</ToolsLayoutInner>
+        </ToolsLayoutProvider>
+    );
+}
