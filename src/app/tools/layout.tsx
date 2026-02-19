@@ -16,7 +16,7 @@ const CommandPalette = dynamic(() => import('@/components/command-palette').then
 function ToolsLayoutInner({ children }: { children: React.ReactNode }) {
     const router = useRouter();
     const pathname = usePathname();
-    const { isSidebarOpen, closeSidebar, toggleSidebar } = useToolsLayout();
+    const { isSidebarOpen, closeSidebar, toggleSidebar: _toggleSidebar } = useToolsLayout();
     const [commandPaletteOpen, setCommandPaletteOpen] = React.useState(false);
 
     const { addRecentTool, getRecentTools } = useRecentTools();

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useMemo, useCallback, memo } from 'react';
+import { useState, useEffect, useRef, useMemo, memo } from 'react';
 import dynamic from 'next/dynamic';
 
 import { Search, Hash, Moon, Sun, Star, BookOpen, Home, Clock, Sparkles } from 'lucide-react';

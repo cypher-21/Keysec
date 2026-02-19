@@ -1,5 +1,24 @@
 @import "tailwindcss";
 
+/*
+ * Root cause fix: Tailwind v4 removed the cursor:pointer override
+ * that v3 had for interactive elements, leaving browser defaults
+ * (cursor:default on buttons). Unlayered styles have highest cascade
+ * priority, guaranteeing this always wins over any @layer rule.
+ */
+button,
+a,
+[role="button"],
+[type="button"],
+[type="submit"],
+[type="reset"],
+label[for],
+select,
+summary,
+[tabindex]:not([tabindex="-1"]) {
+  cursor: pointer;
+}
+
 @layer base {
   :root {
     /* Enhanced Light Theme */
@@ -156,19 +175,6 @@
     color: hsl(var(--popover-foreground));
   }
 
-  /* Ensure pointer cursor on all interactive elements */
-  button,
-  a,
-  [role="button"],
-  [type="button"],
-  [type="submit"],
-  [type="reset"],
-  label[for],
-  select,
-  summary,
-  [tabindex]:not([tabindex="-1"]) {
-    cursor: pointer;
-  }
 }
 
 /* Enhanced Custom Components */
