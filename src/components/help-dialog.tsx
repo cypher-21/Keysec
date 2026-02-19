@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from 'react';
-import { HelpCircle, Keyboard, Book, Zap, Shield, Code, Palette, Lock, Github, Coffee } from 'lucide-react';
+import { HelpCircle, Keyboard, Book, Zap, Shield, Code, Palette, Lock, Github, Coffee, Linkedin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { motion } from 'framer-motion';
-import Link from 'next/link';
+
 import { appVersion } from '@/lib/version';
 
 interface HelpDialogProps {
@@ -253,28 +253,43 @@ export function HelpDialog({ children }: HelpDialogProps) {
               transition={{ delay: 0.5 }}
               className="space-y-6 pt-2"
             >
-              <div className="flex justify-center">
-                <Link
-                  href="/recipes"
-                  className="flex items-center gap-2 px-6 py-3 bg-primary text-primary-foreground rounded-xl text-sm font-bold hover:bg-primary/90 transition-colors shadow-lg hover:shadow-xl border-2 border-primary-foreground/20 hover:border-primary-foreground/40"
-                  onClick={() => setOpen(false)}
-                >
-                  Explore Recipes
-                  <span className="text-lg">→</span>
-                </Link>
-              </div>
 
-              <div className="text-center space-y-3 pt-4 border-t border-border/50">
-                <p className="text-sm text-muted-foreground font-medium">This website is developed by Parosh.</p>
-                <a
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center whitespace-nowrap text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 py-2 rounded-full px-4 gap-2 hover:border-primary/50"
-                  href="https://buymeacoffee.com/cypher_21"
-                >
-                  <Coffee className="w-4 h-4 text-orange-500" />
-                  Buy me a coffee
-                </a>
+
+              <div className="flex flex-col items-center gap-4 pt-6 border-t border-border/50">
+                <p className="text-sm text-muted-foreground font-medium">
+                  Made with <span className="text-red-500">❤️</span> by Parosh
+                </p>
+                <div className="flex items-center gap-3">
+                  <a
+                    href="https://github.com/cypher-21"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center h-10 w-10 rounded-full border border-input bg-background hover:bg-accent hover:text-accent-foreground transition-colors hover:border-primary/50"
+                    title="GitHub"
+                  >
+                    <Github className="w-5 h-5" />
+                  </a>
+
+                  <a
+                    href="https://www.linkedin.com/in/parosh-sec/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center h-10 w-10 rounded-full border border-input bg-background hover:bg-accent hover:text-accent-foreground transition-colors hover:border-primary/50"
+                    title="LinkedIn"
+                  >
+                    <Linkedin className="w-5 h-5 text-[#0077b5]" />
+                  </a>
+
+                  <a
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center whitespace-nowrap text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 py-2 rounded-full px-4 gap-2 hover:border-primary/50"
+                    href="https://buymeacoffee.com/cypher_21"
+                  >
+                    <Coffee className="w-4 h-4 text-orange-500" />
+                    Buy me a coffee
+                  </a>
+                </div>
               </div>
             </motion.div>
           </TabsContent>
