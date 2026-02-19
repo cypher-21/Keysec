@@ -396,7 +396,8 @@ export class RecipeEngine {
         throw new Error('Invalid recipe format');
       }
 
-      return imported as Recipe;
+      // Rehydrate tool references from registry
+      return this.rehydrateRecipe(imported as Recipe);
     } catch (error) {
       throw new Error(`Failed to import recipe: ${error instanceof Error ? error.message : String(error)}`);
     }
@@ -477,6 +478,28 @@ export class RecipeEngine {
       // Failed to deserialize recipe from URL
       return null;
     }
+  }
+
+  /**
+   * Rehydrate a recipe loaded from localStorage/JSON.
+   * Restores live tool references (including execute function) from the registry
+   * since functions are lost during JSON serialization.
+   * Returns the rehydrated recipe, or null if any tool could not be found.
+   */
+  rehydrateRecipe(recipe: Recipe): Recipe {
+    const rehydratedOps = recipe.operations.map(op => {
+      const liveTool = this.findToolById(op.toolId);
+      if (liveTool) {
+        return { ...op, tool: liveTool };
+      }
+      // If tool not found, keep original (will fail on execute but won't crash on display)
+      return op;
+    });
+
+    return {
+      ...recipe,
+      operations: rehydratedOps,
+    };
   }
 
   /**

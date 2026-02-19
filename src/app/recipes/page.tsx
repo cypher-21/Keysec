@@ -40,6 +40,9 @@ function RecipesPageContent() {
   const [savedRecipes, setSavedRecipes] = useState<Recipe[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [showBuilder, setShowBuilder] = useState(false);
+  const [isLoadingRecipe, setIsLoadingRecipe] = useState(false);
+
+  const engine = RecipeEngine.getInstance();
 
   const { toast } = useToast();
   const searchParams = useSearchParams();
@@ -49,11 +52,15 @@ function RecipesPageContent() {
     try {
       const saved = localStorage.getItem('kiyora-recipes');
       if (saved) {
-        setSavedRecipes(JSON.parse(saved));
+        const parsed: Recipe[] = JSON.parse(saved);
+        // Rehydrate tool references that were lost during JSON serialization
+        const rehydrated = parsed.map(r => engine.rehydrateRecipe(r));
+        setSavedRecipes(rehydrated);
       }
     } catch (error) {
       console.error('Failed to load saved recipes:', error);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Handle shared recipe from URL parameter
@@ -165,24 +172,27 @@ function RecipesPageContent() {
           throw new Error('Invalid recipe format');
         }
 
+        // Rehydrate tool references from registry
+        const rehydrated = engine.rehydrateRecipe(imported);
+
         // Check if recipe already exists
-        const existingIndex = savedRecipes.findIndex(r => r.id === imported.id);
+        const existingIndex = savedRecipes.findIndex(r => r.id === rehydrated.id);
         let newRecipes: Recipe[];
 
         if (existingIndex >= 0) {
           // Update existing
           newRecipes = [...savedRecipes];
-          newRecipes[existingIndex] = imported;
+          newRecipes[existingIndex] = rehydrated;
         } else {
           // Add new
-          newRecipes = [...savedRecipes, imported];
+          newRecipes = [...savedRecipes, rehydrated];
         }
 
         saveRecipes(newRecipes);
         toast({
           variant: "success",
           title: "Recipe imported",
-          description: `Successfully imported "${imported.name}"`
+          description: `Successfully imported "${rehydrated.name}"`
         });
       } catch (error) {
         toast({
@@ -196,8 +206,15 @@ function RecipesPageContent() {
   };
 
   const handleOpenRecipe = (recipe: Recipe) => {
-    setCurrentRecipe(recipe);
-    setShowBuilder(true);
+    setIsLoadingRecipe(true);
+    // Rehydrate tool references before opening
+    const rehydrated = engine.rehydrateRecipe(recipe);
+    setCurrentRecipe(rehydrated);
+    // Small delay to show loading state before the heavy RecipeBuilder mounts
+    requestAnimationFrame(() => {
+      setShowBuilder(true);
+      setIsLoadingRecipe(false);
+    });
   };
 
   const filteredRecipes = savedRecipes.filter(recipe =>
@@ -209,6 +226,17 @@ function RecipesPageContent() {
 
   // Common button style consistent with TopNavbar
   const navButtonClass = "flex items-center gap-2 px-3 py-2 rounded-xl border border-border bg-background hover:bg-accent hover:border-primary/50 transition-all text-sm font-medium shadow-sm";
+
+  if (isLoadingRecipe) {
+    return (
+      <div className="h-screen flex items-center justify-center bg-background">
+        <div className="flex flex-col items-center gap-4">
+          <Loader className="h-8 w-8 animate-spin text-primary" />
+          <p className="text-muted-foreground font-medium">Loading Recipe...</p>
+        </div>
+      </div>
+    );
+  }
 
   if (showBuilder) {
     return (
@@ -317,8 +345,8 @@ function RecipesPageContent() {
                 className="animate-fade-in"
                 style={{ animationDelay: `${index * 0.1}s` }}
               >
-                <Card className="hover:shadow-md transition-shadow cursor-pointer group">
-                  <CardHeader onClick={() => handleOpenRecipe(recipe)}>
+                <Card className="hover:shadow-md transition-shadow group">
+                  <CardHeader onClick={() => handleOpenRecipe(recipe)} className="cursor-pointer">
                     <CardTitle className="text-lg group-hover:text-primary transition-colors">
                       {recipe.name}
                     </CardTitle>

@@ -155,6 +155,20 @@
     background-color: hsl(var(--popover));
     color: hsl(var(--popover-foreground));
   }
+
+  /* Ensure pointer cursor on all interactive elements */
+  button,
+  a,
+  [role="button"],
+  [type="button"],
+  [type="submit"],
+  [type="reset"],
+  label[for],
+  select,
+  summary,
+  [tabindex]:not([tabindex="-1"]) {
+    cursor: pointer;
+  }
 }
 
 /* Enhanced Custom Components */
