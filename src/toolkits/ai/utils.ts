@@ -350,7 +350,7 @@ export const LOG_PATTERNS: Record<string, LogPattern> = {
     },
     url: {
         name: 'URL',
-        regex: /https?:\/\/[^\s]+/g,
+        regex: /https?:\/\/[^\s"'>]+/g,
         description: 'HTTP/HTTPS URLs',
     },
     email: {

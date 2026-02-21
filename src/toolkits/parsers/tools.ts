@@ -8,8 +8,6 @@ import { S, wrapTool } from '@/core/helpers';
 import { FormatConverters } from './utils';
 import { ParseUtils } from '@/lib/parse';
 
-const SEPARATOR = '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━';
-
 export const parsersTools: Tool[] = [
     // JSON <-> YAML
     {
@@ -373,10 +371,7 @@ export const parsersTools: Tool[] = [
             const output: string[] = [];
 
             // Header
-            output.push(SEPARATOR);
-            output.push('🔍 DATA TYPE DETECTION');
-            output.push(SEPARATOR);
-            output.push('');
+            output.push('🔍 Data Type Detection\n');
 
             for (const d of detections) {
                 output.push(`📋 Type: ${d.type}`);
@@ -387,14 +382,11 @@ export const parsersTools: Tool[] = [
             }
 
             if (detections.length > 1) {
-                output.push(SEPARATOR);
                 output.push('💡 Note: Multiple formats detected. Most likely: ' + detections[0].type);
+                output.push('');
             }
 
-            output.push('');
-            output.push(SEPARATOR);
-
-            return output.join('\n');
+            return output.join('\n').trim() + '\n';
         }, { timeoutMs: 5000, label: 'Data Type Detection' }),
     },
 ];

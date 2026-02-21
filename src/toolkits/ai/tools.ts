@@ -301,30 +301,24 @@ ${preserveCodeBlocks ? '✓ Code blocks preserved' : '✗ Code blocks not preser
                     return 'No matches found for the selected patterns.';
                 }
 
-                let output = `${SEPARATOR}\n📋 LOG ANALYSIS RESULTS\n${SEPARATOR}\n\n`;
+                let output = `Log Analysis Results\n\n`;
 
-                for (const result of results) {
-                    output += `📋 ${result.pattern}\n`;
-                    output += `${SEPARATOR}\n`;
-                    output += `Total matches: ${result.count}\n\n`;
+                for (let i = 0; i < results.length; i++) {
+                    const result = results[i];
+                    output += `${result.pattern} (${result.count} matches):\n`;
 
                     if (result.matches.length > 0) {
-                        // Show first 10 matches
-                        const displayMatches = result.matches.slice(0, 10);
-                        for (const match of displayMatches) {
-                            output += `Line ${match.line}: ${match.match}\n`;
-                            output += `   ${match.context.trim()}\n\n`;
-                        }
-
-                        if (result.matches.length > 10) {
-                            output += `... and ${result.matches.length - 10} more matches\n`;
+                        for (const match of result.matches) {
+                            output += `  Line ${match.line}: ${match.match}\n`;
                         }
                     }
 
-                    output += '\n';
+                    if (i < results.length - 1) {
+                        output += '\n\n';
+                    }
                 }
 
-                return output;
+                return output.trim() + '\n';
             }, {
                 timeoutMs: 8000,
                 label: 'Log Analysis',
