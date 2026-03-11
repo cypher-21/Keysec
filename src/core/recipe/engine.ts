@@ -168,13 +168,14 @@ export class RecipeEngine {
             if (typeof result.output === 'string') {
               currentData = result.output;
             } else if (result.output instanceof Uint8Array || Array.isArray(result.output)) {
-              // Convert binary output to Base64 to keep the pipeline textual
+              // Convert binary output to latin1 (raw byte string) to preserve byte values
+              // for chained operations. Each byte maps to a single char (charCode 0-255).
               try {
                 let bin = '';
                 for (let k = 0; k < result.output.length; k++) bin += String.fromCharCode(result.output[k]);
-                currentData = btoa(bin);
+                currentData = bin;
               } catch (convError) {
-                throw new Error(`Failed to convert binary output to Base64: ${String(convError)}`);
+                throw new Error(`Failed to convert binary output: ${String(convError)}`);
               }
             } else {
               throw new Error(`Unsupported output type from ${operation.tool.name}: ${typeof result.output}`);

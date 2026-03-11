@@ -274,15 +274,23 @@ export const cipherTools: Tool[] = [
                     { label: 'CBC', value: 'CBC' }, { label: 'ECB', value: 'ECB' }, { label: 'CFB', value: 'CFB' }, { label: 'OFB', value: 'OFB' }, { label: 'CTR', value: 'CTR' },
                 ]
             },
-            { name: 'keyFormat', type: 'select', label: 'Key Format', defaultValue: 'text', options: [{ label: 'Text', value: 'text' }, { label: 'Hex Bytes', value: 'hex' }] },
-            { name: 'keyDelimiter', type: 'select', label: 'Key Delimiter (if hex)', defaultValue: ' ', options: delimiterOptions },
+            { name: 'keyFormat', type: 'select', label: 'Key Format', defaultValue: 'utf8', options: [{ label: 'Text', value: 'utf8' }, { label: 'Hex', value: 'hex' }] },
+            { name: 'iv', type: 'text', label: 'IV (leave empty for auto)', placeholder: 'Initialization vector (hex)...' },
+            { name: 'ivFormat', type: 'select', label: 'IV Format', defaultValue: 'hex', options: [{ label: 'Hex', value: 'hex' }, { label: 'UTF-8', value: 'utf8' }] },
+            { name: 'outputFormat', type: 'select', label: 'Output Format', defaultValue: 'hex', options: [{ label: 'Hex', value: 'hex' }, { label: 'Base64', value: 'base64' }, { label: 'Raw', value: 'raw' }] },
+            { name: 'padding', type: 'select', label: 'Padding', defaultValue: 'Pkcs7', options: [
+                { label: 'PKCS#7', value: 'Pkcs7' }, { label: 'No Padding', value: 'NoPadding' }, { label: 'Zero Padding', value: 'ZeroPadding' },
+            ] },
         ],
         execute: async (inputs) => wrapTool(() => {
-            let key = S(inputs.key);
-            if (S(inputs.keyFormat) === 'hex') {
-                key = hexDecode(key, S(inputs.keyDelimiter, ' '));
-            }
-            return ModernCiphers.aesEncrypt(S(inputs.text), key, { mode: S(inputs.mode, 'CBC') });
+            return ModernCiphers.aesEncrypt(S(inputs.text), S(inputs.key), {
+                mode: S(inputs.mode, 'CBC'),
+                keyFormat: S(inputs.keyFormat, 'utf8') as 'hex' | 'utf8',
+                iv: S(inputs.iv) || undefined,
+                ivFormat: S(inputs.ivFormat, 'hex') as 'hex' | 'utf8',
+                outputFormat: S(inputs.outputFormat, 'hex') as 'hex' | 'base64' | 'raw',
+                padding: S(inputs.padding, 'Pkcs7'),
+            });
         }, { label: 'AES Encrypt' }),
     },
     {
@@ -292,22 +300,30 @@ export const cipherTools: Tool[] = [
         category: 'cipher',
         keywords: ['aes', 'decrypt', 'advanced', 'symmetric'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Cipher Text', placeholder: 'Enter text to decrypt...', required: true, validation: { maxLength: 100000 } },
+            { name: 'text', type: 'textarea', label: 'Cipher Text', placeholder: 'Enter ciphertext (hex, base64, or raw)...', required: true, validation: { maxLength: 100000 } },
             { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter decryption key...', required: true, validation: { maxLength: 256 } },
             {
                 name: 'mode', type: 'select', label: 'Mode', defaultValue: 'CBC', options: [
                     { label: 'CBC', value: 'CBC' }, { label: 'ECB', value: 'ECB' }, { label: 'CFB', value: 'CFB' }, { label: 'OFB', value: 'OFB' }, { label: 'CTR', value: 'CTR' },
                 ]
             },
-            { name: 'keyFormat', type: 'select', label: 'Key Format', defaultValue: 'text', options: [{ label: 'Text', value: 'text' }, { label: 'Hex Bytes', value: 'hex' }] },
-            { name: 'keyDelimiter', type: 'select', label: 'Key Delimiter (if hex)', defaultValue: ' ', options: delimiterOptions },
+            { name: 'keyFormat', type: 'select', label: 'Key Format', defaultValue: 'utf8', options: [{ label: 'Text', value: 'utf8' }, { label: 'Hex', value: 'hex' }] },
+            { name: 'iv', type: 'text', label: 'IV', placeholder: 'Initialization vector (hex)...' },
+            { name: 'ivFormat', type: 'select', label: 'IV Format', defaultValue: 'hex', options: [{ label: 'Hex', value: 'hex' }, { label: 'UTF-8', value: 'utf8' }] },
+            { name: 'inputFormat', type: 'select', label: 'Input Format', defaultValue: 'raw', options: [{ label: 'Auto-detect', value: 'raw' }, { label: 'Hex', value: 'hex' }, { label: 'Base64', value: 'base64' }] },
+            { name: 'padding', type: 'select', label: 'Padding', defaultValue: 'Pkcs7', options: [
+                { label: 'PKCS#7', value: 'Pkcs7' }, { label: 'No Padding', value: 'NoPadding' }, { label: 'Zero Padding', value: 'ZeroPadding' },
+            ] },
         ],
         execute: async (inputs) => wrapTool(() => {
-            let key = S(inputs.key);
-            if (S(inputs.keyFormat) === 'hex') {
-                key = hexDecode(key, S(inputs.keyDelimiter, ' '));
-            }
-            return ModernCiphers.aesDecrypt(S(inputs.text), key, { mode: S(inputs.mode, 'CBC') });
+            return ModernCiphers.aesDecrypt(S(inputs.text), S(inputs.key), {
+                mode: S(inputs.mode, 'CBC'),
+                keyFormat: S(inputs.keyFormat, 'utf8') as 'hex' | 'utf8',
+                iv: S(inputs.iv) || undefined,
+                ivFormat: S(inputs.ivFormat, 'hex') as 'hex' | 'utf8',
+                inputFormat: S(inputs.inputFormat, 'raw') as 'hex' | 'base64' | 'raw',
+                padding: S(inputs.padding, 'Pkcs7'),
+            });
         }, { label: 'AES Decrypt' }),
     },
     {
@@ -319,15 +335,18 @@ export const cipherTools: Tool[] = [
         inputs: [
             { name: 'text', type: 'textarea', label: 'Plain Text', placeholder: 'Enter text to encrypt...', required: true, validation: { maxLength: 50000 } },
             { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter encryption key...', required: true, validation: { maxLength: 256 } },
-            { name: 'keyFormat', type: 'select', label: 'Key Format', defaultValue: 'text', options: [{ label: 'Text', value: 'text' }, { label: 'Hex Bytes', value: 'hex' }] },
-            { name: 'keyDelimiter', type: 'select', label: 'Key Delimiter (if hex)', defaultValue: ' ', options: delimiterOptions },
+            { name: 'mode', type: 'select', label: 'Mode', defaultValue: 'CBC', options: [{ label: 'CBC', value: 'CBC' }, { label: 'ECB', value: 'ECB' }] },
+            { name: 'keyFormat', type: 'select', label: 'Key Format', defaultValue: 'utf8', options: [{ label: 'Text', value: 'utf8' }, { label: 'Hex', value: 'hex' }] },
+            { name: 'iv', type: 'text', label: 'IV (leave empty for auto)', placeholder: 'Initialization vector (hex)...' },
+            { name: 'outputFormat', type: 'select', label: 'Output Format', defaultValue: 'hex', options: [{ label: 'Hex', value: 'hex' }, { label: 'Base64', value: 'base64' }] },
         ],
         execute: async (inputs) => wrapTool(() => {
-            let key = S(inputs.key);
-            if (S(inputs.keyFormat) === 'hex') {
-                key = hexDecode(key, S(inputs.keyDelimiter, ' '));
-            }
-            return ModernCiphers.desEncrypt(S(inputs.text), key);
+            return ModernCiphers.desEncrypt(S(inputs.text), S(inputs.key), {
+                mode: S(inputs.mode, 'CBC'),
+                keyFormat: S(inputs.keyFormat, 'utf8') as 'hex' | 'utf8',
+                iv: S(inputs.iv) || undefined,
+                outputFormat: S(inputs.outputFormat, 'hex') as 'hex' | 'base64' | 'raw',
+            });
         }, { label: 'DES Encrypt' }),
     },
     {
@@ -337,17 +356,20 @@ export const cipherTools: Tool[] = [
         category: 'cipher',
         keywords: ['des', 'decrypt', 'data', 'symmetric'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Cipher Text', placeholder: 'Enter text to decrypt...', required: true, validation: { maxLength: 100000 } },
+            { name: 'text', type: 'textarea', label: 'Cipher Text', placeholder: 'Enter ciphertext...', required: true, validation: { maxLength: 100000 } },
             { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter decryption key...', required: true, validation: { maxLength: 256 } },
-            { name: 'keyFormat', type: 'select', label: 'Key Format', defaultValue: 'text', options: [{ label: 'Text', value: 'text' }, { label: 'Hex Bytes', value: 'hex' }] },
-            { name: 'keyDelimiter', type: 'select', label: 'Key Delimiter (if hex)', defaultValue: ' ', options: delimiterOptions },
+            { name: 'mode', type: 'select', label: 'Mode', defaultValue: 'CBC', options: [{ label: 'CBC', value: 'CBC' }, { label: 'ECB', value: 'ECB' }] },
+            { name: 'keyFormat', type: 'select', label: 'Key Format', defaultValue: 'utf8', options: [{ label: 'Text', value: 'utf8' }, { label: 'Hex', value: 'hex' }] },
+            { name: 'iv', type: 'text', label: 'IV', placeholder: 'Initialization vector (hex)...' },
+            { name: 'inputFormat', type: 'select', label: 'Input Format', defaultValue: 'raw', options: [{ label: 'Auto-detect', value: 'raw' }, { label: 'Hex', value: 'hex' }, { label: 'Base64', value: 'base64' }] },
         ],
         execute: async (inputs) => wrapTool(() => {
-            let key = S(inputs.key);
-            if (S(inputs.keyFormat) === 'hex') {
-                key = hexDecode(key, S(inputs.keyDelimiter, ' '));
-            }
-            return ModernCiphers.desDecrypt(S(inputs.text), key);
+            return ModernCiphers.desDecrypt(S(inputs.text), S(inputs.key), {
+                mode: S(inputs.mode, 'CBC'),
+                keyFormat: S(inputs.keyFormat, 'utf8') as 'hex' | 'utf8',
+                iv: S(inputs.iv) || undefined,
+                inputFormat: S(inputs.inputFormat, 'raw') as 'hex' | 'base64' | 'raw',
+            });
         }, { label: 'DES Decrypt' }),
     },
     {
@@ -359,7 +381,7 @@ export const cipherTools: Tool[] = [
         inputs: [
             { name: 'text', type: 'textarea', label: 'Plain Text', placeholder: 'Enter text to encrypt...', required: true, validation: { maxLength: 50000 } },
             { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter encryption key...', required: true, validation: { maxLength: 256 } },
-            { name: 'keyFormat', type: 'select', label: 'Key Format', defaultValue: 'text', options: [{ label: 'Text', value: 'text' }, { label: 'Hex Bytes', value: 'hex' }] },
+            { name: 'keyFormat', type: 'select', label: 'Key Format', defaultValue: 'utf8', options: [{ label: 'Text', value: 'utf8' }, { label: 'Hex', value: 'hex' }] },
             { name: 'keyDelimiter', type: 'select', label: 'Key Delimiter (if hex)', defaultValue: ' ', options: delimiterOptions },
         ],
         execute: async (inputs) => wrapTool(() => {
@@ -379,7 +401,7 @@ export const cipherTools: Tool[] = [
         inputs: [
             { name: 'text', type: 'textarea', label: 'Cipher Text', placeholder: 'Enter text to decrypt...', required: true, validation: { maxLength: 100000 } },
             { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter decryption key...', required: true, validation: { maxLength: 256 } },
-            { name: 'keyFormat', type: 'select', label: 'Key Format', defaultValue: 'text', options: [{ label: 'Text', value: 'text' }, { label: 'Hex Bytes', value: 'hex' }] },
+            { name: 'keyFormat', type: 'select', label: 'Key Format', defaultValue: 'utf8', options: [{ label: 'Text', value: 'utf8' }, { label: 'Hex', value: 'hex' }] },
             { name: 'keyDelimiter', type: 'select', label: 'Key Delimiter (if hex)', defaultValue: ' ', options: delimiterOptions },
         ],
         execute: async (inputs) => wrapTool(() => {

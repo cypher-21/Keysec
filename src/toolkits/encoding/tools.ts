@@ -157,14 +157,23 @@ export const encodingTools: Tool[] = [
             if (delim === '0x' || delim === '\\x') {
                 hex = hex.replace(new RegExp('^' + delim.replace(/\\/g, '\\\\'), 'i'), '');
                 hexParts = hex.split(new RegExp(delim.replace(/\\/g, '\\\\'), 'gi')).filter(s => s);
-            } else if (delim) {
+            } else if (delim && delim !== '') {
                 hexParts = hex.split(delim).filter(s => s.trim());
             } else {
-                hex = hex.replace(/\s/g, '');
+                // No delimiter: strip ALL whitespace, 0x prefixes, \x prefixes, commas, colons
+                hex = hex.replace(/\\x/gi, '').replace(/0x/gi, '').replace(/[\s,:;\-]+/g, '');
                 hexParts = [];
                 for (let i = 0; i < hex.length; i += 2) hexParts.push(hex.substr(i, 2));
             }
-            return hexParts.map(h => String.fromCharCode(parseInt(h.trim(), 16))).join('');
+            // Always clean individual parts
+            const bytes = hexParts.map(h => {
+                const clean = h.trim().replace(/^0x/i, '');
+                const byte = parseInt(clean, 16);
+                if (isNaN(byte)) throw new Error(`Invalid hex: ${h}`);
+                return byte;
+            });
+            // Return raw bytes as latin1 for pipeline compatibility
+            return bytes.map(b => String.fromCharCode(b)).join('');
         }, { label: 'Hex Decode' }),
     },
     // ==================== HTML ENTITIES ====================
@@ -619,25 +628,35 @@ export const encodingTools: Tool[] = [
             return value.toString();
         }, { label: 'Base-N Decode' }),
     },
-    // ==================== BASE85 ====================
+    // ==================== BASE85 (ASCII85) ====================
     {
         id: 'base85-encode',
         name: 'Base85 Encode',
-        description: 'Encode text to Ascii85/Base85',
+        description: 'Encode text to Base85 (ASCII85, !-u alphabet, matching CyberChef)',
         category: 'encoding',
         keywords: ['base85', 'ascii85', 'encode'],
         inputs: [{ name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text...', required: true, validation: { maxLength: 50000 } }],
         execute: async (inputs) => wrapTool(() => {
-            const alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()*+-;<=>?@^_`{|}~";
-            const bytes = new TextEncoder().encode(S(inputs.text));
+            // ASCII85 alphabet: chars 33 (!) to 117 (u)
+            const input = S(inputs.text);
+            const bytes = new Uint8Array(input.length);
+            for (let i = 0; i < input.length; i++) bytes[i] = input.charCodeAt(i) & 0xFF;
             let result = '';
             for (let i = 0; i < bytes.length; i += 4) {
+                const blockLen = Math.min(4, bytes.length - i);
+                // Pad block to 4 bytes with zeros
                 let value = 0;
-                for (let j = 0; j < 4 && i + j < bytes.length; j++) value = value * 256 + bytes[i + j];
-                const len = Math.min(4, bytes.length - i);
-                const chars = [];
-                for (let j = 0; j < len + 1; j++) { chars.unshift(alphabet[value % 85]); value = Math.floor(value / 85); }
-                result += chars.join('');
+                for (let j = 0; j < 4; j++) {
+                    value = (value * 256) + (i + j < bytes.length ? bytes[i + j] : 0);
+                }
+                // Convert to 5 base-85 chars
+                const chars: string[] = [];
+                for (let j = 4; j >= 0; j--) {
+                    chars[j] = String.fromCharCode(33 + (value % 85));
+                    value = Math.floor(value / 85);
+                }
+                // Only output blockLen+1 chars for the last partial block
+                result += chars.slice(0, blockLen + 1).join('');
             }
             return result;
         }, { label: 'Base85 Encode' }),
@@ -645,21 +664,31 @@ export const encodingTools: Tool[] = [
     {
         id: 'base85-decode',
         name: 'Base85 Decode',
-        description: 'Decode Ascii85/Base85 to text',
+        description: 'Decode Base85 (ASCII85, !-u alphabet, matching CyberChef)',
         category: 'encoding',
         keywords: ['base85', 'ascii85', 'decode'],
         inputs: [{ name: 'text', type: 'textarea', label: 'Base85 Input', placeholder: 'Enter Base85...', required: true, validation: { maxLength: 100000 } }],
         execute: async (inputs) => wrapTool(() => {
-            const alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()*+-;<=>?@^_`{|}~";
-            // Strip whitespace/newlines
+            // ASCII85 alphabet: chars 33 (!) to 117 (u)
             const input = S(inputs.text).replace(/[\s\r\n]+/g, '');
             const bytes: number[] = [];
             for (let i = 0; i < input.length; i += 5) {
-                let value = 0;
                 const chunk = input.substr(i, 5);
-                for (const c of chunk) value = value * 85 + alphabet.indexOf(c);
-                const len = chunk.length - 1;
-                for (let j = 3; j >= 4 - len; j--) bytes.push((value >> (j * 8)) & 0xFF);
+                const chunkLen = chunk.length;
+                // Pad chunk to 5 chars with 'u' (highest ASCII85 char = 117)
+                let padded = chunk;
+                while (padded.length < 5) padded += 'u';
+                let value = 0;
+                for (const c of padded) {
+                    const code = c.charCodeAt(0) - 33;
+                    if (code < 0 || code > 84) throw new Error(`Invalid Base85 character: ${c}`);
+                    value = value * 85 + code;
+                }
+                // Extract 4 bytes, but only output chunkLen-1 for partial last block
+                const blockBytes = chunkLen < 5 ? chunkLen - 1 : 4;
+                for (let j = 3; j >= 4 - blockBytes; j--) {
+                    bytes.push((value >>> (j * 8)) & 0xFF);
+                }
             }
             return new TextDecoder().decode(new Uint8Array(bytes));
         }, { label: 'Base85 Decode' }),
