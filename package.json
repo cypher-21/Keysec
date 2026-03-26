@@ -1,6 +1,6 @@
 {
   "name": "keysec",
-  "version": "1.9.1",
+  "version": "1.9.2",
   "description": "KeySec - The Next Generation Cryptography Toolkit",
   "author": "Parosh",
   "private": true,

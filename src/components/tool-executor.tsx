@@ -20,6 +20,61 @@ import { generateShareableLink, exportAsMarkdown, copyToClipboardSafely, downloa
 import { TOOL_OUTPUT_SEPARATOR } from '@/lib/constants';
 
 
+interface DebouncedColorInputProps {
+  id: string;
+  value: string;
+  onChange: (val: string) => void;
+  onBlur: () => void;
+  colorClassName?: string;
+  textClassName?: string;
+  disabled?: boolean;
+}
+
+function DebouncedColorInput({ id, value, onChange, onBlur, colorClassName, textClassName, disabled }: DebouncedColorInputProps) {
+  const [localValue, setLocalValue] = useState(value);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    setLocalValue(value);
+  }, [value]);
+
+  const handleChange = (val: string) => {
+    setLocalValue(val);
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    timeoutRef.current = setTimeout(() => {
+      onChange(val);
+    }, 50);
+  };
+
+  return (
+    <div className="flex items-center space-x-3">
+      <input
+        type="color"
+        id={id}
+        value={localValue}
+        onChange={(e) => handleChange(e.target.value)}
+        onBlur={onBlur}
+        disabled={disabled}
+        className={colorClassName}
+      />
+      <Input
+        type="text"
+        value={localValue.toUpperCase()}
+        onChange={(e) => {
+          let val = e.target.value;
+          if (val.length > 0 && !val.startsWith('#')) val = '#' + val;
+          handleChange(val);
+        }}
+        onBlur={onBlur}
+        disabled={disabled}
+        className={textClassName}
+        placeholder="#000000"
+        maxLength={9}
+      />
+    </div>
+  );
+}
+
 interface ToolExecutorProps {
   tool: Tool;
   onResult?: (result: ToolResult) => void;
@@ -670,6 +725,25 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
               return null;
             })()}
             {errors.length > 0 && (
+              <div className="text-xs text-destructive">
+                {errors.map((err, idx) => <div key={idx}>• {err}</div>)}
+              </div>
+            )}
+          </div>
+        );
+      case 'color':
+        return (
+          <div className="space-y-1">
+            <DebouncedColorInput
+              id={inputConfig.name}
+              value={String(rawValue ?? inputConfig.defaultValue ?? '#000000')}
+              onChange={(val) => handleInputChange(inputConfig.name, val)}
+              onBlur={() => setTouched(prev => ({ ...prev, [inputConfig.name]: true }))}
+              disabled={false}
+              colorClassName="h-10 w-20 p-1 cursor-pointer rounded-md border border-input bg-background overflow-hidden aspect-video outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background"
+              textClassName="flex-1 uppercase font-mono"
+            />
+            {errors.length > 0 && tool.category !== 'parsers' && (
               <div className="text-xs text-destructive">
                 {errors.map((err, idx) => <div key={idx}>• {err}</div>)}
               </div>

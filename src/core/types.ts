@@ -25,7 +25,7 @@ export interface Tool {
 
 export interface ToolInput {
   name: string;
-  type: 'text' | 'number' | 'select' | 'checkbox' | 'textarea' | 'file';
+  type: 'text' | 'number' | 'select' | 'checkbox' | 'textarea' | 'file' | 'color';
   label: string;
   placeholder?: string;
   required?: boolean;

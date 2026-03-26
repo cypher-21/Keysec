@@ -201,7 +201,7 @@ export const Sidebar = memo(function Sidebar({ categories, selectedTool, onToolS
               <Sparkles className="h-4 w-4 text-primary-foreground" />
             </div>
             <h1 className="text-xl font-bold">
-              <Link href="/" className="text-gradient inline-block hover:opacity-90 transition-opacity no-underline" onClick={(e) => { e.preventDefault(); onHome?.(); }}>keysec</Link>
+              <Link href="/" className="text-gradient inline-block hover:opacity-90 transition-opacity no-underline" onClick={(e) => { e.preventDefault(); onHome?.(); }}>KeySec</Link>
             </h1>
           </div>
           <div className="flex items-center gap-1">

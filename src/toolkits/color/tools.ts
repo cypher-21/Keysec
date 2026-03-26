@@ -22,7 +22,7 @@ export const colorTools: Tool[] = [
         keywords: ['hex', 'rgb', 'color', 'convert'],
         recipeCompatible: true,
         inputs: [
-            { name: 'hex', type: 'text', label: 'HEX Color', placeholder: '#FF5733', required: true, validation: hexValidation },
+            { name: 'hex', type: 'color', label: 'HEX Color', placeholder: '#FF5733', defaultValue: '#FF5733', required: true, validation: hexValidation },
         ],
         execute: async (inputs) => wrapTool(() => {
             const rgb = ColorUtils.hexToRgb(S(inputs.hex));
@@ -57,7 +57,7 @@ export const colorTools: Tool[] = [
         keywords: ['hex', 'hsl', 'color', 'convert', 'hue', 'saturation', 'lightness'],
         recipeCompatible: true,
         inputs: [
-            { name: 'hex', type: 'text', label: 'HEX Color', placeholder: '#FF5733', required: true, validation: hexValidation },
+            { name: 'hex', type: 'color', label: 'HEX Color', placeholder: '#FF5733', defaultValue: '#FF5733', required: true, validation: hexValidation },
         ],
         execute: async (inputs) => wrapTool(() => {
             const rgb = ColorUtils.hexToRgb(S(inputs.hex));
@@ -133,8 +133,8 @@ export const colorTools: Tool[] = [
         keywords: ['wcag', 'contrast', 'accessibility', 'a11y', 'color'],
         recipeCompatible: false, // Multiple required inputs
         inputs: [
-            { name: 'color1', type: 'text', label: 'Foreground (HEX)', placeholder: '#000000', required: true, validation: hexValidation },
-            { name: 'color2', type: 'text', label: 'Background (HEX)', placeholder: '#FFFFFF', required: true, validation: hexValidation },
+            { name: 'color1', type: 'color', label: 'Foreground (HEX)', placeholder: '#000000', defaultValue: '#000000', required: true, validation: hexValidation },
+            { name: 'color2', type: 'color', label: 'Background (HEX)', placeholder: '#FFFFFF', defaultValue: '#FFFFFF', required: true, validation: hexValidation },
         ],
         execute: async (inputs) => wrapTool(() => {
             const result = ColorUtils.checkWCAGCompliance(S(inputs.color1), S(inputs.color2));
@@ -151,7 +151,7 @@ export const colorTools: Tool[] = [
         keywords: ['lighten', 'darken', 'brightness', 'color', 'adjust'],
         recipeCompatible: false, // Multiple inputs
         inputs: [
-            { name: 'hex', type: 'text', label: 'HEX Color', placeholder: '#FF5733', required: true, validation: hexValidation },
+            { name: 'hex', type: 'color', label: 'HEX Color', placeholder: '#FF5733', defaultValue: '#FF5733', required: true, validation: hexValidation },
             { name: 'percent', type: 'number', label: 'Adjustment (%)', defaultValue: 20, min: -100, max: 100, required: true },
         ],
         execute: async (inputs) => wrapTool(() => {
@@ -171,8 +171,8 @@ export const colorTools: Tool[] = [
         keywords: ['blend', 'mix', 'color', 'combine'],
         recipeCompatible: false, // Multiple inputs
         inputs: [
-            { name: 'color1', type: 'text', label: 'Color 1 (HEX)', placeholder: '#FF0000', required: true, validation: hexValidation },
-            { name: 'color2', type: 'text', label: 'Color 2 (HEX)', placeholder: '#0000FF', required: true, validation: hexValidation },
+            { name: 'color1', type: 'color', label: 'Color 1 (HEX)', placeholder: '#FF0000', defaultValue: '#FF0000', required: true, validation: hexValidation },
+            { name: 'color2', type: 'color', label: 'Color 2 (HEX)', placeholder: '#0000FF', defaultValue: '#0000FF', required: true, validation: hexValidation },
             { name: 'ratio', type: 'number', label: 'Blend Ratio (0-100)', defaultValue: 50, min: 0, max: 100, required: true },
         ],
         execute: async (inputs) => wrapTool(() => {
@@ -193,7 +193,7 @@ export const colorTools: Tool[] = [
         keywords: ['complementary', 'opposite', 'color', 'wheel', 'harmony'],
         recipeCompatible: true,
         inputs: [
-            { name: 'hex', type: 'text', label: 'HEX Color', placeholder: '#FF5733', required: true, validation: hexValidation },
+            { name: 'hex', type: 'color', label: 'HEX Color', placeholder: '#FF5733', defaultValue: '#FF5733', required: true, validation: hexValidation },
         ],
         execute: async (inputs) => wrapTool(() => {
             const original = S(inputs.hex);
@@ -211,7 +211,7 @@ export const colorTools: Tool[] = [
         keywords: ['palette', 'harmony', 'triadic', 'analogous', 'shades', 'tints', 'color'],
         recipeCompatible: false, // Has mode selector
         inputs: [
-            { name: 'hex', type: 'text', label: 'Base HEX Color', placeholder: '#FF5733', required: true, validation: hexValidation },
+            { name: 'hex', type: 'color', label: 'Base HEX Color', placeholder: '#FF5733', defaultValue: '#FF5733', required: true, validation: hexValidation },
             {
                 name: 'mode', type: 'select', label: 'Palette Type', defaultValue: 'triadic', options: [
                     { label: 'Triadic (3 colors, 120° apart)', value: 'triadic' },
@@ -251,8 +251,7 @@ export const colorTools: Tool[] = [
             }
 
             const output: string[] = [];
-            output.push(`🎨 ${title}`);
-            output.push('━'.repeat(30));
+            output.push(`${title}`);
             output.push(`Base: ${hex}`);
             output.push('');
             colors.forEach((c, i) => {
