@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { HelpCircle, Keyboard, Book, Zap, Shield, Code, Palette, Lock, Github, Coffee, Linkedin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -64,6 +64,11 @@ const tips = [
 
 export function HelpDialog({ children }: HelpDialogProps) {
   const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const defaultTrigger = (
     <Button variant="ghost" size="icon" className="h-8 w-8">
@@ -71,10 +76,18 @@ export function HelpDialog({ children }: HelpDialogProps) {
     </Button>
   );
 
+  const triggerElement = children || defaultTrigger;
+
+  // Before mount, render the trigger without Radix Dialog wrapper
+  // to avoid aria-controls ID mismatch between SSR and client
+  if (!mounted) {
+    return <>{triggerElement}</>;
+  }
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        {children || defaultTrigger}
+        {triggerElement}
       </DialogTrigger>
       <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
@@ -253,8 +266,6 @@ export function HelpDialog({ children }: HelpDialogProps) {
               transition={{ delay: 0.5 }}
               className="space-y-6 pt-2"
             >
-
-
               <div className="flex flex-col items-center gap-4 pt-6 border-t border-border/50">
                 <p className="text-sm text-muted-foreground font-medium">
                   Made with <span className="text-red-500">❤️</span> by Parosh

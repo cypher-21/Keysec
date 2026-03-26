@@ -2,14 +2,14 @@
  * Security Toolkit - Tool definitions
  * Payload generators, cheatsheets, and security testing utilities
  * 
- * ⚠️ DISCLAIMER: These tools are for authorized security testing only.
+ * DISCLAIMER: These tools are for authorized security testing only.
  * Only use on systems you own or have explicit permission to test.
  */
 
 import { Tool } from '@/core/types';
 import { S, N, wrapTool } from '@/core/helpers';
 
-const SEPARATOR = '\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n';
+const SEPARATOR = '\n---\n';
 
 
 export const securityTools: Tool[] = [

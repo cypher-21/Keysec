@@ -2,6 +2,8 @@
 
 import React, { useMemo, useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import NProgress from 'nprogress';
 import { Tool } from '@/types';
 import { TopNavbar } from '@/components/TopNavbar';
 import { CommandPalette } from '@/components/command-palette';
@@ -13,15 +15,17 @@ import { cn } from '@/lib/utils';
 import { categoryIcons, categoryColors } from '@/lib/category-ui';
 import {
     Search, Hash, Package,
-    Shield, BookOpen, X, ArrowRight, Zap, ChevronDown, Wand2
+    Shield, BookOpen, X, ArrowRight, Zap, ChevronDown, Wand2, Loader2
 } from 'lucide-react';
 
 export function HomeClient() {
+    const router = useRouter();
     const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
     const [searchFocused, setSearchFocused] = useState(false);
     const [selectedSearchIndex, setSelectedSearchIndex] = useState(-1);
+    const [isNavigatingTo, setIsNavigatingTo] = useState<string | null>(null);
     const searchInputRef = useRef<HTMLInputElement>(null);
     const searchContainerRef = useRef<HTMLDivElement>(null);
     const searchResultsRef = useRef<HTMLDivElement>(null);
@@ -140,10 +144,10 @@ export function HomeClient() {
 
     const handleToolSelect = (tool: Tool) => {
         addRecentTool(tool);
-        setSearchQuery('');
-        setExpandedCategory(null);
-        // Navigate to the tool's dedicated page
-        window.location.href = `/tools/${tool.id}`;
+        setIsNavigatingTo(tool.id);
+        NProgress.start();
+        // Use client-side routing instead of full page reload
+        router.push(`/tools/${tool.id}`);
     };
 
     const goHome = () => {
@@ -263,7 +267,6 @@ export function HomeClient() {
                                     )}
 
                                     {/* Direct Search Results Dropdown */}
-                                    {/* Direct Search Results Dropdown */}
                                     {searchFocused && searchQuery && searchResults.length > 0 && (
                                         <div className="absolute left-0 right-0 top-full mt-2 bg-card text-card-foreground border border-border rounded-xl shadow-xl ring-1 ring-black/5 dark:ring-white/10 backdrop-blur-sm z-50 overflow-hidden animate-scale-in">
                                             <div className="px-4 py-3 border-b border-border bg-muted/50">
@@ -276,11 +279,10 @@ export function HomeClient() {
                                                         ref={(el) => { searchItemRefs.current[index] = el; }}
                                                         onClick={() => {
                                                             handleToolSelect(tool);
-                                                            setSearchFocused(false);
                                                         }}
                                                         onMouseEnter={() => setSelectedSearchIndex(index)}
                                                         className={cn(
-                                                            "w-full text-left px-3 py-3 text-sm rounded-lg transition-colors flex items-center gap-3 border-2",
+                                                            "w-full text-left px-3 py-3 text-sm rounded-lg transition-colors flex items-center gap-3 border-2 relative",
                                                             selectedSearchIndex === index
                                                                 ? "bg-primary/15 border-primary/50 text-foreground shadow-md ring-2 ring-primary/20"
                                                                 : "border-transparent hover:bg-accent hover:border-border"
@@ -293,7 +295,10 @@ export function HomeClient() {
                                                             <Search className={cn("h-4 w-4", selectedSearchIndex === index ? "text-primary-foreground" : "text-primary")} />
                                                         </div>
                                                         <div className="min-w-0 flex-1">
-                                                            <div className={cn("font-medium truncate", selectedSearchIndex === index && "text-primary")}>{tool.name}</div>
+                                                            <div className={cn("font-medium truncate", selectedSearchIndex === index && "text-primary flex items-center gap-2")}>
+                                                                {tool.name}
+                                                                {isNavigatingTo === tool.id && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                                                            </div>
                                                             <div className="text-xs text-muted-foreground truncate">{tool.description}</div>
                                                         </div>
                                                         <div className={cn(
@@ -408,10 +413,19 @@ export function HomeClient() {
                                                                 <button
                                                                     key={tool.id}
                                                                     onClick={() => handleToolSelect(tool)}
-                                                                    className="text-left p-4 bg-background rounded-lg border border-border hover:border-primary/50 hover:bg-accent transition-all group"
+                                                                    className={cn(
+                                                                        "text-left p-4 rounded-lg border transition-all group relative flex flex-col justify-center",
+                                                                        isNavigatingTo === tool.id 
+                                                                            ? "border-primary bg-primary/10 shadow-md" 
+                                                                            : "bg-background border-border hover:border-primary/50 hover:bg-accent"
+                                                                    )}
                                                                 >
-                                                                    <div className="font-medium text-foreground group-hover:text-primary transition-colors">
+                                                                    <div className={cn(
+                                                                        "font-medium transition-colors flex items-center gap-2",
+                                                                        isNavigatingTo === tool.id ? "text-primary" : "text-foreground group-hover:text-primary"
+                                                                    )}>
                                                                         {tool.name}
+                                                                        {isNavigatingTo === tool.id && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                                                                     </div>
                                                                     <div className="text-xs text-muted-foreground line-clamp-2 mt-1">
                                                                         {tool.description}
@@ -426,6 +440,7 @@ export function HomeClient() {
                                     })}
                                 </div>
                             </div>
+
 
                             {searchQuery && searchFilteredCategories.length === 0 && (
                                 <div className="text-center py-12 text-muted-foreground">

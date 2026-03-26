@@ -10,6 +10,7 @@ import { useFavorites } from '@/hooks/use-favorites';
 import { useKeyboardShortcuts } from '@/hooks/use-keyboard-shortcuts';
 import { Tool } from '@/types';
 import { ToolsLayoutProvider, useToolsLayout } from './tools-layout-context';
+import { AnimatePresence, motion } from 'framer-motion';
 
 const CommandPalette = dynamic(() => import('@/components/command-palette').then(m => ({ default: m.CommandPalette })));
 
@@ -115,9 +116,20 @@ function ToolsLayoutInner({ children }: { children: React.ReactNode }) {
                 />
             </div>
 
-            {/* Main Content — only this area changes between tools */}
-            <div className="flex-1 flex flex-col min-w-0 relative">
-                {children}
+            {/* Main Content — animated transitions between tools */}
+            <div className="flex-1 flex flex-col min-w-0 relative h-full">
+                <AnimatePresence mode="wait">
+                    <motion.div
+                        key={pathname}
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.15, ease: "easeInOut" }}
+                        className="flex-1 flex flex-col min-w-0 h-full"
+                    >
+                        {children}
+                    </motion.div>
+                </AnimatePresence>
             </div>
 
             {/* Command Palette */}

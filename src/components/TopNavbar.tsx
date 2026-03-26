@@ -16,7 +16,7 @@ interface TopNavbarProps {
 }
 
 export function TopNavbar({ onHome, recentTools, favoriteTools, onToolSelect }: TopNavbarProps) {
-    const { theme, setTheme } = useTheme();
+    const { theme, setTheme, mounted } = useTheme();
     const [recentOpen, setRecentOpen] = useState(false);
     const [favoritesOpen, setFavoritesOpen] = useState(false);
     const recentRef = useRef<HTMLDivElement>(null);
@@ -40,7 +40,7 @@ export function TopNavbar({ onHome, recentTools, favoriteTools, onToolSelect }: 
         setTheme(theme === 'dark' ? 'light' : 'dark');
     };
 
-    const ThemeIcon = theme === 'dark' ? Moon : Sun;
+    const ThemeIcon = mounted ? (theme === 'dark' ? Moon : Sun) : Sun;
 
     // Common button style for all nav items - consistent with outline and background
     const navButtonClass = "flex items-center gap-2 px-3 py-2 rounded-xl border border-border bg-background hover:bg-accent hover:border-primary/50 transition-all text-sm font-medium shadow-sm";
@@ -183,9 +183,9 @@ export function TopNavbar({ onHome, recentTools, favoriteTools, onToolSelect }: 
                     <button
                         onClick={cycleTheme}
                         className={cn(navButtonClass, "px-2.5")}
-                        title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+                        title={mounted ? `Switch to ${theme === 'dark' ? 'light' : 'dark'} theme` : 'Toggle theme'}
                     >
-                        <ThemeIcon className="h-4 w-4" />
+                        {mounted ? <ThemeIcon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
                     </button>
                 </div>
             </div>

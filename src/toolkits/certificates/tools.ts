@@ -96,7 +96,7 @@ export const certificatesTools: Tool[] = [
             const pkStr = S(inputs.publicKey);
             const publicKey = pkStr.includes('BEGIN') ? PublicKeyCrypto.parsePEM(pkStr) : pkStr;
             const isValid = await PublicKeyCrypto.rsaVerify(S(inputs.message), S(inputs.signature), publicKey);
-            return isValid ? '✅ Signature is VALID' : '❌ Signature is INVALID';
+            return isValid ? '  Signature is VALID' : '   Signature is INVALID';
         }, { label: 'RSA Verify' }),
     },
     {
@@ -213,7 +213,7 @@ export const certificatesTools: Tool[] = [
             const publicKey = pkStr.includes('BEGIN') ? PublicKeyCrypto.parsePEM(pkStr) : pkStr;
             const curve = (S(inputs.curve, 'P-256') as 'P-256' | 'P-384' | 'P-521');
             const isValid = await PublicKeyCrypto.ecdsaVerify(S(inputs.message), S(inputs.signature), publicKey, curve);
-            return isValid ? '✅ Signature is VALID' : '❌ Signature is INVALID';
+            return isValid ? '  Signature is VALID' : '   Signature is INVALID';
         }, { label: 'ECDSA Verify' }),
     },
     {
@@ -251,7 +251,7 @@ export const certificatesTools: Tool[] = [
             const publicKey = pkStr.includes('BEGIN') ? PublicKeyCrypto.parsePEM(pkStr) : pkStr;
             const curve = (S(inputs.curve, 'P-256') as 'P-256' | 'P-384' | 'P-521');
             const sharedSecret = await PublicKeyCrypto.ecdhDeriveSecret(privateKey, publicKey, curve);
-            return `Shared Secret (Hex):\n${sharedSecret}\n\n✅ Both parties will derive the same secret!`;
+            return `Shared Secret (Hex):\n${sharedSecret}\n\n  Both parties will derive the same secret!`;
         }, { label: 'ECDH Derive' }),
     },
 
@@ -432,8 +432,8 @@ Length: ${signature.byteLength} bytes (64 bytes for Ed25519)`;
             );
 
             return isValid
-                ? '✅ Signature is VALID\n\nThe message was signed by the holder of this private key.'
-                : '❌ Signature is INVALID\n\nThe signature does not match the message and public key.';
+                ? '  Signature is VALID\n\nThe message was signed by the holder of this private key.'
+                : '   Signature is INVALID\n\nThe signature does not match the message and public key.';
         }, { label: 'Ed25519 Verify' }),
     },
 
@@ -590,7 +590,7 @@ Both ChaCha20-Poly1305 and AES-GCM are AEAD ciphers.`;
 ${decoder.decode(plaintext)}
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-✅ Decryption successful. Authentication tag verified.`;
+  Decryption successful. Authentication tag verified.`;
             } catch {
                 throw new Error('Decryption failed. Wrong key or corrupted data.');
             }

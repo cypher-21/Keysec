@@ -43,27 +43,27 @@ export function exportAsTextReport(data: ExportableResult): string {
     JSON.stringify(data.inputs, null, 2),
     '',
   ];
-  
+
   if (data.result) {
     lines.push(
       'RESULT:',
       data.result.success ? 'SUCCESS' : 'ERROR',
       ''
     );
-    
+
     if (data.result.output) {
       lines.push('Output:', String(data.result.output));
     }
-    
+
     if (data.result.error) {
       lines.push('Error:', data.result.error);
     }
-    
+
     if (data.result.metadata) {
       lines.push('', 'Metadata:', JSON.stringify(data.result.metadata, null, 2));
     }
   }
-  
+
   return lines.join('\n');
 }
 
@@ -72,7 +72,7 @@ export function exportAsTextReport(data: ExportableResult): string {
  */
 export function exportAsCSV(results: ExportableResult[]): string {
   if (results.length === 0) return '';
-  
+
   const headers = ['Tool Name', 'Input Keys', 'Output Length', 'Success', 'Execution Time (ms)', 'Timestamp'];
   const rows = results.map(r => [
     r.tool.name,
@@ -82,7 +82,7 @@ export function exportAsCSV(results: ExportableResult[]): string {
     r.executionTime?.toFixed(2) || 'N/A',
     new Date(r.timestamp).toISOString(),
   ]);
-  
+
   return [
     headers.join(','),
     ...rows.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
@@ -111,7 +111,7 @@ ${JSON.stringify(data.inputs, null, 2)}
 
 ## Result
 
-${data.result?.success ? '✅ **Success**' : '❌ **Error**'}
+${data.result?.success ? '  **Success**' : '   **Error**'}
 
 ${data.result?.output ? `\`\`\`\n${String(data.result.output)}\n\`\`\`` : ''}
 
@@ -135,14 +135,14 @@ export function parseShareableLink(searchParams: URLSearchParams): ToolConfigura
   try {
     const toolId = searchParams.get('tool');
     const configEncoded = searchParams.get('config');
-    
+
     if (!toolId || !configEncoded) {
       return null;
     }
-    
+
     const decoded = atob(configEncoded);
     const config = JSON.parse(decoded) as ToolConfiguration;
-    
+
     return config;
   } catch {
     return null;
@@ -158,7 +158,7 @@ export async function copyToClipboardSafely(text: string): Promise<boolean> {
       await navigator.clipboard.writeText(text);
       return true;
     }
-    
+
     // Fallback for older browsers
     const textArea = document.createElement('textarea');
     textArea.value = text;
@@ -168,10 +168,10 @@ export async function copyToClipboardSafely(text: string): Promise<boolean> {
     document.body.appendChild(textArea);
     textArea.focus();
     textArea.select();
-    
+
     const success = document.execCommand('copy');
     document.body.removeChild(textArea);
-    
+
     return success;
   } catch {
     return false;

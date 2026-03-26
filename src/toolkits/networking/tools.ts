@@ -187,22 +187,22 @@ export const networkingTools: Tool[] = [
   .catch(error => console.error('Error:', error));`;
             };
 
-            let output = `📡 HTTP Request Builder\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n`;
+            let output = `HTTP Request Builder\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n`;
             output += `Method: ${method}\n`;
             output += `URL: ${urlStr}\n\n`;
 
             if (format === 'raw' || format === 'all') {
-                output += '📄 Raw HTTP:\n' + '─'.repeat(40) + '\n';
+                output += 'Raw HTTP:\n' + '─'.repeat(40) + '\n';
                 output += buildRaw() + '\n\n';
             }
 
             if (format === 'curl' || format === 'all') {
-                output += '🐚 cURL:\n' + '─'.repeat(40) + '\n';
+                output += 'cURL:\n' + '─'.repeat(40) + '\n';
                 output += buildCurl() + '\n\n';
             }
 
             if (format === 'fetch' || format === 'all') {
-                output += '🌐 Fetch API:\n' + '─'.repeat(40) + '\n';
+                output += 'Fetch API:\n' + '─'.repeat(40) + '\n';
                 output += buildFetch() + '\n';
             }
 
@@ -283,7 +283,7 @@ export const networkingTools: Tool[] = [
             else if (expanded.startsWith('0000:0000:0000:0000:0000:ffff')) addressType = 'IPv4-Mapped';
             else if (expanded.startsWith('2001:0db8')) addressType = 'Documentation';
 
-            return `✅ Valid IPv6 Address\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nInput:      ${original}\nExpanded:   ${expanded}\nCompressed: ${compressed}\n\nType: ${addressType}\n${ipv4Mapped ? `IPv4: ${ipv4Mapped}` : ''}\nBits: 128`;
+            return `  Valid IPv6 Address\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nInput:      ${original}\nExpanded:   ${expanded}\nCompressed: ${compressed}\n\nType: ${addressType}\n${ipv4Mapped ? `IPv4: ${ipv4Mapped}` : ''}\nBits: 128`;
         }, { timeoutMs: 2000, label: 'IPv6 Validator' }),
     },
     {
@@ -397,7 +397,7 @@ export const networkingTools: Tool[] = [
             const isMulticast = (parseInt(mac[1], 16) & 1) === 1;
             const isLocal = (parseInt(mac[1], 16) & 2) === 2;
 
-            return `📡 MAC Address Lookup\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nMAC Address: ${formatted}\nOUI: ${oui.match(/.{2}/g)?.join(':') || oui}\n\nVendor: ${vendor}\n\nType: ${isLocal ? '🏠 Locally Administered' : '🌐 Universally Administered'}\nCast: ${isMulticast ? '📢 Multicast' : '👤 Unicast'}\n\nBinary: ${mac.split('').map(c => parseInt(c, 16).toString(2).padStart(4, '0')).join(' ')}`;
+            return ` MAC Address Lookup\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nMAC Address: ${formatted}\nOUI: ${oui.match(/.{2}/g)?.join(':') || oui}\n\nVendor: ${vendor}\n\nType: ${isLocal ? '🏠 Locally Administered' : '🌐 Universally Administered'}\nCast: ${isMulticast ? '📢 Multicast' : '👤 Unicast'}\n\nBinary: ${mac.split('').map(c => parseInt(c, 16).toString(2).padStart(4, '0')).join(' ')}`;
         }, { timeoutMs: 2000, label: 'MAC Lookup' }),
     },
     {
@@ -459,9 +459,9 @@ export const networkingTools: Tool[] = [
             else range = 'Dynamic/Private (49152-65535)';
 
             if (info) {
-                return `🔌 Port ${port}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nService: ${info.name}\nProtocol: ${info.proto}\nDescription: ${info.desc}\n\nRange: ${range}`;
+                return `Port ${port}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nService: ${info.name}\nProtocol: ${info.proto}\nDescription: ${info.desc}\n\nRange: ${range}`;
             } else {
-                return `🔌 Port ${port}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nService: Unknown/Custom\nProtocol: TCP/UDP\nDescription: No standard service assigned\n\nRange: ${range}`;
+                return `Port ${port}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nService: Unknown/Custom\nProtocol: TCP/UDP\nDescription: No standard service assigned\n\nRange: ${range}`;
             }
         }, { timeoutMs: 2000, label: 'Port Lookup' }),
     },
@@ -508,7 +508,7 @@ export const networkingTools: Tool[] = [
 
             const exp = explanations[type];
 
-            return `📋 DNS Record: ${type}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nDomain: ${domain}\nType: ${type}\nValue: ${value}\n\nPurpose: ${exp.purpose}\nFormat: ${exp.format}\n\nZone File Format:\n${domain}.    IN    ${type}    ${value}\n\nExample Value: ${exp.example}`;
+            return `DNS Record: ${type}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nDomain: ${domain}\nType: ${type}\nValue: ${value}\n\nPurpose: ${exp.purpose}\nFormat: ${exp.format}\n\nZone File Format:\n${domain}.    IN    ${type}    ${value}\n\nExample Value: ${exp.example}`;
         }, { timeoutMs: 2000, label: 'DNS Record' }),
     },
     {
@@ -520,7 +520,7 @@ export const networkingTools: Tool[] = [
         inputs: [{ name: 'text', type: 'text', label: 'Email Address', placeholder: 'user@example.com', required: true, validation: { pattern: '^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$', message: 'Invalid email format' } }],
         execute: async (inputs) => wrapTool(() => {
             const result = NetworkingUtils.validateEmail(S(inputs.text));
-            return result.valid ? '✅ Valid email address' : `❌ Invalid: ${result.reason}`;
+            return result.valid ? 'Valid email address' : `Invalid: ${result.reason}`;
         }, { timeoutMs: 1000, label: 'Email Validate' }),
     },
     {
@@ -532,7 +532,7 @@ export const networkingTools: Tool[] = [
         inputs: [{ name: 'text', type: 'text', label: 'Domain Name', placeholder: 'example.com', required: true, validation: { pattern: '^(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\\.)+[a-zA-Z]{2,}$', message: 'Invalid domain format' } }],
         execute: async (inputs) => wrapTool(() => {
             const result = NetworkingUtils.validateDomain(S(inputs.text));
-            return result.valid ? '✅ Valid domain name' : `❌ Invalid: ${result.reason}`;
+            return result.valid ? 'Valid domain name' : `Invalid: ${result.reason}`;
         }, { timeoutMs: 1000, label: 'Domain Validate' }),
     },
     {
@@ -584,7 +584,7 @@ export const networkingTools: Tool[] = [
                 return 'Enter a valid IPv4 address to check';
             }
             const isPrivate = NetworkingUtils.isPrivateIP(ip);
-            return isPrivate ? '🔒 Private IP Address' : '🌐 Public IP Address';
+            return isPrivate ? 'Private IP Address' : 'Public IP Address';
         }, { timeoutMs: 1000, label: 'IP Check' }),
     },
     {
@@ -646,14 +646,14 @@ export const networkingTools: Tool[] = [
 
             // Quality assessment
             let quality = '';
-            if (rtt < 20) quality = '🎮 Excellent for gaming';
-            else if (rtt < 50) quality = '✅ Good for real-time apps';
-            else if (rtt < 100) quality = '👍 Acceptable for most uses';
-            else if (rtt < 200) quality = '⚠️ Noticeable delay';
-            else if (rtt < 500) quality = '⚠️ High latency, VoIP issues';
-            else quality = '❌ Very high latency';
+            if (rtt < 20) quality = 'Excellent for gaming';
+            else if (rtt < 50) quality = 'Good for real-time apps';
+            else if (rtt < 100) quality = 'Acceptable for most uses';
+            else if (rtt < 200) quality = 'Noticeable delay';
+            else if (rtt < 500) quality = 'High latency, VoIP issues';
+            else quality = 'Very high latency';
 
-            return `📡 Latency Calculator\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nInput:\n• Distance: ${distance.toLocaleString()} km\n• Medium: ${medium}\n• Hops: ${hops}\n\nResults:\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nPropagation Delay: ${propagationMs.toFixed(2)} ms\nHop Processing: ${hopDelayMs.toFixed(2)} ms\n${base > 0 ? `Medium Overhead: ${base} ms\n` : ''}One-Way Latency: ${oneWay.toFixed(2)} ms\nRound-Trip Time: ${rtt.toFixed(2)} ms\n\nQuality: ${quality}`;
+            return `Latency Calculator\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nInput:\n• Distance: ${distance.toLocaleString()} km\n• Medium: ${medium}\n• Hops: ${hops}\n\nResults:\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nPropagation Delay: ${propagationMs.toFixed(2)} ms\nHop Processing: ${hopDelayMs.toFixed(2)} ms\n${base > 0 ? `Medium Overhead: ${base} ms\n` : ''}One-Way Latency: ${oneWay.toFixed(2)} ms\nRound-Trip Time: ${rtt.toFixed(2)} ms\n\nQuality: ${quality}`;
         }, { timeoutMs: 2000, label: 'Latency Calc' }),
     },
     {
@@ -705,7 +705,7 @@ export const networkingTools: Tool[] = [
                     ? `${(downloadSeconds / 60).toFixed(1)} minutes`
                     : `${(downloadSeconds / 3600).toFixed(1)} hours`;
 
-            return `🚀 Network Speed Converter\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nInput: ${value} ${from}\n\nBit Rates:\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nbps:  ${bps.toLocaleString()}\nKbps: ${(bps / 1000).toFixed(3)}\nMbps: ${(bps / 1000000).toFixed(3)}\nGbps: ${(bps / 1000000000).toFixed(6)}\n\nByte Rates:\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nBps:  ${bpsBytes.toLocaleString()}\nKBps: ${(bpsBytes / 1000).toFixed(3)}\nMBps: ${(bpsBytes / 1000000).toFixed(3)}\nGBps: ${(bpsBytes / 1000000000).toFixed(6)}\n\n⏱️ Time to download 1 GB: ${downloadTime}`;
+            return `Network Speed Converter\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nInput: ${value} ${from}\n\nBit Rates:\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nbps:  ${bps.toLocaleString()}\nKbps: ${(bps / 1000).toFixed(3)}\nMbps: ${(bps / 1000000).toFixed(3)}\nGbps: ${(bps / 1000000000).toFixed(6)}\n\nByte Rates:\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nBps:  ${bpsBytes.toLocaleString()}\nKBps: ${(bpsBytes / 1000).toFixed(3)}\nMBps: ${(bpsBytes / 1000000).toFixed(3)}\nGBps: ${(bpsBytes / 1000000000).toFixed(6)}\n\n⏱️ Time to download 1 GB: ${downloadTime}`;
         }, { timeoutMs: 2000, label: 'Speed Convert' }),
     },
     {
@@ -769,7 +769,7 @@ export const networkingTools: Tool[] = [
                 return output;
             }
 
-            let output = `🌐 CIDR Expansion: ${cidr}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n`;
+            let output = `CIDR Expansion: ${cidr}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n`;
             output += `Total IPs: ${numHosts.toLocaleString()}\n`;
             output += `Showing: ${showCount.toLocaleString()}\n\n`;
             output += 'IP Addresses:\n' + '─'.repeat(40) + '\n';
@@ -806,17 +806,17 @@ export const networkingTools: Tool[] = [
             const version = S(inputs.version, 'tls13');
 
             const versions: Record<string, { name: string; year: number; status: string; security: string; ciphers: string; recommendation: string }> = {
-                'ssl2': { name: 'SSL 2.0', year: 1995, status: '❌ DEPRECATED', security: 'BROKEN - Severely compromised', ciphers: 'Weak (40-128 bit)', recommendation: 'NEVER USE - Remove immediately' },
-                'ssl3': { name: 'SSL 3.0', year: 1996, status: '❌ DEPRECATED', security: 'BROKEN - POODLE vulnerability', ciphers: 'Weak (RC4, DES)', recommendation: 'NEVER USE - Disabled by default in all browsers' },
-                'tls10': { name: 'TLS 1.0', year: 1999, status: '⚠️ DEPRECATED', security: 'WEAK - BEAST, CRIME vulnerabilities', ciphers: 'Legacy (RC4, 3DES, AES-CBC)', recommendation: 'Avoid - Most browsers dropped support in 2020' },
-                'tls11': { name: 'TLS 1.1', year: 2006, status: '⚠️ DEPRECATED', security: 'WEAK - Better than TLS 1.0 but outdated', ciphers: 'Legacy (3DES, AES-CBC)', recommendation: 'Avoid - Dropped by major browsers in 2020' },
-                'tls12': { name: 'TLS 1.2', year: 2008, status: '✅ SUPPORTED', security: 'SECURE - When configured properly', ciphers: 'Modern (AES-GCM, ChaCha20)', recommendation: 'Acceptable - Use with strong cipher suites only' },
-                'tls13': { name: 'TLS 1.3', year: 2018, status: '✅ RECOMMENDED', security: 'MOST SECURE - Current standard', ciphers: 'Modern only (AES-GCM, ChaCha20-Poly1305)', recommendation: 'Use this! Faster handshake, perfect forward secrecy' },
+                'ssl2': { name: 'SSL 2.0', year: 1995, status: '   DEPRECATED', security: 'BROKEN - Severely compromised', ciphers: 'Weak (40-128 bit)', recommendation: 'NEVER USE - Remove immediately' },
+                'ssl3': { name: 'SSL 3.0', year: 1996, status: '   DEPRECATED', security: 'BROKEN - POODLE vulnerability', ciphers: 'Weak (RC4, DES)', recommendation: 'NEVER USE - Disabled by default in all browsers' },
+                'tls10': { name: 'TLS 1.0', year: 1999, status: '  DEPRECATED', security: 'WEAK - BEAST, CRIME vulnerabilities', ciphers: 'Legacy (RC4, 3DES, AES-CBC)', recommendation: 'Avoid - Most browsers dropped support in 2020' },
+                'tls11': { name: 'TLS 1.1', year: 2006, status: '  DEPRECATED', security: 'WEAK - Better than TLS 1.0 but outdated', ciphers: 'Legacy (3DES, AES-CBC)', recommendation: 'Avoid - Dropped by major browsers in 2020' },
+                'tls12': { name: 'TLS 1.2', year: 2008, status: '  SUPPORTED', security: 'SECURE - When configured properly', ciphers: 'Modern (AES-GCM, ChaCha20)', recommendation: 'Acceptable - Use with strong cipher suites only' },
+                'tls13': { name: 'TLS 1.3', year: 2018, status: '  RECOMMENDED', security: 'MOST SECURE - Current standard', ciphers: 'Modern only (AES-GCM, ChaCha20-Poly1305)', recommendation: 'Use this! Faster handshake, perfect forward secrecy' },
             };
 
             const v = versions[version];
 
-            return `🔒 ${v.name}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nReleased: ${v.year}\nStatus: ${v.status}\n\nSecurity: ${v.security}\nCiphers: ${v.ciphers}\n\n📋 Recommendation:\n${v.recommendation}\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n💡 Tip: Always use TLS 1.2+ in production\n📊 TLS 1.3 is ~100-300ms faster than TLS 1.2`;
+            return `${v.name}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nReleased: ${v.year}\nStatus: ${v.status}\n\nSecurity: ${v.security}\nCiphers: ${v.ciphers}\n\n📋 Recommendation:\n${v.recommendation}\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n💡 Tip: Always use TLS 1.2+ in production\n📊 TLS 1.3 is ~100-300ms faster than TLS 1.2`;
         }, { timeoutMs: 2000, label: 'TLS Version' }),
     },
 ];

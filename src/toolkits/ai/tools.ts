@@ -20,7 +20,7 @@ import {
     generateYARARule,
 } from './utils';
 
-const SEPARATOR = '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━';
+const SEPARATOR = '---';
 
 export const aiTools: Tool[] = [
     // ==================== TOKEN COUNTER ====================
@@ -80,28 +80,27 @@ export const aiTools: Tool[] = [
                 const cost = estimateCost(tokens, model);
                 const chars = text.length;
 
-                return `${SEPARATOR}
-📊 TOKEN COUNT RESULTS
+                return ` TOKEN COUNT RESULTS
 ${SEPARATOR}
 
 Model: ${model}
 Method: ${method}
 
 ${SEPARATOR}
-� Statistics
+ Statistics
 ${SEPARATOR}
 • Tokens: ${tokens.toLocaleString()}
 • Characters: ${chars.toLocaleString()}
 • Ratio: ${(chars / tokens).toFixed(2)} chars/token
 
 ${SEPARATOR}
-💰 Estimated Cost (USD)
+ Estimated Cost (USD)
 ${SEPARATOR}
 • Input:  $${cost.input.toFixed(6)}
 • Output: $${cost.output.toFixed(6)}
 
 ${SEPARATOR}
-📝 Per 1,000 Tokens
+ Per 1,000 Tokens
 ${SEPARATOR}
 • Input:  $${(cost.input * 1000 / tokens).toFixed(6)}
 • Output: $${(cost.output * 1000 / tokens).toFixed(6)}
@@ -177,14 +176,13 @@ users[2]
                 const toonTokens = await countTokensGPT(toon);
                 const savings = ((jsonTokens - toonTokens) / jsonTokens * 100).toFixed(1);
 
-                return `${SEPARATOR}
-📦 TOON FORMAT OUTPUT
+                return ` TOON FORMAT OUTPUT
 ${SEPARATOR}
 
 ${toon}
 
 ${SEPARATOR}
-📊 Token Savings
+ Token Savings
 ${SEPARATOR}
 • JSON:    ${jsonTokens} tokens
 • TOON:    ${toonTokens} tokens
@@ -235,14 +233,13 @@ ${SEPARATOR}
                 const charSavings = prompt.length - cleaned.length;
                 const tokenSavings = originalTokens - cleanedTokens;
 
-                return `${SEPARATOR}
-🧹 CLEANED PROMPT
+                return `🧹 CLEANED PROMPT
 ${SEPARATOR}
 
 ${cleaned}
 
 ${SEPARATOR}
-📊 Cleaning Statistics
+ Cleaning Statistics
 ${SEPARATOR}
 • Original: ${prompt.length} chars, ${originalTokens} tokens
 • Cleaned:  ${cleaned.length} chars, ${cleanedTokens} tokens
@@ -406,8 +403,7 @@ ${preserveCodeBlocks ? '✓ Code blocks preserved' : '✗ Code blocks not preser
                     condition,
                 });
 
-                return `${SEPARATOR}
-🔒 GENERATED YARA RULE
+                return ` GENERATED YARA RULE
 ${SEPARATOR}
 
 ${rule}
@@ -420,7 +416,7 @@ Save this rule to a .yar file and use it with:
   yara -r rule.yar target_directory
 
 ${SEPARATOR}
-📚 Documentation
+ Documentation
 ${SEPARATOR}
 • String patterns are case-sensitive by default
 • Hex patterns support wildcards with ?

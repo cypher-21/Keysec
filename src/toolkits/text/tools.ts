@@ -10,7 +10,7 @@ import { S, N, wrapTool } from '@/core/helpers';
 import { StringUtils } from './utils';
 import { TextUtilities } from './text-utils';
 
-const SEPARATOR = '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━';
+const SEPARATOR = '---';
 
 export const textTools: Tool[] = [
     // ==================== CASE CONVERTER ====================
@@ -146,9 +146,9 @@ export const textTools: Tool[] = [
             };
 
             // Header
-            output.push('                    📊 TEXT ANALYSIS                    ');
+            output.push('                    TEXT ANALYSIS                    ');
             // Basic Statistics
-            addSection('📝 BASIC STATISTICS', [
+            addSection('BASIC STATISTICS', [
                 `  Characters (with spaces):  ${chars.toLocaleString()}`,
                 `  Characters (no spaces):    ${charsNoSpaces.toLocaleString()}`,
                 `  Words:                     ${wordCount.toLocaleString()}`,
@@ -160,13 +160,13 @@ export const textTools: Tool[] = [
             ]);
 
             // Reading & Speaking Time
-            addSection('⏱️ READING & SPEAKING TIME', [
+            addSection('READING & SPEAKING TIME', [
                 `  Reading Time (200 wpm):    ${readingTimeMin} min`,
                 `  Speaking Time (150 wpm):   ${speakingTimeMin} min`,
             ]);
 
             // Readability
-            addSection('📖 READABILITY', [
+            addSection('READABILITY', [
                 `  Avg Word Length:          ${avgWordLength.toFixed(1)} characters`,
                 `  Avg Sentence Length:      ${avgSentenceLength.toFixed(1)} words`,
                 `  Avg Syllables per Word:   ${avgSyllablesPerWord.toFixed(2)}`,
@@ -175,7 +175,7 @@ export const textTools: Tool[] = [
             ]);
 
             // Character Breakdown
-            addSection('🔤 CHARACTER BREAKDOWN', [
+            addSection('CHARACTER BREAKDOWN', [
                 `  Letters:      ${letters.toLocaleString()} (${((letters / chars) * 100).toFixed(1)}%)  [A-Z: ${uppercase}, a-z: ${lowercase}]`,
                 `  Digits:       ${digits.toLocaleString()} (${((digits / chars) * 100).toFixed(1)}%)`,
                 `  Spaces:       ${spaces.toLocaleString()} (${((spaces / chars) * 100).toFixed(1)}%)`,
@@ -184,14 +184,14 @@ export const textTools: Tool[] = [
             ]);
 
             // Word Analysis
-            addSection('📏 WORD ANALYSIS', [
+            addSection('WORD ANALYSIS', [
                 `  Longest Word:   "${longestWord}" (${longestWord.replace(/[^a-zA-Z]/g, '').length} chars)`,
                 `  Shortest Word:   "${shortestWord}" (${shortestWord.replace(/[^a-zA-Z]/g, '').length} chars)`,
             ]);
 
             // Top Words
             const topWordsContent = topWords.map((w, i) => `  ${(i + 1).toString().padStart(2)}. ${w}`);
-            addSection('🔢 TOP 10 MOST FREQUENT WORDS', topWordsContent);
+            addSection('TOP 10 MOST FREQUENT WORDS', topWordsContent);
 
             // Footer
             output.push('');
@@ -608,14 +608,14 @@ export const textTools: Tool[] = [
 
             // Header
             output.push(SEPARATOR);
-            output.push('🔍 CHARACTER SET DETECTION');
+            output.push('CHARACTER SET DETECTION');
             output.push(SEPARATOR);
             output.push(`  Detected Encoding: ${detectedEncoding}`);
             output.push(`  BOM Detected: ${bomDetected}`);
             output.push(`  Total Characters: ${totalChars}`);
 
             // Character Breakdown
-            addSection('📊 CHARACTER BREAKDOWN', [
+            addSection('CHARACTER BREAKDOWN', [
                 `  ASCII (0-127): ${asciiCount} (${((asciiCount / totalChars) * 100).toFixed(1)}%)`,
                 `  Extended ASCII (128-255): ${extendedAsciiCount} (${((extendedAsciiCount / totalChars) * 100).toFixed(1)}%)`,
                 `  Unicode (256+): ${unicodeCount} (${((unicodeCount / totalChars) * 100).toFixed(1)}%)`,
@@ -628,7 +628,7 @@ export const textTools: Tool[] = [
                 .filter(([, count]) => count > 0)
                 .map(([range, count]) => `  ${range}: ${count}`);
             if (detectedRanges.length > 0) {
-                addSection('🌐 UNICODE RANGES DETECTED', detectedRanges);
+                addSection('UNICODE RANGES DETECTED', detectedRanges);
             }
 
             output.push('');

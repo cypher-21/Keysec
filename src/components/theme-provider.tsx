@@ -6,6 +6,7 @@ import { Theme } from '@/types';
 interface ThemeProviderContext {
   theme: Theme;
   setTheme: (theme: Theme) => void;
+  mounted: boolean;
 }
 
 const ThemeProviderContext = createContext<ThemeProviderContext | undefined>(
@@ -24,12 +25,14 @@ export function ThemeProvider({
   storageKey = 'keysec-theme',
 }: ThemeProviderProps) {
   const [theme, setTheme] = useState<Theme>(defaultTheme);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     const storedTheme = localStorage.getItem(storageKey) as Theme;
     if (storedTheme) {
       setTheme(storedTheme);
     }
+    setMounted(true);
   }, [storageKey]);
 
   useEffect(() => {
@@ -53,6 +56,7 @@ export function ThemeProvider({
       localStorage.setItem(storageKey, theme);
       setTheme(theme);
     },
+    mounted,
   };
 
   return (

@@ -17,7 +17,7 @@ import {
     formatBytes,
 } from './utils';
 
-const SEPARATOR = '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━';
+const SEPARATOR = '---';
 
 export const imageTools: Tool[] = [
     // ==================== IMAGE FORMAT CONVERTER ====================
@@ -203,7 +203,7 @@ export const imageTools: Tool[] = [
 
             const output: string[] = [];
             output.push(SEPARATOR);
-            output.push('🎨 EXTRACTED COLOR PALETTE');
+            output.push('EXTRACTED COLOR PALETTE');
             output.push(SEPARATOR);
             output.push('');
 
@@ -213,7 +213,7 @@ export const imageTools: Tool[] = [
 
             output.push('');
             output.push(SEPARATOR);
-            output.push('📋 HEX CODES');
+            output.push('HEX CODES');
             output.push(SEPARATOR);
             output.push('  ' + result.colors.join(', '));
             output.push('');
@@ -242,7 +242,7 @@ export const imageTools: Tool[] = [
 
             const output: string[] = [];
             output.push(SEPARATOR);
-            output.push('📷 IMAGE INFORMATION');
+            output.push('IMAGE INFORMATION');
             output.push(SEPARATOR);
             output.push(`  File Name:     ${info.name}`);
             output.push(`  File Type:     ${info.type}`);

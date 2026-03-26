@@ -188,19 +188,19 @@ export const jwtTools: Tool[] = [
             const payload = JSON.parse(new TextDecoder().decode(b64urlDecode(payloadB64)));
             const now = Math.floor(Date.now() / 1000);
 
-            let output = isValid ? '✅ SIGNATURE VALID\n' : '❌ SIGNATURE INVALID\n';
+            let output = isValid ? 'SIGNATURE VALID\n' : 'SIGNATURE INVALID\n';
             output += '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
 
             if (payload.exp) {
                 const expired = payload.exp < now;
-                output += `Expiration: ${new Date(payload.exp * 1000).toISOString()} ${expired ? '❌ EXPIRED' : '✅ Valid'}\n`;
+                output += `Expiration: ${new Date(payload.exp * 1000).toISOString()} ${expired ? 'EXPIRED' : 'Valid'}\n`;
             }
             if (payload.iat) {
                 output += `Issued At: ${new Date(payload.iat * 1000).toISOString()}\n`;
             }
             if (payload.nbf) {
                 const notYet = payload.nbf > now;
-                output += `Not Before: ${new Date(payload.nbf * 1000).toISOString()} ${notYet ? '⚠️ Not yet valid' : '✅ Valid'}\n`;
+                output += `Not Before: ${new Date(payload.nbf * 1000).toISOString()} ${notYet ? 'Not yet valid' : 'Valid'}\n`;
             }
 
             output += '\nPayload:\n' + JSON.stringify(payload, null, 2);
@@ -271,12 +271,12 @@ export const jwtTools: Tool[] = [
             const payload = JSON.parse(new TextDecoder().decode(b64urlDecode(payloadB64)));
             const now = Math.floor(Date.now() / 1000);
 
-            let output = isValid ? '✅ SIGNATURE VALID\n' : '❌ SIGNATURE INVALID\n';
+            let output = isValid ? '  SIGNATURE VALID\n' : '   SIGNATURE INVALID\n';
             output += '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
 
             if (payload.exp) {
                 const expired = payload.exp < now;
-                output += `Expiration: ${new Date(payload.exp * 1000).toISOString()} ${expired ? '❌ EXPIRED' : '✅ Valid'}\n`;
+                output += `Expiration: ${new Date(payload.exp * 1000).toISOString()} ${expired ? '   EXPIRED' : '  Valid'}\n`;
             }
             if (payload.iat) {
                 output += `Issued At: ${new Date(payload.iat * 1000).toISOString()}\n`;
@@ -307,7 +307,7 @@ export const jwtTools: Tool[] = [
             const isPublic = !jwk.d;
             const pem = await jwkToPem(jwk, isPublic);
 
-            let output = `🔑 JWK → PEM Conversion\n`;
+            let output = `JWK → PEM Conversion\n`;
             output += '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
             output += `Key Type: ${jwk.kty}\n`;
             output += `Key Usage: ${isPublic ? 'Public' : 'Private'}\n`;
@@ -338,7 +338,7 @@ export const jwtTools: Tool[] = [
 
             const jwk = await pemToJwk(pem);
 
-            let output = `🔑 PEM → JWK Conversion\n`;
+            let output = `PEM → JWK Conversion\n`;
             output += '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
             output += `Key Type: ${jwk.kty}\n`;
             output += `Key Usage: ${jwk.d ? 'Private' : 'Public'}\n`;

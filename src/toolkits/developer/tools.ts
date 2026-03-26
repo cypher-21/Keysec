@@ -123,17 +123,16 @@ export const developerTools: Tool[] = [
                 const reduction = ((originalSize - minifiedSize) / originalSize * 100).toFixed(1);
 
                 return `Minified Code:
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 ${minified}
 
-📊 Size Statistics:
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ Size Statistics:
+
 • Original:  ${originalSize.toLocaleString()} bytes
 • Minified:  ${minifiedSize.toLocaleString()} bytes
 • Reduction: ${reduction}%
 
-⚠️  Note: This is a lightweight minifier for quick results.
+ Note: This is a lightweight minifier for quick results.
    For production use, consider Terser (JS) or CleanCSS (CSS).`;
             }, {
                 timeoutMs: 5000,
@@ -196,16 +195,12 @@ ${minified}
 
                 const beautified = await beautifyCode(code, language, options);
 
-                return `Beautified Code:
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-${beautified}
-
-✓ Code formatted with ${indentChoice === 'tab' ? 'tabs' : indentChoice + ' spaces'}`;
-            }, {
-                timeoutMs: 5000,
-                label: 'Beautify Code',
-            });
+                return `${beautified}`;
+            },
+                {
+                    timeoutMs: 5000,
+                    label: 'Beautify Code',
+                });
         },
     },
 
@@ -272,12 +267,7 @@ ${beautified}
                     table = arrayToMarkdownTable(jsonData, undefined, alignment);
                 }
 
-                return `Markdown Table:
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-${table}
-
-✓ Copy and paste into your Markdown file!`;
+                return `${table}`;
             }, {
                 timeoutMs: 3000,
                 label: 'Generate Table',
@@ -318,12 +308,11 @@ ${table}
                 const result = validateJSONSchema(data, schema);
 
                 if (result.valid) {
-                    return `✅ VALID JSON
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                    return `  VALID JSON
 
 The JSON data conforms to the provided schema.`;
                 } else {
-                    let output = `❌ INVALID JSON
+                    let output = `   INVALID JSON
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 The JSON data does NOT conform to the schema.
@@ -464,8 +453,7 @@ ${ulids.join('\n')}`;
 
                 if (showTimestamp && count > 0) {
                     const timestamp = extractULIDTimestamp(ulids[0]);
-                    output += `\n\n📅 Timestamp (first ULID):
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                    output += `\n\nTimestamp (first ULID):
 • Unix Timestamp: ${timestamp.timestamp}
 • Date/Time:      ${timestamp.date}`;
                 }
@@ -659,25 +647,24 @@ ${ulids.join('\n')}`;
             const timestampSec = Math.floor(timestamp / 1000);
             const timestampMs = timestamp;
 
-            const output = `⏰ Unix Timestamp Converter
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+            const output = `
 
-📅 Date/Time:
+Date/Time:
 • Local:     ${date.toLocaleString()}
 • UTC:       ${date.toUTCString()}
 • ISO 8601:  ${date.toISOString()}
 
-🔢 Timestamps:
+Timestamps:
 • Seconds:      ${timestampSec}
 • Milliseconds: ${timestampMs}
 
-📊 Details:
+Details:
 • Year:    ${date.getFullYear()}
 • Month:   ${date.getMonth() + 1} (${date.toLocaleString('en', { month: 'long' })})
 • Day:     ${date.getDate()} (${date.toLocaleString('en', { weekday: 'long' })})
 • Hour:    ${date.getHours()}:${String(date.getMinutes()).padStart(2, '0')}:${String(date.getSeconds()).padStart(2, '0')}
 
-⏱️ Relative:
+Relative:
 • From now: ${getRelativeTime(date)}`;
 
             return output;
@@ -827,7 +814,7 @@ ${ulids.join('\n')}`;
             // Add commas on same line as preceding content
             output = output.replace(/\n\s*,/g, ',');
 
-            return `📝 Formatted SQL\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n${output}`;
+            return `${output}`;
         }, { timeoutMs: 5000, label: 'SQL Format' }),
     },
 ];

@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useEffect, useRef, useMemo, memo } from 'react';
+import { useState, useEffect, useRef, useMemo, memo, useCallback } from 'react';
 import dynamic from 'next/dynamic';
+import NProgress from 'nprogress';
 
-import { Search, Hash, Moon, Sun, Star, BookOpen, Home, Clock, Sparkles } from 'lucide-react';
+import { Search, Hash, Moon, Sun, Star, BookOpen, Home, Clock, Sparkles, Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useTheme } from '@/components/theme-provider';
@@ -33,8 +34,22 @@ export const Sidebar = memo(function Sidebar({ categories, selectedTool, onToolS
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
   const [manuallyExpandedCategories, setManuallyExpandedCategories] = useState<Set<string>>(new Set());
-  const { theme, setTheme } = useTheme();
+  const [isNavigatingTo, setIsNavigatingTo] = useState<string | null>(null);
+  const { theme, setTheme, mounted } = useTheme();
   const { getFavoriteTools } = useFavorites();
+
+  // Reset navigation state when the selected tool updates (navigation complete)
+  useEffect(() => {
+    if (selectedTool?.id === isNavigatingTo) {
+      setIsNavigatingTo(null);
+    }
+  }, [selectedTool, isNavigatingTo]);
+
+  const handleToolClick = useCallback((tool: Tool) => {
+    setIsNavigatingTo(tool.id);
+    NProgress.start();
+    onToolSelect(tool);
+  }, [onToolSelect]);
 
   // Refs for category elements to enable scroll-into-view
   const categoryRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
@@ -143,6 +158,7 @@ export const Sidebar = memo(function Sidebar({ categories, selectedTool, onToolS
   };
 
   const getThemeIcon = () => {
+    if (!mounted) return Sun;
     return theme === 'dark' ? Moon : Sun;
   };
 
@@ -212,7 +228,7 @@ export const Sidebar = memo(function Sidebar({ categories, selectedTool, onToolS
               size="icon"
               onClick={cycleTheme}
               className="h-8 w-8 hover-lift transition-all duration-200"
-              title={`Switch to ${theme === 'light' ? 'dark' : theme === 'dark' ? 'system' : 'light'} theme`}
+              title={mounted ? `Switch to ${theme === 'light' ? 'dark' : theme === 'dark' ? 'system' : 'light'} theme` : 'Toggle theme'}
             >
               <ThemeIcon className="h-4 w-4" />
             </Button>
@@ -310,7 +326,7 @@ export const Sidebar = memo(function Sidebar({ categories, selectedTool, onToolS
                   favoriteTools.map((tool, index) => (
                     <button
                       key={tool.id}
-                      onClick={() => onToolSelect(tool)}
+                      onClick={() => handleToolClick(tool)}
                       className={cn(
                         "w-full text-left px-3 py-2 text-sm rounded-lg transition-all duration-200 hover-lift group",
                         "hover:bg-muted/80 hover:text-foreground",
@@ -319,9 +335,12 @@ export const Sidebar = memo(function Sidebar({ categories, selectedTool, onToolS
                       style={{ animationDelay: `${index * 0.05}s` }}
                     >
                       <div className="flex items-center gap-2">
-                        <Star className="h-3 w-3 text-warning fill-current" />
+                        <Star className="h-3 w-3 text-warning fill-current shrink-0" />
                         <div className="min-w-0 flex-1">
-                          <div className="font-medium truncate">{tool.name}</div>
+                          <div className={cn("font-medium truncate flex items-center gap-1.5", isNavigatingTo === tool.id && "text-primary dark:text-primary-foreground")}>
+                            {tool.name}
+                            {isNavigatingTo === tool.id && <Loader2 className="h-3 w-3 animate-spin shrink-0" />}
+                          </div>
                           <div className="text-xs opacity-75 truncate">{tool.description}</div>
                         </div>
                       </div>
@@ -374,7 +393,7 @@ export const Sidebar = memo(function Sidebar({ categories, selectedTool, onToolS
                   {recentTools.map((tool, index) => (
                     <button
                       key={tool.id}
-                      onClick={() => onToolSelect(tool)}
+                      onClick={() => handleToolClick(tool)}
                       className={cn(
                         "w-full text-left px-3 py-2 text-sm rounded-lg transition-all duration-200 hover-lift group",
                         "hover:bg-muted/80 hover:text-foreground",
@@ -383,9 +402,12 @@ export const Sidebar = memo(function Sidebar({ categories, selectedTool, onToolS
                       style={{ animationDelay: `${index * 0.05}s` }}
                     >
                       <div className="flex items-center gap-2">
-                        <Clock className="h-3 w-3 text-muted-foreground" />
+                        <Clock className="h-3 w-3 text-muted-foreground shrink-0" />
                         <div className="min-w-0 flex-1">
-                          <div className="font-medium truncate">{tool.name}</div>
+                          <div className={cn("font-medium truncate flex items-center gap-1.5", isNavigatingTo === tool.id && "text-primary dark:text-primary-foreground")}>
+                            {tool.name}
+                            {isNavigatingTo === tool.id && <Loader2 className="h-3 w-3 animate-spin shrink-0" />}
+                          </div>
                           <div className="text-xs opacity-75 truncate">{tool.description}</div>
                         </div>
                       </div>
@@ -409,7 +431,7 @@ export const Sidebar = memo(function Sidebar({ categories, selectedTool, onToolS
                   <button
                     key={tool.id}
                     onClick={() => {
-                      onToolSelect(tool);
+                      handleToolClick(tool);
                       if (!expandedCategories.has(tool.categoryId)) {
                         setExpandedCategories(prev => new Set([...prev, tool.categoryId]));
                       }
@@ -423,7 +445,10 @@ export const Sidebar = memo(function Sidebar({ categories, selectedTool, onToolS
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex-1 min-w-0">
-                        <div className="font-medium truncate">{tool.name}</div>
+                        <div className={cn("font-medium truncate flex items-center gap-1.5", isNavigatingTo === tool.id && "text-primary dark:text-primary-foreground")}>
+                          {tool.name}
+                          {isNavigatingTo === tool.id && <Loader2 className="h-3 w-3 animate-spin shrink-0" />}
+                        </div>
                         <div className="text-xs opacity-75 truncate mt-0.5 flex items-center gap-2">
                           <span>{tool.description}</span>
                           <span className="text-muted-foreground/60">•</span>
@@ -490,7 +515,7 @@ export const Sidebar = memo(function Sidebar({ categories, selectedTool, onToolS
                               if (el) toolRefs.current.set(tool.id, el);
                               else toolRefs.current.delete(tool.id);
                             }}
-                            onClick={() => onToolSelect(tool)}
+                            onClick={() => handleToolClick(tool)}
                             className={cn(
                               "w-full text-left px-3 py-3 text-sm transition-colors duration-200",
                               "hover:bg-muted/80 hover:text-foreground",
@@ -499,7 +524,10 @@ export const Sidebar = memo(function Sidebar({ categories, selectedTool, onToolS
                             )}
                             style={{ animationDelay: `${toolIndex * 0.05}s` }}
                           >
-                            <div className="font-medium">{tool.name}</div>
+                            <div className={cn("font-medium flex items-center gap-1.5", isNavigatingTo === tool.id && "text-primary dark:text-primary-foreground")}>
+                              {tool.name}
+                              {isNavigatingTo === tool.id && <Loader2 className="h-3 w-3 animate-spin shrink-0" />}
+                            </div>
                             <div className="text-xs opacity-75 truncate mt-0.5">{tool.description}</div>
                           </button>
                         ))}
@@ -528,14 +556,17 @@ export const Sidebar = memo(function Sidebar({ categories, selectedTool, onToolS
                                 if (el) toolRefs.current.set(tool.id, el);
                                 else toolRefs.current.delete(tool.id);
                               }}
-                              onClick={() => onToolSelect(tool)}
+                              onClick={() => handleToolClick(tool)}
                               className={cn(
                                 "w-full text-left px-3 py-2 text-sm rounded-lg transition-all duration-200 hover-lift",
                                 "hover:bg-muted/80 hover:text-foreground",
                                 selectedTool?.id === tool.id && "bg-primary text-primary-foreground shadow-sm"
                               )}
                             >
-                              <div className="font-medium">{tool.name}</div>
+                              <div className={cn("font-medium flex items-center gap-1.5", isNavigatingTo === tool.id && "text-primary dark:text-primary-foreground")}>
+                                {tool.name}
+                                {isNavigatingTo === tool.id && <Loader2 className="h-3 w-3 animate-spin shrink-0" />}
+                              </div>
                               <div className="text-xs opacity-75 truncate mt-0.5">{tool.description}</div>
                             </button>
                           ))}

@@ -1090,9 +1090,9 @@ export const forensicsTools: Tool[] = [
             };
 
             if (mode === 'all') {
-                let result = '📋 File Signature Reference\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
+                let result = 'File Signature Reference\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
                 Object.entries(signatures).forEach(([key, sig]) => {
-                    result += `📁 ${key.toUpperCase()}\n`;
+                    result += `  ${key.toUpperCase()}\n`;
                     result += `   Hex: ${sig.hex}\n`;
                     result += `   ASCII: ${sig.ascii}\n`;
                     result += `   Offset: ${sig.offset}\n`;
@@ -1119,15 +1119,15 @@ export const forensicsTools: Tool[] = [
                     // Extract just the hex values from the signature (removing wildcards and annotations)
                     const sigHex = sig.hex.replace(/[^0-9A-Fa-f\s]/g, '').replace(/\s+/g, '').toUpperCase();
                     if (sigHex && normalized.startsWith(sigHex.slice(0, normalized.length))) {
-                        matches.push(`✅ ${key.toUpperCase()}\n   Signature: ${sig.hex}\n   Extensions: ${sig.ext.join(', ')}\n   ${sig.description}`);
+                        matches.push(`  ${key.toUpperCase()}\n   Signature: ${sig.hex}\n   Extensions: ${sig.ext.join(', ')}\n   ${sig.description}`);
                     }
                 });
 
                 if (matches.length === 0) {
-                    return `🔍 No matching file signature found for: ${hexInput}\n\nTip: Try the first 4-16 bytes of the file header`;
+                    return `No matching file signature found for: ${hexInput}\n\nTip: Try the first 4-16 bytes of the file header`;
                 }
 
-                return `🔍 File Signature Identification\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nInput: ${hexInput}\n\nMatches found:\n\n${matches.join('\n\n')}`;
+                return `File Signature Identification\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nInput: ${hexInput}\n\nMatches found:\n\n${matches.join('\n\n')}`;
             }
 
             // Default: lookup mode
@@ -1136,23 +1136,23 @@ export const forensicsTools: Tool[] = [
                 return `Unknown file type: ${fileType}`;
             }
 
-            return `📁 File Signature: ${fileType.toUpperCase()}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+            return `File Signature: ${fileType.toUpperCase()}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-🔢 Magic Bytes (Hex):
+Magic Bytes (Hex):
 ${sig.hex}
 
-📝 ASCII Representation:
+ASCII Representation:
 ${sig.ascii}
 
-📍 Offset: ${sig.offset} bytes from start
+Offset: ${sig.offset} bytes from start
 
-📄 File Extensions:
+File Extensions:
 ${sig.ext.join(', ')}
 
-🌐 MIME Type:
+MIME Type:
 ${sig.mime}
 
-ℹ️ Description:
+Description:
 ${sig.description}
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

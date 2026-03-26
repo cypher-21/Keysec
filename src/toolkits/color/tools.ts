@@ -138,7 +138,7 @@ export const colorTools: Tool[] = [
         ],
         execute: async (inputs) => wrapTool(() => {
             const result = ColorUtils.checkWCAGCompliance(S(inputs.color1), S(inputs.color2));
-            return `Contrast Ratio: ${result.ratio}:1\n\nWCAG AA: ${result.aa ? '✅ PASS' : '❌ FAIL'}\nWCAG AAA: ${result.aaa ? '✅ PASS' : '❌ FAIL'}\nAA Large: ${result.aaLarge ? '✅ PASS' : '❌ FAIL'}\nAAA Large: ${result.aaaLarge ? '✅ PASS' : '❌ FAIL'}`;
+            return `Contrast Ratio: ${result.ratio}:1\n\nWCAG AA: ${result.aa ? '  PASS' : '   FAIL'}\nWCAG AAA: ${result.aaa ? '  PASS' : '   FAIL'}\nAA Large: ${result.aaLarge ? '  PASS' : '   FAIL'}\nAAA Large: ${result.aaaLarge ? '  PASS' : '   FAIL'}`;
         }, { label: 'WCAG Contrast' }),
     },
 

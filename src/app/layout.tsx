@@ -6,6 +6,7 @@ import { Toaster } from "@/components/toaster";
 import { HydrationFix } from "@/components/hydration-fix";
 import { ServiceWorkerRegistration } from "@/components/service-worker-registration";
 import { StructuredData } from "@/components/structured-data";
+import { Suspense } from "react";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -120,6 +121,8 @@ export const metadata: Metadata = {
   },
 };
 
+import { TopProgressBar } from "@/components/top-progress-bar";
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -131,6 +134,9 @@ export default function RootLayout({
         <StructuredData />
       </head>
       <body suppressHydrationWarning className={inter.className} data-no-hydrate>
+        <Suspense fallback={null}>
+          <TopProgressBar />
+        </Suspense>
         <ThemeProvider
           defaultTheme="system"
           storageKey="keysec-theme"
