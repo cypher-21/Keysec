@@ -187,22 +187,22 @@ export const networkingTools: Tool[] = [
   .catch(error => console.error('Error:', error));`;
             };
 
-            let output = `HTTP Request Builder\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n`;
+            let output = `HTTP Request Builder\n\n`;
             output += `Method: ${method}\n`;
             output += `URL: ${urlStr}\n\n`;
 
             if (format === 'raw' || format === 'all') {
-                output += 'Raw HTTP:\n' + '─'.repeat(40) + '\n';
+                output += 'Raw HTTP:\n';
                 output += buildRaw() + '\n\n';
             }
 
             if (format === 'curl' || format === 'all') {
-                output += 'cURL:\n' + '─'.repeat(40) + '\n';
+                output += 'cURL:\n';
                 output += buildCurl() + '\n\n';
             }
 
             if (format === 'fetch' || format === 'all') {
-                output += 'Fetch API:\n' + '─'.repeat(40) + '\n';
+                output += 'Fetch API:\n';
                 output += buildFetch() + '\n';
             }
 
@@ -283,7 +283,7 @@ export const networkingTools: Tool[] = [
             else if (expanded.startsWith('0000:0000:0000:0000:0000:ffff')) addressType = 'IPv4-Mapped';
             else if (expanded.startsWith('2001:0db8')) addressType = 'Documentation';
 
-            return `  Valid IPv6 Address\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nInput:      ${original}\nExpanded:   ${expanded}\nCompressed: ${compressed}\n\nType: ${addressType}\n${ipv4Mapped ? `IPv4: ${ipv4Mapped}` : ''}\nBits: 128`;
+            return `  Valid IPv6 Address\n\nInput:      ${original}\nExpanded:   ${expanded}\nCompressed: ${compressed}\n\nType: ${addressType}\n${ipv4Mapped ? `IPv4: ${ipv4Mapped}` : ''}\nBits: 128`;
         }, { timeoutMs: 2000, label: 'IPv6 Validator' }),
     },
     {
@@ -397,8 +397,126 @@ export const networkingTools: Tool[] = [
             const isMulticast = (parseInt(mac[1], 16) & 1) === 1;
             const isLocal = (parseInt(mac[1], 16) & 2) === 2;
 
-            return ` MAC Address Lookup\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nMAC Address: ${formatted}\nOUI: ${oui.match(/.{2}/g)?.join(':') || oui}\n\nVendor: ${vendor}\n\nType: ${isLocal ? '🏠 Locally Administered' : '🌐 Universally Administered'}\nCast: ${isMulticast ? '📢 Multicast' : '👤 Unicast'}\n\nBinary: ${mac.split('').map(c => parseInt(c, 16).toString(2).padStart(4, '0')).join(' ')}`;
+            return ` MAC Address Lookup\n\nMAC Address: ${formatted}\nOUI: ${oui.match(/.{2}/g)?.join(':') || oui}\n\nVendor: ${vendor}\n\nType: ${isLocal ? '🏠 Locally Administered' : '🌐 Universally Administered'}\nCast: ${isMulticast ? '📢 Multicast' : '👤 Unicast'}\n\nBinary: ${mac.split('').map(c => parseInt(c, 16).toString(2).padStart(4, '0')).join(' ')}`;
         }, { timeoutMs: 2000, label: 'MAC Lookup' }),
+    },
+    // ==================== MAC ADDRESS CONVERTER ====================
+    {
+        id: 'mac-converter',
+        name: 'MAC Address Converter',
+        description: 'Convert a MAC address between integer, hexadecimal, dot notation and more',
+        category: 'networking',
+        keywords: ['mac', 'address', 'convert', 'eui48', 'eui64', 'hex', 'dot', 'notation', 'bit-reversed', 'integer'],
+        inputs: [
+            { name: 'mac', type: 'text', label: 'MAC Address to Convert', placeholder: '00:1A:2B:3C:4D:5E', required: true, validation: { maxLength: 50 } },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const rawInput = S(inputs.mac).trim();
+
+            // Parse MAC address from various formats
+            // Remove common separators and normalize
+            let cleaned = rawInput.replace(/[:\-.\s]/g, '').toUpperCase();
+
+            // If input looks like a decimal integer, convert it
+            if (/^\d+$/.test(cleaned) && cleaned.length > 12) {
+                const bigVal = BigInt(cleaned);
+                cleaned = bigVal.toString(16).toUpperCase().padStart(12, '0');
+            }
+
+            // If input looks like a hex string prefixed with 0x
+            if (cleaned.startsWith('0X')) {
+                cleaned = cleaned.slice(2);
+            }
+
+            // Validate: must be 12 hex chars (EUI-48) or 16 hex chars (EUI-64)
+            if (!/^[0-9A-F]{12}$/.test(cleaned) && !/^[0-9A-F]{16}$/.test(cleaned)) {
+                throw new Error('Invalid MAC address. Accepted formats: 00:1A:2B:3C:4D:5E, 00-1A-2B-3C-4D-5E, 001A.2B3C.4D5E, 001A2B3C4D5E, or integer');
+            }
+
+            // If 16 hex chars (EUI-64), extract the EUI-48 portion
+            const isInputEui64 = cleaned.length === 16;
+            const eui48Hex = isInputEui64
+                ? cleaned.slice(0, 6) + cleaned.slice(10, 16) // Remove FF:FE in the middle
+                : cleaned;
+
+            // Helper: format hex bytes with separator
+            const formatBytes = (hex: string, sep: string) => {
+                return hex.match(/.{2}/g)!.join(sep);
+            };
+
+            // Helper: Cisco dot notation (groups of 4 hex chars)
+            const dotNotation = (hex: string) => {
+                return hex.match(/.{4}/g)!.join('.').toLowerCase();
+            };
+
+            // Helper: bit-reverse each byte (LSB first, for Token Ring / FDDI)
+            const bitReverse = (hex: string) => {
+                return hex.match(/.{2}/g)!.map(byte => {
+                    const num = parseInt(byte, 16);
+                    let reversed = 0;
+                    for (let i = 0; i < 8; i++) {
+                        reversed = (reversed << 1) | ((num >> i) & 1);
+                    }
+                    return reversed.toString(16).toUpperCase().padStart(2, '0');
+                }).join(':');
+            };
+
+            // Helper: convert hex to BigInt
+            const hexToBigInt = (hex: string) => BigInt('0x' + hex);
+
+            // Build EUI-64 from EUI-48 (insert FF:FE in the middle and toggle U/L bit)
+            const eui48Bytes = eui48Hex.match(/.{2}/g)!;
+            const firstByteToggled = (parseInt(eui48Bytes[0], 16) ^ 0x02).toString(16).toUpperCase().padStart(2, '0');
+            const eui64Hex = firstByteToggled + eui48Bytes[1] + eui48Bytes[2] + 'FFFE' + eui48Bytes[3] + eui48Bytes[4] + eui48Bytes[5];
+
+            // EUI-48 values
+            const eui48Colon = formatBytes(eui48Hex, ':');
+            const eui48BitReversed = bitReverse(eui48Hex);
+            const eui48ByteStr = formatBytes(eui48Hex, '-');
+            const eui48Dot = dotNotation(eui48Hex);
+            const eui48Int = hexToBigInt(eui48Hex).toString();
+            const eui48Base16 = '0x' + eui48Hex;
+
+            // EUI-64 values
+            const eui64Colon = formatBytes(eui64Hex, ':');
+            const eui64BitReversed = bitReverse(eui64Hex);
+            const eui64ByteStr = formatBytes(eui64Hex, '-');
+            const eui64Dot = dotNotation(eui64Hex);
+            const eui64Int = hexToBigInt(eui64Hex).toString();
+            const eui64Base16 = '0x' + eui64Hex;
+
+            // Contained addresses from EUI-64
+            const containedMac48 = eui48Colon;
+            const containedEui48 = eui48Colon;
+            // U/L toggled EUI-48
+            const firstByteULToggled = (parseInt(eui48Bytes[0], 16) ^ 0x02).toString(16).toUpperCase().padStart(2, '0');
+            const containedEui48Toggled = firstByteULToggled + ':' + eui48Bytes.slice(1).join(':');
+
+            let output = `MAC Address Converter
+
+Input: ${rawInput}
+
+EUI-48
+Hexadecimal:      ${eui48Colon}
+Bit-reversed:     ${eui48BitReversed}
+Byte String:      ${eui48ByteStr}
+Dot Notation:     ${eui48Dot}
+Integer:          ${eui48Int}
+Base-16 Integer:  ${eui48Base16}
+
+EUI-64
+Hexadecimal:              ${eui64Colon}
+Bit-reversed:             ${eui64BitReversed}
+Byte String:              ${eui64ByteStr}
+Dot Notation:             ${eui64Dot}
+Integer:                  ${eui64Int}
+Base-16 Integer:          ${eui64Base16}
+Contained MAC-48:         ${containedMac48}
+Contained EUI-48:         ${containedEui48}
+Contained EUI-48 (U/L):   ${containedEui48Toggled}`;
+
+            return output;
+        }, { timeoutMs: 2000, label: 'MAC Converter' }),
     },
     {
         id: 'port-lookup',
@@ -459,9 +577,9 @@ export const networkingTools: Tool[] = [
             else range = 'Dynamic/Private (49152-65535)';
 
             if (info) {
-                return `Port ${port}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nService: ${info.name}\nProtocol: ${info.proto}\nDescription: ${info.desc}\n\nRange: ${range}`;
+                return `Port ${port}\n\nService: ${info.name}\nProtocol: ${info.proto}\nDescription: ${info.desc}\n\nRange: ${range}`;
             } else {
-                return `Port ${port}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nService: Unknown/Custom\nProtocol: TCP/UDP\nDescription: No standard service assigned\n\nRange: ${range}`;
+                return `Port ${port}\n\nService: Unknown/Custom\nProtocol: TCP/UDP\nDescription: No standard service assigned\n\nRange: ${range}`;
             }
         }, { timeoutMs: 2000, label: 'Port Lookup' }),
     },
@@ -508,7 +626,7 @@ export const networkingTools: Tool[] = [
 
             const exp = explanations[type];
 
-            return `DNS Record: ${type}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nDomain: ${domain}\nType: ${type}\nValue: ${value}\n\nPurpose: ${exp.purpose}\nFormat: ${exp.format}\n\nZone File Format:\n${domain}.    IN    ${type}    ${value}\n\nExample Value: ${exp.example}`;
+            return `DNS Record: ${type}\n\nDomain: ${domain}\nType: ${type}\nValue: ${value}\n\nPurpose: ${exp.purpose}\nFormat: ${exp.format}\n\nZone File Format:\n${domain}.    IN    ${type}    ${value}\n\nExample Value: ${exp.example}`;
         }, { timeoutMs: 2000, label: 'DNS Record' }),
     },
     {
@@ -653,7 +771,7 @@ export const networkingTools: Tool[] = [
             else if (rtt < 500) quality = 'High latency, VoIP issues';
             else quality = 'Very high latency';
 
-            return `Latency Calculator\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nInput:\n• Distance: ${distance.toLocaleString()} km\n• Medium: ${medium}\n• Hops: ${hops}\n\nResults:\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nPropagation Delay: ${propagationMs.toFixed(2)} ms\nHop Processing: ${hopDelayMs.toFixed(2)} ms\n${base > 0 ? `Medium Overhead: ${base} ms\n` : ''}One-Way Latency: ${oneWay.toFixed(2)} ms\nRound-Trip Time: ${rtt.toFixed(2)} ms\n\nQuality: ${quality}`;
+            return `Latency Calculator\n\nInput:\n• Distance: ${distance.toLocaleString()} km\n• Medium: ${medium}\n• Hops: ${hops}\n\nResults:\nPropagation Delay: ${propagationMs.toFixed(2)} ms\nHop Processing: ${hopDelayMs.toFixed(2)} ms\n${base > 0 ? `Medium Overhead: ${base} ms\n` : ''}One-Way Latency: ${oneWay.toFixed(2)} ms\nRound-Trip Time: ${rtt.toFixed(2)} ms\n\nQuality: ${quality}`;
         }, { timeoutMs: 2000, label: 'Latency Calc' }),
     },
     {
@@ -705,7 +823,7 @@ export const networkingTools: Tool[] = [
                     ? `${(downloadSeconds / 60).toFixed(1)} minutes`
                     : `${(downloadSeconds / 3600).toFixed(1)} hours`;
 
-            return `Network Speed Converter\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nInput: ${value} ${from}\n\nBit Rates:\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nbps:  ${bps.toLocaleString()}\nKbps: ${(bps / 1000).toFixed(3)}\nMbps: ${(bps / 1000000).toFixed(3)}\nGbps: ${(bps / 1000000000).toFixed(6)}\n\nByte Rates:\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nBps:  ${bpsBytes.toLocaleString()}\nKBps: ${(bpsBytes / 1000).toFixed(3)}\nMBps: ${(bpsBytes / 1000000).toFixed(3)}\nGBps: ${(bpsBytes / 1000000000).toFixed(6)}\n\n⏱️ Time to download 1 GB: ${downloadTime}`;
+            return `Network Speed Converter\n\nInput: ${value} ${from}\n\nBit Rates:\nbps:  ${bps.toLocaleString()}\nKbps: ${(bps / 1000).toFixed(3)}\nMbps: ${(bps / 1000000).toFixed(3)}\nGbps: ${(bps / 1000000000).toFixed(6)}\n\nByte Rates:\nBps:  ${bpsBytes.toLocaleString()}\nKBps: ${(bpsBytes / 1000).toFixed(3)}\nMBps: ${(bpsBytes / 1000000).toFixed(3)}\nGBps: ${(bpsBytes / 1000000000).toFixed(6)}\n\n⏱️ Time to download 1 GB: ${downloadTime}`;
         }, { timeoutMs: 2000, label: 'Speed Convert' }),
     },
     {
@@ -769,10 +887,10 @@ export const networkingTools: Tool[] = [
                 return output;
             }
 
-            let output = `CIDR Expansion: ${cidr}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n`;
+            let output = `CIDR Expansion: ${cidr}\n\n`;
             output += `Total IPs: ${numHosts.toLocaleString()}\n`;
             output += `Showing: ${showCount.toLocaleString()}\n\n`;
-            output += 'IP Addresses:\n' + '─'.repeat(40) + '\n';
+            output += 'IP Addresses:\n';
             output += ips.join('\n');
 
             if (numHosts > limit) {
@@ -816,7 +934,7 @@ export const networkingTools: Tool[] = [
 
             const v = versions[version];
 
-            return `${v.name}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nReleased: ${v.year}\nStatus: ${v.status}\n\nSecurity: ${v.security}\nCiphers: ${v.ciphers}\n\n📋 Recommendation:\n${v.recommendation}\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n💡 Tip: Always use TLS 1.2+ in production\n📊 TLS 1.3 is ~100-300ms faster than TLS 1.2`;
+            return `${v.name}\n\nReleased: ${v.year}\nStatus: ${v.status}\n\nSecurity: ${v.security}\nCiphers: ${v.ciphers}\n\n📋 Recommendation:\n${v.recommendation}\n\n💡 Tip: Always use TLS 1.2+ in production\n📊 TLS 1.3 is ~100-300ms faster than TLS 1.2`;
         }, { timeoutMs: 2000, label: 'TLS Version' }),
     },
 ];

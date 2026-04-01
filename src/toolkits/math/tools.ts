@@ -91,7 +91,7 @@ export const mathTools: Tool[] = [
             }
 
             return `  RSA Parameters are VALID
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 • n (Modulus):     ${result.n}
 • φ(n) (Totient):  ${result.phi}
 • d (Private Exp): ${result.d}
@@ -228,7 +228,7 @@ This key pair is mathematically sound.`;
                     throw new Error('Unknown operation');
             }
 
-            return `Percentage Calculator\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n${explanation}\n\nFormula: ${formula}\nResult: ${Number.isInteger(result) ? result : result.toFixed(4)}`;
+            return `Percentage Calculator\n\n${explanation}\n\nFormula: ${formula}\nResult: ${Number.isInteger(result) ? result : result.toFixed(4)}`;
         }, { timeoutMs: 2000, label: 'Percentage Calculator' }),
     },
     // ==================== UNIT CONVERTER ====================
@@ -338,14 +338,14 @@ This key pair is mathematically sound.`;
                 const celsius = (toBase[from] as (v: number) => number)(value);
                 // Then from Celsius to target
                 const result = (fromBase[to] as (v: number) => number)(celsius);
-                return `Temperature Conversion\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n${value} ${from.toUpperCase()} = ${result.toFixed(2)} ${to.toUpperCase()}`;
+                return `Temperature Conversion\n\n${value} ${from.toUpperCase()} = ${result.toFixed(2)} ${to.toUpperCase()}`;
             }
 
             // Regular conversion
             const baseValue = value * (toBase[from] as number);
             const result = baseValue * (fromBase[to] as number);
 
-            return `Unit Conversion\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n${value} ${from} = ${result.toFixed(6)} ${to}`;
+            return `Unit Conversion\n\n${value} ${from} = ${result.toFixed(6)} ${to}`;
         }, { timeoutMs: 2000, label: 'Unit Converter' }),
     },
     // ==================== NUMBER BASE CONVERTER ====================
@@ -413,7 +413,7 @@ This key pair is mathematically sound.`;
             const binaryFormatted = binary.split('').reverse().join('')
                 .match(/.{1,4}/g)?.reverse().map(s => s.split('').reverse().join('')).join(' ') || binary;
 
-            return `Number Base Conversion\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+            return `Number Base Conversion
 
 Input: ${S(inputs.text)} (Base ${fromBase})
 
@@ -487,7 +487,7 @@ Bit length: ${binary.length} bits`;
             const fmtB = fmt(b);
             const fmtR = fmt(result);
 
-            let output = `Bitwise Calculator\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n`;
+            let output = `Bitwise Calculator\n\n`;
 
             if (op === 'not') {
                 output += `    A: ${fmtA.bin}\n`;
@@ -551,7 +551,7 @@ Bit length: ${binary.length} bits`;
             const [mantissa, expPart] = scientific.split('e');
             const exponent = parseInt(expPart, 10);
 
-            return `Scientific Notation\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+            return `Scientific Notation
 
 Input: ${numStr}
 

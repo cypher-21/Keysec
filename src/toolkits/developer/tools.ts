@@ -313,12 +313,10 @@ ${minified}
 The JSON data conforms to the provided schema.`;
                 } else {
                     let output = `   INVALID JSON
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 The JSON data does NOT conform to the schema.
 
 Validation Errors:
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 `;
 
                     for (const error of result.errors || []) {
@@ -376,9 +374,9 @@ Validation Errors:
                 let output = explanation;
 
                 if (testString) {
-                    output += '\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n';
+                    output += '\n\n';
                     output += 'Test Results:\n';
-                    output += '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
+                    output += '\n';
 
                     try {
                         const regex = new RegExp(pattern, flags);
@@ -447,7 +445,6 @@ Validation Errors:
                 const ulids = generateULIDs(count);
 
                 let output = `Generated ${count} ULID${count > 1 ? 's' : ''}:
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 ${ulids.join('\n')}`;
 

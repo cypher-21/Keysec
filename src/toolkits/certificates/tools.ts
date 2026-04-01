@@ -510,7 +510,7 @@ Length: ${signature.byteLength} bytes (64 bytes for Ed25519)`;
 
 ${toBase64(combined)}
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 📊 Details:
 • Algorithm: AES-256-GCM (authenticated)
 • Nonce: 12 bytes (prepended)
@@ -589,7 +589,7 @@ Both ChaCha20-Poly1305 and AES-GCM are AEAD ciphers.`;
 
 ${decoder.decode(plaintext)}
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
   Decryption successful. Authentication tag verified.`;
             } catch {
                 throw new Error('Decryption failed. Wrong key or corrupted data.');

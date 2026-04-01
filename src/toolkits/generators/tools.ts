@@ -738,8 +738,7 @@ export const generatorsTools: Tool[] = [
             if (numDice < 1 || numDice > 100) throw new Error('Number of dice must be 1-100');
             if (sides < 2 || sides > 1000) throw new Error('Dice sides must be 2-1000');
 
-            const separator = '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━';
-            let output = `${separator}\n🎲 DICE ROLLER\n${separator}\n\nNotation: ${notation}\n`;
+            let output = `DICE ROLLER\n\nNotation: ${notation}\n`;
             output += `Rolling: ${numDice}d${sides}${modifier >= 0 ? (modifier > 0 ? '+' + modifier : '') : modifier}\n\n`;
 
             const allResults: { dice: number[], total: number }[] = [];
@@ -758,14 +757,14 @@ export const generatorsTools: Tool[] = [
 
             if (rollCount === 1) {
                 const { dice, total } = allResults[0];
-                output += `${separator}\n📊 Result\n${separator}\n`;
+                output += `Result\n`;
                 output += `Dice: [${dice.join(', ')}]`;
                 if (modifier !== 0) {
                     output += ` ${modifier >= 0 ? '+' : ''}${modifier}`;
                 }
                 output += `\nTotal: ${total}\n`;
             } else {
-                output += `${separator}\n📊 Results (${rollCount} rolls)\n${separator}\n`;
+                output += `Results (${rollCount} rolls)\n`;
                 allResults.forEach((result, i) => {
                     output += `Roll ${i + 1}: [${result.dice.join(', ')}]`;
                     if (modifier !== 0) {
@@ -779,11 +778,10 @@ export const generatorsTools: Tool[] = [
                 const min = Math.min(...totals);
                 const max = Math.max(...totals);
 
-                output += `\n${separator}\n📈 Statistics\n${separator}\n`;
+                output += `\nStatistics\n`;
                 output += `Average: ${avg}\nMin: ${min}\nMax: ${max}\n`;
             }
 
-            output += `\n${separator}`;
             return output;
         }, { label: 'Dice Roller' }),
     },

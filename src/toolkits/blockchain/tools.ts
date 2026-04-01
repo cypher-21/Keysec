@@ -22,9 +22,9 @@ export const blockchainTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => {
             const result = BlockchainUtils.validateBitcoinAddress(S(inputs.address));
             if (result.valid) {
-                return ` Valid Bitcoin Address\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nAddress: ${S(inputs.address)}\nType: ${result.type}\n\n${result.type === 'P2PKH' ? '📍 Legacy address (starts with 1)' : result.type === 'P2SH' ? '📍 SegWit-compatible (starts with 3)' : '📍 Native SegWit (starts with bc1)'}`;
+                return ` Valid Bitcoin Address\n\nAddress: ${S(inputs.address)}\nType: ${result.type}\n\n${result.type === 'P2PKH' ? '📍 Legacy address (starts with 1)' : result.type === 'P2SH' ? '📍 SegWit-compatible (starts with 3)' : '📍 Native SegWit (starts with bc1)'}`;
             }
-            return `   Invalid Bitcoin Address\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nError: ${result.error}`;
+            return `   Invalid Bitcoin Address\n\nError: ${result.error}`;
         }, { label: 'Bitcoin Validator' }),
     },
     {
@@ -39,9 +39,9 @@ export const blockchainTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => {
             const result = BlockchainUtils.validateEthereumAddress(S(inputs.address));
             if (result.valid) {
-                return `  Valid Ethereum Address\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nAddress: ${S(inputs.address)}\nChecksummed: ${result.checksummed ? '  Yes (EIP-55)' : '⚠️ No (lowercase/uppercase only)'}\n\n${result.checksummed ? '🔒 This address has valid checksum protection against typos.' : '⚠️ Consider using checksummed version for safety.'}`;
+                return `  Valid Ethereum Address\n\nAddress: ${S(inputs.address)}\nChecksummed: ${result.checksummed ? '  Yes (EIP-55)' : '⚠️ No (lowercase/uppercase only)'}\n\n${result.checksummed ? '🔒 This address has valid checksum protection against typos.' : '⚠️ Consider using checksummed version for safety.'}`;
             }
-            return `   Invalid Ethereum Address\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nError: ${result.error}`;
+            return `   Invalid Ethereum Address\n\nError: ${result.error}`;
         }, { label: 'Ethereum Validator' }),
     },
     {
@@ -67,7 +67,7 @@ export const blockchainTools: Tool[] = [
                 throw new Error('Word count must be 12, 15, 18, or 24');
             }
             const mnemonic = await BlockchainUtils.generateBIP39Mnemonic(wordCount as 12 | 15 | 18 | 24);
-            return `🔐 BIP39 Mnemonic Generated\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n${mnemonic}\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n⚠️ SECURITY WARNING:\n• Write this down on paper - NEVER store digitally\n• Never share with anyone\n• Anyone with these words can access your funds\n• Words: ${wordCount} | Entropy: ${wordCount === 12 ? 128 : wordCount === 15 ? 160 : wordCount === 18 ? 192 : 256} bits`;
+            return `🔐 BIP39 Mnemonic Generated\n\n${mnemonic}\n\n⚠️ SECURITY WARNING:\n• Write this down on paper - NEVER store digitally\n• Never share with anyone\n• Anyone with these words can access your funds\n• Words: ${wordCount} | Entropy: ${wordCount === 12 ? 128 : wordCount === 15 ? 160 : wordCount === 18 ? 192 : 256} bits`;
         }, { label: 'BIP39 Generator' }),
     },
     // ==================== SOLANA VALIDATOR ====================
@@ -87,12 +87,12 @@ export const blockchainTools: Tool[] = [
             const base58Chars = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 
             if (address.length < 32 || address.length > 44) {
-                return `   Invalid Solana Address\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nError: Address must be 32-44 characters (got ${address.length})`;
+                return `   Invalid Solana Address\n\nError: Address must be 32-44 characters (got ${address.length})`;
             }
 
             for (const char of address) {
                 if (!base58Chars.includes(char)) {
-                    return `   Invalid Solana Address\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nError: Invalid character '${char}' (not Base58)`;
+                    return `   Invalid Solana Address\n\nError: Invalid character '${char}' (not Base58)`;
                 }
             }
 
@@ -102,7 +102,7 @@ export const blockchainTools: Tool[] = [
                 value = value * 58n + BigInt(base58Chars.indexOf(char));
             }
 
-            return `  Valid Solana Address\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nAddress: ${address}\nLength: ${address.length} characters\nEncoding: Base58\n\n📍 This address is syntactically valid for Solana.`;
+            return `  Valid Solana Address\n\nAddress: ${address}\nLength: ${address.length} characters\nEncoding: Base58\n\n📍 This address is syntactically valid for Solana.`;
         }, { label: 'Solana Validator' }),
     },
     // ==================== WEI/GWEI/ETH CONVERTER ====================
@@ -159,12 +159,11 @@ export const blockchainTools: Tool[] = [
                 return `${whole}.${decimalPart}`.replace(/\.?0+$/, '');
             };
 
-            return `💎 Ethereum Unit Converter\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+            return `💎 Ethereum Unit Converter
 
 Input: ${valueStr} ${from}
 
 Conversions:
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Wei:     ${weiValue.toString()}
 Gwei:    ${formatUnit(weiValue, 10n ** 9n, 9)}
 Szabo:   ${formatUnit(weiValue, 10n ** 12n, 12)}
@@ -217,7 +216,7 @@ Ether:   ${formatUnit(weiValue, 10n ** 18n, 18)}
                 '354': 'Polkadot (DOT)',
             };
 
-            let output = `🔑 HD Wallet Derivation Path\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nPath: ${path}\n\nBreakdown:\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n`;
+            let output = `🔑 HD Wallet Derivation Path\n\nPath: ${path}\n\nBreakdown:\n`;
 
             parts.forEach((part, i) => {
 
@@ -239,7 +238,7 @@ Ether:   ${formatUnit(weiValue, 10n ** 18n, 18)}
                 }
             });
 
-            output += `\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n📚 ' = Hardened derivation (more secure)\n📚 Non-hardened allows public key derivation`;
+            output += `\n📚 ' = Hardened derivation (more secure)\n📚 Non-hardened allows public key derivation`;
 
             return output;
         }, { label: 'HD Wallet Path' }),
@@ -261,7 +260,7 @@ Ether:   ${formatUnit(weiValue, 10n ** 18n, 18)}
             // Check word count
             const validCounts = [12, 15, 18, 24];
             if (!validCounts.includes(words.length)) {
-                return `   Invalid Mnemonic\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nWord count: ${words.length}\nExpected: 12, 15, 18, or 24 words`;
+                return `   Invalid Mnemonic\n\nWord count: ${words.length}\nExpected: 12, 15, 18, or 24 words`;
             }
 
             // Validate using the library
@@ -272,9 +271,9 @@ Ether:   ${formatUnit(weiValue, 10n ** 18n, 18)}
                 const seedHex = await BlockchainUtils.mnemonicToSeed(mnemonic);
                 const seedPreview = seedHex.slice(0, 32) + '...' + seedHex.slice(-16);
 
-                return `  Valid BIP39 Mnemonic\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nWords: ${words.length}\nEntropy: ${words.length === 12 ? 128 : words.length === 15 ? 160 : words.length === 18 ? 192 : 256} bits\nChecksum:   Valid\n\nSeed Preview:\n${seedPreview}\n\n⚠️ Never share your mnemonic with anyone!`;
+                return `  Valid BIP39 Mnemonic\n\nWords: ${words.length}\nEntropy: ${words.length === 12 ? 128 : words.length === 15 ? 160 : words.length === 18 ? 192 : 256} bits\nChecksum:   Valid\n\nSeed Preview:\n${seedPreview}\n\n⚠️ Never share your mnemonic with anyone!`;
             } else {
-                return `   Invalid Mnemonic\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nThe mnemonic phrase is invalid.\n\nPossible issues:\n• One or more words are not in the BIP39 wordlist\n• The checksum is incorrect\n• Words may be misspelled`;
+                return `   Invalid Mnemonic\n\nThe mnemonic phrase is invalid.\n\nPossible issues:\n• One or more words are not in the BIP39 wordlist\n• The checksum is incorrect\n• Words may be misspelled`;
             }
         }, { label: 'Mnemonic Validator' }),
     },
@@ -319,7 +318,7 @@ Ether:   ${formatUnit(weiValue, 10n ** 18n, 18)}
                 }
             }
 
-            return `🔒 EIP-55 Checksummed Address\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nOriginal:\n${inputs.address}\n\nChecksummed:\n${checksummed}\n\n  This format helps prevent sending to wrong addresses due to typos.`;
+            return `🔒 EIP-55 Checksummed Address\n\nOriginal:\n${inputs.address}\n\nChecksummed:\n${checksummed}\n\n  This format helps prevent sending to wrong addresses due to typos.`;
         }, { label: 'ETH Checksum' }),
     },
 ];

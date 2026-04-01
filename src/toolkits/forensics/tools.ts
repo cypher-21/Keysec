@@ -1090,7 +1090,7 @@ export const forensicsTools: Tool[] = [
             };
 
             if (mode === 'all') {
-                let result = 'File Signature Reference\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
+                let result = 'File Signature Reference\n\n';
                 Object.entries(signatures).forEach(([key, sig]) => {
                     result += `  ${key.toUpperCase()}\n`;
                     result += `   Hex: ${sig.hex}\n`;
@@ -1127,7 +1127,7 @@ export const forensicsTools: Tool[] = [
                     return `No matching file signature found for: ${hexInput}\n\nTip: Try the first 4-16 bytes of the file header`;
                 }
 
-                return `File Signature Identification\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nInput: ${hexInput}\n\nMatches found:\n\n${matches.join('\n\n')}`;
+                return `File Signature Identification\n\nInput: ${hexInput}\n\nMatches found:\n\n${matches.join('\n\n')}`;
             }
 
             // Default: lookup mode
@@ -1136,7 +1136,7 @@ export const forensicsTools: Tool[] = [
                 return `Unknown file type: ${fileType}`;
             }
 
-            return `File Signature: ${fileType.toUpperCase()}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+            return `File Signature: ${fileType.toUpperCase()}
 
 Magic Bytes (Hex):
 ${sig.hex}
@@ -1155,7 +1155,7 @@ ${sig.mime}
 Description:
 ${sig.description}
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 💡 Tip: Use "Identify from Hex" mode to detect file type from raw bytes`;
         }, { timeoutMs: 2000, label: 'File Signature Lookup' }),
     },

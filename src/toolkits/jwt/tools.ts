@@ -189,7 +189,7 @@ export const jwtTools: Tool[] = [
             const now = Math.floor(Date.now() / 1000);
 
             let output = isValid ? 'SIGNATURE VALID\n' : 'SIGNATURE INVALID\n';
-            output += '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
+            output += '\n';
 
             if (payload.exp) {
                 const expired = payload.exp < now;
@@ -272,7 +272,7 @@ export const jwtTools: Tool[] = [
             const now = Math.floor(Date.now() / 1000);
 
             let output = isValid ? '  SIGNATURE VALID\n' : '   SIGNATURE INVALID\n';
-            output += '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
+            output += '\n';
 
             if (payload.exp) {
                 const expired = payload.exp < now;
@@ -308,7 +308,7 @@ export const jwtTools: Tool[] = [
             const pem = await jwkToPem(jwk, isPublic);
 
             let output = `JWK → PEM Conversion\n`;
-            output += '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
+            output += '\n';
             output += `Key Type: ${jwk.kty}\n`;
             output += `Key Usage: ${isPublic ? 'Public' : 'Private'}\n`;
             if (jwk.crv) output += `Curve: ${jwk.crv}\n`;
@@ -339,7 +339,7 @@ export const jwtTools: Tool[] = [
             const jwk = await pemToJwk(pem);
 
             let output = `PEM → JWK Conversion\n`;
-            output += '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
+            output += '\n';
             output += `Key Type: ${jwk.kty}\n`;
             output += `Key Usage: ${jwk.d ? 'Private' : 'Public'}\n`;
             if (jwk.crv) output += `Curve: ${jwk.crv}\n`;
