@@ -13,6 +13,7 @@ import { useToolsLayout } from '../tools-layout-context';
 // Lazy-load heavy components only used for specific tools
 const JWTInteractive = dynamic(() => import('@/toolkits/jwt/jwt-interactive').then(m => ({ default: m.JWTInteractive })));
 const JWTEncode = dynamic(() => import('@/toolkits/jwt/jwt-encode').then(m => ({ default: m.JWTEncode })));
+const DiffViewer = dynamic(() => import('@/toolkits/developer/diff-viewer').then(m => ({ default: m.DiffViewer })));
 
 interface ToolPageClientProps {
     toolId: string;
@@ -73,6 +74,14 @@ export function ToolPageClient({ toolId }: ToolPageClientProps) {
                     toolName={selectedTool.name}
                     toolDescription={selectedTool.description}
                 />
+            ) : selectedTool.customComponent === 'diff-viewer' ? (
+                <DiffViewer
+                    key={selectedTool.id}
+                    onMenuToggle={toggleSidebar}
+                    toolId={selectedTool.id}
+                    toolName={selectedTool.name}
+                    toolDescription={selectedTool.description}
+                />
             ) : (
                 <ToolExecutor
                     tool={selectedTool}
@@ -86,3 +95,4 @@ export function ToolPageClient({ toolId }: ToolPageClientProps) {
         </>
     );
 }
+

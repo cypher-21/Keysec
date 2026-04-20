@@ -22,53 +22,17 @@ import {
 } from './utils';
 
 
-import { computeDiff, formatDiff } from './utils'; // Ensure this is imported or added to utils
-
 export const developerTools: Tool[] = [
     // ==================== ADVANCED TEXT DIFF ====================
     {
         id: 'advanced-diff',
-        name: 'Advanced Text Diff',
+        name: 'Text Difference',
         description: 'Compare two texts with high-precision highlighting and multiple view modes',
         category: 'developer',
         keywords: ['diff', 'compare', 'changes', 'git', 'patch', 'side-by-side'],
-        inputs: [
-            { name: 'original', type: 'textarea', label: 'Original Text', placeholder: 'Paste original version...', required: true, validation: { maxLength: 200000 } },
-            { name: 'modified', type: 'textarea', label: 'Modified Text', placeholder: 'Paste modified version...', required: true, validation: { maxLength: 200000 } },
-            {
-                name: 'viewMode',
-                type: 'select',
-                label: 'View Mode',
-                defaultValue: 'unified',
-                options: [
-                    { label: 'Unified (Classic)', value: 'unified' },
-                    { label: 'Side-by-Side', value: 'split' },
-                ]
-            },
-            {
-                name: 'ignoreWhitespace',
-                type: 'checkbox',
-                label: 'Ignore Whitespace',
-                defaultValue: false
-            }
-        ],
-        execute: async (inputs) => wrapTool(() => {
-            const original = S(inputs.original);
-            const modified = S(inputs.modified);
-            const viewMode = S(inputs.viewMode, 'unified');
-            // Note: whitespace ignore logic would need to be implemented in computeDiff or pre-processing
-
-            // This assumes computeDiff and formatDiff are robust enough or will be updated.
-            // For now, we reuse the existing utils but might need to enhance them if strictly required.
-            // Based on plan, we are replacing the basic one. 
-            // In a real advanced implementation, we might send back JSON to a custom component.
-            // But since we are text-based for now, we produce a rich text diff.
-
-            const diff = computeDiff(original, modified);
-            const formatted = formatDiff(diff, viewMode === 'split' ? 'side-by-side' : 'unified');
-
-            return formatted;
-        }, { label: 'Compare Text' }),
+        customComponent: 'diff-viewer',
+        inputs: [],
+        execute: async () => ({ success: true, output: '' }),
     },
     // ==================== CODE MINIFIER ====================
     {

@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { Copy, CheckCircle, AlertCircle, Play, RotateCcw, Download, Star, Share2, Plus, Minus } from 'lucide-react';
 import { CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { ResizableSplit } from '@/components/ui/resizable-split';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
@@ -817,7 +818,7 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
     >
       {/* Mobile Navigation Header */}
       <div
-        className="lg:hidden bg-card border-b px-4 py-3 flex items-center gap-3 animate-fade-in"
+        className="lg:hidden bg-card border-b px-4 py-2 flex items-center gap-3 animate-fade-in"
       >
         {/* Back button removed */}
         <h2 className="text-lg font-semibold truncate">{tool.name}</h2>
@@ -853,10 +854,10 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
 
       {/* Desktop Header */}
       <div
-        className="hidden lg:block p-6 border-b animate-fade-in"
+        className="hidden lg:block px-6 py-3 border-b animate-fade-in"
       >
-        <div className="flex items-center justify-between mb-2">
-          <h2 className="text-2xl font-bold">{tool.name}</h2>
+        <div className="flex items-center justify-between mb-1">
+          <h2 className="text-xl font-bold">{tool.name}</h2>
           <div className="flex items-center gap-2">
 
             <Button
@@ -900,12 +901,12 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
             </div>
           </div>
         </div>
-        <p className="text-muted-foreground">{tool.description}</p>
+        <p className="text-sm text-muted-foreground">{tool.description}</p>
       </div>
 
       {/* Main Content */}
       <div
-        className="relative flex-1 overflow-hidden flex flex-col md:flex-row min-h-0 animate-fade-in"
+        className="relative flex-1 overflow-hidden flex flex-col min-h-0 animate-fade-in"
       >
         {isHeavyTool && isLoading && (
           <div className="absolute inset-0 z-10 bg-background/80 backdrop-blur-sm flex items-center justify-center">
@@ -915,13 +916,14 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
             </div>
           </div>
         )}
+        <ResizableSplit defaultPercent={50} minPercent={25} maxPercent={75}>
         {/* Input Section */}
         <div
-          className="flex-1 border-b md:border-b-0 md:border-r border-border/50 p-4 flex flex-col min-h-0"
+          className="flex-1 p-4 flex flex-col min-h-0"
         >
           <CardHeader className="p-0">
             <div
-              className="px-4 py-3 min-h-[64px] flex items-center justify-between"
+              className="px-4 py-2 min-h-[48px] flex items-center justify-between"
             >
               <div>
                 <CardTitle className="text-lg">Input</CardTitle>
@@ -1014,7 +1016,7 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
           className="flex-1 p-4 flex flex-col min-h-0"
         >
           <CardHeader className="p-0">
-            <div className="px-4 py-3 min-h-[64px] flex items-center justify-between gap-3">
+            <div className="px-4 py-2 min-h-[48px] flex items-center justify-between gap-3">
               <div>
                 <CardTitle className="text-lg">Output</CardTitle>
                 <CardDescription>
@@ -1175,6 +1177,7 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
 
           </CardContent>
         </div>
+        </ResizableSplit>
       </div>
     </div>
   );
