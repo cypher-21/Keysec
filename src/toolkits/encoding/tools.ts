@@ -28,7 +28,12 @@ export const encodingTools: Tool[] = [
         category: 'encoding',
         keywords: ['base64', 'encode', 'b64'],
         inputs: [{ name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to encode...', required: true, validation: { maxLength: 100000 } }],
-        execute: async (inputs) => wrapTool(() => btoa(unescape(encodeURIComponent(S(inputs.text)))), { label: 'Base64 Encode' }),
+        execute: async (inputs) => wrapTool(() => {
+            const bytes = new TextEncoder().encode(S(inputs.text));
+            let binary = '';
+            for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+            return btoa(binary);
+        }, { label: 'Base64 Encode' }),
     },
     {
         id: 'base64-decode',
@@ -163,7 +168,7 @@ export const encodingTools: Tool[] = [
                 // No delimiter: strip ALL whitespace, 0x prefixes, \x prefixes, commas, colons
                 hex = hex.replace(/\\x/gi, '').replace(/0x/gi, '').replace(/[\s,:;\-]+/g, '');
                 hexParts = [];
-                for (let i = 0; i < hex.length; i += 2) hexParts.push(hex.substr(i, 2));
+                for (let i = 0; i < hex.length; i += 2) hexParts.push(hex.slice(i, i + 2));
             }
             // Always clean individual parts
             const bytes = hexParts.map(h => {
@@ -234,7 +239,7 @@ export const encodingTools: Tool[] = [
             } else {
                 const clean = S(inputs.text).replace(/\s/g, '');
                 parts = [];
-                for (let i = 0; i < clean.length; i += 8) parts.push(clean.substr(i, 8));
+                for (let i = 0; i < clean.length; i += 8) parts.push(clean.slice(i, i + 8));
             }
             return parts.map(b => String.fromCharCode(parseInt(b.trim(), 2))).join('');
         }, { label: 'Binary Decode' }),
@@ -420,7 +425,7 @@ export const encodingTools: Tool[] = [
             let bits = '', result = '';
             for (const byte of bytes) bits += byte.toString(2).padStart(8, '0');
             while (bits.length % 5) bits += '0';
-            for (let i = 0; i < bits.length; i += 5) result += alphabet[parseInt(bits.substr(i, 5), 2)];
+            for (let i = 0; i < bits.length; i += 5) result += alphabet[parseInt(bits.slice(i, i + 5), 2)];
             while (result.length % 8) result += '=';
             return result;
         }, { label: 'Base32 Encode' }),
@@ -447,7 +452,7 @@ export const encodingTools: Tool[] = [
                 let bits = '';
                 for (const char of clean) bits += alphabet.indexOf(char).toString(2).padStart(5, '0');
                 const bytes = [];
-                for (let i = 0; i + 8 <= bits.length; i += 8) bytes.push(parseInt(bits.substr(i, 8), 2));
+                for (let i = 0; i + 8 <= bits.length; i += 8) bytes.push(parseInt(bits.slice(i, i + 8), 2));
                 return new TextDecoder().decode(new Uint8Array(bytes));
             };
 
@@ -673,7 +678,7 @@ export const encodingTools: Tool[] = [
             const input = S(inputs.text).replace(/[\s\r\n]+/g, '');
             const bytes: number[] = [];
             for (let i = 0; i < input.length; i += 5) {
-                const chunk = input.substr(i, 5);
+                const chunk = input.slice(i, i + 5);
                 const chunkLen = chunk.length;
                 // Pad chunk to 5 chars with 'u' (highest ASCII85 char = 117)
                 let padded = chunk;
@@ -996,6 +1001,7 @@ export const encodingTools: Tool[] = [
         description: 'View an image from a Base64 string',
         category: 'encoding',
         keywords: ['base64', 'image', 'view', 'decode', 'picture'],
+        recipeCompatible: false,
         inputs: [
             {
                 name: 'text',
@@ -1045,6 +1051,7 @@ export const encodingTools: Tool[] = [
         description: 'Convert an image file to a Base64 string',
         category: 'encoding',
         keywords: ['image', 'base64', 'convert', 'encode'],
+        recipeCompatible: false,
         inputs: [
             {
                 name: 'file',

@@ -1,8 +1,9 @@
-"use client";
-
 /**
  * JSON-LD Structured Data for SEO
  * Provides Schema.org markup for better search engine understanding
+ * 
+ * NOTE: This is a SERVER component — no "use client" directive.
+ * Structured data must be server-rendered to be visible to crawlers.
  */
 
 export function StructuredData() {
@@ -49,12 +50,7 @@ export function StructuredData() {
             "QR Code Reader",
             "Barcode Reader"
         ],
-        "screenshot": `${baseUrl}/icons/icon-512.png`,
-        "aggregateRating": {
-            "@type": "AggregateRating",
-            "ratingValue": "5",
-            "ratingCount": "100"
-        }
+        "screenshot": `${baseUrl}/icons/icon-512.png`
     };
 
     const softwareSchema = {

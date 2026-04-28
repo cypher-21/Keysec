@@ -1,6 +1,7 @@
 import { Tool, ToolResult } from '@/types';
 import { appVersion } from '@/lib/version';
 import { Telemetry } from '@/lib/telemetry';
+import { getToolById } from '@/core/registry';
 
 export interface RecipeOperation {
   id: string;
@@ -66,7 +67,7 @@ export class RecipeEngine {
    */
   async executeRecipe(recipe: Recipe, input: string, autoBake: boolean = true, signal?: AbortSignal): Promise<RecipeExecution> {
     const startTime = performance.now();
-    const executionId = `exec_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    const executionId = `exec_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
 
     const execution: RecipeExecution = {
       id: executionId,
@@ -289,7 +290,7 @@ export class RecipeEngine {
    */
   createEmptyRecipe(): Recipe {
     return {
-      id: `recipe_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+      id: `recipe_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`,
       name: 'New Recipe',
       description: '',
       operations: [],
@@ -306,7 +307,7 @@ export class RecipeEngine {
    */
   addOperationToRecipe(recipe: Recipe, tool: Tool, position?: number, initialInputs?: Record<string, unknown>): RecipeOperation {
     const operation: RecipeOperation = {
-      id: `op_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+      id: `op_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`,
       toolId: tool.id,
       tool,
       inputs: { ...this.getDefaultInputs(tool), ...initialInputs },
@@ -423,8 +424,11 @@ export class RecipeEngine {
     // Remove undefined values and minify
     const json = JSON.stringify(compact, (_, v) => v === undefined ? undefined : v);
 
-    // Base64 encode (URL-safe variant)
-    const base64 = btoa(unescape(encodeURIComponent(json)))
+    // Base64 encode (URL-safe variant) — using TextEncoder instead of deprecated unescape()
+    const bytes = new TextEncoder().encode(json);
+    let binary = '';
+    for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+    const base64 = btoa(binary)
       .replace(/\+/g, '-')
       .replace(/\//g, '_')
       .replace(/=+$/, '');
@@ -441,7 +445,11 @@ export class RecipeEngine {
       let base64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
       while (base64.length % 4) base64 += '=';
 
-      const json = decodeURIComponent(escape(atob(base64)));
+      // Decode Base64 to bytes and then to UTF-8 — using TextDecoder instead of deprecated escape()
+      const binaryStr = atob(base64);
+      const bytesArr = new Uint8Array(binaryStr.length);
+      for (let i = 0; i < binaryStr.length; i++) bytesArr[i] = binaryStr.charCodeAt(i);
+      const json = new TextDecoder().decode(bytesArr);
       const compact = JSON.parse(json);
 
       if (!compact.n || !Array.isArray(compact.o)) {
@@ -449,7 +457,7 @@ export class RecipeEngine {
       }
 
       const recipe: Recipe = {
-        id: `recipe_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        id: `recipe_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`,
         name: compact.n,
         description: compact.d,
         operations: compact.o.map((op: { t: string; i: Record<string, unknown>; e?: boolean }, index: number) => {
@@ -458,7 +466,7 @@ export class RecipeEngine {
             throw new Error(`Unknown tool: ${op.t}`);
           }
           return {
-            id: `op_${Date.now()}_${index}_${Math.random().toString(36).substr(2, 5)}`,
+            id: `op_${Date.now()}_${index}_${Math.random().toString(36).slice(2, 7)}`,
             toolId: op.t,
             tool,
             inputs: op.i || {},
@@ -507,10 +515,7 @@ export class RecipeEngine {
    * Find tool by ID from registry
    */
   private findToolById(toolId: string): Tool | undefined {
-    // Import at runtime to avoid circular dependency
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { allTools } = require('@/core/registry');
-    return allTools.find((t: Tool) => t.id === toolId);
+    return getToolById(toolId);
   }
 
   /**

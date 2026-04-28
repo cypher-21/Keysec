@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { HelpCircle, Keyboard, Book, Zap, Shield, Code, Palette, Lock, Github, Coffee, Linkedin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -300,6 +301,17 @@ export function HelpDialog({ children }: HelpDialogProps) {
                     <Coffee className="w-4 h-4 text-orange-500" />
                     Buy me a coffee
                   </a>
+                </div>
+
+                {/* Legal Links */}
+                <div className="flex items-center gap-4 text-xs text-muted-foreground mt-2">
+                  <Link href="/privacy" className="hover:text-foreground transition-colors hover:underline">
+                    Privacy Policy
+                  </Link>
+                  <span>&bull;</span>
+                  <Link href="/terms" className="hover:text-foreground transition-colors hover:underline">
+                    Terms of Service
+                  </Link>
                 </div>
               </div>
             </motion.div>

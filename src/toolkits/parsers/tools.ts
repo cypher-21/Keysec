@@ -16,6 +16,7 @@ export const parsersTools: Tool[] = [
         description: 'Convert JSON data to YAML format',
         category: 'parsers',
         keywords: ['json', 'yaml', 'yml', 'convert', 'transform'],
+        recipeCompatible: true,
         inputs: [{ name: 'text', type: 'textarea', label: 'JSON Input', placeholder: 'Paste JSON here...', required: true, validation: { maxLength: 500000 } }],
         execute: async (inputs) => wrapTool(() => {
             const json = S(inputs.text);
@@ -130,6 +131,7 @@ export const parsersTools: Tool[] = [
         description: 'Prettify or minify JSON data',
         category: 'parsers',
         keywords: ['json', 'format', 'pretty', 'minify', 'beautify'],
+        recipeCompatible: true,
         inputs: [
             { name: 'text', type: 'textarea', label: 'JSON Input', placeholder: 'Paste JSON here...', required: true, validation: { maxLength: 500000 } },
             { name: 'pretty', type: 'checkbox', label: 'Pretty Print (uncheck to minify)', defaultValue: true },

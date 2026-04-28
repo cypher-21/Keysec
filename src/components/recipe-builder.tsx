@@ -44,7 +44,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select } from '@/components/ui/select';
 import { Tool } from '@/types';
-import { Recipe, RecipeOperation, RecipeEngine, RecipeExecution } from '@/core/recipe';
+import { Recipe, RecipeOperation, RecipeEngine, RecipeExecution, getRecipeCompatibleCategories, isToolRecipeCompatible } from '@/core/recipe';
 import { allTools, categories as allCategories } from '@/core/registry';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -125,12 +125,9 @@ export function RecipeBuilder({
   // Get recent tools mapped to actual tool objects
 
 
-  // Get recipe-safe categories (exclude informational tools and recipe-incompatible tools)
+  // Get recipe-safe categories via centralized compatibility system
   const recipeSafeCategories = useMemo(() => {
-    return allCategories.map(cat => ({
-      ...cat,
-      tools: cat.tools.filter(tool => !tool.informational && tool.recipeCompatible !== false)
-    })).filter(cat => cat.tools.length > 0);
+    return getRecipeCompatibleCategories(allCategories);
   }, []);
 
   const visibleTools = useMemo(() => recipeSafeCategories.flatMap((c) => c.tools), [recipeSafeCategories]);
@@ -158,11 +155,11 @@ export function RecipeBuilder({
     return { allFiltered, perCategory };
   }, [searchQuery, recipeSafeCategories]);
 
-  // Get recent tools
+  // Get recent tools (filtered through centralized recipe compatibility)
   const recentTools = useMemo(() => {
     return recentToolIds
       .map(id => allTools.find(t => t.id === id))
-      .filter((t): t is Tool => t !== undefined && !t.informational && t.recipeCompatible !== false)
+      .filter((t): t is Tool => t !== undefined && isToolRecipeCompatible(t))
       .slice(0, 5);
   }, [recentToolIds]);
 

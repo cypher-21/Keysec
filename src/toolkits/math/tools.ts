@@ -22,6 +22,7 @@ export const mathTools: Tool[] = [
         description: 'Perform arithmetic on numbers larger than JavaScript limits',
         category: 'math',
         keywords: ['math', 'big', 'number', 'calculator', 'arithmetic', 'precision'],
+        recipeCompatible: false,
         inputs: [
             { name: 'a', type: 'text', label: 'Number A', placeholder: 'Enter first large number', required: true, validation: { maxLength: 10000 } },
             {
@@ -51,6 +52,7 @@ export const mathTools: Tool[] = [
         description: 'Calculate mod, inverse mod, GCD, and LCM',
         category: 'math',
         keywords: ['math', 'modulo', 'modular', 'arithmetic', 'gcd', 'lcm', 'inverse', 'cryptography'],
+        recipeCompatible: false,
         inputs: [
             { name: 'a', type: 'text', label: 'Number A', placeholder: 'Enter integer', required: true, validation: { maxLength: 10000 } },
             {

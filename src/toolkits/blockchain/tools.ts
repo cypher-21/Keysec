@@ -16,6 +16,7 @@ export const blockchainTools: Tool[] = [
         description: 'Validate Bitcoin addresses (Base58Check, Bech32)',
         category: 'blockchain',
         keywords: ['bitcoin', 'btc', 'address', 'validate', 'base58', 'bech32'],
+        recipeCompatible: false,
         inputs: [
             { name: 'address', type: 'text', label: 'Address', placeholder: '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa', required: true, validation: { maxLength: 100 } },
         ],
@@ -33,6 +34,7 @@ export const blockchainTools: Tool[] = [
         description: 'Validate Ethereum addresses with EIP-55 checksum verification',
         category: 'blockchain',
         keywords: ['ethereum', 'eth', 'address', 'validate', 'checksum', 'eip55'],
+        recipeCompatible: false,
         inputs: [
             { name: 'address', type: 'text', label: 'Address', placeholder: '0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb', required: true, validation: { maxLength: 42 } },
         ],

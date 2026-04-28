@@ -125,7 +125,7 @@ ${data.result?.error ? `**Error:** ${data.result.error}` : ''}
 export function generateShareableLink(config: ToolConfiguration): string {
   const encoded = btoa(JSON.stringify(config));
   const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
-  return `${baseUrl}/?tool=${config.toolId}&config=${encoded}`;
+  return `${baseUrl}/tools/${config.toolId}?config=${encoded}`;
 }
 
 /**

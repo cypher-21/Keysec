@@ -30,6 +30,7 @@ export const aiTools: Tool[] = [
         description: 'Count tokens for GPT, Claude, and Gemini models (LLM cost estimator)',
         category: 'ai',
         keywords: ['token', 'count', 'gpt', 'claude', 'gemini', 'llm', 'cost', 'openai', 'anthropic', 'google'],
+        recipeCompatible: true,
         heavy: true,
         inputs: [
             {
@@ -205,6 +206,7 @@ ${SEPARATOR}
         description: 'Clean and normalize prompts for LLM usage (remove excess whitespace, dedent)',
         category: 'ai',
         keywords: ['prompt', 'clean', 'normalize', 'llm', 'whitespace', 'format'],
+        recipeCompatible: true,
         inputs: [
             {
                 name: 'prompt',

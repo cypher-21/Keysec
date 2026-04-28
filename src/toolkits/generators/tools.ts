@@ -17,6 +17,7 @@ export const generatorsTools: Tool[] = [
         description: 'Generate secure random passwords with customizable options',
         category: 'generators',
         keywords: ['password', 'generate', 'random', 'secure', 'generator'],
+        recipeCompatible: false,
         inputs: [
             { name: 'length', type: 'number', label: 'Length', defaultValue: 16, min: 4, max: 128, required: true },
             { name: 'lowercase', type: 'checkbox', label: 'Lowercase (a-z)', defaultValue: true },
@@ -163,6 +164,7 @@ export const generatorsTools: Tool[] = [
         description: 'Calculate Shannon entropy of text',
         category: 'generators',
         keywords: ['entropy', 'calculate', 'shannon', 'randomness', 'information'],
+        recipeCompatible: true,
         inputs: [{ name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to calculate entropy...', required: true, validation: { maxLength: 100000 } }],
         execute: async (inputs) => wrapTool(() => {
             const entropy = Generators.calculateEntropy(S(inputs.text));

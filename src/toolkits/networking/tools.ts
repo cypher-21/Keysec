@@ -17,6 +17,7 @@ export const networkingTools: Tool[] = [
         description: 'Parse URL into components',
         category: 'networking',
         keywords: ['url', 'parse', 'components', 'decode'],
+        recipeCompatible: false,
         inputs: [{ name: 'text', type: 'textarea', label: 'URL', placeholder: 'https://example.com/path?key=value', required: true, validation: { pattern: '^https?:\\/\\/.+', message: 'Must be a valid URL starting with http:// or https://' } }],
         execute: async (inputs) => wrapTool(() => {
             const parsed = NetworkingUtils.parseURL(S(inputs.text));
@@ -67,6 +68,7 @@ export const networkingTools: Tool[] = [
         description: 'Build raw HTTP requests with custom headers and body',
         category: 'networking',
         keywords: ['http', 'request', 'build', 'raw', 'headers', 'post', 'get', 'api'],
+        recipeCompatible: false,
         inputs: [
             {
                 name: 'method',

@@ -1,4 +1,4 @@
-﻿export const BASE64_ALPHABETS = {
+export const BASE64_ALPHABETS = {
   standard: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=',
   urlSafe: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_',  // hyphen before underscore, both at end after full alphabet
   filenameSafe: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+-=',
@@ -190,7 +190,11 @@ export class EncodingFunctions {
       if (!input) {
         throw new Error('Input cannot be empty');
       }
-      return btoa(unescape(encodeURIComponent(input)));
+      // Use TextEncoder instead of deprecated unescape()
+      const bytes = new TextEncoder().encode(input);
+      let binary = '';
+      for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+      return btoa(binary);
     } catch (error) {
       if (error instanceof Error && error.message.includes('Input cannot be empty')) {
         throw error;

@@ -9,10 +9,14 @@ export const metadata: Metadata = {
         "data workflow", "transformation chain", "auto bake",
         "keysec recipes", "cryptography pipeline", "encoding pipeline"
     ],
+    alternates: {
+        canonical: "https://keysec.in/recipes",
+    },
     openGraph: {
         title: "KeySec Recipe Builder - Chain Tools Together",
         description: "Build multi-step data transformation pipelines by chaining encoding, decoding, and cryptography tools.",
         type: "website",
+        siteName: "KeySec",
     },
 };
 

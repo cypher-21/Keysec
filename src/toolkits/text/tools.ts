@@ -20,6 +20,7 @@ export const textTools: Tool[] = [
         description: 'Convert text to various cases',
         category: 'text',
         keywords: ['case', 'camel', 'snake', 'pascal', 'kebab', 'convert'],
+        recipeCompatible: true,
         inputs: [
             { name: 'text', type: 'textarea', label: 'Input', placeholder: 'hello world', required: true, validation: { maxLength: 100000 } },
             {
@@ -237,6 +238,7 @@ export const textTools: Tool[] = [
         description: 'Remove duplicate lines from text',
         category: 'text',
         keywords: ['remove', 'duplicate', 'lines', 'unique'],
+        recipeCompatible: true,
         inputs: [
             { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'One line per entry', required: true, validation: { maxLength: 500000 } },
             { name: 'caseSensitive', type: 'checkbox', label: 'Case Sensitive', defaultValue: true }

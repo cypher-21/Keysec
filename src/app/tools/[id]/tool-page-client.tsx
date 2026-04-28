@@ -3,11 +3,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { getToolById } from '@/core/registry';
 import { useRecentTools } from '@/hooks/use-recent-tools';
 import { ToolExecutor } from '@/components/tool-executor';
-import { ToolStructuredData } from '@/components/tool-structured-data';
 import { useToolsLayout } from '../tools-layout-context';
 
 // Lazy-load heavy components only used for specific tools
@@ -21,12 +20,29 @@ interface ToolPageClientProps {
 
 export function ToolPageClient({ toolId }: ToolPageClientProps) {
     const router = useRouter();
+    const searchParams = useSearchParams();
     const { toggleSidebar } = useToolsLayout();
     const [toolInput, setToolInput] = useState('');
     const { addRecentTool } = useRecentTools();
 
     // Get the tool from registry
     const selectedTool = useMemo(() => getToolById(toolId) || null, [toolId]);
+
+    // Parse shared config from URL query params (?config=<base64>)
+    const sharedInputs = useMemo(() => {
+        const configEncoded = searchParams.get('config');
+        if (!configEncoded) return undefined;
+        try {
+            const decoded = atob(configEncoded);
+            const parsed = JSON.parse(decoded);
+            if (parsed && typeof parsed === 'object' && parsed.inputs) {
+                return parsed.inputs as Record<string, unknown>;
+            }
+        } catch {
+            // Invalid config, ignore
+        }
+        return undefined;
+    }, [searchParams]);
 
     // Add to recent tools on mount
     useEffect(() => {
@@ -55,9 +71,6 @@ export function ToolPageClient({ toolId }: ToolPageClientProps) {
 
     return (
         <>
-            {/* Tool-specific structured data for SEO */}
-            <ToolStructuredData tool={selectedTool} />
-
             {selectedTool.customComponent === 'jwt-interactive' ? (
                 <JWTInteractive
                     key={selectedTool.id}
@@ -89,6 +102,7 @@ export function ToolPageClient({ toolId }: ToolPageClientProps) {
                     onBack={handleBackFromTool}
                     onMenuToggle={toggleSidebar}
                     initialInput={toolInput}
+                    initialInputs={sharedInputs}
                     onPrimaryInputChange={setToolInput}
                 />
             )}

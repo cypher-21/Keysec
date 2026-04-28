@@ -11,3 +11,9 @@ export {
     type RecipeExecution,
     type RecipeState,
 } from './engine';
+
+export {
+    isToolRecipeCompatible,
+    getRecipeCompatibleTools,
+    getRecipeCompatibleCategories,
+} from './compatibility';

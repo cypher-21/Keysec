@@ -16,6 +16,7 @@ export const certificatesTools: Tool[] = [
         description: 'Generate RSA public/private key pair',
         category: 'certificates',
         keywords: ['rsa', 'keygen', 'generate', 'public', 'private', 'key'],
+        recipeCompatible: false,
         inputs: [
             {
                 name: 'keySize', type: 'select', label: 'Key Size', defaultValue: 2048, options: [
@@ -444,6 +445,7 @@ Length: ${signature.byteLength} bytes (64 bytes for Ed25519)`;
         description: 'Encrypt data with ChaCha20-Poly1305 (modern authenticated encryption)',
         category: 'certificates',
         keywords: ['chacha20', 'poly1305', 'encrypt', 'aead', 'modern'],
+        recipeCompatible: false,
         inputs: [
             { name: 'plaintext', type: 'textarea', label: 'Plaintext', placeholder: 'Enter text to encrypt...', required: true, validation: { maxLength: 100000 } },
             { name: 'key', type: 'text', label: 'Key (32 bytes hex or password)', placeholder: '64-char hex or password', required: true, validation: { maxLength: 1000 } },

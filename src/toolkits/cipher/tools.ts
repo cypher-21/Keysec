@@ -25,6 +25,7 @@ export const cipherTools: Tool[] = [
         description: 'Encrypt/decrypt using Caesar cipher with custom shift',
         category: 'cipher',
         keywords: ['caesar', 'shift', 'rot', 'cipher'],
+        recipeCompatible: true,
         inputs: [
             { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to encrypt/decrypt...', required: true, validation: { maxLength: 50000 } },
             { name: 'shift', type: 'number', label: 'Shift Amount', defaultValue: 3, min: -25, max: 25 },
@@ -112,6 +113,7 @@ export const cipherTools: Tool[] = [
         description: 'Encrypt using Vigenère cipher',
         category: 'cipher',
         keywords: ['vigenere', 'encrypt', 'key', 'cipher'],
+        recipeCompatible: true,
         inputs: [
             { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to encrypt...', required: true, validation: { maxLength: 50000 } },
             { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter encryption key...', required: true, validation: { maxLength: 256, pattern: '^[a-zA-Z]+$', message: 'Key must contain only letters' } },

@@ -30,6 +30,7 @@ export const developerTools: Tool[] = [
         description: 'Compare two texts with high-precision highlighting and multiple view modes',
         category: 'developer',
         keywords: ['diff', 'compare', 'changes', 'git', 'patch', 'side-by-side'],
+        recipeCompatible: false,
         customComponent: 'diff-viewer',
         inputs: [],
         execute: async () => ({ success: true, output: '' }),
@@ -112,6 +113,7 @@ ${minified}
         description: 'Format and pretty-print JavaScript, HTML, CSS, and JSON',
         category: 'developer',
         keywords: ['beautify', 'format', 'pretty', 'javascript', 'html', 'css', 'json', 'indent'],
+        recipeCompatible: true,
         inputs: [
             {
                 name: 'code',

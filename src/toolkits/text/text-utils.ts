@@ -84,7 +84,7 @@ export class TextUtilities {
 
   static toTitleCase(input: string): string {
     return input.replace(/\w\S*/g, (txt) => 
-      txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase()
+      txt.charAt(0).toUpperCase() + txt.slice(1).toLowerCase()
     );
   }
 
@@ -303,7 +303,7 @@ export class TextUtilities {
 
   static truncateWords(input: string, maxLength: number): string {
     return input.split(' ')
-      .map(word => word.length > maxLength ? word.substr(0, maxLength) + '...' : word)
+      .map(word => word.length > maxLength ? word.slice(0, maxLength) + '...' : word)
       .join(' ');
   }
 

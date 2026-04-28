@@ -1,15 +1,17 @@
-"use client";
+/**
+ * Tool-specific JSON-LD Structured Data for SEO
+ * Provides Schema.org markup for individual tool pages
+ * 
+ * NOTE: This is a SERVER component — no "use client" directive.
+ * Structured data must be server-rendered to be visible to crawlers.
+ */
 
-import { Tool } from '@/types';
+import { Tool } from '@/core/types';
 
 interface ToolStructuredDataProps {
     tool: Tool;
 }
 
-/**
- * Tool-specific JSON-LD Structured Data for SEO
- * Provides Schema.org markup for individual tool pages
- */
 export function ToolStructuredData({ tool }: ToolStructuredDataProps) {
     const baseUrl = "https://keysec.in";
     const toolUrl = `${baseUrl}/tools/${tool.id}`;
@@ -71,6 +73,37 @@ export function ToolStructuredData({ tool }: ToolStructuredDataProps) {
         }
     };
 
+    const faqSchema = {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": `What is ${tool.name}?`,
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": tool.description
+                }
+            },
+            {
+                "@type": "Question",
+                "name": `Is the ${tool.name} tool free?`,
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Yes, all KeySec tools are completely free to use with 100% client-side processing. No sign-up required."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Is my data safe when using this tool?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Absolutely. All processing happens entirely in your browser. No data is ever sent to any server. Your inputs and outputs remain completely private."
+                }
+            }
+        ]
+    };
+
     return (
         <>
             <script
@@ -80,6 +113,10 @@ export function ToolStructuredData({ tool }: ToolStructuredDataProps) {
             <script
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(webPageSchema) }}
+            />
+            <script
+                type="application/ld+json"
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
             />
         </>
     );

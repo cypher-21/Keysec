@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import NProgress from 'nprogress';
 import { Tool } from '@/types';
 import { TopNavbar } from '@/components/TopNavbar';
@@ -20,6 +20,7 @@ import {
 
 export function HomeClient() {
     const router = useRouter();
+    const searchParams = useSearchParams();
     const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
@@ -32,6 +33,18 @@ export function HomeClient() {
 
     const searchItemRefs = useRef<(HTMLButtonElement | null)[]>([]);
     const mainScrollRef = useRef<HTMLDivElement>(null);
+
+    // Redirect legacy share URLs: /?tool=<id>&config=<base64> → /tools/<id>?config=<base64>
+    useEffect(() => {
+        const toolId = searchParams.get('tool');
+        if (toolId) {
+            const configParam = searchParams.get('config');
+            const redirectUrl = configParam
+                ? `/tools/${toolId}?config=${configParam}`
+                : `/tools/${toolId}`;
+            router.replace(redirectUrl);
+        }
+    }, [searchParams, router]);
 
     // Reset scroll and selection when search query changes
     useEffect(() => {

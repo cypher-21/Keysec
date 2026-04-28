@@ -16,6 +16,7 @@ export const passwordHashingTools: Tool[] = [
         description: 'Hash passwords with bcrypt (industry standard)',
         category: 'password-hashing',
         keywords: ['bcrypt', 'password', 'hash', 'secure', 'salt'],
+        recipeCompatible: true,
         inputs: [
             { name: 'text', type: 'textarea', label: 'Password', placeholder: 'Enter password to hash...', required: true, validation: { maxLength: 1000 } },
             { name: 'rounds', type: 'number', label: 'Cost Factor (rounds)', defaultValue: 10, min: 4, max: 15, required: true },

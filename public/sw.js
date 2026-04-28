@@ -1,4 +1,4 @@
-const CACHE_NAME = 'keysec-v1';
+const CACHE_NAME = 'keysec-v2';
 const STATIC_ASSETS = [
     '/',
     '/recipes',
@@ -32,12 +32,24 @@ self.addEventListener('activate', (event) => {
 });
 
 // Fetch event - serve from cache, fallback to network
+// IMPORTANT: Do NOT cache HTML pages — let Next.js handle those so crawlers
+// always see fresh server-rendered content.
 self.addEventListener('fetch', (event) => {
     // Skip non-GET requests
     if (event.request.method !== 'GET') return;
 
     // Skip external requests
     if (!event.request.url.startsWith(self.location.origin)) return;
+
+    const url = new URL(event.request.url);
+
+    // Don't cache API routes or HTML navigation requests
+    // HTML pages must always go to the network so crawlers see fresh SSR content
+    if (url.pathname.startsWith('/api/') ||
+        event.request.mode === 'navigate' ||
+        event.request.headers.get('accept')?.includes('text/html')) {
+        return;
+    }
 
     event.respondWith(
         caches.match(event.request).then((cachedResponse) => {
@@ -59,8 +71,8 @@ self.addEventListener('fetch', (event) => {
 
             // Not in cache, fetch from network
             return fetch(event.request).then((response) => {
-                // Cache successful responses
-                if (response.ok) {
+                // Only cache static assets (JS, CSS, images, fonts)
+                if (response.ok && isStaticAsset(url.pathname)) {
                     const responseClone = response.clone();
                     caches.open(CACHE_NAME).then((cache) => {
                         cache.put(event.request, responseClone);
@@ -69,7 +81,6 @@ self.addEventListener('fetch', (event) => {
                 return response;
             }).catch(() => {
                 // Network failed and not in cache
-                // Return offline fallback for navigation requests
                 if (event.request.mode === 'navigate') {
                     return caches.match('/');
                 }
@@ -78,3 +89,12 @@ self.addEventListener('fetch', (event) => {
         })
     );
 });
+
+/**
+ * Check if a path looks like a static asset that should be cached.
+ * Only cache JS bundles, CSS, images, and fonts — NOT HTML pages.
+ */
+function isStaticAsset(pathname) {
+    return /\.(js|css|png|jpg|jpeg|gif|svg|ico|woff2?|ttf|eot|webp|avif)$/i.test(pathname) ||
+        pathname.startsWith('/_next/static/');
+}

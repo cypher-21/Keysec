@@ -12,6 +12,8 @@ export function ServiceWorkerRegistration() {
         if (typeof window === 'undefined') return;
         if (!('serviceWorker' in navigator)) return;
 
+        let intervalId: ReturnType<typeof setInterval> | null = null;
+
         // Register service worker
         const registerSW = async () => {
             try {
@@ -21,7 +23,7 @@ export function ServiceWorkerRegistration() {
                 });
 
                 // Check for updates periodically (every 60 minutes)
-                setInterval(() => {
+                intervalId = setInterval(() => {
                     registration.update().catch(() => {
                         // Silently ignore update errors
                     });
@@ -51,8 +53,13 @@ export function ServiceWorkerRegistration() {
             registerSW();
         } else {
             window.addEventListener('load', registerSW);
-            return () => window.removeEventListener('load', registerSW);
         }
+
+        // Cleanup: clear update-check interval and remove listener
+        return () => {
+            if (intervalId) clearInterval(intervalId);
+            window.removeEventListener('load', registerSW);
+        };
     }, []);
 
     return null;

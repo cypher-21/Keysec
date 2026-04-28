@@ -67,10 +67,7 @@ export const metadata: Metadata = {
   },
 
   alternates: {
-    canonical: "./",
-    languages: {
-      'en-US': '/en-US',
-    },
+    canonical: "/",
   },
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://keysec.in'),
   openGraph: {
@@ -130,9 +127,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning className={`${inter.variable} ${jetbrainsMono.variable}`} data-scroll-behavior="smooth">
-      <head>
-        <StructuredData />
-      </head>
+      <head />
       <body suppressHydrationWarning className={inter.className} data-no-hydrate>
         <Suspense fallback={null}>
           <TopProgressBar />
@@ -141,6 +136,7 @@ export default function RootLayout({
           defaultTheme="system"
           storageKey="keysec-theme"
         >
+          <StructuredData />
           {children}
           {/* Removed footer credit and external link */}
           <Toaster />

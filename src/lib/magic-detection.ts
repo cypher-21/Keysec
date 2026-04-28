@@ -742,7 +742,7 @@ function morseDecode(morse: string): string {
 function hexDecode(hex: string): string {
     let result = '';
     for (let i = 0; i < hex.length; i += 2) {
-        result += String.fromCharCode(parseInt(hex.substr(i, 2), 16));
+        result += String.fromCharCode(parseInt(hex.slice(i, i + 2), 16));
     }
     return result;
 }
@@ -750,7 +750,7 @@ function hexDecode(hex: string): string {
 function binaryDecode(binary: string): string {
     let result = '';
     for (let i = 0; i < binary.length; i += 8) {
-        result += String.fromCharCode(parseInt(binary.substr(i, 8), 2));
+        result += String.fromCharCode(parseInt(binary.slice(i, i + 8), 2));
     }
     return result;
 }
@@ -771,7 +771,7 @@ function base32Decode(input: string): string | null {
 
     let result = '';
     for (let i = 0; i + 8 <= bits.length; i += 8) {
-        const byte = parseInt(bits.substr(i, 8), 2);
+        const byte = parseInt(bits.slice(i, i + 8), 2);
         result += String.fromCharCode(byte);
     }
 

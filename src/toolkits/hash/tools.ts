@@ -16,6 +16,7 @@ export const hashTools: Tool[] = [
         example: 'Paste any text to generate its MD5 hash digest.',
         category: 'hash',
         keywords: ['md5', 'hash', 'digest', 'checksum'],
+        recipeCompatible: true,
         heavy: true,
         inputs: [
             { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to hash...', required: true, validation: { maxLength: 100000 } },
@@ -64,6 +65,7 @@ export const hashTools: Tool[] = [
         description: 'Identify hash type from hash string',
         category: 'hash',
         keywords: ['hash', 'identify', 'detect', 'type', 'md5', 'sha', 'bcrypt', 'analyze'],
+        recipeCompatible: true,
         inputs: [
             { name: 'text', type: 'textarea', label: 'Hash', placeholder: 'Paste hash to identify...', required: true, validation: { maxLength: 256 } },
         ],

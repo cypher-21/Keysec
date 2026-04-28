@@ -521,6 +521,7 @@ export const securityTools: Tool[] = [
         description: 'Generate lookalike Unicode characters for homograph attacks (for awareness/testing)',
         category: 'security',
         keywords: ['unicode', 'confusables', 'homograph', 'idn', 'punycode', 'lookalike', 'phishing'],
+        recipeCompatible: false,
         inputs: [
             { name: 'text', type: 'text', label: 'Input Text', placeholder: 'apple.com', required: true },
         ],
@@ -821,6 +822,7 @@ export const securityTools: Tool[] = [
         description: 'XML External Entity injection payloads (for authorized testing)',
         category: 'security',
         keywords: ['xxe', 'xml', 'external', 'entity', 'injection', 'dtd', 'oob'],
+        recipeCompatible: false,
         inputs: [
             { name: 'file', type: 'text', label: 'File to Read', placeholder: '/etc/passwd', defaultValue: '/etc/passwd' },
             { name: 'oobUrl', type: 'text', label: 'OOB Server URL (optional)', placeholder: 'http://attacker.com' },
