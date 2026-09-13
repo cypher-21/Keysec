@@ -502,6 +502,7 @@ ${ulids.join('\n')}`;
         description: 'Generate random or browser-specific User-Agent strings',
         category: 'developer',
         keywords: ['user-agent', 'ua', 'browser', 'randomizer', 'headers', 'http'],
+        recipeCompatible: false,
         inputs: [
             {
                 name: 'browserType', type: 'select', label: 'Browser Type', defaultValue: 'chrome', options: [

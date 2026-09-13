@@ -41,7 +41,7 @@ export const blockchainTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => {
             const result = BlockchainUtils.validateEthereumAddress(S(inputs.address));
             if (result.valid) {
-                return `  Valid Ethereum Address\n\nAddress: ${S(inputs.address)}\nChecksummed: ${result.checksummed ? '  Yes (EIP-55)' : '⚠️ No (lowercase/uppercase only)'}\n\n${result.checksummed ? '🔒 This address has valid checksum protection against typos.' : '⚠️ Consider using checksummed version for safety.'}`;
+                    return `  Valid Ethereum Address\n\nAddress: ${S(inputs.address)}\nChecksummed: ${result.checksummed ? '  Yes (EIP-55)' : '⚠️ No (lowercase/uppercase only)'}\n\n${result.checksummed ? '🔒 This address has valid checksum protection against typos.' : '⚠️ Consider using checksummed version for safety.'}`;
             }
             return `   Invalid Ethereum Address\n\nError: ${result.error}`;
         }, { label: 'Ethereum Validator' }),
@@ -53,6 +53,7 @@ export const blockchainTools: Tool[] = [
         example: 'Generate a secure 12, 15, 18, or 24-word mnemonic seed phrase for cryptocurrency wallets.',
         category: 'blockchain',
         keywords: ['bip39', 'mnemonic', 'seed', 'wallet'],
+        recipeCompatible: false,
         inputs: [
             {
                 name: 'wordCount', type: 'select', label: 'Words', defaultValue: 12, options: [
@@ -185,13 +186,13 @@ Ether:   ${formatUnit(weiValue, 10n ** 18n, 18)}
         description: 'Explain BIP32/BIP44 derivation paths',
         category: 'blockchain',
         keywords: ['hd', 'wallet', 'bip32', 'bip44', 'derivation', 'path'],
+        recipeCompatible: false,
         inputs: [
             { name: 'path', type: 'text', label: 'Derivation Path', placeholder: "m/44'/60'/0'/0/0", defaultValue: "m/44'/60'/0'/0/0", validation: { maxLength: 100 } },
             {
                 name: 'preset', type: 'select', label: 'Preset Paths', defaultValue: 'custom', options: [
                     { label: 'Custom', value: 'custom' },
                     { label: 'Ethereum (BIP44)', value: "m/44'/60'/0'/0/0" },
-                    { label: 'Bitcoin (BIP44)', value: "m/44'/0'/0'/0/0" },
                     { label: 'Bitcoin SegWit (BIP84)', value: "m/84'/0'/0'/0/0" },
                     { label: 'Solana', value: "m/44'/501'/0'/0'" },
                     { label: 'Cosmos', value: "m/44'/118'/0'/0/0" },

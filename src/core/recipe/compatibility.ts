@@ -31,6 +31,9 @@ import { Tool, Category } from '@/core/types';
  * Individual tools within these categories can still opt in via `recipeCompatible: true`.
  */
 const EXCLUDED_CATEGORIES: ReadonlySet<string> = new Set([
+    'generators',         // Standalone data producers — not pipeline transformers
+    'color',              // Graphical color pickers — not text stream transformers
+    'math',               // Multi-number calculators & formulas — not text pipelines
     'security',           // Payload generators, cheatsheets — not data transformers
     'security-analysis',  // Log analysis, YARA rules — analysis, not transformation
     'forensics',          // File analysis, metadata extraction — not text pipelines

@@ -106,6 +106,7 @@ export const certificatesTools: Tool[] = [
         description: 'Generate ECDSA public/private key pair',
         category: 'certificates',
         keywords: ['ecdsa', 'ec', 'keygen', 'elliptic', 'curve'],
+        recipeCompatible: false,
         inputs: [
             {
                 name: 'curve', type: 'select', label: 'Elliptic Curve', defaultValue: 'P-256', options: [
@@ -153,6 +154,7 @@ export const certificatesTools: Tool[] = [
         description: 'Generate real SSH key pairs (RSA or ECDSA)',
         category: 'certificates',
         keywords: ['ssh', 'key', 'rsa', 'ecdsa', 'generate', 'openssh'],
+        recipeCompatible: false,
         inputs: [
             {
                 name: 'keyType', type: 'select', label: 'Key Type', defaultValue: 'rsa', options: [
@@ -223,6 +225,7 @@ export const certificatesTools: Tool[] = [
         description: 'Generate ECDH key pair for Diffie-Hellman exchange',
         category: 'certificates',
         keywords: ['ecdh', 'diffie-hellman', 'key', 'exchange', 'elliptic'],
+        recipeCompatible: false,
         inputs: [
             { name: 'curve', type: 'select', label: 'Elliptic Curve', defaultValue: 'P-256', options: [{ label: 'P-256', value: 'P-256' }, { label: 'P-384', value: 'P-384' }, { label: 'P-521', value: 'P-521' }] },
         ],
@@ -263,6 +266,7 @@ export const certificatesTools: Tool[] = [
         description: 'Generate Ed25519 key pair (modern, fast, secure)',
         category: 'certificates',
         keywords: ['ed25519', 'ed', 'keygen', 'generate', 'modern', 'fast'],
+        recipeCompatible: false,
         inputs: [],
         execute: async () => wrapTool(async () => {
             // Generate Ed25519 key pair using Web Crypto API

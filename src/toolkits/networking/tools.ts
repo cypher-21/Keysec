@@ -30,6 +30,7 @@ export const networkingTools: Tool[] = [
         description: 'Build URL from components',
         category: 'networking',
         keywords: ['url', 'build', 'construct', 'encode'],
+        recipeCompatible: false,
         inputs: [
             { name: 'protocol', type: 'text', label: 'Protocol', defaultValue: 'https', placeholder: 'https' },
             { name: 'hostname', type: 'text', label: 'Hostname', placeholder: 'example.com', required: true, validation: { pattern: '^[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$', message: 'Invalid hostname format' } },

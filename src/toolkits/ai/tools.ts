@@ -1,17 +1,12 @@
 /**
  * AI Toolkit - Tool definitions
- * Token counting, TOON format, prompt cleaning, log analysis, YARA rules
- * 
- * Migrated from lib/tools-ai.ts
+ * Modern token counting, TOON format, prompt cleaning, log analysis, YARA rules
  */
 
 import { Tool } from '@/core/types';
 import { S, wrapTool } from '@/core/helpers';
 import {
-    countTokensGPT,
-    countTokensClaude,
-    countTokensGemini,
-    estimateCost,
+    countTokensForModel,
     jsonToTOON,
     toonToJSON,
     cleanPrompt,
@@ -20,101 +15,9 @@ import {
     generateYARARule,
 } from './utils';
 
-const SEPARATOR = '---';
+const SEPARATOR = '────────────────────────────────────────────────────────────';
 
 export const aiTools: Tool[] = [
-    // ==================== TOKEN COUNTER ====================
-    {
-        id: 'token-counter',
-        name: 'Token Counter',
-        description: 'Count tokens for GPT, Claude, and Gemini models (LLM cost estimator)',
-        category: 'ai',
-        keywords: ['token', 'count', 'gpt', 'claude', 'gemini', 'llm', 'cost', 'openai', 'anthropic', 'google'],
-        recipeCompatible: true,
-        heavy: true,
-        inputs: [
-            {
-                name: 'text',
-                type: 'textarea',
-                label: 'Text to Tokenize',
-                placeholder: 'Enter your prompt or text to count tokens...',
-                required: true,
-                validation: { maxLength: 200000 }
-            },
-            {
-                name: 'model',
-                type: 'select',
-                label: 'Model',
-                defaultValue: 'gpt-4o',
-                options: [
-                    { label: 'GPT-4o (Latest)', value: 'gpt-4o' },
-                    { label: 'GPT-4 Turbo', value: 'gpt-4-turbo' },
-                    { label: 'GPT-4', value: 'gpt-4' },
-                    { label: 'GPT-3.5 Turbo', value: 'gpt-3.5-turbo' },
-                    { label: 'Claude 3.5 Sonnet', value: 'claude-3.5-sonnet' },
-                    { label: 'Claude 3 Opus', value: 'claude-3-opus' },
-                    { label: 'Gemini 1.5 Pro', value: 'gemini-1.5-pro' },
-                    { label: 'Gemini 1.5 Flash', value: 'gemini-1.5-flash' },
-                ],
-            },
-        ],
-        execute: async (inputs) => {
-            return wrapTool(async () => {
-                const text = S(inputs.text);
-                const model = S(inputs.model, 'gpt-4o');
-
-                let tokens = 0;
-                let method = '';
-
-                // Determine which tokenizer to use
-                if (model.startsWith('gpt-')) {
-                    tokens = await countTokensGPT(text);
-                    method = 'gpt-tokenizer (accurate)';
-                } else if (model.startsWith('claude-')) {
-                    tokens = countTokensClaude(text);
-                    method = 'Estimation (~4 chars/token)';
-                } else if (model.startsWith('gemini-')) {
-                    tokens = countTokensGemini(text);
-                    method = 'Estimation (~4 chars/token)';
-                }
-
-                const cost = estimateCost(tokens, model);
-                const chars = text.length;
-
-                return ` TOKEN COUNT RESULTS
-${SEPARATOR}
-
-Model: ${model}
-Method: ${method}
-
-${SEPARATOR}
- Statistics
-${SEPARATOR}
-• Tokens: ${tokens.toLocaleString()}
-• Characters: ${chars.toLocaleString()}
-• Ratio: ${(chars / tokens).toFixed(2)} chars/token
-
-${SEPARATOR}
- Estimated Cost (USD)
-${SEPARATOR}
-• Input:  $${cost.input.toFixed(6)}
-• Output: $${cost.output.toFixed(6)}
-
-${SEPARATOR}
- Per 1,000 Tokens
-${SEPARATOR}
-• Input:  $${(cost.input * 1000 / tokens).toFixed(6)}
-• Output: $${(cost.output * 1000 / tokens).toFixed(6)}
-
-${SEPARATOR}
-
-Note: Costs are approximate. GPT uses accurate tokenization, others use estimation.`;
-            }, {
-                timeoutMs: 5000,
-                label: 'Token Count',
-            });
-        },
-    },
 
     // ==================== TOON TO JSON ====================
     {
@@ -123,16 +26,13 @@ Note: Costs are approximate. GPT uses accurate tokenization, others use estimati
         description: 'Convert Token-Oriented Object Notation to JSON',
         category: 'ai',
         keywords: ['toon', 'json', 'convert', 'parse', 'llm', 'token'],
+        recipeCompatible: true,
         inputs: [
             {
                 name: 'toon',
                 type: 'textarea',
                 label: 'TOON Input',
-                placeholder: `Example TOON format:
-users[2]
-{id,name,email}:
-1,Alice,alice@example.com
-2,Bob,bob@example.com`,
+                placeholder: `Example TOON format:\nusers[2]\n{id,name,email}:\n1,Alice,alice@example.com\n2,Bob,bob@example.com`,
                 required: true,
                 validation: { maxLength: 200000 }
             },
@@ -141,7 +41,6 @@ users[2]
             return wrapTool(() => {
                 const toon = S(inputs.toon);
                 const json = toonToJSON(toon);
-
                 return `Converted TOON to JSON:\n\n${json}`;
             }, {
                 timeoutMs: 3000,
@@ -157,6 +56,7 @@ users[2]
         description: 'Convert JSON to TOON format (30-60% token savings for LLMs)',
         category: 'ai',
         keywords: ['json', 'toon', 'convert', 'compact', 'llm', 'token', 'optimize'],
+        recipeCompatible: true,
         inputs: [
             {
                 name: 'json',
@@ -172,26 +72,13 @@ users[2]
                 const jsonStr = S(inputs.json);
                 const toon = jsonToTOON(jsonStr);
 
-                // Calculate token savings
-                const jsonTokens = await countTokensGPT(jsonStr);
-                const toonTokens = await countTokensGPT(toon);
-                const savings = ((jsonTokens - toonTokens) / jsonTokens * 100).toFixed(1);
+                const jsonTokens = await countTokensForModel(jsonStr, 'gpt-4o');
+                const toonTokens = await countTokensForModel(toon, 'gpt-4o');
+                const savings = jsonTokens > 0
+                    ? (((jsonTokens - toonTokens) / jsonTokens) * 100).toFixed(1)
+                    : '0.0';
 
-                return ` TOON FORMAT OUTPUT
-${SEPARATOR}
-
-${toon}
-
-${SEPARATOR}
- Token Savings
-${SEPARATOR}
-• JSON:    ${jsonTokens} tokens
-• TOON:    ${toonTokens} tokens
-• Savings: ${savings}% reduction
-
-${SEPARATOR}
-
-💡 Use TOON format in LLM prompts to save tokens and reduce costs!`;
+                return `TOON FORMAT OUTPUT\n${SEPARATOR}\n\n${toon}\n\n${SEPARATOR}\nToken Savings\n${SEPARATOR}\n• JSON:    ${jsonTokens.toLocaleString()} tokens\n• TOON:    ${toonTokens.toLocaleString()} tokens\n• Savings: ${savings}% reduction\n\n${SEPARATOR}\nUse TOON format in LLM prompts to save context space and reduce API costs.`;
             }, {
                 timeoutMs: 5000,
                 label: 'JSON to TOON',
@@ -228,28 +115,14 @@ ${SEPARATOR}
                 const prompt = S(inputs.prompt);
                 const preserveCodeBlocks = Boolean(inputs.preserveCodeBlocks);
 
-                const originalTokens = await countTokensGPT(prompt);
+                const originalTokens = await countTokensForModel(prompt, 'gpt-4o');
                 const cleaned = cleanPrompt(prompt, { preserveCodeBlocks });
-                const cleanedTokens = await countTokensGPT(cleaned);
+                const cleanedTokens = await countTokensForModel(cleaned, 'gpt-4o');
 
                 const charSavings = prompt.length - cleaned.length;
                 const tokenSavings = originalTokens - cleanedTokens;
 
-                return `🧹 CLEANED PROMPT
-${SEPARATOR}
-
-${cleaned}
-
-${SEPARATOR}
- Cleaning Statistics
-${SEPARATOR}
-• Original: ${prompt.length} chars, ${originalTokens} tokens
-• Cleaned:  ${cleaned.length} chars, ${cleanedTokens} tokens
-• Removed:  ${charSavings} chars, ${tokenSavings} tokens
-
-${SEPARATOR}
-
-${preserveCodeBlocks ? '✓ Code blocks preserved' : '✗ Code blocks not preserved'}`;
+                return `CLEANED PROMPT\n${SEPARATOR}\n\n${cleaned}\n\n${SEPARATOR}\nCleaning Statistics\n${SEPARATOR}\n• Original: ${prompt.length} chars, ${originalTokens} tokens\n• Cleaned:  ${cleaned.length} chars, ${cleanedTokens} tokens\n• Removed:  ${charSavings} chars, ${tokenSavings} tokens\n\n${SEPARATOR}\n${preserveCodeBlocks ? 'Code blocks preserved' : 'Code blocks not preserved'}`;
             }, {
                 timeoutMs: 5000,
                 label: 'Prompt Clean',
@@ -264,6 +137,7 @@ ${preserveCodeBlocks ? '✓ Code blocks preserved' : '✗ Code blocks not preser
         description: 'Analyze logs using regex patterns (extract IPs, timestamps, errors, URLs)',
         category: 'ai',
         keywords: ['log', 'analyze', 'regex', 'pattern', 'parse', 'error', 'ip', 'timestamp'],
+        recipeCompatible: true,
         inputs: [
             {
                 name: 'log',
@@ -301,22 +175,18 @@ ${preserveCodeBlocks ? '✓ Code blocks preserved' : '✗ Code blocks not preser
                 }
 
                 let output = `Log Analysis Results\n\n`;
-
                 for (let i = 0; i < results.length; i++) {
                     const result = results[i];
                     output += `${result.pattern} (${result.count} matches):\n`;
-
                     if (result.matches.length > 0) {
                         for (const match of result.matches) {
                             output += `  Line ${match.line}: ${match.match}\n`;
                         }
                     }
-
                     if (i < results.length - 1) {
                         output += '\n\n';
                     }
                 }
-
                 return output.trim() + '\n';
             }, {
                 timeoutMs: 8000,
@@ -332,6 +202,7 @@ ${preserveCodeBlocks ? '✓ Code blocks preserved' : '✗ Code blocks not preser
         description: 'Generate YARA rules for malware scanning and pattern matching',
         category: 'ai',
         keywords: ['yara', 'rule', 'malware', 'scan', 'pattern', 'security', 'detection'],
+        recipeCompatible: false,
         inputs: [
             {
                 name: 'ruleName',
@@ -405,27 +276,7 @@ ${preserveCodeBlocks ? '✓ Code blocks preserved' : '✗ Code blocks not preser
                     condition,
                 });
 
-                return ` GENERATED YARA RULE
-${SEPARATOR}
-
-${rule}
-
-${SEPARATOR}
-💡 Usage
-${SEPARATOR}
-Save this rule to a .yar file and use it with:
-  yara rule.yar target_file
-  yara -r rule.yar target_directory
-
-${SEPARATOR}
- Documentation
-${SEPARATOR}
-• String patterns are case-sensitive by default
-• Hex patterns support wildcards with ?
-• Conditions can use: and, or, not, any of, all of
-• Example: "all of them" or "$str1 and $hex1"
-
-${SEPARATOR}`;
+                return `GENERATED YARA RULE\n${SEPARATOR}\n\n${rule}\n\n${SEPARATOR}\nUsage Instructions:\nSave this rule to a .yar file and run:\n  yara rule.yar target_file\n  yara -r rule.yar target_directory`;
             }, {
                 timeoutMs: 3000,
                 label: 'YARA Generate',

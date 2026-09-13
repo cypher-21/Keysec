@@ -20,7 +20,7 @@ export const colorTools: Tool[] = [
         description: 'Convert HEX color to RGB format',
         category: 'color',
         keywords: ['hex', 'rgb', 'color', 'convert'],
-        recipeCompatible: true,
+        recipeCompatible: false,
         inputs: [
             { name: 'hex', type: 'color', label: 'HEX Color', placeholder: '#FF5733', defaultValue: '#FF5733', required: true, validation: hexValidation },
         ],
@@ -55,7 +55,7 @@ export const colorTools: Tool[] = [
         description: 'Convert HEX color to HSL format',
         category: 'color',
         keywords: ['hex', 'hsl', 'color', 'convert', 'hue', 'saturation', 'lightness'],
-        recipeCompatible: true,
+        recipeCompatible: false,
         inputs: [
             { name: 'hex', type: 'color', label: 'HEX Color', placeholder: '#FF5733', defaultValue: '#FF5733', required: true, validation: hexValidation },
         ],
@@ -191,7 +191,7 @@ export const colorTools: Tool[] = [
         description: 'Get the complementary (opposite) color on the color wheel',
         category: 'color',
         keywords: ['complementary', 'opposite', 'color', 'wheel', 'harmony'],
-        recipeCompatible: true,
+        recipeCompatible: false,
         inputs: [
             { name: 'hex', type: 'color', label: 'HEX Color', placeholder: '#FF5733', defaultValue: '#FF5733', required: true, validation: hexValidation },
         ],

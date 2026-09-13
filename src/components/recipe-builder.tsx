@@ -103,10 +103,27 @@ export function RecipeBuilder({
   // Track tool IDs that were already applied via magic — suppress re-detection
   const appliedMagicToolIds = useRef<Set<string>>(new Set());
 
-  // Resizable Input/Output panels state
+  // Resizable Input/Output panels state (Vertical split inside Right workspace)
   const [splitRatio, setSplitRatio] = useState(0.5); // 0.0 to 1.0, represents Input panel's share
   const [isDraggingSplit, setIsDraggingSplit] = useState(false);
   const splitContainerRef = useRef<HTMLDivElement>(null);
+
+  // 3-Panel Resizable Layout State (Horizontal split on Desktop)
+  const [leftWidthPct, setLeftWidthPct] = useState(22); // Tools Palette: default 22%
+  const [centerWidthPct, setCenterWidthPct] = useState(34); // Recipe Pipeline: default 34%
+  const [isDraggingLeftSplit, setIsDraggingLeftSplit] = useState(false);
+  const [isDraggingRightSplit, setIsDraggingRightSplit] = useState(false);
+  const mainLayoutRef = useRef<HTMLDivElement>(null);
+  const [isDesktop, setIsDesktop] = useState(false);
+
+  useEffect(() => {
+    const updateIsDesktop = () => {
+      setIsDesktop(window.innerWidth >= 1024);
+    };
+    updateIsDesktop();
+    window.addEventListener('resize', updateIsDesktop);
+    return () => window.removeEventListener('resize', updateIsDesktop);
+  }, []);
 
 
   // Command Palette state
@@ -251,6 +268,52 @@ export function RecipeBuilder({
       document.body.style.userSelect = '';
     };
   }, [isDraggingSplit]);
+
+  // Handle 3-panel horizontal splitters drag (between Palette, Recipe, and I/O)
+  useEffect(() => {
+    if (!isDraggingLeftSplit && !isDraggingRightSplit) return;
+
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!mainLayoutRef.current) return;
+      const rect = mainLayoutRef.current.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const totalWidth = rect.width;
+      if (totalWidth <= 0) return;
+
+      if (isDraggingLeftSplit) {
+        // Dragging divider between Left (Palette) and Center (Recipe)
+        const pct = (x / totalWidth) * 100;
+        const clampedLeft = Math.max(15, Math.min(35, Math.min(100 - centerWidthPct - 22, pct)));
+        setLeftWidthPct(clampedLeft);
+      } else if (isDraggingRightSplit) {
+        // Dragging divider between Center (Recipe) and Right (I/O)
+        const boundaryPct = (x / totalWidth) * 100;
+        const targetCenter = boundaryPct - leftWidthPct;
+        const maxCenter = 100 - leftWidthPct - 22;
+        const clampedCenter = Math.max(20, Math.min(50, Math.min(maxCenter, targetCenter)));
+        setCenterWidthPct(clampedCenter);
+      }
+    };
+
+    const handleMouseUp = () => {
+      setIsDraggingLeftSplit(false);
+      setIsDraggingRightSplit(false);
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+    };
+
+    document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseup', handleMouseUp);
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+
+    return () => {
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+    };
+  }, [isDraggingLeftSplit, isDraggingRightSplit, leftWidthPct, centerWidthPct]);
 
   // Keyboard shortcuts for Command Palette
   useKeyboardShortcuts([
@@ -642,8 +705,11 @@ export function RecipeBuilder({
           </CardHeader>
         </Card>
 
-        {/* Main layout - Mobile: stacked (Input/Output first), Desktop: 3-column grid */}
-        <div className="flex-1 flex flex-col lg:grid lg:grid-cols-12 gap-2 min-h-0 overflow-auto lg:overflow-hidden">
+        {/* Main layout - Mobile: stacked (Input/Output first), Desktop: 3-panel resizable flex */}
+        <div
+          ref={mainLayoutRef}
+          className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-auto lg:overflow-hidden gap-2 lg:gap-0"
+        >
 
           {/* MOBILE: Input/Output first for better UX */}
           <div className="lg:hidden flex flex-col gap-2 mb-2">
@@ -712,7 +778,10 @@ export function RecipeBuilder({
           </div>
 
           {/* LEFT: Operations Sidebar - hidden on mobile initially, shown after I/O */}
-          <div className={cn("lg:col-span-3 flex flex-col min-h-[300px] lg:h-full overflow-hidden rounded-lg border-r border-border/50 order-3 lg:order-1", panelStyles)}>
+          <div
+            className={cn("w-full flex flex-col min-h-[300px] lg:h-full overflow-hidden rounded-lg order-3 lg:order-1 flex-shrink-0", panelStyles)}
+            style={isDesktop ? { width: `${leftWidthPct}%` } : undefined}
+          >
             {/* Search Header */}
             <div className="p-3 border-b border-border/50 flex-shrink-0">
               <div className="relative group">
@@ -966,8 +1035,26 @@ export function RecipeBuilder({
             </div>
           </div>
 
-          {/* CENTER: Recipe Pipeline - order-2 on mobile, col-span-4 on desktop */}
-          <Card className={cn("lg:col-span-4 flex flex-col min-h-[250px] lg:h-full overflow-hidden order-2 lg:order-2", panelStyles)}>
+          {/* Draggable Vertical Divider 1: Sidebar / Recipe Pipeline */}
+          <div
+            className={cn(
+              "hidden lg:flex resizable-divider select-none lg:order-2 transition-colors",
+              isDraggingLeftSplit ? "bg-primary/25 border-primary/60" : "hover:bg-primary/10"
+            )}
+            onMouseDown={(e) => {
+              e.preventDefault();
+              setIsDraggingLeftSplit(true);
+            }}
+            title="Drag to resize tools palette"
+          >
+            <div className={cn("resizable-divider-handle", isDraggingLeftSplit && "bg-primary shadow-[0_0_10px_hsl(var(--primary)/0.6)]")} />
+          </div>
+
+          {/* CENTER: Recipe Pipeline - order-2 on mobile, resizable on desktop */}
+          <Card
+            className={cn("w-full flex flex-col min-h-[250px] lg:h-full overflow-hidden order-2 lg:order-3 flex-shrink-0", panelStyles)}
+            style={isDesktop ? { width: `${centerWidthPct}%` } : undefined}
+          >
             <CardHeader className="py-2 px-3 flex-shrink-0 border-b border-border/40">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-sm font-medium">Recipe ({recipe.operations.length})</CardTitle>
@@ -1148,8 +1235,23 @@ export function RecipeBuilder({
             </CardContent>
           </Card>
 
+          {/* Draggable Vertical Divider 2: Recipe Pipeline / Input-Output */}
+          <div
+            className={cn(
+              "hidden lg:flex resizable-divider select-none lg:order-4 transition-colors",
+              isDraggingRightSplit ? "bg-primary/25 border-primary/60" : "hover:bg-primary/10"
+            )}
+            onMouseDown={(e) => {
+              e.preventDefault();
+              setIsDraggingRightSplit(true);
+            }}
+            title="Drag to resize recipe pipeline"
+          >
+            <div className={cn("resizable-divider-handle", isDraggingRightSplit && "bg-primary shadow-[0_0_10px_hsl(var(--primary)/0.6)]")} />
+          </div>
+
           {/* RIGHT: Stacked Input/Output with resizable divider - hidden on mobile (shown above), visible on desktop */}
-          <div ref={splitContainerRef} className="hidden lg:flex lg:col-span-5 flex-col h-full overflow-hidden order-3">
+          <div ref={splitContainerRef} className="hidden lg:flex flex-1 min-w-0 flex-col h-full overflow-hidden order-3 lg:order-5">
             {/* Input Panel */}
             <Card className={cn("flex flex-col overflow-hidden", panelStyles)} style={{ height: `calc(${splitRatio * 100}% - 4px)` }}>
               <CardHeader className="py-2.5 px-4 flex-shrink-0 border-b border-border/40 h-12">
