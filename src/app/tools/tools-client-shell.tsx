@@ -17,7 +17,7 @@ const CommandPalette = dynamic(() => import('@/components/command-palette').then
 function ToolsLayoutInner({ children }: { children: React.ReactNode }) {
     const router = useRouter();
     const pathname = usePathname();
-    const { isSidebarOpen, closeSidebar, toggleSidebar: _toggleSidebar } = useToolsLayout();
+    const { isSidebarOpen, isDesktopCollapsed, closeSidebar, toggleSidebar } = useToolsLayout();
     const [commandPaletteOpen, setCommandPaletteOpen] = React.useState(false);
 
     const { addRecentTool, getRecentTools } = useRecentTools();
@@ -51,6 +51,13 @@ function ToolsLayoutInner({ children }: { children: React.ReactNode }) {
             scope: 'global'
         },
         {
+            key: 'b',
+            ctrlKey: true,
+            description: 'Toggle sidebar',
+            action: () => toggleSidebar(),
+            scope: 'global'
+        },
+        {
             key: 'Escape',
             description: 'Close open panels',
             action: () => {
@@ -67,7 +74,10 @@ function ToolsLayoutInner({ children }: { children: React.ReactNode }) {
     ]);
 
     const handleToolSelect = (tool: Tool) => {
-        closeSidebar();
+        // Only close sidebar on mobile viewport; keep sidebar open on desktop
+        if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+            closeSidebar();
+        }
         addRecentTool(tool);
         router.push(`/tools/${tool.id}`, { scroll: false });
     };
@@ -96,25 +106,29 @@ function ToolsLayoutInner({ children }: { children: React.ReactNode }) {
                 />
             )}
 
-            {/* Sidebar — persists across tool navigations */}
-            <div className={`
-        fixed lg:relative lg:translate-x-0 
-        w-80 h-full z-50 
-        transform transition-transform duration-300 ease-in-out
-        ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}
-        lg:flex-shrink-0
-      `}>
-                <Sidebar
-                    categories={filteredCategories}
-                    selectedTool={selectedTool}
-                    onToolSelect={handleToolSelect}
-                    onSearch={handleSearch}
-                    onClose={closeSidebar}
-                    onHome={goHome}
-                    recentTools={recentToolsList}
-                    favoriteTools={favoriteTools}
-                />
-            </div>
+            {/* Sidebar container - animated collapse on desktop, slide-out drawer on mobile */}
+            <aside
+                aria-label="Navigation sidebar"
+                className={`
+                    fixed lg:relative z-50 h-full transition-all duration-300 ease-in-out
+                    ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
+                    ${isDesktopCollapsed ? 'lg:w-0 lg:opacity-0 lg:pointer-events-none' : 'lg:w-80 lg:opacity-100'}
+                    lg:flex-shrink-0 overflow-hidden
+                `}
+            >
+                <div className="w-80 h-full">
+                    <Sidebar
+                        categories={filteredCategories}
+                        selectedTool={selectedTool}
+                        onToolSelect={handleToolSelect}
+                        onSearch={handleSearch}
+                        onClose={toggleSidebar}
+                        onHome={goHome}
+                        recentTools={recentToolsList}
+                        favoriteTools={favoriteTools}
+                    />
+                </div>
+            </aside>
 
             {/* Main Content — animated transitions between tools */}
             <div className="flex-1 flex flex-col min-w-0 relative h-full">

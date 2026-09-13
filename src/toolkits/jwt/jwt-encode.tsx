@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
+import { SidebarToggle } from '@/components/sidebar-toggle';
 import { Textarea } from '@/components/ui/textarea';
 import { Copy, CheckCircle, Star } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -11,13 +12,12 @@ import { ParseUtils } from '@/lib/parse';
 import { useFavorites } from '@/hooks/use-favorites';
 
 interface JWTEncodeProps {
-  onMenuToggle?: () => void;
   toolId: string;
   toolName: string;
   toolDescription: string;
 }
 
-export function JWTEncode({ onMenuToggle, toolId, toolName, toolDescription }: JWTEncodeProps) {
+export function JWTEncode({ toolId, toolName, toolDescription }: JWTEncodeProps) {
   const [header, setHeader] = useState('{\n  "alg": "HS256",\n  "typ": "JWT"\n}');
   const [payload, setPayload] = useState('{\n  "sub": "1234567890",\n  "name": "John Doe",\n  "admin": true,\n  "iat": 1516239022\n}');
   const [secret, setSecret] = useState('');
@@ -120,26 +120,23 @@ export function JWTEncode({ onMenuToggle, toolId, toolName, toolDescription }: J
     <div className="flex flex-col h-full bg-background">
       {/* Mobile Header */}
       <div className="lg:hidden bg-card border-b px-4 py-3 flex items-center gap-3">
+        <SidebarToggle />
         <h2 className="text-lg font-semibold truncate">{toolName}</h2>
         <div className="ml-auto flex items-center gap-2">
           <Button variant="ghost" size="sm" onClick={clearAll} className="h-8 px-2 text-xs">Clear All</Button>
           <Button variant="ghost" size="sm" onClick={handleToggleFavorite} className={cn("h-8 w-8 p-0", isToolFavorite && "text-warning")}>
             <Star className={cn("h-4 w-4", isToolFavorite && "fill-current")} />
           </Button>
-          {onMenuToggle && (
-            <Button variant="ghost" size="sm" onClick={onMenuToggle} className="h-8 w-8 p-0">
-              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-              </svg>
-            </Button>
-          )}
         </div>
       </div>
 
       {/* Desktop Header */}
       <div className="hidden lg:block p-6 border-b">
         <div className="flex items-center justify-between mb-2">
-          <h2 className="text-2xl font-bold">{toolName}</h2>
+          <div className="flex items-center gap-3">
+            <SidebarToggle />
+            <h2 className="text-2xl font-bold">{toolName}</h2>
+          </div>
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={handleToggleFavorite} className={cn("transition-all", isToolFavorite && "bg-warning/10 border-warning/20")}>
               <Star className={cn("h-4 w-4 mr-1", isToolFavorite ? "text-warning fill-current" : "text-muted-foreground")} />

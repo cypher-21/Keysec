@@ -7,12 +7,12 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { getToolById } from '@/core/registry';
 import { useRecentTools } from '@/hooks/use-recent-tools';
 import { ToolExecutor } from '@/components/tool-executor';
-import { useToolsLayout } from '../tools-layout-context';
 
 // Lazy-load heavy components only used for specific tools
 const JWTInteractive = dynamic(() => import('@/toolkits/jwt/jwt-interactive').then(m => ({ default: m.JWTInteractive })));
 const JWTEncode = dynamic(() => import('@/toolkits/jwt/jwt-encode').then(m => ({ default: m.JWTEncode })));
 const DiffViewer = dynamic(() => import('@/toolkits/developer/diff-viewer').then(m => ({ default: m.DiffViewer })));
+const HexEditorDashboard = dynamic(() => import('@/toolkits/forensics/hex-editor-dashboard').then(m => ({ default: m.HexEditorDashboard })));
 
 interface ToolPageClientProps {
     toolId: string;
@@ -21,7 +21,6 @@ interface ToolPageClientProps {
 export function ToolPageClient({ toolId }: ToolPageClientProps) {
     const router = useRouter();
     const searchParams = useSearchParams();
-    const { toggleSidebar } = useToolsLayout();
     const [toolInput, setToolInput] = useState('');
     const { addRecentTool } = useRecentTools();
 
@@ -74,7 +73,6 @@ export function ToolPageClient({ toolId }: ToolPageClientProps) {
             {selectedTool.customComponent === 'jwt-interactive' ? (
                 <JWTInteractive
                     key={selectedTool.id}
-                    onMenuToggle={toggleSidebar}
                     toolId={selectedTool.id}
                     toolName={selectedTool.name}
                     toolDescription={selectedTool.description}
@@ -82,7 +80,6 @@ export function ToolPageClient({ toolId }: ToolPageClientProps) {
             ) : selectedTool.customComponent === 'jwt-encode' ? (
                 <JWTEncode
                     key={selectedTool.id}
-                    onMenuToggle={toggleSidebar}
                     toolId={selectedTool.id}
                     toolName={selectedTool.name}
                     toolDescription={selectedTool.description}
@@ -90,7 +87,13 @@ export function ToolPageClient({ toolId }: ToolPageClientProps) {
             ) : selectedTool.customComponent === 'diff-viewer' ? (
                 <DiffViewer
                     key={selectedTool.id}
-                    onMenuToggle={toggleSidebar}
+                    toolId={selectedTool.id}
+                    toolName={selectedTool.name}
+                    toolDescription={selectedTool.description}
+                />
+            ) : selectedTool.customComponent === 'hex-editor' ? (
+                <HexEditorDashboard
+                    key={selectedTool.id}
                     toolId={selectedTool.id}
                     toolName={selectedTool.name}
                     toolDescription={selectedTool.description}
@@ -100,7 +103,6 @@ export function ToolPageClient({ toolId }: ToolPageClientProps) {
                     tool={selectedTool}
                     key={selectedTool.id}
                     onBack={handleBackFromTool}
-                    onMenuToggle={toggleSidebar}
                     initialInput={toolInput}
                     initialInputs={sharedInputs}
                     onPrimaryInputChange={setToolInput}

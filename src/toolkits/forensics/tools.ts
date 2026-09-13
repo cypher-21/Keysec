@@ -10,7 +10,6 @@ import { wrapTool } from '@/core/helpers';
 import {
     FileInfo,
     detectFileType,
-    hexDump,
     extractStrings,
     calculateEntropyMap,
     extractBasicEXIF,
@@ -32,26 +31,15 @@ const getFile = (input: unknown): FileInfo => {
 
 export const forensicsTools: Tool[] = [
     {
-        id: 'hex-viewer',
-        name: 'Hex Viewer',
-        description: 'Display file bytes in hexadecimal format with offset and ASCII columns',
+        id: 'hex-editor',
+        name: 'Hex Editor & Viewer',
+        description: 'Interactive high-performance hex editor and viewer with zero-lag chunked rendering, search, byte inspector, and binary file export',
         category: 'forensics',
-        keywords: ['hex', 'hexdump', 'binary', 'bytes', 'forensics'],
+        keywords: ['hex', 'editor', 'viewer', 'binary', 'byte', 'inspector', 'patch', 'search', 'forensics'],
         recipeCompatible: false,
-        inputs: [
-            { name: 'file', type: 'file', label: 'File to view', required: true, maxSize: 10 * 1024 * 1024 },
-            { name: 'bytesPerLine', type: 'number', label: 'Bytes per line', defaultValue: 16, min: 8, max: 32, validation: { min: 8, max: 32, type: 'number' } },
-            { name: 'maxLines', type: 'number', label: 'Max lines to display', defaultValue: 1000, min: 10, max: 10000, validation: { min: 10, max: 10000, type: 'number' } },
-        ],
-        execute: async (inputs) => {
-            return wrapTool(() => {
-                const file = getFile(inputs.file);
-                const bytesPerLine = Number(inputs.bytesPerLine) || 16;
-                const maxLines = Number(inputs.maxLines) || 1000;
-                const result = hexDump(file.data, bytesPerLine, maxLines);
-                return `File: ${file.name} (${file.size} bytes)\n\n${result}`;
-            }, { timeoutMs: 10000, label: 'Hex Viewer' });
-        },
+        customComponent: 'hex-editor',
+        inputs: [],
+        execute: async () => ({ success: true, output: '' }),
     },
     {
         id: 'magic-bytes-detector',

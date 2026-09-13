@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useMemo, memo, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import NProgress from 'nprogress';
 
-import { Search, Hash, Moon, Sun, Star, BookOpen, Home, Clock, Sparkles, Loader2 } from 'lucide-react';
+import { Search, Hash, Moon, Sun, Star, BookOpen, Home, Clock, Sparkles, Loader2, Menu } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useTheme } from '@/components/theme-provider';
@@ -232,18 +232,17 @@ export const Sidebar = memo(function Sidebar({ categories, selectedTool, onToolS
             >
               <ThemeIcon className="h-4 w-4" />
             </Button>
-            {/* Mobile Close Button with better spacing */}
+            {/* Collapse Sidebar Button (Desktop & Mobile) */}
             {onClose && (
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={onClose}
-                className="h-8 w-8 lg:hidden hover-lift transition-all duration-200 mr-1"
-                aria-label="Close menu"
+                className="h-8 w-8 hover-lift transition-all duration-200 mr-1 text-muted-foreground hover:text-foreground"
+                title="Collapse Sidebar (Ctrl+B)"
+                aria-label="Collapse Sidebar"
               >
-                <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
+                <Menu className="h-4 w-4" />
               </Button>
             )}
           </div>

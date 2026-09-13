@@ -74,24 +74,112 @@ export function detectFileType(data: ArrayBuffer): { type: string; description: 
     return { type: 'Unknown', description: 'Unknown file type', confidence: 'Low' };
 }
 
+export interface PagedHexDumpResult {
+    dump: string;
+    totalBytes: number;
+    totalLines: number;
+    currentPage: number;
+    totalPages: number;
+    startOffset: number;
+    endOffset: number;
+    linesInPage: number;
+    bytesPerLine: number;
+}
+
+export interface ByteInspectorData {
+    offset: number;
+    hexOffset: string;
+    uint8: number;
+    int8: number;
+    uint16LE: number;
+    uint16BE: number;
+    int16LE: number;
+    int16BE: number;
+    uint32LE: number;
+    uint32BE: number;
+    int32LE: number;
+    int32BE: number;
+    float32LE: number;
+    float32BE: number;
+    binary: string;
+    ascii: string;
+}
+
 /**
  * Format data as hex dump with offset and ASCII columns
+ * Supports startOffset and safe line clamping to prevent DOM freeze
  */
-export function hexDump(data: ArrayBuffer, bytesPerLine: number = 16, maxLines: number = 1000): string {
-    const view = new Uint8Array(data);
-    const lines: string[] = [];
-    const totalLines = Math.min(Math.ceil(view.length / bytesPerLine), maxLines);
+export function hexDump(
+    data: ArrayBuffer | Uint8Array,
+    bytesPerLine: number = 16,
+    maxLines: number = 250,
+    startOffset: number = 0
+): string {
+    const result = pagedHexDump(data, {
+        bytesPerLine,
+        maxLines,
+        startOffset,
+    });
 
-    for (let i = 0; i < totalLines * bytesPerLine; i += bytesPerLine) {
-        const offset = i.toString(16).padStart(8, '0');
+    let header = `Offset (h)  `;
+    const colHeaders: string[] = [];
+    for (let c = 0; c < result.bytesPerLine; c++) {
+        colHeaders.push(c.toString(16).toUpperCase().padStart(2, '0'));
+    }
+    header += colHeaders.join(' ') + '  Decoded text\n';
+    header += '-'.repeat(header.length - 1) + '\n';
+
+    let summary = `\nShowing lines ${result.startOffset / result.bytesPerLine + 1} - ${result.endOffset / result.bytesPerLine} of ${result.totalLines} total lines (Page ${result.currentPage} of ${result.totalPages})`;
+    if (result.totalPages > 1) {
+        summary += `\nUse page / startOffset controls to inspect other regions.`;
+    }
+
+    return header + result.dump + '\n' + summary;
+}
+
+/**
+ * High-performance paged hex dump calculation with zero DOM lockup
+ */
+export function pagedHexDump(
+    data: ArrayBuffer | Uint8Array,
+    options?: {
+        bytesPerLine?: number;
+        maxLines?: number;
+        page?: number;
+        startOffset?: number;
+    }
+): PagedHexDumpResult {
+    const bytesPerLine = Math.min(Math.max(options?.bytesPerLine || 16, 8), 64);
+    const maxLines = Math.min(Math.max(options?.maxLines || 250, 10), 1000);
+    const view = data instanceof Uint8Array ? data : new Uint8Array(data);
+    const totalBytes = view.length;
+    const totalLines = Math.max(1, Math.ceil(totalBytes / bytesPerLine));
+    const totalPages = Math.max(1, Math.ceil(totalLines / maxLines));
+
+    let effectiveStartOffset = 0;
+    if (options?.startOffset !== undefined && options.startOffset >= 0) {
+        effectiveStartOffset = Math.floor(Math.min(options.startOffset, Math.max(0, totalBytes - 1)) / bytesPerLine) * bytesPerLine;
+    } else if (options?.page && options.page > 1) {
+        const targetPage = Math.min(options.page, totalPages);
+        effectiveStartOffset = (targetPage - 1) * maxLines * bytesPerLine;
+    }
+
+    const currentPage = Math.floor(effectiveStartOffset / (maxLines * bytesPerLine)) + 1;
+    const endOffset = Math.min(totalBytes, effectiveStartOffset + maxLines * bytesPerLine);
+    const linesInPage = Math.ceil((endOffset - effectiveStartOffset) / bytesPerLine);
+
+    const lines: string[] = [];
+
+    for (let i = effectiveStartOffset; i < endOffset; i += bytesPerLine) {
+        const offsetHex = i.toString(16).toUpperCase().padStart(8, '0');
         const hexBytes: string[] = [];
         const asciiChars: string[] = [];
 
         for (let j = 0; j < bytesPerLine; j++) {
             const byteIndex = i + j;
-            if (byteIndex < view.length) {
+            if (byteIndex < totalBytes) {
                 const byte = view[byteIndex];
-                hexBytes.push(byte.toString(16).padStart(2, '0'));
+                hexBytes.push(byte.toString(16).toUpperCase().padStart(2, '0'));
                 asciiChars.push(byte >= 32 && byte <= 126 ? String.fromCharCode(byte) : '.');
             } else {
                 hexBytes.push('  ');
@@ -99,16 +187,142 @@ export function hexDump(data: ArrayBuffer, bytesPerLine: number = 16, maxLines: 
             }
         }
 
-        const hexPart = hexBytes.join(' ');
-        const asciiPart = asciiChars.join('');
-        lines.push(`${offset}  ${hexPart}  |${asciiPart}|`);
+        lines.push(`${offsetHex}  ${hexBytes.join(' ')}  |${asciiChars.join('')}|`);
     }
 
-    if (view.length > totalLines * bytesPerLine) {
-        lines.push(`\n... (showing first ${totalLines} lines of ${Math.ceil(view.length / bytesPerLine)} total)`);
+    return {
+        dump: lines.join('\n'),
+        totalBytes,
+        totalLines,
+        currentPage,
+        totalPages,
+        startOffset: effectiveStartOffset,
+        endOffset,
+        linesInPage,
+        bytesPerLine,
+    };
+}
+
+/**
+ * Inspect numerical representations of the byte at a specific offset
+ */
+export function inspectByteAtOffset(data: ArrayBuffer | Uint8Array, offset: number): ByteInspectorData | null {
+    const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
+    if (offset < 0 || offset >= bytes.length) return null;
+
+    const dataView = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const uint8 = bytes[offset];
+    const int8 = (uint8 << 24) >> 24;
+
+    const has2 = offset + 2 <= bytes.length;
+    const has4 = offset + 4 <= bytes.length;
+
+    const uint16LE = has2 ? dataView.getUint16(offset, true) : 0;
+    const uint16BE = has2 ? dataView.getUint16(offset, false) : 0;
+    const int16LE = has2 ? dataView.getInt16(offset, true) : 0;
+    const int16BE = has2 ? dataView.getInt16(offset, false) : 0;
+
+    const uint32LE = has4 ? dataView.getUint32(offset, true) : 0;
+    const uint32BE = has4 ? dataView.getUint32(offset, false) : 0;
+    const int32LE = has4 ? dataView.getInt32(offset, true) : 0;
+    const int32BE = has4 ? dataView.getInt32(offset, false) : 0;
+
+    const float32LE = has4 ? dataView.getFloat32(offset, true) : 0;
+    const float32BE = has4 ? dataView.getFloat32(offset, false) : 0;
+
+    const binary = uint8.toString(2).padStart(8, '0');
+    const ascii = uint8 >= 32 && uint8 <= 126 ? String.fromCharCode(uint8) : '.';
+
+    return {
+        offset,
+        hexOffset: '0x' + offset.toString(16).toUpperCase().padStart(8, '0'),
+        uint8,
+        int8,
+        uint16LE,
+        uint16BE,
+        int16LE,
+        int16BE,
+        uint32LE,
+        uint32BE,
+        int32LE,
+        int32BE,
+        float32LE,
+        float32BE,
+        binary,
+        ascii,
+    };
+}
+
+/**
+ * Find occurrences of a byte sequence in binary data
+ */
+export function findByteSequence(data: ArrayBuffer | Uint8Array, pattern: number[] | Uint8Array, maxMatches: number = 100): number[] {
+    const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
+    const pat = pattern instanceof Uint8Array ? pattern : new Uint8Array(pattern);
+    if (pat.length === 0 || bytes.length === 0 || pat.length > bytes.length) return [];
+
+    const matches: number[] = [];
+    const limit = bytes.length - pat.length;
+
+    for (let i = 0; i <= limit; i++) {
+        let found = true;
+        for (let j = 0; j < pat.length; j++) {
+            if (bytes[i + j] !== pat[j]) {
+                found = false;
+                break;
+            }
+        }
+        if (found) {
+            matches.push(i);
+            if (matches.length >= maxMatches) break;
+        }
     }
 
-    return lines.join('\n');
+    return matches;
+}
+
+/**
+ * Search ASCII text in binary data
+ */
+export function findAsciiSequence(
+    data: ArrayBuffer | Uint8Array,
+    query: string,
+    caseSensitive: boolean = true,
+    maxMatches: number = 100
+): number[] {
+    if (!query) return [];
+    const pat: number[] = [];
+    const q = caseSensitive ? query : query.toLowerCase();
+
+    for (let i = 0; i < q.length; i++) {
+        pat.push(q.charCodeAt(i));
+    }
+
+    if (caseSensitive) {
+        return findByteSequence(data, pat, maxMatches);
+    }
+
+    const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
+    const matches: number[] = [];
+    const limit = bytes.length - query.length;
+
+    for (let i = 0; i <= limit; i++) {
+        let found = true;
+        for (let j = 0; j < q.length; j++) {
+            const b = bytes[i + j];
+            const lowerB = b >= 65 && b <= 90 ? b + 32 : b;
+            if (lowerB !== pat[j]) {
+                found = false;
+                break;
+            }
+        }
+        if (found) {
+            matches.push(i);
+            if (matches.length >= maxMatches) break;
+        }
+    }
+
+    return matches;
 }
 
 /**

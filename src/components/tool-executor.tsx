@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tool, ToolInput, ToolResult } from '@/types';
+import { SidebarToggle } from '@/components/sidebar-toggle';
 import { copyToClipboard, cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { useFavorites } from '@/hooks/use-favorites';
@@ -124,7 +125,6 @@ interface ToolExecutorProps {
   tool: Tool;
   onResult?: (result: ToolResult) => void;
   onBack?: () => void;
-  onMenuToggle?: () => void;
   initialInput?: string;
   initialInputs?: Record<string, unknown>;
   onPrimaryInputChange?: (value: string) => void;
@@ -132,7 +132,7 @@ interface ToolExecutorProps {
   onInputsChange?: (inputs: Record<string, unknown>) => void;
 }
 
-export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', initialInputs, onPrimaryInputChange, onInputsChange }: ToolExecutorProps) {
+export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs, onPrimaryInputChange, onInputsChange }: ToolExecutorProps) {
   const [inputs, setInputs] = useState<Record<string, unknown>>({});
   const [output, setOutput] = useState<string>('');
   const [outputMetadata, setOutputMetadata] = useState<Record<string, unknown> | undefined>();
@@ -882,7 +882,7 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
       <div
         className="lg:hidden bg-card border-b px-4 py-2 flex items-center gap-3 animate-fade-in"
       >
-        {/* Back button removed */}
+        <SidebarToggle />
         <h2 className="text-lg font-semibold truncate">{tool.name}</h2>
         <div className="ml-auto flex items-center gap-2">
           <Button
@@ -899,18 +899,6 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
               isToolFavorite && "fill-current"
             )} />
           </Button>
-          {onMenuToggle && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onMenuToggle}
-              className="h-8 w-8 p-0"
-            >
-              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-              </svg>
-            </Button>
-          )}
         </div>
       </div>
 
@@ -919,9 +907,12 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
         className="hidden lg:block px-6 py-3 border-b animate-fade-in bg-card/30"
       >
         <div className="flex items-center justify-between gap-4">
-          <div className="min-w-0 flex-1">
-            <h2 className="text-xl font-bold tracking-tight text-foreground">{tool.name}</h2>
-            <p className="text-sm text-muted-foreground mt-0.5">{tool.description}</p>
+          <div className="min-w-0 flex-1 flex items-center gap-3">
+            <SidebarToggle />
+            <div className="min-w-0 flex-1">
+              <h2 className="text-xl font-bold tracking-tight text-foreground">{tool.name}</h2>
+              <p className="text-sm text-muted-foreground mt-0.5">{tool.description}</p>
+            </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <Button
