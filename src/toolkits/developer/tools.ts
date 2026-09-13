@@ -393,6 +393,7 @@ Validation Errors:
                 min: 1,
                 max: 100,
                 required: true,
+                validation: { min: 1, max: 100, type: 'number', required: true }
             },
             {
                 name: 'showTimestamp',
@@ -513,7 +514,7 @@ ${ulids.join('\n')}`;
                     { value: 'mobile', label: 'Mobile (Random)' },
                 ],
             },
-            { name: 'count', type: 'number', label: 'Number of UAs', defaultValue: 5, min: 1, max: 20 },
+            { name: 'count', type: 'number', label: 'Number of UAs', defaultValue: 5, min: 1, max: 20, validation: { min: 1, max: 20, type: 'number' } },
         ],
         execute: async (inputs) => wrapTool(() => {
             const browserType = S(inputs.browserType, 'chrome');

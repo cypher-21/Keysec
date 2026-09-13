@@ -181,8 +181,8 @@ This key pair is mathematically sound.`;
                     { label: 'X% of Y% is?', value: 'percentOfPercent' },
                 ]
             },
-            { name: 'x', type: 'number', label: 'Value X', placeholder: 'Enter X', required: true, min: -1e15, max: 1e15 },
-            { name: 'y', type: 'number', label: 'Value Y', placeholder: 'Enter Y', required: true, min: -1e15, max: 1e15 },
+            { name: 'x', type: 'number', label: 'Value X', placeholder: 'Enter X', required: true, min: -1e15, max: 1e15, validation: { required: true, type: 'number', min: -1e15, max: 1e15 } },
+            { name: 'y', type: 'number', label: 'Value Y', placeholder: 'Enter Y', required: true, min: -1e15, max: 1e15, validation: { required: true, type: 'number', min: -1e15, max: 1e15 } },
         ],
         execute: async (inputs) => wrapTool(() => {
             const op = S(inputs.operation, 'whatPercent');
@@ -241,7 +241,7 @@ This key pair is mathematically sound.`;
         category: 'math',
         keywords: ['unit', 'convert', 'length', 'weight', 'temperature', 'meters', 'feet', 'celsius', 'fahrenheit'],
         inputs: [
-            { name: 'value', type: 'number', label: 'Value', placeholder: 'Enter value', required: true, min: -1e15, max: 1e15 },
+            { name: 'value', type: 'number', label: 'Value', placeholder: 'Enter value', required: true, min: -1e15, max: 1e15, validation: { required: true, type: 'number', min: -1e15, max: 1e15 } },
             {
                 name: 'category', type: 'select', label: 'Category', defaultValue: 'length', options: [
                     { label: 'Length', value: 'length' },

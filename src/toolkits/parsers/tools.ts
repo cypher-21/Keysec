@@ -373,10 +373,10 @@ export const parsersTools: Tool[] = [
             const output: string[] = [];
 
             // Header
-            output.push('🔍 Data Type Detection\n');
+            output.push('Data Type Detection\n');
 
             for (const d of detections) {
-                output.push(`📋 Type: ${d.type}`);
+                output.push(`Type: ${d.type}`);
                 output.push(`   Confidence: ${d.confidence}%`);
                 output.push(`   Details: ${d.details}`);
                 output.push(`   Suggested Tool: ${d.suggestedTool}`);
@@ -384,7 +384,7 @@ export const parsersTools: Tool[] = [
             }
 
             if (detections.length > 1) {
-                output.push('💡 Note: Multiple formats detected. Most likely: ' + detections[0].type);
+                output.push('Note: Multiple formats detected. Most likely: ' + detections[0].type);
                 output.push('');
             }
 

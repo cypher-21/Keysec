@@ -113,16 +113,18 @@ export function validateToolInput(
     maxLength?: number;
     min?: number;
     max?: number;
-    pattern?: RegExp;
+    pattern?: string | RegExp;
     allowedChars?: string;
     sanitize?: boolean;
+    message?: string;
+    custom?: (value: unknown) => { valid: boolean; error?: string };
   }
 ): ValidationResult {
   const errors: string[] = [];
 
   // Required check
   if (rules.required && (input === undefined || input === null || input === '')) {
-    errors.push('This field is required');
+    errors.push(rules.message || 'This field is required');
     return { valid: false, errors };
   }
 
@@ -131,30 +133,49 @@ export function validateToolInput(
     return { valid: true, errors: [] };
   }
 
-  // Type check
-  if (rules.type) {
+  // Number validation (for number type or when min/max boundaries are configured)
+  const isNumericRule = rules.type === 'number' || rules.min !== undefined || rules.max !== undefined;
+  if (isNumericRule) {
+    if (typeof input === 'number') {
+      if (Number.isNaN(input)) {
+        errors.push(rules.message || 'Please enter a valid number');
+      } else {
+        if (rules.min !== undefined && input < rules.min) {
+          errors.push(rules.message || `Minimum value is ${rules.min}`);
+        }
+        if (rules.max !== undefined && input > rules.max) {
+          errors.push(rules.message || `Maximum value is ${rules.max}`);
+        }
+      }
+    } else if (typeof input === 'string') {
+      const trimmed = input.trim();
+      if (trimmed === '') {
+        if (rules.required) {
+          errors.push(rules.message || 'This field is required');
+        }
+      } else {
+        const parsed = Number(trimmed);
+        if (Number.isNaN(parsed)) {
+          errors.push(rules.message || 'Please enter a valid number');
+        } else {
+          if (rules.min !== undefined && parsed < rules.min) {
+            errors.push(rules.message || `Minimum value is ${rules.min}`);
+          }
+          if (rules.max !== undefined && parsed > rules.max) {
+            errors.push(rules.message || `Maximum value is ${rules.max}`);
+          }
+        }
+      }
+    } else if (input !== undefined && input !== null) {
+      errors.push(rules.message || 'Please enter a valid number');
+    }
+  } else if (rules.type) {
     if (rules.type === 'string' && typeof input !== 'string') {
       errors.push(`Expected string, got ${typeof input}`);
-    } else if (rules.type === 'number' && typeof input !== 'number') {
-      errors.push(`Expected number, got ${typeof input}`);
     } else if (rules.type === 'array' && !Array.isArray(input)) {
       errors.push(`Expected array, got ${typeof input}`);
     } else if (rules.type === 'object' && (typeof input !== 'object' || Array.isArray(input))) {
       errors.push(`Expected object, got ${typeof input}`);
-    }
-  }
-
-  // Number min/max validation
-  if (typeof input === 'number') {
-    if (Number.isNaN(input)) {
-      errors.push('Please enter a valid number');
-    } else {
-      if (rules.min !== undefined && input < rules.min) {
-        errors.push(`Minimum value is ${rules.min}`);
-      }
-      if (rules.max !== undefined && input > rules.max) {
-        errors.push(`Maximum value is ${rules.max}`);
-      }
     }
   }
 
@@ -179,8 +200,15 @@ export function validateToolInput(
     }
 
     // Pattern check
-    if (rules.pattern && !rules.pattern.test(value)) {
-      errors.push('Input does not match required format');
+    if (rules.pattern) {
+      try {
+        const regex = typeof rules.pattern === 'string' ? new RegExp(rules.pattern) : rules.pattern;
+        if (!regex.test(value)) {
+          errors.push(rules.message || 'Input does not match required format');
+        }
+      } catch {
+        // Ignore invalid regex string
+      }
     }
 
     // Allowed characters check
@@ -190,8 +218,18 @@ export function validateToolInput(
         errors.push(`Invalid characters found: ${[...new Set(invalidChars)].join(', ')}`);
       }
     }
+  }
 
-
+  // Custom validation rule check
+  if (rules.custom) {
+    try {
+      const customRes = rules.custom(input);
+      if (!customRes.valid) {
+        errors.push(customRes.error || rules.message || 'Invalid input value');
+      }
+    } catch (err: unknown) {
+      errors.push(err instanceof Error ? err.message : 'Validation failed');
+    }
   }
 
   return {

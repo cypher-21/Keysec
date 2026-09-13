@@ -447,7 +447,7 @@ export const hashTools: Tool[] = [
         heavy: true,
         inputs: [
             { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to hash...', required: true, validation: { maxLength: 100000 } },
-            { name: 'bits', type: 'number', label: 'Output bits', defaultValue: 256, min: 32, max: 512 },
+            { name: 'bits', type: 'number', label: 'Output bits', defaultValue: 256, min: 32, max: 512, validation: { required: true, type: 'number', min: 32, max: 512 } },
         ],
         execute: async (inputs) => wrapTool(async () => HashFunctions.blake3(S(inputs.text), N(inputs.bits, 256)), { label: 'BLAKE3 Hash' }),
     },
@@ -475,7 +475,7 @@ export const hashTools: Tool[] = [
         recipeCompatible: true,
         inputs: [
             { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to hash...', required: true, validation: { maxLength: 100000 } },
-            { name: 'seed', type: 'number', label: 'Seed', defaultValue: 0, min: 0, max: 4294967295 },
+            { name: 'seed', type: 'number', label: 'Seed', defaultValue: 0, min: 0, max: 4294967295, validation: { required: true, type: 'number', min: 0, max: 4294967295 } },
         ],
         execute: async (inputs) => wrapTool(async () => HashFunctions.xxhash32(S(inputs.text), N(inputs.seed, 0)), { label: 'xxHash32' }),
     },

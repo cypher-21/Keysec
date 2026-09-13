@@ -40,8 +40,8 @@ export const forensicsTools: Tool[] = [
         recipeCompatible: false,
         inputs: [
             { name: 'file', type: 'file', label: 'File to view', required: true, maxSize: 10 * 1024 * 1024 },
-            { name: 'bytesPerLine', type: 'number', label: 'Bytes per line', defaultValue: 16, min: 8, max: 32 },
-            { name: 'maxLines', type: 'number', label: 'Max lines to display', defaultValue: 1000, min: 10, max: 10000 },
+            { name: 'bytesPerLine', type: 'number', label: 'Bytes per line', defaultValue: 16, min: 8, max: 32, validation: { min: 8, max: 32, type: 'number' } },
+            { name: 'maxLines', type: 'number', label: 'Max lines to display', defaultValue: 1000, min: 10, max: 10000, validation: { min: 10, max: 10000, type: 'number' } },
         ],
         execute: async (inputs) => {
             return wrapTool(() => {
@@ -87,8 +87,8 @@ export const forensicsTools: Tool[] = [
         recipeCompatible: false,
         inputs: [
             { name: 'file', type: 'file', label: 'Binary file', required: true, maxSize: 20 * 1024 * 1024 },
-            { name: 'minLength', type: 'number', label: 'Minimum string length', defaultValue: 4, min: 1, max: 100 },
-            { name: 'maxStrings', type: 'number', label: 'Max strings to show', defaultValue: 1000, min: 10, max: 10000 },
+            { name: 'minLength', type: 'number', label: 'Minimum string length', defaultValue: 4, min: 1, max: 100, validation: { min: 1, max: 100, type: 'number' } },
+            { name: 'maxStrings', type: 'number', label: 'Max strings to show', defaultValue: 1000, min: 10, max: 10000, validation: { min: 10, max: 10000, type: 'number' } },
             {
                 name: 'outputDelimiter',
                 type: 'select',
@@ -167,7 +167,7 @@ export const forensicsTools: Tool[] = [
         recipeCompatible: false,
         inputs: [
             { name: 'file', type: 'file', label: 'File to analyze', required: true, maxSize: 10 * 1024 * 1024 },
-            { name: 'chunkSize', type: 'number', label: 'Chunk size (bytes)', defaultValue: 256, min: 64, max: 4096 },
+            { name: 'chunkSize', type: 'number', label: 'Chunk size (bytes)', defaultValue: 256, min: 64, max: 4096, validation: { min: 64, max: 4096, type: 'number' } },
         ],
         execute: async (inputs) => {
             return wrapTool(() => {
@@ -532,7 +532,7 @@ export const forensicsTools: Tool[] = [
         recipeCompatible: false,
         inputs: [
             { name: 'file', type: 'file', label: 'Image file', required: true, accept: 'image/*', maxSize: 5 * 1024 * 1024 },
-            { name: 'width', type: 'number', label: 'ASCII width (chars)', defaultValue: 80, min: 20, max: 200 },
+            { name: 'width', type: 'number', label: 'ASCII width (chars)', defaultValue: 80, min: 20, max: 200, validation: { min: 20, max: 200, type: 'number' } },
         ],
         execute: async (inputs) => {
             return wrapTool(async () => {

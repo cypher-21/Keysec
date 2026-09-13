@@ -276,16 +276,16 @@ export class Generators {
    * Modern timestamp-based UUID, optimized for databases
    */
   static generateUUIDv7(): string {
-    const now = Date.now();
+    const now = BigInt(Date.now());
     const bytes = new Uint8Array(16);
 
-    // First 48 bits: Unix timestamp in milliseconds
-    bytes[0] = (now >> 40) & 0xff;
-    bytes[1] = (now >> 32) & 0xff;
-    bytes[2] = (now >> 24) & 0xff;
-    bytes[3] = (now >> 16) & 0xff;
-    bytes[4] = (now >> 8) & 0xff;
-    bytes[5] = now & 0xff;
+    // First 48 bits: Unix timestamp in milliseconds (RFC 9562)
+    bytes[0] = Number((now >> 40n) & 0xffn);
+    bytes[1] = Number((now >> 32n) & 0xffn);
+    bytes[2] = Number((now >> 24n) & 0xffn);
+    bytes[3] = Number((now >> 16n) & 0xffn);
+    bytes[4] = Number((now >> 8n) & 0xffn);
+    bytes[5] = Number(now & 0xffn);
 
     // Fill remaining bytes with random data
     const randomBytes = crypto.getRandomValues(new Uint8Array(10));

@@ -217,24 +217,28 @@ export const aiTools: Tool[] = [
                 type: 'text',
                 label: 'Description',
                 placeholder: 'Detects suspicious behavior...',
+                validation: { maxLength: 500 }
             },
             {
                 name: 'author',
                 type: 'text',
                 label: 'Author',
                 defaultValue: 'Security Team',
+                validation: { maxLength: 100 }
             },
             {
                 name: 'stringPatterns',
                 type: 'textarea',
                 label: 'String Patterns (one per line)',
                 placeholder: 'malware.exe\nsuspicious_function\nC:\\Windows\\Temp',
+                validation: { maxLength: 50000 }
             },
             {
                 name: 'hexPatterns',
                 type: 'textarea',
                 label: 'Hex Patterns (one per line)',
                 placeholder: '4D5A90000300000004\nFF154C',
+                validation: { maxLength: 50000 }
             },
             {
                 name: 'condition',
@@ -242,6 +246,7 @@ export const aiTools: Tool[] = [
                 label: 'Condition',
                 defaultValue: 'any of them',
                 placeholder: 'any of them',
+                validation: { maxLength: 200 }
             },
         ],
         execute: async (inputs) => {

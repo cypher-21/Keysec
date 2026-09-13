@@ -40,7 +40,7 @@ export const convertersTools: Tool[] = [
         keywords: ['temperature', 'celsius', 'fahrenheit', 'kelvin', 'convert', 'degrees'],
         recipeCompatible: false, // Multiple required inputs
         inputs: [
-            { name: 'value', type: 'number', label: 'Value', placeholder: '100', required: true, min: -1e9, max: 1e9 },
+            { name: 'value', type: 'number', label: 'Value', placeholder: '100', required: true, min: -1e9, max: 1e9, validation: { min: -1e9, max: 1e9, type: 'number', required: true } },
             { name: 'from', type: 'select', label: 'From', defaultValue: 'celsius', options: makeOptions(temperatureUnits) },
             { name: 'to', type: 'select', label: 'To', defaultValue: 'fahrenheit', options: makeOptions(temperatureUnits) },
         ],
@@ -62,7 +62,7 @@ export const convertersTools: Tool[] = [
         keywords: ['length', 'meter', 'feet', 'inch', 'mile', 'kilometer', 'convert', 'distance'],
         recipeCompatible: false,
         inputs: [
-            { name: 'value', type: 'number', label: 'Value', placeholder: '100', required: true, min: 0, max: 1e15 },
+            { name: 'value', type: 'number', label: 'Value', placeholder: '100', required: true, min: 0, max: 1e15, validation: { min: 0, max: 1e15, type: 'number', required: true } },
             { name: 'from', type: 'select', label: 'From', defaultValue: 'meter', options: makeOptions(lengthUnits) },
             { name: 'to', type: 'select', label: 'To', defaultValue: 'foot', options: makeOptions(lengthUnits) },
         ],
@@ -84,7 +84,7 @@ export const convertersTools: Tool[] = [
         keywords: ['weight', 'mass', 'kilogram', 'pound', 'ounce', 'gram', 'convert'],
         recipeCompatible: false,
         inputs: [
-            { name: 'value', type: 'number', label: 'Value', placeholder: '100', required: true, min: 0, max: 1e15 },
+            { name: 'value', type: 'number', label: 'Value', placeholder: '100', required: true, min: 0, max: 1e15, validation: { min: 0, max: 1e15, type: 'number', required: true } },
             { name: 'from', type: 'select', label: 'From', defaultValue: 'kilogram', options: makeOptions(weightUnits) },
             { name: 'to', type: 'select', label: 'To', defaultValue: 'pound', options: makeOptions(weightUnits) },
         ],
@@ -106,7 +106,7 @@ export const convertersTools: Tool[] = [
         keywords: ['data', 'size', 'byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte', 'bit', 'convert', 'storage'],
         recipeCompatible: false,
         inputs: [
-            { name: 'value', type: 'number', label: 'Value', placeholder: '1024', required: true, min: 0, max: 1e15 },
+            { name: 'value', type: 'number', label: 'Value', placeholder: '1024', required: true, min: 0, max: 1e15, validation: { min: 0, max: 1e15, type: 'number', required: true } },
             { name: 'from', type: 'select', label: 'From', defaultValue: 'megabyte', options: makeOptions(dataSizeUnits) },
             { name: 'to', type: 'select', label: 'To', defaultValue: 'gigabyte', options: makeOptions(dataSizeUnits) },
         ],
@@ -128,7 +128,7 @@ export const convertersTools: Tool[] = [
         keywords: ['time', 'duration', 'second', 'minute', 'hour', 'day', 'week', 'month', 'year', 'convert'],
         recipeCompatible: false,
         inputs: [
-            { name: 'value', type: 'number', label: 'Value', placeholder: '60', required: true, min: 0, max: 1e12 },
+            { name: 'value', type: 'number', label: 'Value', placeholder: '60', required: true, min: 0, max: 1e12, validation: { min: 0, max: 1e12, type: 'number', required: true } },
             { name: 'from', type: 'select', label: 'From', defaultValue: 'minute', options: makeOptions(timeUnits) },
             { name: 'to', type: 'select', label: 'To', defaultValue: 'hour', options: makeOptions(timeUnits) },
         ],
@@ -150,7 +150,7 @@ export const convertersTools: Tool[] = [
         keywords: ['speed', 'velocity', 'kmh', 'mph', 'knot', 'convert'],
         recipeCompatible: false,
         inputs: [
-            { name: 'value', type: 'number', label: 'Value', placeholder: '100', required: true, min: 0, max: 3e8 },
+            { name: 'value', type: 'number', label: 'Value', placeholder: '100', required: true, min: 0, max: 3e8, validation: { min: 0, max: 3e8, type: 'number', required: true } },
             { name: 'from', type: 'select', label: 'From', defaultValue: 'kilometer-per-hour', options: makeOptions(speedUnits) },
             { name: 'to', type: 'select', label: 'To', defaultValue: 'mile-per-hour', options: makeOptions(speedUnits) },
         ],
@@ -172,7 +172,7 @@ export const convertersTools: Tool[] = [
         keywords: ['area', 'square', 'meter', 'acre', 'hectare', 'convert'],
         recipeCompatible: false,
         inputs: [
-            { name: 'value', type: 'number', label: 'Value', placeholder: '100', required: true, min: 0, max: 1e15 },
+            { name: 'value', type: 'number', label: 'Value', placeholder: '100', required: true, min: 0, max: 1e15, validation: { min: 0, max: 1e15, type: 'number', required: true } },
             { name: 'from', type: 'select', label: 'From', defaultValue: 'square-meter', options: makeOptions(areaUnits) },
             { name: 'to', type: 'select', label: 'To', defaultValue: 'square-foot', options: makeOptions(areaUnits) },
         ],
@@ -194,7 +194,7 @@ export const convertersTools: Tool[] = [
         keywords: ['volume', 'liter', 'gallon', 'cup', 'milliliter', 'convert', 'liquid'],
         recipeCompatible: false,
         inputs: [
-            { name: 'value', type: 'number', label: 'Value', placeholder: '100', required: true, min: 0, max: 1e15 },
+            { name: 'value', type: 'number', label: 'Value', placeholder: '100', required: true, min: 0, max: 1e15, validation: { min: 0, max: 1e15, type: 'number', required: true } },
             { name: 'from', type: 'select', label: 'From', defaultValue: 'liter', options: makeOptions(volumeUnits) },
             { name: 'to', type: 'select', label: 'To', defaultValue: 'gallon-us', options: makeOptions(volumeUnits) },
         ],
@@ -265,8 +265,8 @@ export const convertersTools: Tool[] = [
                     { label: '% change from X to Y', value: 'change' },
                 ]
             },
-            { name: 'value1', type: 'number', label: 'X', placeholder: '25', required: true, min: -1e15, max: 1e15 },
-            { name: 'value2', type: 'number', label: 'Y', placeholder: '200', required: true, min: -1e15, max: 1e15 },
+            { name: 'value1', type: 'number', label: 'X', placeholder: '25', required: true, min: -1e15, max: 1e15, validation: { min: -1e15, max: 1e15, type: 'number', required: true } },
+            { name: 'value2', type: 'number', label: 'Y', placeholder: '200', required: true, min: -1e15, max: 1e15, validation: { min: -1e15, max: 1e15, type: 'number', required: true } },
         ],
         execute: async (inputs) => wrapTool(() => {
             const mode = String(inputs.mode || 'of') as 'of' | 'is-what' | 'change';
@@ -297,7 +297,7 @@ export const convertersTools: Tool[] = [
         keywords: ['scientific', 'notation', 'exponent', 'convert', 'number', 'e'],
         recipeCompatible: true, // Single text input with auto-detect
         inputs: [
-            { name: 'value', type: 'text', label: 'Value', placeholder: '1500000 or 1.5e6', required: true },
+            { name: 'value', type: 'text', label: 'Value', placeholder: '1500000 or 1.5e6', required: true, validation: { maxLength: 100, pattern: '^[+-]?\\d*\\.?\\d+(?:[eE][+-]?\\d+)?$', message: 'Must be a valid decimal or scientific number' } },
             {
                 name: 'mode', type: 'select', label: 'Mode', defaultValue: 'auto', options: [
                     { label: 'Auto Detect', value: 'auto' },
@@ -305,7 +305,7 @@ export const convertersTools: Tool[] = [
                     { label: 'To Standard', value: 'to-standard' },
                 ]
             },
-            { name: 'precision', type: 'number', label: 'Precision', defaultValue: 6, min: 1, max: 15 },
+            { name: 'precision', type: 'number', label: 'Precision', defaultValue: 6, min: 1, max: 15, validation: { min: 1, max: 15, type: 'number' } },
         ],
         execute: async (inputs) => wrapTool(() => {
             const value = String(inputs.value || '').trim();

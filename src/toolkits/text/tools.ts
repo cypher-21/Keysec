@@ -365,7 +365,7 @@ export const textTools: Tool[] = [
         keywords: ['line', 'numbers', 'add', 'prefix'],
         inputs: [
             { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Text to number', required: true, validation: { maxLength: 500000 } },
-            { name: 'startFrom', type: 'number', label: 'Start From', defaultValue: 1, min: 0, max: 999999, validation: { type: 'number', min: 0, max: 999999 } }
+            { name: 'startFrom', type: 'number', label: 'Start From', defaultValue: 1, min: 0, max: 999999, validation: { required: true, type: 'number', min: 0, max: 999999 } }
         ],
         execute: async (inputs) => wrapTool(() => StringUtils.addLineNumbers(S(inputs.text), N(inputs.startFrom, 1)), { timeoutMs: 2000, label: 'Add Numbers' }),
     },

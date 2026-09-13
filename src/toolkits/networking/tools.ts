@@ -400,7 +400,7 @@ export const networkingTools: Tool[] = [
             const isMulticast = (parseInt(mac[1], 16) & 1) === 1;
             const isLocal = (parseInt(mac[1], 16) & 2) === 2;
 
-            return ` MAC Address Lookup\n\nMAC Address: ${formatted}\nOUI: ${oui.match(/.{2}/g)?.join(':') || oui}\n\nVendor: ${vendor}\n\nType: ${isLocal ? '🏠 Locally Administered' : '🌐 Universally Administered'}\nCast: ${isMulticast ? '📢 Multicast' : '👤 Unicast'}\n\nBinary: ${mac.split('').map(c => parseInt(c, 16).toString(2).padStart(4, '0')).join(' ')}`;
+            return ` MAC Address Lookup\n\nMAC Address: ${formatted}\nOUI: ${oui.match(/.{2}/g)?.join(':') || oui}\n\nVendor: ${vendor}\n\nType: ${isLocal ? 'Locally Administered' : 'Universally Administered'}\nCast: ${isMulticast ? 'Multicast' : 'Unicast'}\n\nBinary: ${mac.split('').map(c => parseInt(c, 16).toString(2).padStart(4, '0')).join(' ')}`;
         }, { timeoutMs: 2000, label: 'MAC Lookup' }),
     },
     // ==================== MAC ADDRESS CONVERTER ====================
@@ -495,28 +495,7 @@ export const networkingTools: Tool[] = [
             const firstByteULToggled = (parseInt(eui48Bytes[0], 16) ^ 0x02).toString(16).toUpperCase().padStart(2, '0');
             const containedEui48Toggled = firstByteULToggled + ':' + eui48Bytes.slice(1).join(':');
 
-            let output = `MAC Address Converter
-
-Input: ${rawInput}
-
-EUI-48
-Hexadecimal:      ${eui48Colon}
-Bit-reversed:     ${eui48BitReversed}
-Byte String:      ${eui48ByteStr}
-Dot Notation:     ${eui48Dot}
-Integer:          ${eui48Int}
-Base-16 Integer:  ${eui48Base16}
-
-EUI-64
-Hexadecimal:              ${eui64Colon}
-Bit-reversed:             ${eui64BitReversed}
-Byte String:              ${eui64ByteStr}
-Dot Notation:             ${eui64Dot}
-Integer:                  ${eui64Int}
-Base-16 Integer:          ${eui64Base16}
-Contained MAC-48:         ${containedMac48}
-Contained EUI-48:         ${containedEui48}
-Contained EUI-48 (U/L):   ${containedEui48Toggled}`;
+            let output = `MAC Address Converter\n\nInput: ${rawInput}\n\nEUI-48\nHexadecimal:      ${eui48Colon}\nBit-reversed:     ${eui48BitReversed}\nByte String:      ${eui48ByteStr}\nDot Notation:     ${eui48Dot}\nInteger:          ${eui48Int}\nBase-16 Integer:  ${eui48Base16}\n\nEUI-64\nHexadecimal:              ${eui64Colon}\nBit-reversed:             ${eui64BitReversed}\nByte String:              ${eui64ByteStr}\nDot Notation:             ${eui64Dot}\nInteger:                  ${eui64Int}\nBase-16 Integer:          ${eui64Base16}\nContained MAC-48:         ${containedMac48}\nContained EUI-48:         ${containedEui48}\nContained EUI-48 (U/L):   ${containedEui48Toggled}`;
 
             return output;
         }, { timeoutMs: 2000, label: 'MAC Converter' }),
@@ -529,7 +508,7 @@ Contained EUI-48 (U/L):   ${containedEui48Toggled}`;
         keywords: ['port', 'lookup', 'service', 'tcp', 'udp', 'protocol'],
         informational: true,
         inputs: [
-            { name: 'port', type: 'number', label: 'Port Number', placeholder: '443', required: true, min: 0, max: 65535, validation: { pattern: '^([0-9]{1,4}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$', message: 'Port must be between 0 and 65535' } },
+            { name: 'port', type: 'number', label: 'Port Number', placeholder: '443', required: true, min: 0, max: 65535, validation: { required: true, type: 'number', min: 0, max: 65535, pattern: '^([0-9]{1,4}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$', message: 'Port must be between 0 and 65535' } },
         ],
         execute: async (inputs) => wrapTool(() => {
             const port = N(inputs.port);
@@ -675,7 +654,7 @@ Contained EUI-48 (U/L):   ${containedEui48Toggled}`;
         category: 'networking',
         keywords: ['http', 'status', 'code', 'lookup'],
         informational: true,
-        inputs: [{ name: 'code', type: 'number', label: 'Status Code', placeholder: '404', required: true, min: 100, max: 599, validation: { pattern: '^[1-5][0-9]{2}$', message: 'Must be a valid 3-digit HTTP status code (100-599)' } }],
+        inputs: [{ name: 'code', type: 'number', label: 'Status Code', placeholder: '404', required: true, min: 100, max: 599, validation: { required: true, type: 'number', min: 100, max: 599, pattern: '^[1-5][0-9]{2}$', message: 'Must be a valid 3-digit HTTP status code (100-599)' } }],
         execute: async (inputs) => wrapTool(() => {
             const code = N(inputs.code);
             const info = NetworkingUtils.getStatusCodeInfo(code);
@@ -716,7 +695,7 @@ Contained EUI-48 (U/L):   ${containedEui48Toggled}`;
         keywords: ['ping', 'latency', 'rtt', 'delay', 'network', 'ms'],
         informational: true,
         inputs: [
-            { name: 'distance', type: 'number', label: 'Distance (km)', placeholder: '1000', required: true, min: 0, validation: { pattern: '^[0-9]+(\\.[0-9]+)?$', message: 'Must be a positive number' } },
+            { name: 'distance', type: 'number', label: 'Distance (km)', placeholder: '1000', required: true, min: 0, max: 1000000000, validation: { required: true, type: 'number', min: 0, max: 1000000000, pattern: '^[0-9]+(\\.[0-9]+)?$', message: 'Must be a positive number' } },
             {
                 name: 'medium', type: 'select', label: 'Medium', defaultValue: 'fiber', options: [
                     { label: 'Fiber Optic', value: 'fiber' },
@@ -726,7 +705,7 @@ Contained EUI-48 (U/L):   ${containedEui48Toggled}`;
                     { label: 'Wireless (WiFi/4G)', value: 'wireless' },
                 ]
             },
-            { name: 'hops', type: 'number', label: 'Network Hops', placeholder: '10', defaultValue: 10, min: 1, max: 50, validation: { pattern: '^[1-9][0-9]*$', message: 'Must be a positive integer' } },
+            { name: 'hops', type: 'number', label: 'Network Hops', placeholder: '10', defaultValue: 10, min: 1, max: 50, validation: { required: true, type: 'number', min: 1, max: 50, pattern: '^[1-9][0-9]*$', message: 'Must be an integer between 1 and 50' } },
         ],
         execute: async (inputs) => wrapTool(() => {
             const distance = N(inputs.distance, 1000);
@@ -784,7 +763,7 @@ Contained EUI-48 (U/L):   ${containedEui48Toggled}`;
         category: 'networking',
         keywords: ['speed', 'bandwidth', 'mbps', 'gbps', 'convert', 'network'],
         inputs: [
-            { name: 'value', type: 'number', label: 'Value', placeholder: '100', required: true, validation: { pattern: '^[0-9]+(\\.[0-9]+)?$', message: 'Must be a valid positive number' } },
+            { name: 'value', type: 'number', label: 'Value', placeholder: '100', required: true, min: 0, max: 1e15, validation: { required: true, type: 'number', min: 0, max: 1e15, pattern: '^[0-9]+(\\.[0-9]+)?$', message: 'Must be a valid positive number' } },
             {
                 name: 'from', type: 'select', label: 'From Unit', defaultValue: 'mbps', options: [
                     { label: 'bps (bits/sec)', value: 'bps' },
@@ -826,7 +805,7 @@ Contained EUI-48 (U/L):   ${containedEui48Toggled}`;
                     ? `${(downloadSeconds / 60).toFixed(1)} minutes`
                     : `${(downloadSeconds / 3600).toFixed(1)} hours`;
 
-            return `Network Speed Converter\n\nInput: ${value} ${from}\n\nBit Rates:\nbps:  ${bps.toLocaleString()}\nKbps: ${(bps / 1000).toFixed(3)}\nMbps: ${(bps / 1000000).toFixed(3)}\nGbps: ${(bps / 1000000000).toFixed(6)}\n\nByte Rates:\nBps:  ${bpsBytes.toLocaleString()}\nKBps: ${(bpsBytes / 1000).toFixed(3)}\nMBps: ${(bpsBytes / 1000000).toFixed(3)}\nGBps: ${(bpsBytes / 1000000000).toFixed(6)}\n\n⏱️ Time to download 1 GB: ${downloadTime}`;
+            return `Network Speed Converter\n\nInput: ${value} ${from}\n\nBit Rates:\nbps:  ${bps.toLocaleString()}\nKbps: ${(bps / 1000).toFixed(3)}\nMbps: ${(bps / 1000000).toFixed(3)}\nGbps: ${(bps / 1000000000).toFixed(6)}\n\nByte Rates:\nBps:  ${bpsBytes.toLocaleString()}\nKBps: ${(bpsBytes / 1000).toFixed(3)}\nMBps: ${(bpsBytes / 1000000).toFixed(3)}\nGBps: ${(bpsBytes / 1000000000).toFixed(6)}\n\nTime to download 1 GB: ${downloadTime}`;
         }, { timeoutMs: 2000, label: 'Speed Convert' }),
     },
     {
@@ -837,7 +816,7 @@ Contained EUI-48 (U/L):   ${containedEui48Toggled}`;
         keywords: ['cidr', 'ip', 'expand', 'list', 'range', 'subnet', 'pentest'],
         inputs: [
             { name: 'text', type: 'text', label: 'CIDR Notation', placeholder: '192.168.1.0/24', required: true, validation: { pattern: '^([0-9]{1,3}\\.){3}[0-9]{1,3}\\/([0-9]|[1-2][0-9]|3[0-2])$', message: 'Invalid CIDR format' } },
-            { name: 'limit', type: 'number', label: 'Max IPs to Show', defaultValue: 65536, min: 1, max: 1000000 },
+            { name: 'limit', type: 'number', label: 'Max IPs to Show', defaultValue: 65536, min: 1, max: 1000000, validation: { required: true, type: 'number', min: 1, max: 1000000 } },
             { name: 'verbose', type: 'checkbox', label: 'Show Header & Summary', defaultValue: false },
         ],
         execute: async (inputs) => wrapTool(() => {
@@ -937,7 +916,7 @@ Contained EUI-48 (U/L):   ${containedEui48Toggled}`;
 
             const v = versions[version];
 
-            return `${v.name}\n\nReleased: ${v.year}\nStatus: ${v.status}\n\nSecurity: ${v.security}\nCiphers: ${v.ciphers}\n\n📋 Recommendation:\n${v.recommendation}\n\n💡 Tip: Always use TLS 1.2+ in production\n📊 TLS 1.3 is ~100-300ms faster than TLS 1.2`;
+            return `${v.name}\n\nReleased: ${v.year}\nStatus: ${v.status}\n\nSecurity: ${v.security}\nCiphers: ${v.ciphers}\n\nRecommendation:\n${v.recommendation}\n\nTip: Always use TLS 1.2+ in production\nTLS 1.3 is ~100-300ms faster than TLS 1.2`;
         }, { timeoutMs: 2000, label: 'TLS Version' }),
     },
 ];

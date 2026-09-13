@@ -18,7 +18,7 @@ export const blockchainTools: Tool[] = [
         keywords: ['bitcoin', 'btc', 'address', 'validate', 'base58', 'bech32'],
         recipeCompatible: false,
         inputs: [
-            { name: 'address', type: 'text', label: 'Address', placeholder: '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa', required: true, validation: { maxLength: 100 } },
+            { name: 'address', type: 'text', label: 'Address', placeholder: '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa', required: true, validation: { maxLength: 100, pattern: '^[13][a-km-zA-HJ-NP-Z1-9]{25,34}$|^bc1[ac-hj-np-z02-9]{11,71}$', message: 'Invalid Bitcoin address format' } },
         ],
         execute: async (inputs) => wrapTool(() => {
             const result = BlockchainUtils.validateBitcoinAddress(S(inputs.address));
@@ -36,7 +36,7 @@ export const blockchainTools: Tool[] = [
         keywords: ['ethereum', 'eth', 'address', 'validate', 'checksum', 'eip55'],
         recipeCompatible: false,
         inputs: [
-            { name: 'address', type: 'text', label: 'Address', placeholder: '0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb', required: true, validation: { maxLength: 42 } },
+            { name: 'address', type: 'text', label: 'Address', placeholder: '0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb', required: true, validation: { maxLength: 42, pattern: '^0x[0-9a-fA-F]{40}$', message: 'Must be a 40-character hex Ethereum address with 0x prefix' } },
         ],
         execute: async (inputs) => wrapTool(() => {
             const result = BlockchainUtils.validateEthereumAddress(S(inputs.address));
@@ -81,7 +81,7 @@ export const blockchainTools: Tool[] = [
         category: 'blockchain',
         keywords: ['solana', 'sol', 'address', 'validate', 'base58'],
         inputs: [
-            { name: 'address', type: 'text', label: 'Address', placeholder: '7EcDhSYGxXyscszYEp35KHN8vvw3svAuLKTzXwCFLtV', required: true, validation: { maxLength: 50 } },
+            { name: 'address', type: 'text', label: 'Address', placeholder: '7EcDhSYGxXyscszYEp35KHN8vvw3svAuLKTzXwCFLtV', required: true, validation: { maxLength: 50, pattern: '^[1-9A-HJ-NP-Za-km-z]{32,44}$', message: 'Must be a 32-44 character Base58 Solana address' } },
         ],
         execute: async (inputs) => wrapTool(() => {
             const address = S(inputs.address).trim();
@@ -288,7 +288,7 @@ Ether:   ${formatUnit(weiValue, 10n ** 18n, 18)}
         category: 'blockchain',
         keywords: ['ethereum', 'eth', 'checksum', 'eip55', 'address', 'format'],
         inputs: [
-            { name: 'address', type: 'text', label: 'Ethereum Address', placeholder: '0x742d35cc6634c0532925a3b844bc9e7595f0beb', required: true, validation: { maxLength: 42 } },
+            { name: 'address', type: 'text', label: 'Ethereum Address', placeholder: '0x742d35cc6634c0532925a3b844bc9e7595f0beb', required: true, validation: { maxLength: 42, pattern: '^0x[0-9a-fA-F]{40}$', message: 'Must be a valid 40-hex character Ethereum address with 0x prefix' } },
         ],
         execute: async (inputs) => wrapTool(async () => {
             let address = S(inputs.address).trim();

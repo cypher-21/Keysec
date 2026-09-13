@@ -39,9 +39,9 @@ export const colorTools: Tool[] = [
         keywords: ['rgb', 'hex', 'color', 'convert'],
         recipeCompatible: false, // Multiple numeric inputs
         inputs: [
-            { name: 'r', type: 'number', label: 'Red', min: 0, max: 255, defaultValue: 255, required: true },
-            { name: 'g', type: 'number', label: 'Green', min: 0, max: 255, defaultValue: 87, required: true },
-            { name: 'b', type: 'number', label: 'Blue', min: 0, max: 255, defaultValue: 51, required: true },
+            { name: 'r', type: 'number', label: 'Red', min: 0, max: 255, defaultValue: 255, required: true, validation: { min: 0, max: 255, type: 'number', required: true } },
+            { name: 'g', type: 'number', label: 'Green', min: 0, max: 255, defaultValue: 87, required: true, validation: { min: 0, max: 255, type: 'number', required: true } },
+            { name: 'b', type: 'number', label: 'Blue', min: 0, max: 255, defaultValue: 51, required: true, validation: { min: 0, max: 255, type: 'number', required: true } },
         ],
         execute: async (inputs) => wrapTool(() => {
             return ColorUtils.rgbToHex(N(inputs.r, 0), N(inputs.g, 0), N(inputs.b, 0));
@@ -75,9 +75,9 @@ export const colorTools: Tool[] = [
         keywords: ['hsl', 'hex', 'color', 'convert', 'hue', 'saturation', 'lightness'],
         recipeCompatible: false, // Multiple numeric inputs
         inputs: [
-            { name: 'h', type: 'number', label: 'Hue (0-360)', min: 0, max: 360, defaultValue: 11, required: true },
-            { name: 's', type: 'number', label: 'Saturation (0-100)', min: 0, max: 100, defaultValue: 100, required: true },
-            { name: 'l', type: 'number', label: 'Lightness (0-100)', min: 0, max: 100, defaultValue: 60, required: true },
+            { name: 'h', type: 'number', label: 'Hue (0-360)', min: 0, max: 360, defaultValue: 11, required: true, validation: { min: 0, max: 360, type: 'number', required: true } },
+            { name: 's', type: 'number', label: 'Saturation (0-100)', min: 0, max: 100, defaultValue: 100, required: true, validation: { min: 0, max: 100, type: 'number', required: true } },
+            { name: 'l', type: 'number', label: 'Lightness (0-100)', min: 0, max: 100, defaultValue: 60, required: true, validation: { min: 0, max: 100, type: 'number', required: true } },
         ],
         execute: async (inputs) => wrapTool(() => {
             const rgb = ColorUtils.hslToRgb(N(inputs.h, 0), N(inputs.s, 100), N(inputs.l, 50));
@@ -94,9 +94,9 @@ export const colorTools: Tool[] = [
         keywords: ['rgb', 'cmyk', 'color', 'convert', 'print', 'design'],
         recipeCompatible: false, // Multiple numeric inputs
         inputs: [
-            { name: 'r', type: 'number', label: 'Red', min: 0, max: 255, defaultValue: 255, required: true },
-            { name: 'g', type: 'number', label: 'Green', min: 0, max: 255, defaultValue: 87, required: true },
-            { name: 'b', type: 'number', label: 'Blue', min: 0, max: 255, defaultValue: 51, required: true },
+            { name: 'r', type: 'number', label: 'Red', min: 0, max: 255, defaultValue: 255, required: true, validation: { min: 0, max: 255, type: 'number', required: true } },
+            { name: 'g', type: 'number', label: 'Green', min: 0, max: 255, defaultValue: 87, required: true, validation: { min: 0, max: 255, type: 'number', required: true } },
+            { name: 'b', type: 'number', label: 'Blue', min: 0, max: 255, defaultValue: 51, required: true, validation: { min: 0, max: 255, type: 'number', required: true } },
         ],
         execute: async (inputs) => wrapTool(() => {
             const cmyk = ColorUtils.rgbToCmyk(N(inputs.r, 0), N(inputs.g, 0), N(inputs.b, 0));
@@ -113,10 +113,10 @@ export const colorTools: Tool[] = [
         keywords: ['cmyk', 'rgb', 'color', 'convert', 'print'],
         recipeCompatible: false, // Multiple numeric inputs
         inputs: [
-            { name: 'c', type: 'number', label: 'Cyan (0-100)', min: 0, max: 100, defaultValue: 0, required: true },
-            { name: 'm', type: 'number', label: 'Magenta (0-100)', min: 0, max: 100, defaultValue: 66, required: true },
-            { name: 'y', type: 'number', label: 'Yellow (0-100)', min: 0, max: 100, defaultValue: 80, required: true },
-            { name: 'k', type: 'number', label: 'Key/Black (0-100)', min: 0, max: 100, defaultValue: 0, required: true },
+            { name: 'c', type: 'number', label: 'Cyan (0-100)', min: 0, max: 100, defaultValue: 0, required: true, validation: { min: 0, max: 100, type: 'number', required: true } },
+            { name: 'm', type: 'number', label: 'Magenta (0-100)', min: 0, max: 100, defaultValue: 66, required: true, validation: { min: 0, max: 100, type: 'number', required: true } },
+            { name: 'y', type: 'number', label: 'Yellow (0-100)', min: 0, max: 100, defaultValue: 80, required: true, validation: { min: 0, max: 100, type: 'number', required: true } },
+            { name: 'k', type: 'number', label: 'Key/Black (0-100)', min: 0, max: 100, defaultValue: 0, required: true, validation: { min: 0, max: 100, type: 'number', required: true } },
         ],
         execute: async (inputs) => wrapTool(() => {
             const rgb = ColorUtils.cmykToRgb(N(inputs.c, 0), N(inputs.m, 0), N(inputs.y, 0), N(inputs.k, 0));
@@ -152,7 +152,7 @@ export const colorTools: Tool[] = [
         recipeCompatible: false, // Multiple inputs
         inputs: [
             { name: 'hex', type: 'color', label: 'HEX Color', placeholder: '#FF5733', defaultValue: '#FF5733', required: true, validation: hexValidation },
-            { name: 'percent', type: 'number', label: 'Adjustment (%)', defaultValue: 20, min: -100, max: 100, required: true },
+            { name: 'percent', type: 'number', label: 'Adjustment (%)', defaultValue: 20, min: -100, max: 100, required: true, validation: { min: -100, max: 100, type: 'number', required: true } },
         ],
         execute: async (inputs) => wrapTool(() => {
             const original = S(inputs.hex).replace(/^#/, '');
@@ -173,7 +173,7 @@ export const colorTools: Tool[] = [
         inputs: [
             { name: 'color1', type: 'color', label: 'Color 1 (HEX)', placeholder: '#FF0000', defaultValue: '#FF0000', required: true, validation: hexValidation },
             { name: 'color2', type: 'color', label: 'Color 2 (HEX)', placeholder: '#0000FF', defaultValue: '#0000FF', required: true, validation: hexValidation },
-            { name: 'ratio', type: 'number', label: 'Blend Ratio (0-100)', defaultValue: 50, min: 0, max: 100, required: true },
+            { name: 'ratio', type: 'number', label: 'Blend Ratio (0-100)', defaultValue: 50, min: 0, max: 100, required: true, validation: { min: 0, max: 100, type: 'number', required: true } },
         ],
         execute: async (inputs) => wrapTool(() => {
             const c1 = S(inputs.color1);

@@ -37,7 +37,7 @@ export const imageTools: Tool[] = [
                     { label: 'WebP', value: 'webp' },
                 ]
             },
-            { name: 'quality', type: 'number', label: 'Quality (1-100)', defaultValue: 92, min: 1, max: 100 },
+            { name: 'quality', type: 'number', label: 'Quality (1-100)', defaultValue: 92, min: 1, max: 100, validation: { required: true, type: 'number', min: 1, max: 100 } },
         ],
         execute: async (inputs) => wrapTool(async () => {
             const file = inputs.file as File;
@@ -68,8 +68,8 @@ export const imageTools: Tool[] = [
         recipeCompatible: false,
         inputs: [
             { name: 'file', type: 'file', label: 'Image File', required: true, accept: 'image/*', maxSize: 20 * 1024 * 1024 },
-            { name: 'width', type: 'number', label: 'Width (px)', defaultValue: 800, min: 1, max: 10000 },
-            { name: 'height', type: 'number', label: 'Height (px)', defaultValue: 600, min: 1, max: 10000 },
+            { name: 'width', type: 'number', label: 'Width (px)', defaultValue: 800, min: 1, max: 10000, validation: { required: true, type: 'number', min: 1, max: 10000 } },
+            { name: 'height', type: 'number', label: 'Height (px)', defaultValue: 600, min: 1, max: 10000, validation: { required: true, type: 'number', min: 1, max: 10000 } },
             { name: 'maintainAspect', type: 'checkbox', label: 'Maintain Aspect Ratio', defaultValue: true },
             {
                 name: 'format', type: 'select', label: 'Output Format', defaultValue: 'png', options: [
@@ -110,9 +110,9 @@ export const imageTools: Tool[] = [
         recipeCompatible: false,
         inputs: [
             { name: 'file', type: 'file', label: 'Image File', required: true, accept: 'image/*', maxSize: 20 * 1024 * 1024 },
-            { name: 'quality', type: 'number', label: 'Quality (1-100)', defaultValue: 70, min: 1, max: 100 },
-            { name: 'maxWidth', type: 'number', label: 'Max Width (optional)', placeholder: 'Leave empty for no limit', min: 100, max: 10000 },
-            { name: 'maxHeight', type: 'number', label: 'Max Height (optional)', placeholder: 'Leave empty for no limit', min: 100, max: 10000 },
+            { name: 'quality', type: 'number', label: 'Quality (1-100)', defaultValue: 70, min: 1, max: 100, validation: { required: true, type: 'number', min: 1, max: 100 } },
+            { name: 'maxWidth', type: 'number', label: 'Max Width (optional)', placeholder: 'Leave empty for no limit', min: 100, max: 10000, validation: { type: 'number', min: 100, max: 10000 } },
+            { name: 'maxHeight', type: 'number', label: 'Max Height (optional)', placeholder: 'Leave empty for no limit', min: 100, max: 10000, validation: { type: 'number', min: 100, max: 10000 } },
         ],
         execute: async (inputs) => wrapTool(async () => {
             const file = inputs.file as File;
@@ -192,7 +192,7 @@ export const imageTools: Tool[] = [
         recipeCompatible: false,
         inputs: [
             { name: 'file', type: 'file', label: 'Image File', required: true, accept: 'image/*', maxSize: 20 * 1024 * 1024 },
-            { name: 'numColors', type: 'number', label: 'Number of Colors', defaultValue: 6, min: 2, max: 16 },
+            { name: 'numColors', type: 'number', label: 'Number of Colors', defaultValue: 6, min: 2, max: 16, validation: { required: true, type: 'number', min: 2, max: 16 } },
         ],
         execute: async (inputs) => wrapTool(async () => {
             const file = inputs.file as File;

@@ -20,6 +20,23 @@ import { validateToolInput } from '@/toolkits/security-analysis/utils';
 import { generateShareableLink, exportAsMarkdown, copyToClipboardSafely, downloadFile } from '@/lib/export-utils';
 import { TOOL_OUTPUT_SEPARATOR } from '@/lib/constants';
 import { TextAnalysisDashboard, TextAnalysisData } from '@/toolkits/text/text-analysis-dashboard';
+import { PasswordStrengthDashboard, PasswordStrengthData } from '@/toolkits/generators/password-strength-dashboard';
+import { UUIDDashboard, UUIDGeneratorData } from '@/toolkits/generators/uuid-dashboard';
+import { EntropyDashboard, EntropyData } from '@/toolkits/generators/entropy-dashboard';
+import { KeyGeneratorDashboard, KeyGeneratorData } from '@/toolkits/generators/key-generator-dashboard';
+import { PasswordGeneratorDashboard } from '@/toolkits/generators/password-generator-dashboard';
+import { PasswordGeneratorData } from '@/toolkits/generators/password-generator-engine';
+import { SlugGeneratorDashboard, SlugGeneratorData } from '@/toolkits/generators/slug-generator-dashboard';
+import { LoremIpsumDashboard, LoremIpsumData } from '@/toolkits/generators/lorem-ipsum-dashboard';
+import { TOTPDashboard, TOTPGeneratorData } from '@/toolkits/generators/totp-generator-dashboard';
+import { FakeDataDashboard, FakeDataGeneratorData } from '@/toolkits/generators/fake-data-dashboard';
+import { CUID2Dashboard, CUID2GeneratorData } from '@/toolkits/generators/cuid2-dashboard';
+import { SnowflakeDashboard, SnowflakeGeneratorData } from '@/toolkits/generators/snowflake-dashboard';
+import { ApiKeyDashboard, ApiKeyGeneratorData } from '@/toolkits/generators/api-key-dashboard';
+import { QRCodeDashboard } from '@/toolkits/generators/qr-generator-dashboard';
+import { QRCodeGeneratorData } from '@/toolkits/generators/qr-generator-engine';
+import { BarcodeDashboard } from '@/toolkits/generators/barcode-generator-dashboard';
+import { BarcodeGeneratorData } from '@/toolkits/generators/barcode-generator-engine';
 
 
 interface DebouncedColorInputProps {
@@ -75,6 +92,32 @@ function DebouncedColorInput({ id, value, onChange, onBlur, colorClassName, text
       />
     </div>
   );
+}
+
+function getEffectiveValidationRules(config: ToolInput): Record<string, unknown> {
+  const rules: Record<string, unknown> = { ...(config.validation || {}) };
+  if (config.required !== undefined && rules.required === undefined) {
+    rules.required = config.required;
+  }
+  if (config.type === 'number') {
+    rules.type = 'number';
+  }
+  const effectiveMin = config.min ?? config.validation?.min;
+  if (effectiveMin !== undefined && rules.min === undefined) {
+    rules.min = effectiveMin;
+  }
+  const effectiveMax = config.max ?? config.validation?.max;
+  if (effectiveMax !== undefined && rules.max === undefined) {
+    rules.max = effectiveMax;
+  }
+  if (rules.pattern && typeof rules.pattern === 'string') {
+    try {
+      rules.pattern = new RegExp(rules.pattern as string);
+    } catch {
+      delete rules.pattern;
+    }
+  }
+  return rules;
 }
 
 interface ToolExecutorProps {
@@ -157,20 +200,12 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
     setError('');
     setTouched({}); // Reset touched state on tool change
 
-    // Pre-compute validation
+    // Pre-compute validation with effective rules
     const nextValidation: Record<string, string[]> = {};
     tool.inputs.forEach((config) => {
       const value = nextInputs[config.name];
-      if (config.validation) {
-        const rules = { ...config.validation } as Record<string, unknown>;
-        if (rules.pattern && typeof rules.pattern === 'string') {
-          try {
-            const re = new RegExp(rules.pattern as string);
-            rules.pattern = re;
-          } catch {
-            delete rules.pattern;
-          }
-        }
+      const rules = getEffectiveValidationRules(config);
+      if (Object.keys(rules).length > 0) {
         const result = validateToolInput(value, rules);
         nextValidation[config.name] = result.valid ? [] : result.errors;
       } else {
@@ -372,6 +407,14 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
       setError('');
       return;
     }
+
+    // Do NOT auto-execute if any client-side validation errors exist
+    const hasValidationErrors = Object.values(validationErrorsRef.current).some(arr => arr && arr.length > 0);
+    if (hasValidationErrors) {
+      setOutput('');
+      return;
+    }
+
     // If a heavy tool is already running, queue a single re-run
     if (isHeavyTool && isLoadingRef.current) {
       rerunPendingRef.current = true;
@@ -394,37 +437,31 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
     // Notify parent of input change for URL persistence
     onInputsChange?.(newInputs);
 
-    // Run validation if rules are provided
+    // Run validation using effective rules
     const config = tool.inputs.find(i => i.name === name);
-    if (config?.validation) {
-      const rules = { ...config.validation } as Record<string, unknown>;
-      if (rules.pattern && typeof rules.pattern === 'string') {
-        try {
-          // Convert string to RegExp
-          const re = new RegExp(rules.pattern);
-          rules.pattern = re;
-        } catch {
-          delete rules.pattern;
-        }
-      }
-      const result = validateToolInput(value, rules);
-      setValidationErrors(prev => {
-        const next = {
-          ...prev,
-          [name]: result.valid ? [] : result.errors,
+    if (config) {
+      const rules = getEffectiveValidationRules(config);
+      if (Object.keys(rules).length > 0) {
+        const result = validateToolInput(value, rules);
+        const nextErrors = result.valid ? [] : result.errors;
+        validationErrorsRef.current = {
+          ...validationErrorsRef.current,
+          [name]: nextErrors,
         };
-        validationErrorsRef.current = next;
-        return next;
-      });
-    } else {
-      setValidationErrors(prev => {
-        const next = {
+        setValidationErrors(prev => ({
           ...prev,
+          [name]: nextErrors,
+        }));
+      } else {
+        validationErrorsRef.current = {
+          ...validationErrorsRef.current,
           [name]: [],
         };
-        validationErrorsRef.current = next;
-        return next;
-      });
+        setValidationErrors(prev => ({
+          ...prev,
+          [name]: [],
+        }));
+      }
     }
   };
 
@@ -536,7 +573,9 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
     const rawValue = inputs[inputConfig.name];
     const value = String(rawValue ?? '');
     const isTouched = touched[inputConfig.name];
-    const errors = isTouched ? (validationErrors[inputConfig.name] || []) : [];
+    const hasNonEmptyValue = rawValue !== '' && rawValue !== undefined && rawValue !== null;
+    const rawErrors = validationErrors[inputConfig.name] || [];
+    const errors = (isTouched || hasNonEmptyValue) ? rawErrors : [];
 
     switch (inputConfig.type) {
       case 'textarea':
@@ -572,20 +611,33 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
             )}
           </div>
         );
-      case 'number':
+      case 'number': {
+        const minVal = inputConfig.min ?? inputConfig.validation?.min ?? -Infinity;
+        const maxVal = inputConfig.max ?? inputConfig.validation?.max ?? Infinity;
+        const currentRaw = inputs[inputConfig.name];
+        const currentVal = currentRaw === '' || currentRaw === undefined || currentRaw === null
+          ? NaN
+          : Number(currentRaw);
+        const isAtMin = !isNaN(currentVal) && currentVal <= minVal;
+        const isAtMax = !isNaN(currentVal) && currentVal >= maxVal;
+
         return (
-          <div className="space-y-1">
-            <div className="flex items-center gap-1">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
+                disabled={isAtMin}
                 onClick={() => {
-                  const currentVal = Number(inputs[inputConfig.name] ?? inputConfig.defaultValue ?? 0);
-                  const minVal = inputConfig.min ?? -Infinity;
-                  const newVal = Math.max(minVal, currentVal - 1);
+                  if (isAtMin) return;
+                  const base = isNaN(currentVal) ? (minVal !== -Infinity ? minVal : 0) : currentVal;
+                  const newVal = Math.min(maxVal, Math.max(minVal, base - 1));
                   handleInputChange(inputConfig.name, newVal);
                 }}
-                className="flex items-center justify-center h-10 w-10 rounded-md border border-border/60 bg-muted/50 hover:bg-primary/10 hover:border-primary/50 hover:text-primary active:scale-95 transition-all duration-150 shadow-sm"
-                title="Decrease"
+                className={cn(
+                  "flex items-center justify-center h-10 w-10 rounded-md border border-border/60 bg-muted/50 hover:bg-primary/10 hover:border-primary/50 hover:text-primary active:scale-95 transition-all duration-150 shadow-sm",
+                  isAtMin && "opacity-30 cursor-not-allowed pointer-events-none hover:bg-muted/50 hover:border-border/60 hover:text-foreground active:scale-100"
+                )}
+                title={isAtMin ? (minVal !== -Infinity ? `Minimum limit reached (${minVal})` : "Decrease") : "Decrease"}
               >
                 <Minus className="h-4 w-4" />
               </button>
@@ -595,37 +647,45 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
                 value={String(rawValue ?? '')}
                 onChange={(e) => {
                   const val = e.target.value;
-                  // Keep empty string to let validation handle it, otherwise parse as number
                   handleInputChange(inputConfig.name, val === '' ? '' : Number(val));
                 }}
                 onBlur={() => setTouched(prev => ({ ...prev, [inputConfig.name]: true }))}
-                min={inputConfig.min}
-                max={inputConfig.max}
+                min={minVal !== -Infinity ? minVal : undefined}
+                max={maxVal !== Infinity ? maxVal : undefined}
                 disabled={false}
                 aria-invalid={errors.length > 0}
-                className="text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                className={cn(
+                  "text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none transition-colors",
+                  errors.length > 0 && "border-destructive focus-visible:ring-destructive/30 text-destructive"
+                )}
               />
               <button
                 type="button"
+                disabled={isAtMax}
                 onClick={() => {
-                  const currentVal = Number(inputs[inputConfig.name] ?? inputConfig.defaultValue ?? 0);
-                  const maxVal = inputConfig.max ?? Infinity;
-                  const newVal = Math.min(maxVal, currentVal + 1);
+                  if (isAtMax) return;
+                  const base = isNaN(currentVal) ? (minVal !== -Infinity ? minVal : 0) : currentVal;
+                  const newVal = Math.max(minVal, Math.min(maxVal, base + 1));
                   handleInputChange(inputConfig.name, newVal);
                 }}
-                className="flex items-center justify-center h-10 w-10 rounded-md border border-border/60 bg-muted/50 hover:bg-primary/10 hover:border-primary/50 hover:text-primary active:scale-95 transition-all duration-150 shadow-sm"
-                title="Increase"
+                className={cn(
+                  "flex items-center justify-center h-10 w-10 rounded-md border border-border/60 bg-muted/50 hover:bg-primary/10 hover:border-primary/50 hover:text-primary active:scale-95 transition-all duration-150 shadow-sm",
+                  isAtMax && "opacity-30 cursor-not-allowed pointer-events-none hover:bg-muted/50 hover:border-border/60 hover:text-foreground active:scale-100"
+                )}
+                title={isAtMax ? (maxVal !== Infinity ? `Maximum limit reached (${maxVal})` : "Increase") : "Increase"}
               >
                 <Plus className="h-4 w-4" />
               </button>
             </div>
             {errors.length > 0 && tool.category !== 'parsers' && (
-              <div className="text-xs text-destructive">
-                {errors.map((err, idx) => <div key={idx}>• {err}</div>)}
+              <div className="text-xs text-destructive flex items-center gap-1 font-medium animate-fade-in" role="status" aria-live="polite">
+                <span>•</span>
+                <span>{errors[0]}</span>
               </div>
             )}
           </div>
         );
+      }
       case 'select':
         return (
           <div className="space-y-1">
@@ -1029,8 +1089,8 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
                   </CardDescription>
                 </div>
 
-                {/* Visual vs Plain Text Toggle (when textAnalysis metadata is present) */}
-                {Boolean(outputMetadata?.textAnalysis) && output && (
+                {/* Visual vs Plain Text Toggle (when visual dashboard metadata is present) */}
+                {Boolean(outputMetadata?.textAnalysis || outputMetadata?.passwordStrength || outputMetadata?.uuidData || outputMetadata?.entropyData || outputMetadata?.keyData || outputMetadata?.passwordData || outputMetadata?.slugData || outputMetadata?.loremData || outputMetadata?.totpData || outputMetadata?.fakeData || outputMetadata?.cuid2Data || outputMetadata?.snowflakeData || outputMetadata?.apiKeyData || outputMetadata?.qrData || outputMetadata?.barcodeData) && output && (
                   <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/80 border border-border/70 text-xs">
                     <button
                       type="button"
@@ -1177,6 +1237,34 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
                     </div>
                   ) : outputMetadata?.textAnalysis && outputViewMode === 'visual' ? (
                     <TextAnalysisDashboard data={outputMetadata.textAnalysis as unknown as TextAnalysisData} />
+                  ) : outputMetadata?.passwordStrength && outputViewMode === 'visual' ? (
+                    <PasswordStrengthDashboard data={outputMetadata.passwordStrength as unknown as PasswordStrengthData} />
+                  ) : outputMetadata?.uuidData && outputViewMode === 'visual' ? (
+                    <UUIDDashboard data={outputMetadata.uuidData as unknown as UUIDGeneratorData} />
+                  ) : outputMetadata?.entropyData && outputViewMode === 'visual' ? (
+                    <EntropyDashboard data={outputMetadata.entropyData as unknown as EntropyData} />
+                  ) : outputMetadata?.keyData && outputViewMode === 'visual' ? (
+                    <KeyGeneratorDashboard data={outputMetadata.keyData as unknown as KeyGeneratorData} />
+                  ) : outputMetadata?.passwordData && outputViewMode === 'visual' ? (
+                    <PasswordGeneratorDashboard data={outputMetadata.passwordData as unknown as PasswordGeneratorData} />
+                  ) : outputMetadata?.slugData && outputViewMode === 'visual' ? (
+                    <SlugGeneratorDashboard data={outputMetadata.slugData as unknown as SlugGeneratorData} />
+                  ) : outputMetadata?.loremData && outputViewMode === 'visual' ? (
+                    <LoremIpsumDashboard data={outputMetadata.loremData as unknown as LoremIpsumData} />
+                  ) : outputMetadata?.totpData && outputViewMode === 'visual' ? (
+                    <TOTPDashboard data={outputMetadata.totpData as unknown as TOTPGeneratorData} />
+                  ) : outputMetadata?.fakeData && outputViewMode === 'visual' ? (
+                    <FakeDataDashboard data={outputMetadata.fakeData as unknown as FakeDataGeneratorData} />
+                  ) : outputMetadata?.cuid2Data && outputViewMode === 'visual' ? (
+                    <CUID2Dashboard data={outputMetadata.cuid2Data as unknown as CUID2GeneratorData} />
+                  ) : outputMetadata?.snowflakeData && outputViewMode === 'visual' ? (
+                    <SnowflakeDashboard data={outputMetadata.snowflakeData as unknown as SnowflakeGeneratorData} />
+                  ) : outputMetadata?.apiKeyData && outputViewMode === 'visual' ? (
+                    <ApiKeyDashboard data={outputMetadata.apiKeyData as unknown as ApiKeyGeneratorData} />
+                  ) : outputMetadata?.qrData && outputViewMode === 'visual' ? (
+                    <QRCodeDashboard data={outputMetadata.qrData as unknown as QRCodeGeneratorData} />
+                  ) : outputMetadata?.barcodeData && outputViewMode === 'visual' ? (
+                    <BarcodeDashboard data={outputMetadata.barcodeData as unknown as BarcodeGeneratorData} />
                   ) : (
                     <div
                       className="whitespace-pre-wrap break-all font-mono text-sm text-foreground animate-fade-in"

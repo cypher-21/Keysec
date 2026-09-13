@@ -295,7 +295,7 @@ export const securityTools: Tool[] = [
         recipeCompatible: false,
         inputs: [
             { name: 'ip', type: 'text', label: 'Listener IP', placeholder: '10.10.10.10', defaultValue: '10.10.10.10', required: true },
-            { name: 'port', type: 'number', label: 'Listener Port', defaultValue: 4444, min: 1, max: 65535, required: true },
+            { name: 'port', type: 'number', label: 'Listener Port', defaultValue: 4444, min: 1, max: 65535, required: true, validation: { required: true, type: 'number', min: 1, max: 65535 } },
             {
                 name: 'type',
                 type: 'select',
@@ -662,7 +662,7 @@ export const securityTools: Tool[] = [
             }
 
             output += '\n' + '\n';
-            output += '💡 Common bypass techniques:\n';
+            output += 'Common bypass techniques:\n';
             output += '• Use URL encoding: %26 instead of &\n';
             output += '• Use whitespace alternatives: ${IFS}, $IFS, {,}\n';
             output += '• Use quotes: "c"a"t" instead of cat\n';
@@ -693,7 +693,7 @@ export const securityTools: Tool[] = [
                     { label: 'Both', value: 'both' },
                 ],
             },
-            { name: 'depth', type: 'number', label: 'Traversal Depth', defaultValue: 5, min: 1, max: 15 },
+            { name: 'depth', type: 'number', label: 'Traversal Depth', defaultValue: 5, min: 1, max: 15, validation: { required: true, type: 'number', min: 1, max: 15 } },
         ],
         execute: async (inputs) => wrapTool(() => {
             const os = S(inputs.os, 'linux');
@@ -1056,7 +1056,7 @@ export const securityTools: Tool[] = [
             output += `http://evil.com?legit.com\n`;
             output += `${target.replace('https://', '%68%74%74%70%73%3a%2f%2f')}\n\n`;
 
-            output += '💡 Test with: ?url=, ?redirect=, ?next=, ?return=\n';
+            output += 'Test with: ?url=, ?redirect=, ?next=, ?return=\n';
 
             return output;
         }, { label: 'Open Redirect' }),

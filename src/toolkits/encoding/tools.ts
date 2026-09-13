@@ -553,8 +553,8 @@ export const encodingTools: Tool[] = [
         keywords: ['base', 'encode', 'convert', 'radix', 'base2', 'base36', 'base62', 'base85'],
         inputs: [
             { name: 'number', type: 'text', label: 'Number', placeholder: 'Enter number (decimal or with prefix 0x, 0b, 0o)...', required: true, validation: { maxLength: 500 } },
-            { name: 'fromBase', type: 'number', label: 'From Base', defaultValue: 10, min: 2, max: 85 },
-            { name: 'toBase', type: 'number', label: 'To Base', defaultValue: 16, min: 2, max: 85 },
+            { name: 'fromBase', type: 'number', label: 'From Base', defaultValue: 10, min: 2, max: 85, validation: { min: 2, max: 85, type: 'number' } },
+            { name: 'toBase', type: 'number', label: 'To Base', defaultValue: 16, min: 2, max: 85, validation: { min: 2, max: 85, type: 'number' } },
         ],
         execute: async (inputs) => wrapTool(() => {
             // Extended alphabet: 0-9, A-Z, a-z, and symbols for bases up to 85
@@ -611,7 +611,7 @@ export const encodingTools: Tool[] = [
         keywords: ['base', 'decode', 'convert', 'radix', 'base2', 'base36', 'base62', 'base85'],
         inputs: [
             { name: 'text', type: 'text', label: 'Input', placeholder: 'Enter value in specified base...', required: true, validation: { maxLength: 500 } },
-            { name: 'fromBase', type: 'number', label: 'From Base', defaultValue: 16, min: 2, max: 85 },
+            { name: 'fromBase', type: 'number', label: 'From Base', defaultValue: 16, min: 2, max: 85, validation: { min: 2, max: 85, type: 'number' } },
         ],
         execute: async (inputs) => wrapTool(() => {
             const ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()*+-;<=>?@^_`{|}~';

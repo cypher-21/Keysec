@@ -28,7 +28,7 @@ export const cipherTools: Tool[] = [
         recipeCompatible: true,
         inputs: [
             { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to encrypt/decrypt...', required: true, validation: { maxLength: 50000 } },
-            { name: 'shift', type: 'number', label: 'Shift Amount', defaultValue: 3, min: -25, max: 25 },
+            { name: 'shift', type: 'number', label: 'Shift Amount', defaultValue: 3, min: -25, max: 25, validation: { min: -25, max: 25, type: 'number' } },
         ],
         execute: async (inputs) => wrapTool(() => ClassicalCiphers.caesar(S(inputs.text), N(inputs.shift, 3)), { label: 'Caesar Cipher' }),
     },
@@ -60,6 +60,7 @@ export const cipherTools: Tool[] = [
                 defaultValue: 13,
                 min: -100,
                 max: 100,
+                validation: { min: -100, max: 100, type: 'number' }
             },
             {
                 name: 'charset',
@@ -140,7 +141,7 @@ export const cipherTools: Tool[] = [
         keywords: ['rail', 'fence', 'encrypt', 'transposition'],
         inputs: [
             { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to encrypt...', required: true, validation: { maxLength: 50000 } },
-            { name: 'rails', type: 'number', label: 'Number of Rails', defaultValue: 3, min: 2, max: 10 },
+            { name: 'rails', type: 'number', label: 'Number of Rails', defaultValue: 3, min: 2, max: 10, validation: { min: 2, max: 10, type: 'number' } },
         ],
         execute: async (inputs) => wrapTool(() => ClassicalCiphers.railFenceEncrypt(S(inputs.text), N(inputs.rails, 3)), { label: 'Rail Fence Encrypt' }),
     },
@@ -152,7 +153,7 @@ export const cipherTools: Tool[] = [
         keywords: ['rail', 'fence', 'decrypt', 'transposition'],
         inputs: [
             { name: 'text', type: 'textarea', label: 'Encrypted Text', placeholder: 'Enter text to decrypt...', required: true, validation: { maxLength: 50000 } },
-            { name: 'rails', type: 'number', label: 'Number of Rails', defaultValue: 3, min: 2, max: 10 },
+            { name: 'rails', type: 'number', label: 'Number of Rails', defaultValue: 3, min: 2, max: 10, validation: { min: 2, max: 10, type: 'number' } },
         ],
         execute: async (inputs) => wrapTool(() => ClassicalCiphers.railFenceDecrypt(S(inputs.text), N(inputs.rails, 3)), { label: 'Rail Fence Decrypt' }),
     },
@@ -444,7 +445,7 @@ export const cipherTools: Tool[] = [
         keywords: ['xor', 'brute', 'force', 'single', 'byte', 'ctf', 'crack', 'key'],
         inputs: [
             { name: 'text', type: 'textarea', label: 'Encrypted Text (Hex)', placeholder: 'Enter hex-encoded ciphertext...', required: true, validation: { maxLength: 10000 } },
-            { name: 'showTop', type: 'number', label: 'Show Top Results', defaultValue: 10, min: 1, max: 50 },
+            { name: 'showTop', type: 'number', label: 'Show Top Results', defaultValue: 10, min: 1, max: 50, validation: { min: 1, max: 50, type: 'number' } },
         ],
         execute: async (inputs) => wrapTool(() => {
             const hexInput = S(inputs.text).replace(/\s+/g, '');
@@ -556,7 +557,7 @@ export const cipherTools: Tool[] = [
         keywords: ['vigenere', 'kasiski', 'key', 'length', 'ic', 'coincidence', 'ctf'],
         inputs: [
             { name: 'text', type: 'textarea', label: 'Ciphertext', placeholder: 'Enter Vigenère ciphertext...', required: true, validation: { maxLength: 50000 } },
-            { name: 'maxKeyLen', type: 'number', label: 'Max Key Length to Test', defaultValue: 20, min: 2, max: 50 },
+            { name: 'maxKeyLen', type: 'number', label: 'Max Key Length to Test', defaultValue: 20, min: 2, max: 50, validation: { min: 2, max: 50, type: 'number' } },
         ],
         execute: async (inputs) => wrapTool(() => {
             const text = S(inputs.text).toUpperCase().replace(/[^A-Z]/g, '');
