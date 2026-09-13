@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo, Fragment } from 'react';
 import Image from 'next/image';
 
-import { Copy, CheckCircle, AlertCircle, Play, RotateCcw, Download, Star, Share2, Plus, Minus } from 'lucide-react';
+import { Copy, CheckCircle, AlertCircle, Play, RotateCcw, Download, Star, Share2, Plus, Minus, LayoutDashboard, FileText as FileTextIcon } from 'lucide-react';
 import { CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ResizableSplit } from '@/components/ui/resizable-split';
@@ -19,6 +19,7 @@ import { useKeyboardShortcuts, toolShortcuts } from '@/hooks/use-keyboard-shortc
 import { validateToolInput } from '@/toolkits/security-analysis/utils';
 import { generateShareableLink, exportAsMarkdown, copyToClipboardSafely, downloadFile } from '@/lib/export-utils';
 import { TOOL_OUTPUT_SEPARATOR } from '@/lib/constants';
+import { TextAnalysisDashboard, TextAnalysisData } from '@/toolkits/text/text-analysis-dashboard';
 
 
 interface DebouncedColorInputProps {
@@ -99,6 +100,7 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
   const [copySuccess, setCopySuccess] = useState(false);
   const [executionTime, setExecutionTime] = useState<number>(0);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [outputViewMode, setOutputViewMode] = useState<'visual' | 'text'>('visual');
   const latestExecIdRef = useRef(0);
   const rerunPendingRef = useRef(false);
   const isLoadingRef = useRef(isLoading);
@@ -854,54 +856,56 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
 
       {/* Desktop Header */}
       <div
-        className="hidden lg:block px-6 py-3 border-b animate-fade-in"
+        className="hidden lg:block px-6 py-3 border-b animate-fade-in bg-card/30"
       >
-        <div className="flex items-center justify-between mb-1">
-          <h2 className="text-xl font-bold">{tool.name}</h2>
-          <div className="flex items-center gap-2">
-
+        <div className="flex items-center justify-between gap-4">
+          <div className="min-w-0 flex-1">
+            <h2 className="text-xl font-bold tracking-tight text-foreground">{tool.name}</h2>
+            <p className="text-sm text-muted-foreground mt-0.5">{tool.description}</p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
             <Button
               variant="outline"
               size="sm"
               onClick={handleToggleFavorite}
               className={cn(
-                "transition-all duration-200",
+                "h-8 text-xs px-3 transition-all duration-200",
                 isToolFavorite && "bg-warning/10 border-warning/20 hover:bg-warning/20"
               )}
             >
               <Star className={cn(
-                "h-4 w-4 mr-1 transition-all duration-200",
+                "h-4 w-4 mr-1.5 transition-all duration-200",
                 isToolFavorite ? "text-warning fill-current" : "text-muted-foreground"
               )} />
-              <span className="hidden sm:inline">
+              <span>
                 {isToolFavorite ? "Favorited" : "Favorite"}
               </span>
             </Button>
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleClear}
-                  disabled={isLoading}
-                >
-                  <RotateCcw className="h-4 w-4" />
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => executeSync(false)}
-                  disabled={isLoading}
-                  className="border-primary/50 hover:border-primary hover:bg-primary/5"
-                >
-                  <Play className="h-4 w-4 mr-1" />
-                  Execute
-                </Button>
-              </div>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleClear}
+                disabled={isLoading}
+                className="h-8 w-8 p-0"
+                title="Reset (Ctrl+R)"
+              >
+                <RotateCcw className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => executeSync(false)}
+                disabled={isLoading}
+                className="h-8 px-3.5 text-xs font-medium border-primary/50 hover:border-primary hover:bg-primary/5"
+                title="Execute (Ctrl+Enter)"
+              >
+                <Play className="h-4 w-4 mr-1.5" />
+                <span>Execute</span>
+              </Button>
             </div>
           </div>
         </div>
-        <p className="text-sm text-muted-foreground">{tool.description}</p>
       </div>
 
       {/* Main Content */}
@@ -919,15 +923,15 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
         <ResizableSplit defaultPercent={50} minPercent={25} maxPercent={75}>
         {/* Input Section */}
         <div
-          className="flex-1 p-4 flex flex-col min-h-0"
+          className="flex-1 px-4 py-3 flex flex-col min-h-0"
         >
-          <CardHeader className="p-0">
+          <CardHeader className="p-0 mb-2">
             <div
-              className="px-4 py-2 min-h-[48px] flex items-center justify-between"
+              className="min-h-[36px] flex items-center justify-between"
             >
               <div>
-                <CardTitle className="text-lg">Input</CardTitle>
-                <CardDescription>
+                <CardTitle className="text-base font-semibold">Input</CardTitle>
+                <CardDescription className="text-xs">
                   Enter your data to be processed
                 </CardDescription>
               </div>
@@ -967,7 +971,7 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
             </div>
           </CardHeader>
           <CardContent className={cn(
-            "flex-1 flex flex-col space-y-4 min-h-0",
+            "p-0 flex-1 flex flex-col space-y-3 min-h-0",
             tool.inputs.some(i => i.type !== 'textarea') ? "overflow-y-auto" : "overflow-hidden"
           )}>
             {/* Primary text areas */}
@@ -980,7 +984,7 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
                 )}
               >
                 {inputConfig.label && (
-                  <div className="text-sm font-medium text-muted-foreground">{inputConfig.label}</div>
+                  <div className="text-xs font-medium text-muted-foreground">{inputConfig.label}</div>
                 )}
                 {renderInput(inputConfig)}
               </div>
@@ -990,7 +994,7 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
             {tool.inputs.some(i => i.type !== 'textarea') && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <CardTitle className="text-base">Parameters</CardTitle>
+                  <CardTitle className="text-sm font-semibold">Parameters</CardTitle>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {tool.inputs.filter(i => i.type !== 'textarea').map((inputConfig) => (
@@ -1013,25 +1017,60 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
 
         {/* Output Section */}
         <div
-          className="flex-1 p-4 flex flex-col min-h-0"
+          className="flex-1 px-4 py-3 flex flex-col min-h-0"
         >
-          <CardHeader className="p-0">
-            <div className="px-4 py-2 min-h-[48px] flex items-center justify-between gap-3">
-              <div>
-                <CardTitle className="text-lg">Output</CardTitle>
-                <CardDescription>
-                  Processed result
-                </CardDescription>
+          <CardHeader className="p-0 mb-2">
+            <div className="min-h-[36px] flex items-center justify-between gap-3 flex-wrap">
+              <div className="flex items-center gap-3">
+                <div>
+                  <CardTitle className="text-base font-semibold">Output</CardTitle>
+                  <CardDescription className="text-xs">
+                    Processed result
+                  </CardDescription>
+                </div>
+
+                {/* Visual vs Plain Text Toggle (when textAnalysis metadata is present) */}
+                {Boolean(outputMetadata?.textAnalysis) && output && (
+                  <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/80 border border-border/70 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setOutputViewMode('visual')}
+                      className={cn(
+                        "flex items-center gap-1.5 px-2.5 py-1 rounded-md font-medium text-xs transition-all",
+                        outputViewMode === 'visual'
+                          ? "bg-background text-foreground shadow-xs"
+                          : "text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      <LayoutDashboard className="w-3.5 h-3.5 text-primary" />
+                      <span>Visual</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setOutputViewMode('text')}
+                      className={cn(
+                        "flex items-center gap-1.5 px-2.5 py-1 rounded-md font-medium text-xs transition-all",
+                        outputViewMode === 'text'
+                          ? "bg-background text-foreground shadow-xs"
+                          : "text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      <FileTextIcon className="w-3.5 h-3.5" />
+                      <span>Plain Text</span>
+                    </button>
+                  </div>
+                )}
               </div>
-              <div className="flex items-center gap-2 flex-wrap relative">
+
+              <div className="flex items-center gap-1.5 flex-wrap relative">
                 {output && (
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={handleDownload}
-                    className="flex-1 sm:flex-initial"
+                    className="h-7 text-xs px-2.5"
                   >
-                    <Download className="h-4 w-4 mr-1" />
+                    <Download className="h-3.5 w-3.5 mr-1" />
                     <span className="hidden sm:inline">Download</span>
                   </Button>
                 )}
@@ -1041,34 +1080,34 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
                       variant="outline"
                       size="sm"
                       onClick={() => setExportMenuOpen(v => !v)}
-                      className="flex-1 sm:flex-initial"
+                      className="h-7 text-xs px-2.5"
                     >
-                      <svg className="h-4 w-4 mr-1" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 19V5m0 0l-5 5m5-5l5 5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                      <svg className="h-3.5 w-3.5 mr-1" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 19V5m0 0l-5 5m5-5l5 5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
                       <span className="hidden sm:inline">Export</span>
                     </Button>
                     {exportMenuOpen && (
                       <div className="absolute mt-2 right-0 z-50 bg-card text-card-foreground border border-border rounded-lg shadow-xl ring-1 ring-black/5 dark:ring-white/10 text-sm min-w-[140px] py-1 backdrop-blur-sm">
-                        <button className="block w-full text-left px-4 py-2.5 hover:bg-accent hover:text-accent-foreground transition-colors rounded-sm" onClick={() => {
+                        <button className="block w-full text-left px-4 py-2 hover:bg-accent hover:text-accent-foreground transition-colors rounded-sm" onClick={() => {
                           const data = { tool, inputs, result: { success: true, output }, executionTime, timestamp: Date.now() };
                           const md = exportAsMarkdown(data);
                           downloadFile(md, `${tool.id}-result.md`, 'text/markdown');
                           setExportMenuOpen(false);
                           toast({ variant: 'success', title: 'Exported', description: 'Markdown report downloaded' });
                         }}>Markdown</button>
-                        <button className="block w-full text-left px-4 py-2.5 hover:bg-accent hover:text-accent-foreground transition-colors rounded-sm" onClick={() => {
+                        <button className="block w-full text-left px-4 py-2 hover:bg-accent hover:text-accent-foreground transition-colors rounded-sm" onClick={() => {
                           const payload = { toolId: tool.id, toolName: tool.name, inputs, output, metadata: outputMetadata, executionTime, timestamp: Date.now() };
                           downloadFile(JSON.stringify(payload, null, 2), `${tool.id}-result.json`, 'application/json');
                           setExportMenuOpen(false);
                           toast({ variant: 'success', title: 'Exported', description: 'JSON downloaded' });
                         }}>JSON</button>
-                        <button className="block w-full text-left px-4 py-2.5 hover:bg-accent hover:text-accent-foreground transition-colors rounded-sm" onClick={() => {
+                        <button className="block w-full text-left px-4 py-2 hover:bg-accent hover:text-accent-foreground transition-colors rounded-sm" onClick={() => {
                           const row = { Output: String(output) };
                           const csv = ['"Output"', `"${String(row.Output).replace(/"/g, '""')}"`].join('\n');
                           downloadFile(csv, `${tool.id}-result.csv`, 'text/csv');
                           setExportMenuOpen(false);
                           toast({ variant: 'success', title: 'Exported', description: 'CSV downloaded' });
                         }}>CSV</button>
-                        <button className="block w-full text-left px-4 py-2.5 hover:bg-accent hover:text-accent-foreground transition-colors rounded-sm" onClick={() => {
+                        <button className="block w-full text-left px-4 py-2 hover:bg-accent hover:text-accent-foreground transition-colors rounded-sm" onClick={() => {
                           const text = String(output);
                           downloadFile(text, `${tool.id}-result.txt`, 'text/plain');
                           setExportMenuOpen(false);
@@ -1092,9 +1131,9 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
                     const ok = await copyToClipboardSafely(link);
                     toast({ variant: ok ? 'success' : 'destructive', title: ok ? 'Link copied' : 'Copy failed', description: ok ? 'Shareable link copied to clipboard' : 'Unable to copy link' });
                   }}
-                  className="flex-1 sm:flex-initial"
+                  className="h-7 text-xs px-2.5"
                 >
-                  <Share2 className="h-4 w-4 mr-1" />
+                  <Share2 className="h-3.5 w-3.5 mr-1" />
                   <span className="hidden sm:inline">Share</span>
                 </Button>
                 <Button
@@ -1102,16 +1141,16 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
                   size="sm"
                   onClick={handleCopy}
                   disabled={!output}
-                  className="flex-1 sm:flex-initial"
+                  className="h-7 text-xs px-2.5"
                 >
                   {copySuccess ? (
                     <span className="flex items-center">
-                      <CheckCircle className="h-4 w-4 text-green-500 mr-1" />
+                      <CheckCircle className="h-3.5 w-3.5 text-green-500 mr-1" />
                       <span className="hidden sm:inline">Copied!</span>
                     </span>
                   ) : (
                     <span className="flex items-center">
-                      <Copy className="h-4 w-4 mr-1" />
+                      <Copy className="h-3.5 w-3.5 mr-1" />
                       <span className="hidden sm:inline">Copy</span>
                     </span>
                   )}
@@ -1119,9 +1158,9 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
               </div>
             </div>
           </CardHeader>
-          <CardContent className="flex-1 flex flex-col space-y-4 overflow-hidden min-h-0">
+          <CardContent className="p-0 flex-1 flex flex-col space-y-3 overflow-hidden min-h-0">
             <div className="space-y-1.5 flex-1 flex flex-col min-h-0">
-              <div className="text-sm font-medium text-muted-foreground">Result</div>
+              <div className="text-xs font-medium text-muted-foreground">Result</div>
               <div className="w-full flex-1 min-h-[120px] rounded-md border border-border bg-muted/40 p-3 flex flex-col overflow-hidden">
                 <div className="h-full overflow-y-auto scrollbar-thin">
                   {isLoading ? (
@@ -1136,6 +1175,8 @@ export function ToolExecutor({ tool, onResult, onMenuToggle, initialInput = '', 
                         <div className="text-sm text-destructive/80">{error}</div>
                       </div>
                     </div>
+                  ) : outputMetadata?.textAnalysis && outputViewMode === 'visual' ? (
+                    <TextAnalysisDashboard data={outputMetadata.textAnalysis as unknown as TextAnalysisData} />
                   ) : (
                     <div
                       className="whitespace-pre-wrap break-all font-mono text-sm text-foreground animate-fade-in"

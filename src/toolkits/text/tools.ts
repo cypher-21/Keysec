@@ -10,8 +10,6 @@ import { S, N, wrapTool } from '@/core/helpers';
 import { StringUtils } from './utils';
 import { TextUtilities } from './text-utils';
 
-const SEPARATOR = '---';
-
 export const textTools: Tool[] = [
     // ==================== CASE CONVERTER ====================
     {
@@ -60,145 +58,182 @@ export const textTools: Tool[] = [
         category: 'text',
         keywords: ['analyze', 'statistics', 'count', 'words', 'frequency', 'readability', 'characters'],
         inputs: [{ name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to analyze...', required: true, validation: { maxLength: 200000 } }],
-        execute: async (inputs) => wrapTool(() => {
-            const text = S(inputs.text);
-            if (!text.trim()) throw new Error('Please enter some text to analyze');
+        execute: async (inputs) => {
+            try {
+                const text = S(inputs.text);
+                if (!text.trim()) throw new Error('Please enter some text to analyze');
 
-            // Basic counts
-            const chars = text.length;
-            const charsNoSpaces = text.replace(/\s/g, '').length;
-            const words = text.trim().split(/\s+/).filter(w => w.length > 0);
-            const wordCount = words.length;
-            const lines = text.split('\n');
-            const lineCount = lines.length;
-            const nonEmptyLines = lines.filter(l => l.trim().length > 0).length;
-            const paragraphs = text.split(/\n\s*\n/).filter(p => p.trim().length > 0).length;
-            const sentences = text.split(/[.!?]+/).filter(s => s.trim().length > 0).length;
+                // Basic counts
+                const chars = text.length;
+                const charsNoSpaces = text.replace(/\s/g, '').length;
+                
+                // Extract actual words (letters & digits, optionally with apostrophes/hyphens inside, e.g. "what's", "well-known")
+                // Strips isolated punctuation like "." and separates trailing punctuation like "????????????"
+                const rawWords = text.match(/[\p{L}\p{N}]+(?:['’\-][\p{L}\p{N}]+)*/gu) || [];
+                const words = rawWords.map(w => w.toLowerCase());
+                const wordCount = words.length;
 
-            // Character breakdown
-            const letters = (text.match(/[a-zA-Z]/g) || []).length;
-            const digits = (text.match(/\d/g) || []).length;
-            const spaces = (text.match(/\s/g) || []).length;
-            const punctuation = (text.match(/[.,!?;:'"()\[\]{}]/g) || []).length;
-            const special = charsNoSpaces - letters - digits - punctuation;
-            const uppercase = (text.match(/[A-Z]/g) || []).length;
-            const lowercase = (text.match(/[a-z]/g) || []).length;
+                const lines = text.split('\n');
+                const lineCount = lines.length;
+                const nonEmptyLines = lines.filter(l => l.trim().length > 0).length;
+                const paragraphs = text.split(/\n\s*\n/).filter(p => p.trim().length > 0).length;
+                const sentences = text.split(/[.!?]+/).map(s => s.trim()).filter(s => s.length > 0 && /[\p{L}\p{N}]/u.test(s)).length;
 
-            // Word analysis
-            const wordLengths = words.map(w => w.replace(/[^a-zA-Z]/g, '').length);
-            const avgWordLength = wordLengths.length > 0 ? (wordLengths.reduce((a, b) => a + b, 0) / wordLengths.length) : 0;
-            const longestWord = words.reduce((a, b) => a.replace(/[^a-zA-Z]/g, '').length > b.replace(/[^a-zA-Z]/g, '').length ? a : b, '');
-            const shortestWord = words.filter(w => w.replace(/[^a-zA-Z]/g, '').length > 0).reduce((a, b) => a.replace(/[^a-zA-Z]/g, '').length < b.replace(/[^a-zA-Z]/g, '').length ? a : b, words[0] || '');
+                // Character breakdown
+                const letters = (text.match(/[\p{L}]/gu) || []).length;
+                const digits = (text.match(/\d/g) || []).length;
+                const spaces = (text.match(/\s/g) || []).length;
+                const punctuation = (text.match(/[\p{P}]/gu) || []).length;
+                const special = Math.max(0, charsNoSpaces - letters - digits - punctuation);
+                const uppercase = (text.match(/[\p{Lu}]/gu) || []).length;
+                const lowercase = (text.match(/[\p{Ll}]/gu) || []).length;
 
-            // Word frequency
-            const wordFreq: Record<string, number> = {};
-            words.forEach(w => {
-                const clean = w.toLowerCase().replace(/[^a-zA-Z]/g, '');
-                if (clean.length > 0) {
-                    wordFreq[clean] = (wordFreq[clean] || 0) + 1;
-                }
-            });
-            const uniqueWords = Object.keys(wordFreq).length;
-            const topWords = Object.entries(wordFreq)
-                .sort((a, b) => b[1] - a[1])
-                .slice(0, 10)
-                .map(([word, count]) => `${word} (${count})`);
+                // Word analysis
+                const avgWordLength = wordCount > 0 ? (words.reduce((sum, w) => sum + w.length, 0) / wordCount) : 0;
+                const longestWord = rawWords.reduce((longest, current) => current.length > longest.length ? current : longest, rawWords[0] || '');
+                const shortestWord = rawWords.reduce((shortest, current) => current.length < shortest.length ? current : shortest, rawWords[0] || '');
 
-            // Readability metrics
-            const avgSentenceLength = sentences > 0 ? wordCount / sentences : 0;
-            const readingTimeMin = Math.ceil(wordCount / 200); // avg reading speed
-            const speakingTimeMin = Math.ceil(wordCount / 150); // avg speaking speed
+                // Word frequency
+                const wordFreq: Record<string, number> = {};
+                words.forEach(w => {
+                    wordFreq[w] = (wordFreq[w] || 0) + 1;
+                });
+                const uniqueWords = Object.keys(wordFreq).length;
+                const topWords = Object.entries(wordFreq)
+                    .sort((a, b) => b[1] - a[1])
+                    .slice(0, 10)
+                    .map(([word, count]) => `${word} (${count})`);
 
-            // Syllable count approximation for Flesch-Kincaid
-            const countSyllables = (word: string): number => {
-                word = word.toLowerCase().replace(/[^a-z]/g, '');
-                if (word.length <= 3) return 1;
-                word = word.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, '');
-                word = word.replace(/^y/, '');
-                const matches = word.match(/[aeiouy]{1,2}/g);
-                return matches ? matches.length : 1;
-            };
-            const totalSyllables = words.reduce((sum, w) => sum + countSyllables(w), 0);
-            const avgSyllablesPerWord = wordCount > 0 ? totalSyllables / wordCount : 0;
+                // Text Structure & Complexity
+                const avgSentenceLength = sentences > 0 ? wordCount / sentences : 0;
+                const readingTimeMin = Math.ceil(wordCount / 200); // avg reading speed
+                const speakingTimeMin = Math.ceil(wordCount / 150); // avg speaking speed
 
-            // Flesch Reading Ease (higher = easier to read)
-            const fleschScore = sentences > 0 && wordCount > 0 ?
-                206.835 - (1.015 * avgSentenceLength) - (84.6 * avgSyllablesPerWord) : 0;
+                // Syllable count approximation
+                const countSyllables = (word: string): number => {
+                    word = word.toLowerCase().replace(/[^a-z]/g, '');
+                    if (word.length <= 3) return 1;
+                    word = word.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, '');
+                    word = word.replace(/^y/, '');
+                    const matches = word.match(/[aeiouy]{1,2}/g);
+                    return matches ? matches.length : 1;
+                };
+                const totalSyllables = words.reduce((sum, w) => sum + countSyllables(w), 0);
+                const avgSyllablesPerWord = wordCount > 0 ? totalSyllables / wordCount : 0;
 
-            const getFleschLevel = (score: number): string => {
-                if (score >= 90) return 'Very Easy (5th grade)';
-                if (score >= 80) return 'Easy (6th grade)';
-                if (score >= 70) return 'Fairly Easy (7th grade)';
-                if (score >= 60) return 'Standard (8th-9th grade)';
-                if (score >= 50) return 'Fairly Difficult (10th-12th grade)';
-                if (score >= 30) return 'Difficult (College)';
-                return 'Very Difficult (Graduate)';
-            };
+                // Lexical Diversity & Complexity Analysis
+                const lexicalDiversity = wordCount > 0 ? (uniqueWords / wordCount) * 100 : 0;
 
-            // Build output using dynamic sections
-            const output: string[] = [];
+                const getComplexityLevel = (avgWordLen: number, avgSentLen: number): string => {
+                    if (wordCount === 0) return 'Empty';
+                    if (avgWordLen <= 4.8 && avgSentLen <= 15) return 'Simple';
+                    if (avgWordLen <= 6.2 && avgSentLen <= 25) return 'Moderate';
+                    if (avgWordLen <= 8.5 && avgSentLen <= 35) return 'Complex';
+                    return 'Technical / Dense';
+                };
 
-            const addSection = (title: string, content: string[]) => {
+                const complexityLevel = getComplexityLevel(avgWordLength, avgSentenceLength);
+
+                // Build clean text output (uses dynamic \n\n separators)
+                const output: string[] = [];
+
+                const addSection = (title: string, content: string[]) => {
+                    output.push('');
+                    output.push(title);
+                    content.forEach(line => output.push(line));
+                };
+
+                // Header without static space padding
+                output.push('TEXT ANALYSIS');
+
+                // Basic Statistics
+                addSection('BASIC STATISTICS', [
+                    `  Characters (with spaces):  ${chars.toLocaleString()}`,
+                    `  Characters (no spaces):    ${charsNoSpaces.toLocaleString()}`,
+                    `  Words:                     ${wordCount.toLocaleString()}`,
+                    `  Unique Words:              ${uniqueWords.toLocaleString()}`,
+                    `  Sentences:                 ${sentences.toLocaleString()}`,
+                    `  Paragraphs:                ${paragraphs.toLocaleString()}`,
+                    `  Lines (total):             ${lineCount.toLocaleString()}`,
+                    `  Lines (non-empty):         ${nonEmptyLines.toLocaleString()}`,
+                ]);
+
+                // Reading & Speaking Time
+                addSection('READING & SPEAKING TIME', [
+                    `  Reading Time (200 wpm):    ${readingTimeMin} min`,
+                    `  Speaking Time (150 wpm):   ${speakingTimeMin} min`,
+                ]);
+
+                // Text Complexity & Density
+                addSection('TEXT COMPLEXITY & DENSITY', [
+                    `  Complexity Rating:    ${complexityLevel}`,
+                    `  Lexical Diversity:    ${lexicalDiversity.toFixed(1)}% unique vocabulary`,
+                    `  Avg Word Length:      ${avgWordLength.toFixed(1)} characters`,
+                    `  Avg Sentence Length:  ${avgSentenceLength.toFixed(1)} words`,
+                    `  Avg Syllables/Word:   ${avgSyllablesPerWord.toFixed(2)}`,
+                ]);
+
+                // Character Breakdown
+                addSection('CHARACTER BREAKDOWN', [
+                    `  Letters:      ${letters.toLocaleString()} (${((letters / chars) * 100).toFixed(1)}%)  [A-Z: ${uppercase}, a-z: ${lowercase}]`,
+                    `  Digits:       ${digits.toLocaleString()} (${((digits / chars) * 100).toFixed(1)}%)`,
+                    `  Spaces:       ${spaces.toLocaleString()} (${((spaces / chars) * 100).toFixed(1)}%)`,
+                    `  Punctuation:  ${punctuation.toLocaleString()} (${((punctuation / chars) * 100).toFixed(1)}%)`,
+                    `  Special:      ${special.toLocaleString()} (${((special / chars) * 100).toFixed(1)}%)`,
+                ]);
+
+                // Word Analysis
+                addSection('WORD ANALYSIS', [
+                    `  Longest Word:   "${longestWord}" (${longestWord.length} chars)`,
+                    `  Shortest Word:  "${shortestWord}" (${shortestWord.length} chars)`,
+                ]);
+
+                // Top Words
+                const topWordsContent = topWords.map((w, i) => `  ${(i + 1).toString().padStart(2)}. ${w}`);
+                addSection('TOP 10 MOST FREQUENT WORDS', topWordsContent);
+
                 output.push('');
-                output.push(SEPARATOR);
-                output.push(title);
-                output.push(SEPARATOR);
-                content.forEach(line => output.push(line));
-            };
 
-            // Header
-            output.push('                    TEXT ANALYSIS                    ');
-            // Basic Statistics
-            addSection('BASIC STATISTICS', [
-                `  Characters (with spaces):  ${chars.toLocaleString()}`,
-                `  Characters (no spaces):    ${charsNoSpaces.toLocaleString()}`,
-                `  Words:                     ${wordCount.toLocaleString()}`,
-                `  Unique Words:              ${uniqueWords.toLocaleString()}`,
-                `  Sentences:                 ${sentences.toLocaleString()}`,
-                `  Paragraphs:                ${paragraphs.toLocaleString()}`,
-                `  Lines (total):             ${lineCount.toLocaleString()}`,
-                `  Lines (non-empty):         ${nonEmptyLines.toLocaleString()}`,
-            ]);
-
-            // Reading & Speaking Time
-            addSection('READING & SPEAKING TIME', [
-                `  Reading Time (200 wpm):    ${readingTimeMin} min`,
-                `  Speaking Time (150 wpm):   ${speakingTimeMin} min`,
-            ]);
-
-            // Readability
-            addSection('READABILITY', [
-                `  Avg Word Length:          ${avgWordLength.toFixed(1)} characters`,
-                `  Avg Sentence Length:      ${avgSentenceLength.toFixed(1)} words`,
-                `  Avg Syllables per Word:   ${avgSyllablesPerWord.toFixed(2)}`,
-                `  Flesch Reading Ease:      ${Math.round(fleschScore)}/100`,
-                `  Reading Level:            ${getFleschLevel(fleschScore)}`,
-            ]);
-
-            // Character Breakdown
-            addSection('CHARACTER BREAKDOWN', [
-                `  Letters:      ${letters.toLocaleString()} (${((letters / chars) * 100).toFixed(1)}%)  [A-Z: ${uppercase}, a-z: ${lowercase}]`,
-                `  Digits:       ${digits.toLocaleString()} (${((digits / chars) * 100).toFixed(1)}%)`,
-                `  Spaces:       ${spaces.toLocaleString()} (${((spaces / chars) * 100).toFixed(1)}%)`,
-                `  Punctuation:  ${punctuation.toLocaleString()} (${((punctuation / chars) * 100).toFixed(1)}%)`,
-                `  Special:      ${special.toLocaleString()} (${((special / chars) * 100).toFixed(1)}%)`,
-            ]);
-
-            // Word Analysis
-            addSection('WORD ANALYSIS', [
-                `  Longest Word:   "${longestWord}" (${longestWord.replace(/[^a-zA-Z]/g, '').length} chars)`,
-                `  Shortest Word:   "${shortestWord}" (${shortestWord.replace(/[^a-zA-Z]/g, '').length} chars)`,
-            ]);
-
-            // Top Words
-            const topWordsContent = topWords.map((w, i) => `  ${(i + 1).toString().padStart(2)}. ${w}`);
-            addSection('TOP 10 MOST FREQUENT WORDS', topWordsContent);
-
-            // Footer
-            output.push('');
-
-            return output.join('\n');
-        }, { label: 'Text Analyze' }),
+                return {
+                    success: true,
+                    output: output.join('\n'),
+                    metadata: {
+                        textAnalysis: {
+                            chars,
+                            charsNoSpaces,
+                            wordCount,
+                            uniqueWords,
+                            sentences,
+                            paragraphs,
+                            lineCount,
+                            nonEmptyLines,
+                            readingTimeMin,
+                            speakingTimeMin,
+                            avgWordLength,
+                            avgSentenceLength,
+                            avgSyllablesPerWord,
+                            lexicalDiversity,
+                            complexityLevel,
+                            letters,
+                            uppercase,
+                            lowercase,
+                            digits,
+                            spaces,
+                            punctuation,
+                            special,
+                            longestWord,
+                            shortestWord,
+                            topWords: Object.entries(wordFreq)
+                                .sort((a, b) => b[1] - a[1])
+                                .slice(0, 10)
+                                .map(([word, count]) => ({ word, count })),
+                        }
+                    }
+                };
+            } catch (error) {
+                return { success: false, error: (error as Error).message };
+            }
+        },
     },
 
     // ==================== SORT LINES ====================
@@ -602,16 +637,13 @@ export const textTools: Tool[] = [
 
             const addSection = (title: string, content: string[]) => {
                 output.push('');
-                output.push(SEPARATOR);
                 output.push(title);
-                output.push(SEPARATOR);
                 content.forEach(line => output.push(line));
             };
 
             // Header
-            output.push(SEPARATOR);
             output.push('CHARACTER SET DETECTION');
-            output.push(SEPARATOR);
+            output.push('');
             output.push(`  Detected Encoding: ${detectedEncoding}`);
             output.push(`  BOM Detected: ${bomDetected}`);
             output.push(`  Total Characters: ${totalChars}`);
@@ -634,7 +666,6 @@ export const textTools: Tool[] = [
             }
 
             output.push('');
-            output.push(SEPARATOR);
 
             return output.join('\n');
         }, { label: 'Charset Detection' }),
