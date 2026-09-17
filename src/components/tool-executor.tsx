@@ -17,7 +17,7 @@ import { copyToClipboard, cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { useFavorites } from '@/hooks/use-favorites';
 import { useKeyboardShortcuts, toolShortcuts } from '@/hooks/use-keyboard-shortcuts';
-import { validateToolInput } from '@/toolkits/security-analysis/utils';
+import { validateToolInput } from '@/lib/validation';
 import { generateShareableLink, exportAsMarkdown, copyToClipboardSafely, downloadFile } from '@/lib/export-utils';
 import { TOOL_OUTPUT_SEPARATOR } from '@/lib/constants';
 import { TextAnalysisDashboard, TextAnalysisData } from '@/toolkits/text/text-analysis-dashboard';

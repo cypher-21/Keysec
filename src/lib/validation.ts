@@ -1,20 +1,8 @@
 /**
- * Security utilities for XSS, LFI, SQLi, and other vulnerability protection
+ * Shared input validation for tool forms.
+ * Relocated from the removed `src/toolkits/security-analysis/` placeholder
+ * (the only consumer is `src/components/tool-executor.tsx`).
  */
-
-/**
- * Sanitize HTML to prevent XSS attacks
- */
-export function sanitizeHTML(input: string): string {
-  if (typeof input !== 'string') {
-    return String(input);
-  }
-
-  // Create a temporary div element
-  const div = document.createElement('div');
-  div.textContent = input;
-  return div.innerHTML;
-}
 
 /**
  * Escape special characters for safe HTML output
@@ -34,65 +22,6 @@ export function escapeHTML(input: string): string {
   };
 
   return input.replace(/[&<>"'/]/g, (char) => map[char] || char);
-}
-
-/**
- * Validate and sanitize file paths to prevent LFI (Local File Inclusion)
- */
-export function sanitizeFilePath(input: string): string {
-  if (typeof input !== 'string') {
-    throw new Error('Invalid file path: must be a string');
-  }
-
-  // Remove null bytes
-  let sanitized = input.replace(/\0/g, '');
-
-  // Remove directory traversal attempts
-  sanitized = sanitized.replace(/\.\./g, '');
-  sanitized = sanitized.replace(/\/\//g, '/');
-
-  // Remove protocol handlers and dangerous characters
-  sanitized = sanitized.replace(/^(file|http|https|ftp|data):/i, '');
-  sanitized = sanitized.replace(/[<>:"|?*\x00-\x1f]/g, '');
-
-  return sanitized.trim();
-}
-
-
-
-/**
- * Sanitize for safe display (prevent script injection)
- */
-export function sanitizeForDisplay(input: string): string {
-  if (typeof input === 'object' || typeof input === 'function') {
-    return '[Non-string value]';
-  }
-
-  const str = String(input);
-
-  // Remove script tags and event handlers
-  return str
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-    .replace(/on\w+\s*=\s*["'][^"']*["']/gi, '')
-    .replace(/javascript:/gi, '');
-}
-
-/**
- * Validate URL to prevent malicious redirects
- */
-export function isValidSafeURL(url: string): boolean {
-  if (typeof url !== 'string' || !url.trim()) {
-    return false;
-  }
-
-  try {
-    const parsed = new URL(url);
-    // Only allow http, https, and relative URLs
-    return ['http:', 'https:', 'about:', 'data:'].includes(parsed.protocol);
-  } catch {
-    // Relative URLs are okay
-    return !url.includes('javascript:') && !url.includes('vbscript:');
-  }
 }
 
 /**
@@ -238,58 +167,3 @@ export function validateToolInput(
     sanitized,
   };
 }
-
-/**
- * Safe JSON parsing with error handling
- */
-export function safeJSONParse<T = unknown>(input: string, defaultValue: T): T {
-  try {
-    return JSON.parse(input) as T;
-  } catch {
-    return defaultValue;
-  }
-}
-
-/**
- * Validate base64 string
- */
-export function isValidBase64(input: string): boolean {
-  if (typeof input !== 'string') {
-    return false;
-  }
-
-  const base64Pattern = /^[A-Za-z0-9+/]*={0,2}$/;
-  if (!base64Pattern.test(input)) {
-    return false;
-  }
-
-  try {
-    atob(input);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Sanitize object keys to prevent prototype pollution
- */
-export function sanitizeObject<T extends Record<string, unknown>>(obj: T): T {
-  const sanitized: Record<string, unknown> = {};
-
-  for (const [key, value] of Object.entries(obj)) {
-    // Prevent prototype pollution
-    if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
-      continue;
-    }
-
-    if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
-      sanitized[key] = sanitizeObject(value as Record<string, unknown>);
-    } else {
-      sanitized[key] = value;
-    }
-  }
-
-  return sanitized as T;
-}
-

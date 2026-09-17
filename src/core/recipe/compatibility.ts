@@ -35,7 +35,6 @@ const EXCLUDED_CATEGORIES: ReadonlySet<string> = new Set([
     'color',              // Graphical color pickers — not text stream transformers
     'math',               // Multi-number calculators & formulas — not text pipelines
     'security',           // Payload generators, cheatsheets — not data transformers
-    'security-analysis',  // Log analysis, YARA rules — analysis, not transformation
     'forensics',          // File analysis, metadata extraction — not text pipelines
     'image',              // File-based image tools — incompatible with text pipelines
 ]);
