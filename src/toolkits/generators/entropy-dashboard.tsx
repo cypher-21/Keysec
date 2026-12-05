@@ -22,8 +22,8 @@ export function EntropyDashboard({ data }: EntropyDashboardProps) {
                 };
             case 'High':
                 return {
-                    badge: "bg-blue-500/15 text-blue-500 border-blue-500/30",
-                    progress: "bg-blue-500",
+                    badge: "bg-muted/15 text-info border-info/30",
+                    progress: "bg-muted",
                     icon: Activity,
                 };
             case 'Moderate':
@@ -59,7 +59,7 @@ export function EntropyDashboard({ data }: EntropyDashboardProps) {
     return (
         <div className="space-y-3 text-foreground animate-fade-in p-1">
             {/* Hero Entropy Gauge Card */}
-            <div className="bg-card/70 border border-border/70 rounded-xl p-3.5 shadow-xs">
+            <div className="bg-card border border-border/70 rounded-xl p-3.5 shadow-xs">
                 <div className="flex flex-wrap items-center justify-between gap-3 mb-2.5">
                     <div className="flex items-center gap-2.5">
                         <div className={cn("p-1.5 rounded-lg border bg-muted/30", theme.badge)}>
@@ -110,7 +110,7 @@ export function EntropyDashboard({ data }: EntropyDashboardProps) {
 
             {/* 4 Stat Metric Cards */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <div className="bg-card/70 border border-border/70 rounded-xl p-2.5 shadow-xs">
+                <div className="bg-card border border-border/70 rounded-xl p-2.5 shadow-xs">
                     <div className="flex items-center justify-between text-muted-foreground mb-1">
                         <span className="text-xs font-medium">Entropy</span>
                         <Binary className="w-3.5 h-3.5 text-primary" />
@@ -119,16 +119,16 @@ export function EntropyDashboard({ data }: EntropyDashboardProps) {
                     <div className="text-[11px] text-muted-foreground truncate">bits per character</div>
                 </div>
 
-                <div className="bg-card/70 border border-border/70 rounded-xl p-2.5 shadow-xs">
+                <div className="bg-card border border-border/70 rounded-xl p-2.5 shadow-xs">
                     <div className="flex items-center justify-between text-muted-foreground mb-1">
                         <span className="text-xs font-medium">Efficiency</span>
-                        <Activity className="w-3.5 h-3.5 text-blue-500" />
+                        <Activity className="w-3.5 h-3.5 text-primary" />
                     </div>
                     <div className="text-lg font-bold tracking-tight">{data.metricEfficiency}%</div>
                     <div className="text-[11px] text-muted-foreground truncate">of max theoretical</div>
                 </div>
 
-                <div className="bg-card/70 border border-border/70 rounded-xl p-2.5 shadow-xs">
+                <div className="bg-card border border-border/70 rounded-xl p-2.5 shadow-xs">
                     <div className="flex items-center justify-between text-muted-foreground mb-1">
                         <span className="text-xs font-medium">Redundancy</span>
                         <TrendingDown className="w-3.5 h-3.5 text-amber-500" />
@@ -137,7 +137,7 @@ export function EntropyDashboard({ data }: EntropyDashboardProps) {
                     <div className="text-[11px] text-muted-foreground truncate">compressible pattern</div>
                 </div>
 
-                <div className="bg-card/70 border border-border/70 rounded-xl p-2.5 shadow-xs">
+                <div className="bg-card border border-border/70 rounded-xl p-2.5 shadow-xs">
                     <div className="flex items-center justify-between text-muted-foreground mb-1">
                         <span className="text-xs font-medium">Info Content</span>
                         <Database className="w-3.5 h-3.5 text-emerald-500" />
@@ -148,7 +148,7 @@ export function EntropyDashboard({ data }: EntropyDashboardProps) {
             </div>
 
             {/* Shannon Lossless Compression Lower Bound Card */}
-            <div className="bg-card/70 border border-border/70 rounded-xl p-3 shadow-xs space-y-2">
+            <div className="bg-card border border-border/70 rounded-xl p-3 shadow-xs space-y-2">
                 <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     <div className="flex items-center gap-2">
                         <Cpu className="w-4 h-4 text-primary" />
@@ -188,7 +188,7 @@ export function EntropyDashboard({ data }: EntropyDashboardProps) {
 
             {/* Top Symbol Probability Spectrum */}
             {data.topSymbols && data.topSymbols.length > 0 && (
-                <div className="bg-card/70 border border-border/70 rounded-xl p-3 shadow-xs space-y-2">
+                <div className="bg-card border border-border/70 rounded-xl p-3 shadow-xs space-y-2">
                     <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                         <div className="flex items-center gap-2">
                             <BarChart3 className="w-4 h-4 text-primary" />
@@ -247,7 +247,7 @@ export function EntropyDashboard({ data }: EntropyDashboardProps) {
             )}
 
             {/* Character Composition Breakdown */}
-            <div className="bg-card/70 border border-border/70 rounded-xl p-3 shadow-xs space-y-2.5">
+            <div className="bg-card border border-border/70 rounded-xl p-3 shadow-xs space-y-2.5">
                 <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     <div className="flex items-center gap-2">
                         <Layers className="w-4 h-4 text-primary" />
@@ -259,7 +259,7 @@ export function EntropyDashboard({ data }: EntropyDashboardProps) {
                 {/* Segmented Progress Bar */}
                 <div className="h-2.5 w-full rounded-full bg-muted/60 overflow-hidden flex shadow-inner">
                     {data.charTypes.letters > 0 && (
-                        <div style={{ width: `${letterPct}%` }} className="bg-blue-500 h-full transition-all" title={`Letters: ${data.charTypes.letters} (${letterPct}%)`} />
+                        <div style={{ width: `${letterPct}%` }} className="bg-primary h-full transition-all" title={`Letters: ${data.charTypes.letters} (${letterPct}%)`} />
                     )}
                     {data.charTypes.digits > 0 && (
                         <div style={{ width: `${digitPct}%` }} className="bg-emerald-500 h-full transition-all" title={`Digits: ${data.charTypes.digits} (${digitPct}%)`} />
@@ -268,7 +268,7 @@ export function EntropyDashboard({ data }: EntropyDashboardProps) {
                         <div style={{ width: `${spacePct}%` }} className="bg-amber-500 h-full transition-all" title={`Whitespace: ${data.charTypes.whitespace} (${spacePct}%)`} />
                     )}
                     {data.charTypes.punctuation > 0 && (
-                        <div style={{ width: `${punctPct}%` }} className="bg-purple-500 h-full transition-all" title={`Punctuation: ${data.charTypes.punctuation} (${punctPct}%)`} />
+                        <div style={{ width: `${punctPct}%` }} className="bg-primary h-full transition-all" title={`Punctuation: ${data.charTypes.punctuation} (${punctPct}%)`} />
                     )}
                     {data.charTypes.other > 0 && (
                         <div style={{ width: `${otherPct}%` }} className="bg-rose-500 h-full transition-all" title={`Other/Unicode: ${data.charTypes.other} (${otherPct}%)`} />
@@ -278,7 +278,7 @@ export function EntropyDashboard({ data }: EntropyDashboardProps) {
                 {/* Legend Chips */}
                 <div className="flex flex-wrap gap-2 text-xs">
                     <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-muted/50 border border-border/50">
-                        <div className="w-2 h-2 rounded-full bg-blue-500" />
+                        <div className="w-2 h-2 rounded-full bg-primary" />
                         <span className="font-medium text-foreground">Letters:</span>
                         <span className="text-muted-foreground">{data.charTypes.letters}</span>
                     </div>
@@ -293,7 +293,7 @@ export function EntropyDashboard({ data }: EntropyDashboardProps) {
                         <span className="text-muted-foreground">{data.charTypes.whitespace}</span>
                     </div>
                     <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-muted/50 border border-border/50">
-                        <div className="w-2 h-2 rounded-full bg-purple-500" />
+                        <div className="w-2 h-2 rounded-full bg-primary" />
                         <span className="font-medium text-foreground">Punctuation:</span>
                         <span className="text-muted-foreground">{data.charTypes.punctuation}</span>
                     </div>

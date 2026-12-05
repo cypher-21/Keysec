@@ -14,7 +14,7 @@ export default function PrivacyPolicyPage() {
   return (
     <div className="min-h-[80vh] flex flex-col bg-background">
       {/* Header */}
-      <header className="sticky top-0 z-50 w-full border-b border-border bg-background/80 backdrop-blur-md">
+      <header className="sticky top-0 z-50 w-full border-b border-border bg-background backdrop-blur-none">
         <div className="max-w-5xl mx-auto px-4 py-4 flex items-center gap-3">
           <Link
             href="/"

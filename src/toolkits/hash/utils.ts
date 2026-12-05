@@ -1,4 +1,6 @@
 import CryptoJS from 'crypto-js';
+import { sha3_256, sha3_512, shake128, shake256 } from '@noble/hashes/sha3.js';
+import { bytesToHex } from '@noble/hashes/utils.js';
 
 export class HashFunctions {
   static md5(input: string): string {
@@ -25,8 +27,8 @@ export class HashFunctions {
     return CryptoJS.SHA384(input).toString();
   }
 
-  static sha3(input: string): string {
-    return CryptoJS.SHA3(input).toString();
+  static sha3(input: string, bits: 256 | 512 = 512): string {
+    return bytesToHex((bits === 256 ? sha3_256 : sha3_512)(new TextEncoder().encode(input)));
   }
 
   static ripemd160(input: string): string {
@@ -41,8 +43,8 @@ export class HashFunctions {
     let a = 1;
     let b = 0;
 
-    for (let i = 0; i < input.length; i++) {
-      a = (a + input.charCodeAt(i)) % MOD_ADLER;
+    for (const byte of new TextEncoder().encode(input)) {
+      a = (a + byte) % MOD_ADLER;
       b = (b + a) % MOD_ADLER;
     }
 
@@ -57,8 +59,8 @@ export class HashFunctions {
     let crc = 0xFFFF;
     const polynomial = 0x1021;
 
-    for (let i = 0; i < input.length; i++) {
-      crc ^= input.charCodeAt(i) << 8;
+    for (const byte of new TextEncoder().encode(input)) {
+      crc ^= byte << 8;
       for (let j = 0; j < 8; j++) {
         if (crc & 0x8000) {
           crc = (crc << 1) ^ polynomial;
@@ -92,13 +94,13 @@ export class HashFunctions {
   }
 
   static async shake128(input: string, outBits: number = 256): Promise<string> {
-    const { shake128 } = await this.hw();
-    return await shake128(input, outBits);
+    if (!Number.isInteger(outBits) || outBits < 8 || outBits > 65536 || outBits % 8) throw new Error('Output length must be a multiple of 8 bits between 8 and 65536');
+    return bytesToHex(shake128(new TextEncoder().encode(input), { dkLen: outBits / 8 }));
   }
 
   static async shake256(input: string, outBits: number = 512): Promise<string> {
-    const { shake256 } = await this.hw();
-    return await shake256(input, outBits);
+    if (!Number.isInteger(outBits) || outBits < 8 || outBits > 65536 || outBits % 8) throw new Error('Output length must be a multiple of 8 bits between 8 and 65536');
+    return bytesToHex(shake256(new TextEncoder().encode(input), { dkLen: outBits / 8 }));
   }
 
   // BLAKE3 - fast, secure, modern hash
@@ -121,12 +123,12 @@ export class HashFunctions {
 
   static async xxhash64(input: string, seed: bigint = BigInt(0)): Promise<string> {
     const { xxhash64 } = await this.hw();
-    return await xxhash64(input, seed);
+    return await xxhash64(input, Number(seed & 0xffffffffn), Number((seed >> 32n) & 0xffffffffn));
   }
 
   static async xxhash128(input: string, seed: bigint = BigInt(0)): Promise<string> {
     const { xxhash128 } = await this.hw();
-    return await xxhash128(input, seed);
+    return await xxhash128(input, Number(seed & 0xffffffffn), Number((seed >> 32n) & 0xffffffffn));
   }
 
   // HMAC variations

@@ -1,3 +1,4 @@
+import { reportResult, imageResult } from '@/core/presentation';
 /**
  * Image Tools Toolkit - Tool definitions
  * All operations use the browser's Canvas API - 100% client-side
@@ -17,11 +18,12 @@ import {
     formatBytes,
 } from './utils';
 
-const SEPARATOR = '---';
+
 
 export const imageTools: Tool[] = [
     // ==================== IMAGE FORMAT CONVERTER ====================
     {
+        execution: 'main',
         id: 'image-format-converter',
         name: 'Image Format Converter',
         description: 'Convert images between PNG, JPEG, and WebP formats',
@@ -48,18 +50,19 @@ export const imageTools: Tool[] = [
 
             const result = await convertImageFormat(file, format, quality);
 
-            return JSON.stringify({
+            return imageResult({
                 success: true,
                 format: format.toUpperCase(),
                 size: formatBytes(result.size),
                 dataUrl: result.dataUrl,
                 downloadName: file.name.replace(/\.[^.]+$/, `.${format === 'jpeg' ? 'jpg' : format}`),
-            }, null, 2);
+            });
         }, { timeoutMs: 30000, label: 'Image Convert' }),
     },
 
     // ==================== IMAGE RESIZER ====================
     {
+        execution: 'main',
         id: 'image-resizer',
         name: 'Image Resizer',
         description: 'Resize images to custom dimensions',
@@ -90,18 +93,19 @@ export const imageTools: Tool[] = [
 
             const result = await resizeImage(file, width, height, maintainAspect, format);
 
-            return JSON.stringify({
+            return imageResult({
                 success: true,
                 dimensions: `${result.width} × ${result.height}`,
                 size: formatBytes(result.size),
                 dataUrl: result.dataUrl,
                 downloadName: file.name.replace(/\.[^.]+$/, `_resized.${format === 'jpeg' ? 'jpg' : format}`),
-            }, null, 2);
+            });
         }, { timeoutMs: 30000, label: 'Image Resize' }),
     },
 
     // ==================== IMAGE COMPRESSOR ====================
     {
+        execution: 'main',
         id: 'image-compressor',
         name: 'Image Compressor',
         description: 'Reduce image file size by adjusting quality',
@@ -125,19 +129,20 @@ export const imageTools: Tool[] = [
             const result = await compressImage(file, quality, maxWidth, maxHeight);
             const savings = ((1 - result.ratio) * 100).toFixed(1);
 
-            return JSON.stringify({
+            return imageResult({
                 success: true,
                 originalSize: formatBytes(result.originalSize),
                 compressedSize: formatBytes(result.compressedSize),
                 savings: `${savings}% smaller`,
                 dataUrl: result.dataUrl,
                 downloadName: file.name.replace(/\.[^.]+$/, '_compressed.jpg'),
-            }, null, 2);
+            });
         }, { timeoutMs: 30000, label: 'Image Compress' }),
     },
 
     // ==================== IMAGE FLIP/ROTATE ====================
     {
+        execution: 'main',
         id: 'image-transform',
         name: 'Image Flip/Rotate',
         description: 'Flip horizontally/vertically or rotate images by 90°, 180°, 270°',
@@ -172,18 +177,19 @@ export const imageTools: Tool[] = [
 
             const result = await transformImage(file, operation, format);
 
-            return JSON.stringify({
+            return imageResult({
                 success: true,
                 operation: operation.replace('-', ' '),
                 dimensions: `${result.width} × ${result.height}`,
                 dataUrl: result.dataUrl,
                 downloadName: file.name.replace(/\.[^.]+$/, `_${operation}.${format === 'jpeg' ? 'jpg' : format}`),
-            }, null, 2);
+            });
         }, { timeoutMs: 30000, label: 'Image Transform' }),
     },
 
     // ==================== COLOR PALETTE EXTRACTOR ====================
     {
+        execution: 'main',
         id: 'image-color-extractor',
         name: 'Color Palette Extractor',
         description: 'Extract dominant colors from an image',
@@ -201,30 +207,13 @@ export const imageTools: Tool[] = [
             const numColors = N(inputs.numColors, 6);
             const result = await extractColors(file, numColors);
 
-            const output: string[] = [];
-            output.push(SEPARATOR);
-            output.push('EXTRACTED COLOR PALETTE');
-            output.push(SEPARATOR);
-            output.push('');
-
-            result.palette.forEach((color, i) => {
-                output.push(`  ${i + 1}. ${color.hex}  |  ${color.rgb}`);
-            });
-
-            output.push('');
-            output.push(SEPARATOR);
-            output.push('HEX CODES');
-            output.push(SEPARATOR);
-            output.push('  ' + result.colors.join(', '));
-            output.push('');
-            output.push(SEPARATOR);
-
-            return output.join('\n');
+            return reportResult('Color palette', Object.fromEntries(result.palette.map((color, i) => [`Color ${i + 1}`, `${color.hex} · ${color.rgb}`])));
         }, { timeoutMs: 30000, label: 'Color Extract' }),
     },
 
     // ==================== IMAGE INFO ====================
     {
+        execution: 'main',
         id: 'image-info',
         name: 'Image Information',
         description: 'Get detailed information about an image (dimensions, size, type)',
@@ -240,25 +229,17 @@ export const imageTools: Tool[] = [
 
             const info = await getImageInfo(file);
 
-            const output: string[] = [];
-            output.push(SEPARATOR);
-            output.push('IMAGE INFORMATION');
-            output.push(SEPARATOR);
-            output.push(`  File Name:     ${info.name}`);
-            output.push(`  File Type:     ${info.type}`);
-            output.push(`  File Size:     ${formatBytes(info.size)}`);
-            output.push(`  Dimensions:    ${info.width} × ${info.height} pixels`);
-            output.push(`  Aspect Ratio:  ${info.aspectRatio}`);
-            output.push(`  Total Pixels:  ${(info.width * info.height).toLocaleString()}`);
-            output.push('');
-            output.push(SEPARATOR);
-
-            return output.join('\n');
+            return reportResult('Image information', {
+              'File name': info.name, 'File type': info.type, 'File size': formatBytes(info.size),
+              Dimensions: `${info.width} × ${info.height} pixels`, 'Aspect ratio': info.aspectRatio,
+              'Total pixels': info.width * info.height,
+            });
         }, { timeoutMs: 10000, label: 'Image Info' }),
     },
 
     // ==================== GRAYSCALE ====================
     {
+        execution: 'main',
         id: 'image-grayscale',
         name: 'Image to Grayscale',
         description: 'Convert a color image to grayscale/black-and-white',
@@ -282,17 +263,18 @@ export const imageTools: Tool[] = [
             const format = String(inputs.format || 'png') as 'png' | 'jpeg' | 'webp';
             const result = await toGrayscale(file, format);
 
-            return JSON.stringify({
+            return imageResult({
                 success: true,
                 effect: 'Grayscale',
                 dataUrl: result.dataUrl,
                 downloadName: file.name.replace(/\.[^.]+$/, `_grayscale.${format === 'jpeg' ? 'jpg' : format}`),
-            }, null, 2);
+            });
         }, { timeoutMs: 30000, label: 'Grayscale' }),
     },
 
     // ==================== INVERT COLORS ====================
     {
+        execution: 'main',
         id: 'image-invert',
         name: 'Invert Image Colors',
         description: 'Invert/negate all colors in an image',
@@ -316,12 +298,12 @@ export const imageTools: Tool[] = [
             const format = String(inputs.format || 'png') as 'png' | 'jpeg' | 'webp';
             const result = await invertColors(file, format);
 
-            return JSON.stringify({
+            return imageResult({
                 success: true,
                 effect: 'Inverted',
                 dataUrl: result.dataUrl,
                 downloadName: file.name.replace(/\.[^.]+$/, `_inverted.${format === 'jpeg' ? 'jpg' : format}`),
-            }, null, 2);
+            });
         }, { timeoutMs: 30000, label: 'Invert Colors' }),
     },
 ];

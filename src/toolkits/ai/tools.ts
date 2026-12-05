@@ -21,6 +21,8 @@ export const aiTools: Tool[] = [
 
     // ==================== TOON TO JSON ====================
     {
+        primaryInput: 'toon', inputKind: 'text',
+        execution: 'worker',
         id: 'toon-to-json',
         name: 'TOON → JSON',
         description: 'Convert Token-Oriented Object Notation to JSON',
@@ -51,6 +53,8 @@ export const aiTools: Tool[] = [
 
     // ==================== JSON TO TOON ====================
     {
+        primaryInput: 'json', inputKind: 'text',
+        execution: 'worker',
         id: 'json-to-toon',
         name: 'JSON → TOON',
         description: 'Convert JSON to TOON format (30-60% token savings for LLMs)',
@@ -88,6 +92,8 @@ export const aiTools: Tool[] = [
 
     // ==================== PROMPT CLEANER ====================
     {
+        primaryInput: 'prompt', inputKind: 'text',
+        execution: 'worker',
         id: 'prompt-cleaner',
         name: 'Prompt Cleaner',
         description: 'Clean and normalize prompts for LLM usage (remove excess whitespace, dedent)',
@@ -132,6 +138,8 @@ export const aiTools: Tool[] = [
 
     // ==================== LOG ANALYZER ====================
     {
+        primaryInput: 'log', inputKind: 'text',
+        execution: 'worker',
         id: 'log-analyzer',
         name: 'Log Analyzer',
         description: 'Analyze logs using regex patterns (extract IPs, timestamps, errors, URLs)',
@@ -197,6 +205,8 @@ export const aiTools: Tool[] = [
 
     // ==================== YARA RULE HELPER ====================
     {
+        primaryInput: 'ruleName', inputKind: 'text',
+        execution: 'worker',
         id: 'yara-helper',
         name: 'YARA Rule Helper',
         description: 'Generate YARA rules for malware scanning and pattern matching',

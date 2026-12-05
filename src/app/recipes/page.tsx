@@ -257,7 +257,7 @@ function RecipesPageContent() {
   return (
     <div className="h-screen bg-background overflow-auto">
       <header className="sticky top-0 z-50 w-full border-b border-border shadow-sm">
-        <div className="absolute inset-0 bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/60 -z-10" />
+        <div className="absolute inset-0 bg-background backdrop-blur-none  -z-10" />
         <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between relative">
           <div className="flex items-center gap-4">
             <div>
@@ -326,7 +326,7 @@ function RecipesPageContent() {
               <p className="text-muted-foreground mb-4">
                 {searchQuery
                   ? "No recipes match your search."
-                  : "Create your first recipe to start building powerful data transformation workflows."
+                  : "Add a tool to start a recipe."
                 }
               </p>
               {!searchQuery && (
@@ -441,7 +441,7 @@ function RecipesPageContent() {
                   <div className="space-y-1">
                     <h3 className="font-semibold">Create Recipes</h3>
                     <p className="text-sm text-muted-foreground">
-                      Combine multiple operations into powerful workflows. Drag and drop tools to build your recipe.
+                      Drag tools into the order you want them to run.
                     </p>
                   </div>
                 </div>

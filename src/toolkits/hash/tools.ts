@@ -10,6 +10,8 @@ import { Checksum } from './checksum';
 
 export const hashTools: Tool[] = [
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'md5',
         name: 'MD5',
         description: 'Generate MD5 hash of input text',
@@ -24,6 +26,8 @@ export const hashTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => HashFunctions.md5(S(inputs.text)), { label: 'MD5 Hash' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'sha256',
         name: 'SHA-256',
         description: 'Generate SHA-256 hash of input text',
@@ -36,6 +40,8 @@ export const hashTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => HashFunctions.sha256(S(inputs.text)), { label: 'SHA-256 Hash' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'sha1',
         name: 'SHA-1',
         description: 'Generate SHA-1 hash of input text',
@@ -48,6 +54,8 @@ export const hashTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => HashFunctions.sha1(S(inputs.text)), { label: 'SHA-1 Hash' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'sha512',
         name: 'SHA-512',
         description: 'Generate SHA-512 hash of input text',
@@ -60,6 +68,8 @@ export const hashTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => HashFunctions.sha512(S(inputs.text)), { label: 'SHA-512 Hash' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'hash-identifier',
         name: 'Hash Identifier',
         description: 'Identify hash type from hash string',
@@ -185,6 +195,8 @@ export const hashTools: Tool[] = [
         }, { timeoutMs: 3000, label: 'Hash Identifier' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'hmac-sha256',
         name: 'HMAC-SHA256',
         description: 'Generate HMAC-SHA256 message authentication code',
@@ -193,11 +205,13 @@ export const hashTools: Tool[] = [
         heavy: true,
         inputs: [
             { name: 'text', type: 'textarea', label: 'Message', placeholder: 'Enter message to authenticate...', required: true, validation: { maxLength: 100000 } },
-            { name: 'key', type: 'text', label: 'Secret Key', placeholder: 'Enter secret key...', required: true, validation: { maxLength: 256 } },
+            { sensitive: true, name: 'key', type: 'text', label: 'Secret Key', placeholder: 'Enter secret key...', required: true, validation: { maxLength: 256 } },
         ],
         execute: async (inputs) => wrapTool(() => HashFunctions.hmacSha256(S(inputs.text), S(inputs.key)), { label: 'HMAC-SHA256' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'hmac-md5',
         name: 'HMAC-MD5',
         description: 'Generate HMAC-MD5 message authentication code',
@@ -206,11 +220,13 @@ export const hashTools: Tool[] = [
         heavy: true,
         inputs: [
             { name: 'text', type: 'textarea', label: 'Message', placeholder: 'Enter message to authenticate...', required: true, validation: { maxLength: 100000 } },
-            { name: 'key', type: 'text', label: 'Secret Key', placeholder: 'Enter secret key...', required: true, validation: { maxLength: 256 } },
+            { sensitive: true, name: 'key', type: 'text', label: 'Secret Key', placeholder: 'Enter secret key...', required: true, validation: { maxLength: 256 } },
         ],
         execute: async (inputs) => wrapTool(() => HashFunctions.hmacMd5(S(inputs.text), S(inputs.key)), { label: 'HMAC-MD5' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'hash-verify',
         name: 'Hash Verify',
         description: 'Verify if text matches a given hash',
@@ -239,6 +255,8 @@ export const hashTools: Tool[] = [
         }, { label: 'Hash Verify' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'crc32',
         name: 'CRC32',
         description: 'Compute CRC32 checksum of input text',
@@ -250,6 +268,8 @@ export const hashTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => Checksum.crc32(S(inputs.text)), { label: 'CRC32' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'ntlm-hash',
         name: 'NTLM Hash Calculator',
         description: 'Generate NTLM (NT Hash) from password - used in Windows authentication',
@@ -277,9 +297,11 @@ export const hashTools: Tool[] = [
         }, { label: 'NTLM Hash' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'sha3',
-        name: 'SHA-3',
-        description: 'Generate SHA-3 hash of input text',
+        name: 'SHA3-512',
+        description: 'Generate standardized FIPS 202 SHA3-512 (not Keccak)',
         category: 'hash',
         keywords: ['sha3', 'sha-3', 'hash', 'digest', 'checksum', 'keccak'],
         heavy: true,
@@ -288,7 +310,18 @@ export const hashTools: Tool[] = [
         ],
         execute: async (inputs) => wrapTool(() => HashFunctions.sha3(S(inputs.text)), { label: 'SHA-3 Hash' }),
     },
+
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
+        id: 'sha3-256', name: 'SHA3-256', description: 'Generate standardized FIPS 202 SHA3-256 (not Keccak)',
+        category: 'hash', keywords: ['sha3', 'sha3-256', 'hash'],
+        inputs: [{ name: 'text', type: 'textarea', label: 'Input Text', required: true, validation: { maxLength: 100000 } }],
+        execute: async inputs => wrapTool(() => HashFunctions.sha3(S(inputs.text), 256), { label: 'SHA3-256' }),
+    },
+    {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'keccak-256',
         name: 'Keccak-256',
         description: 'Generate Keccak-256 hash of input text',
@@ -301,6 +334,8 @@ export const hashTools: Tool[] = [
         execute: async (inputs) => wrapTool(async () => HashFunctions.keccak256(S(inputs.text)), { label: 'Keccak-256 Hash' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'ripemd160',
         name: 'RIPEMD-160',
         description: 'Generate RIPEMD-160 hash of input text',
@@ -313,6 +348,8 @@ export const hashTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => HashFunctions.ripemd160(S(inputs.text)), { label: 'RIPEMD-160 Hash' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'blake2b',
         name: 'BLAKE2b',
         description: 'Generate BLAKE2b hash of input text',
@@ -325,6 +362,8 @@ export const hashTools: Tool[] = [
         execute: async (inputs) => wrapTool(async () => HashFunctions.blake2b(S(inputs.text)), { label: 'BLAKE2b Hash' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'blake2s',
         name: 'BLAKE2s',
         description: 'Generate BLAKE2s hash of input text',
@@ -337,6 +376,8 @@ export const hashTools: Tool[] = [
         execute: async (inputs) => wrapTool(async () => HashFunctions.blake2s(S(inputs.text)), { label: 'BLAKE2s Hash' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'sha224',
         name: 'SHA-224',
         description: 'Generate SHA-224 hash of input text',
@@ -349,6 +390,8 @@ export const hashTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => HashFunctions.sha224(S(inputs.text)), { label: 'SHA-224 Hash' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'sha384',
         name: 'SHA-384',
         description: 'Generate SHA-384 hash of input text',
@@ -361,6 +404,8 @@ export const hashTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => HashFunctions.sha384(S(inputs.text)), { label: 'SHA-384 Hash' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'sm3',
         name: 'SM3',
         description: 'Generate SM3 hash of input text',
@@ -373,6 +418,8 @@ export const hashTools: Tool[] = [
         execute: async (inputs) => wrapTool(async () => HashFunctions.sm3(S(inputs.text)), { label: 'SM3 Hash' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'md4',
         name: 'MD4',
         description: 'Generate MD4 hash of input text',
@@ -385,6 +432,8 @@ export const hashTools: Tool[] = [
         execute: async (inputs) => wrapTool(async () => HashFunctions.md4(S(inputs.text)), { label: 'MD4 Hash' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'shake128',
         name: 'SHAKE128',
         description: 'Extendable-output SHAKE128 hash',
@@ -398,6 +447,8 @@ export const hashTools: Tool[] = [
         execute: async (inputs) => wrapTool(async () => HashFunctions.shake128(S(inputs.text), N(inputs.bits, 256)), { label: 'SHAKE128 Hash' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'shake256',
         name: 'SHAKE256',
         description: 'Extendable-output SHAKE256 hash',
@@ -412,6 +463,8 @@ export const hashTools: Tool[] = [
     },
     // ==================== ADLER-32 ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'adler32',
         name: 'Adler-32',
         description: 'Compute Adler-32 checksum of input text (faster than CRC32)',
@@ -425,6 +478,8 @@ export const hashTools: Tool[] = [
     },
     // ==================== CRC16 ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'crc16',
         name: 'CRC16',
         description: 'Compute CRC16 checksum of input text (CCITT polynomial)',
@@ -438,6 +493,8 @@ export const hashTools: Tool[] = [
     },
     // ==================== BLAKE3 ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'blake3',
         name: 'BLAKE3',
         description: 'Generate BLAKE3 hash - fast, secure, modern cryptographic hash',
@@ -453,6 +510,8 @@ export const hashTools: Tool[] = [
     },
     // ==================== WHIRLPOOL ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'whirlpool',
         name: 'Whirlpool',
         description: 'Generate Whirlpool hash - 512-bit AES-based cryptographic hash',
@@ -467,6 +526,8 @@ export const hashTools: Tool[] = [
     },
     // ==================== XXHASH32 ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'xxhash32',
         name: 'xxHash32',
         description: 'Generate xxHash32 - extremely fast 32-bit non-cryptographic hash',
@@ -481,6 +542,8 @@ export const hashTools: Tool[] = [
     },
     // ==================== XXHASH64 ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'xxhash64',
         name: 'xxHash64',
         description: 'Generate xxHash64 - extremely fast 64-bit non-cryptographic hash',
@@ -494,6 +557,8 @@ export const hashTools: Tool[] = [
     },
     // ==================== XXHASH128 ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'xxhash128',
         name: 'xxHash128',
         description: 'Generate xxHash128 - extremely fast 128-bit non-cryptographic hash',

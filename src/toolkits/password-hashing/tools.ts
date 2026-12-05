@@ -11,6 +11,8 @@ import { PasswordHash } from './utils';
 
 export const passwordHashingTools: Tool[] = [
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'bcrypt-hash',
         name: 'bcrypt Hash',
         description: 'Hash passwords with bcrypt (industry standard)',
@@ -26,13 +28,15 @@ export const passwordHashingTools: Tool[] = [
         }, { label: 'bcrypt Hash' }),
     },
     {
+        primaryInput: 'password', inputKind: 'text',
+        execution: 'worker',
         id: 'bcrypt-verify',
         name: 'bcrypt Verify',
         description: 'Verify password against bcrypt hash',
         category: 'password-hashing',
         keywords: ['bcrypt', 'password', 'verify', 'check', 'compare'],
         inputs: [
-            { name: 'password', type: 'textarea', label: 'Password', placeholder: 'Enter password...', required: true, validation: { maxLength: 1000 } },
+            { sensitive: true, name: 'password', type: 'textarea', label: 'Password', placeholder: 'Enter password...', required: true, validation: { maxLength: 1000 } },
             { name: 'hash', type: 'textarea', label: 'bcrypt Hash', placeholder: 'Enter bcrypt hash...', required: true, validation: { maxLength: 200 } },
         ],
         execute: async (inputs) => wrapTool(async () => {
@@ -41,6 +45,8 @@ export const passwordHashingTools: Tool[] = [
         }, { label: 'bcrypt Verify' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'pbkdf2',
         name: 'PBKDF2',
         description: 'Password-Based Key Derivation Function 2',
@@ -66,12 +72,14 @@ export const passwordHashingTools: Tool[] = [
             const keyLength = N(inputs.keyLength, 32);
             const algorithm = S(inputs.algorithm, 'SHA-256') as 'SHA-1' | 'SHA-256' | 'SHA-384' | 'SHA-512';
             const key = await PasswordHash.pbkdf2(S(inputs.text), salt, iterations, keyLength, algorithm);
-            return key;
+            return JSON.stringify({ algorithm: 'PBKDF2', hash: algorithm, salt, saltEncoding: 'utf8', iterations, keyLength, derivedKey: key, encoding: 'hex' }, null, 2);
         }, { label: 'PBKDF2' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'argon2',
-        name: 'Argon2',
+        name: 'Argon2id',
         description: 'Argon2 password hashing (winner of Password Hashing Competition)',
         category: 'password-hashing',
         keywords: ['argon2', 'password', 'hash', 'secure', 'phc'],
@@ -85,10 +93,12 @@ export const passwordHashingTools: Tool[] = [
         execute: async (inputs) => wrapTool(async () => {
             const salt = S(inputs.salt, '') || PasswordHash.generateSalt(16);
             const hash = await PasswordHash.argon2(S(inputs.text), salt, N(inputs.iterations, 3), N(inputs.memory, 4096), N(inputs.parallelism, 1));
-            return hash;
+            return JSON.stringify({ algorithm: 'Argon2id', version: 19, salt, saltEncoding: 'utf8', iterations: N(inputs.iterations, 3), memoryKiB: N(inputs.memory, 4096), parallelism: N(inputs.parallelism, 1), keyLength: 32, derivedKey: hash, encoding: 'hex' }, null, 2);
         }, { label: 'Argon2' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'scrypt',
         name: 'scrypt',
         description: 'scrypt password hashing (memory-hard function)',
@@ -104,7 +114,7 @@ export const passwordHashingTools: Tool[] = [
         execute: async (inputs) => wrapTool(async () => {
             const salt = S(inputs.salt, '') || PasswordHash.generateSalt(16);
             const hash = await PasswordHash.scrypt(S(inputs.text), salt, N(inputs.N, 16384), N(inputs.r, 8), N(inputs.p, 1));
-            return hash;
+            return JSON.stringify({ algorithm: 'scrypt', salt, saltEncoding: 'utf8', N: N(inputs.N, 16384), r: N(inputs.r, 8), p: N(inputs.p, 1), keyLength: 32, derivedKey: hash, encoding: 'hex' }, null, 2);
         }, { label: 'scrypt' }),
     },
 ];

@@ -30,7 +30,16 @@ function getCryptoPadding(padding: string) {
     case 'Iso10126':   return CryptoJS.pad.Iso10126;
     case 'AnsiX923':   return CryptoJS.pad.AnsiX923;
     case 'Pkcs7':
-    default:           return CryptoJS.pad.Pkcs7;
+    default: return {
+      pad: CryptoJS.pad.Pkcs7.pad,
+      unpad(data: {sigBytes:number; words:number[]}) {
+        const byte=(i:number)=>(data.words[i >>> 2] >>> (24-(i%4)*8)) & 255;
+        const count=byte(data.sigBytes-1);
+        if(count<1 || count>16 || count>data.sigBytes) throw new Error('Invalid padding: wrong key, IV or corrupted ciphertext');
+        for(let i=data.sigBytes-count;i<data.sigBytes;i++) if(byte(i)!==count) throw new Error('Invalid padding: wrong key, IV or corrupted ciphertext');
+        data.sigBytes-=count;
+      }
+    };
   }
 }
 
@@ -45,6 +54,7 @@ function parseKey(key: string, format: 'hex' | 'utf8' = 'utf8') {
       .replace(/\\x/gi, '')
       .replace(/0x/gi, '')
       .replace(/[\s,:;\-\r\n]+/g, '');
+    if (!/^(?:[a-f\d]{2})+$/i.test(clean)) throw new Error('Expected complete hexadecimal bytes');
     return CryptoJS.enc.Hex.parse(clean);
   }
   return CryptoJS.enc.Utf8.parse(key);
@@ -59,6 +69,7 @@ function parseIV(iv: string, format: 'hex' | 'utf8' = 'hex') {
       .replace(/\\x/gi, '')
       .replace(/0x/gi, '')
       .replace(/[\s,:;\-\r\n]+/g, '');
+    if (!/^(?:[a-f\d]{2})+$/i.test(clean)) throw new Error('Expected complete hexadecimal bytes');
     return CryptoJS.enc.Hex.parse(clean);
   }
   return CryptoJS.enc.Utf8.parse(iv);
@@ -78,11 +89,13 @@ function parseCiphertext(input: string, format: 'hex' | 'base64' | 'raw' = 'raw'
         .replace(/\\x/gi, '')
         .replace(/0x/gi, '')
         .replace(/[\s,:;\-\r\n]+/g, '');
+      if (!/^(?:[a-f\d]{2})+$/i.test(clean)) throw new Error('Invalid hexadecimal ciphertext');
       ciphertextWA = CryptoJS.enc.Hex.parse(clean);
       break;
     }
     case 'base64': {
       const clean = input.replace(/[\s\r\n]+/g, '');
+      if (!/^[A-Za-z0-9+/]+={0,2}$/.test(clean) || clean.length % 4 === 1) throw new Error('Invalid Base64 ciphertext');
       ciphertextWA = CryptoJS.enc.Base64.parse(clean);
       break;
     }
@@ -96,6 +109,7 @@ function parseCiphertext(input: string, format: 'hex' | 'base64' | 'raw' = 'raw'
       } else {
         // Assume base64
         const b64 = trimmed.replace(/[\s\r\n]+/g, '');
+        if (!/^[A-Za-z0-9+/]+={0,2}$/.test(b64) || b64.length % 4 === 1) throw new Error('Invalid Base64 ciphertext');
         ciphertextWA = CryptoJS.enc.Base64.parse(b64);
       }
       break;
@@ -138,6 +152,7 @@ export class ModernCiphers {
       const cryptoMode = getCryptoMode(mode);
       const cryptoPadding = getCryptoPadding(padding);
       const keyWA = parseKey(key, keyFormat);
+      if (![16,24,32].includes(keyWA.sigBytes)) throw new Error('AES keys must contain 16, 24 or 32 bytes');
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const config: any = {
@@ -150,6 +165,8 @@ export class ModernCiphers {
         config.iv = iv ? parseIV(iv, ivFormat) : CryptoJS.lib.WordArray.random(16);
       }
 
+      if (config.iv && config.iv.sigBytes !== 16) throw new Error('IV must contain 16 bytes');
+      if (padding === 'NoPadding' && ['CBC','ECB'].includes(mode.toUpperCase()) && new TextEncoder().encode(plaintext).length % 16) throw new Error('No-padding input must contain complete blocks');
       const encrypted = CryptoJS.AES.encrypt(
         CryptoJS.enc.Utf8.parse(plaintext),
         keyWA,
@@ -185,6 +202,7 @@ export class ModernCiphers {
       const cryptoMode = getCryptoMode(mode);
       const cryptoPadding = getCryptoPadding(padding);
       const keyWA = parseKey(key, keyFormat);
+      if (![16,24,32].includes(keyWA.sigBytes)) throw new Error('AES keys must contain 16, 24 or 32 bytes');
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const config: any = {
@@ -204,12 +222,14 @@ export class ModernCiphers {
             ciphertext = parts[1];
           } else {
             // Default to zero IV if none provided
-            config.iv = CryptoJS.enc.Hex.parse('00000000000000000000000000000000');
+            throw new Error('An IV is required unless included as iv:ciphertext');
           }
         }
       }
 
+      if (config.iv && config.iv.sigBytes !== 16) throw new Error('IV must contain 16 bytes');
       const cipherParams = parseCiphertext(ciphertext, inputFormat);
+      if (['CBC','ECB'].includes(mode.toUpperCase()) && cipherParams.ciphertext.sigBytes % 16) throw new Error('Ciphertext must contain complete blocks');
 
       const decrypted = CryptoJS.AES.decrypt(cipherParams, keyWA, config);
       const result = decrypted.toString(CryptoJS.enc.Utf8);
@@ -242,6 +262,7 @@ export class ModernCiphers {
       const cryptoMode = getCryptoMode(mode);
       const cryptoPadding = getCryptoPadding(padding);
       const keyWA = parseKey(key, keyFormat);
+      if (keyWA.sigBytes !== 8) throw new Error('DES keys must contain 8 bytes');
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const config: any = {
@@ -253,6 +274,8 @@ export class ModernCiphers {
         config.iv = iv ? parseIV(iv, ivFormat) : CryptoJS.lib.WordArray.random(8);
       }
 
+      if (config.iv && config.iv.sigBytes !== 8) throw new Error('IV must contain 8 bytes');
+      if (padding === 'NoPadding' && ['CBC','ECB'].includes(mode.toUpperCase()) && new TextEncoder().encode(plaintext).length % 8) throw new Error('No-padding input must contain complete blocks');
       const encrypted = CryptoJS.DES.encrypt(
         CryptoJS.enc.Utf8.parse(plaintext),
         keyWA,
@@ -287,6 +310,7 @@ export class ModernCiphers {
       const cryptoMode = getCryptoMode(mode);
       const cryptoPadding = getCryptoPadding(padding);
       const keyWA = parseKey(key, keyFormat);
+      if (keyWA.sigBytes !== 8) throw new Error('DES keys must contain 8 bytes');
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const config: any = {
@@ -303,12 +327,14 @@ export class ModernCiphers {
             config.iv = CryptoJS.enc.Hex.parse(parts[0]);
             ciphertext = parts[1];
           } else {
-            config.iv = CryptoJS.enc.Hex.parse('0000000000000000');
+            throw new Error('An IV is required unless included as iv:ciphertext');
           }
         }
       }
 
+      if (config.iv && config.iv.sigBytes !== 8) throw new Error('IV must contain 8 bytes');
       const cipherParams = parseCiphertext(ciphertext, inputFormat);
+      if (['CBC','ECB'].includes(mode.toUpperCase()) && cipherParams.ciphertext.sigBytes % 8) throw new Error('Ciphertext must contain complete blocks');
 
       const decrypted = CryptoJS.DES.decrypt(cipherParams, keyWA, config);
       const result = decrypted.toString(CryptoJS.enc.Utf8);

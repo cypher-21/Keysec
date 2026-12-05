@@ -9,13 +9,14 @@ import { Tool } from '@/types';
 import { cn } from '@/lib/utils';
 
 interface TopNavbarProps {
-    onHome: () => void;
+    onHome?: () => void;
+    showHome?: boolean;
     recentTools: Tool[];
     favoriteTools: Tool[];
     onToolSelect: (tool: Tool) => void;
 }
 
-export function TopNavbar({ onHome, recentTools, favoriteTools, onToolSelect }: TopNavbarProps) {
+export function TopNavbar({ onHome, showHome = false, recentTools, favoriteTools, onToolSelect }: TopNavbarProps) {
     const { theme, setTheme, mounted } = useTheme();
     const [recentOpen, setRecentOpen] = useState(false);
     const [favoritesOpen, setFavoritesOpen] = useState(false);
@@ -47,17 +48,19 @@ export function TopNavbar({ onHome, recentTools, favoriteTools, onToolSelect }: 
 
     return (
         <header className="sticky top-0 z-50 w-full border-b border-border shadow-sm">
-            <div className="absolute inset-0 bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/60 -z-10" />
+            <div className="absolute inset-0 bg-background backdrop-blur-none  -z-10" />
             <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between relative">
-                {/* Left: Home Button - with same styling as other buttons */}
+                {/* Left: Home Button (only rendered when enabled) */}
                 <div className="flex items-center gap-2">
-                    <button
-                        onClick={onHome}
-                        className={navButtonClass}
-                    >
-                        <Home className="h-4 w-4" />
-                        <span className="hidden sm:inline">Home</span>
-                    </button>
+                    {showHome && onHome && (
+                        <button
+                            onClick={onHome}
+                            className={navButtonClass}
+                        >
+                            <Home className="h-4 w-4" />
+                            <span className="hidden sm:inline">Home</span>
+                        </button>
+                    )}
                 </div>
 
                 {/* Right: Actions */}
@@ -79,7 +82,7 @@ export function TopNavbar({ onHome, recentTools, favoriteTools, onToolSelect }: 
                             <ChevronDown className={cn("h-3 w-3 transition-transform", recentOpen && "rotate-180")} />
                         </button>
                         {recentOpen && (
-                            <div className="fixed sm:absolute top-[70px] sm:top-full left-4 right-4 sm:left-0 sm:right-auto sm:w-80 z-50 bg-card text-card-foreground border border-border rounded-xl shadow-xl ring-1 ring-black/5 dark:ring-white/10 backdrop-blur-sm overflow-hidden animate-scale-in max-h-[60vh] sm:max-h-80 w-auto">
+                            <div className="fixed sm:absolute top-[70px] sm:top-full left-4 right-4 sm:left-0 sm:right-auto sm:w-80 z-50 bg-card text-card-foreground border border-border rounded-xl shadow-xl ring-1 ring-black/5 dark:ring-white/10 backdrop-blur-none overflow-hidden animate-scale-in max-h-[60vh] sm:max-h-80 w-auto">
                                 <div className="px-4 py-3 border-b border-border bg-muted/50">
                                     <span className="text-sm font-semibold text-foreground">Recent Tools</span>
                                 </div>
@@ -127,7 +130,7 @@ export function TopNavbar({ onHome, recentTools, favoriteTools, onToolSelect }: 
                             <ChevronDown className={cn("h-3 w-3 transition-transform", favoritesOpen && "rotate-180")} />
                         </button>
                         {favoritesOpen && (
-                            <div className="fixed sm:absolute top-[70px] sm:top-full left-4 right-4 sm:left-0 sm:right-auto sm:w-80 z-50 bg-card text-card-foreground border border-border rounded-xl shadow-xl ring-1 ring-black/5 dark:ring-white/10 backdrop-blur-sm overflow-hidden animate-scale-in max-h-[60vh] sm:max-h-80 w-auto">
+                            <div className="fixed sm:absolute top-[70px] sm:top-full left-4 right-4 sm:left-0 sm:right-auto sm:w-80 z-50 bg-card text-card-foreground border border-border rounded-xl shadow-xl ring-1 ring-black/5 dark:ring-white/10 backdrop-blur-none overflow-hidden animate-scale-in max-h-[60vh] sm:max-h-80 w-auto">
                                 <div className="px-4 py-3 border-b border-border bg-muted/50">
                                     <span className="text-sm font-semibold text-foreground">Favorite Tools</span>
                                 </div>

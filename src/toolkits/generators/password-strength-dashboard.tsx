@@ -58,10 +58,10 @@ export function PasswordStrengthDashboard({ data }: PasswordStrengthDashboardPro
                 };
             case 'Strong':
                 return {
-                    badge: "bg-blue-500/15 text-blue-500 border-blue-500/30",
-                    progress: "bg-blue-500",
+                    badge: "bg-muted/15 text-info border-info/30",
+                    progress: "bg-muted",
                     icon: ShieldCheck,
-                    iconColor: "text-blue-500",
+                    iconColor: "text-info",
                 };
             case 'Moderate':
                 return {
@@ -108,7 +108,7 @@ export function PasswordStrengthDashboard({ data }: PasswordStrengthDashboardPro
     return (
         <div className="space-y-3 text-foreground animate-fade-in p-1">
             {/* Hero Score Meter */}
-            <div className="bg-card/70 border border-border/70 rounded-xl p-3.5 shadow-xs">
+            <div className="bg-card border border-border/70 rounded-xl p-3.5 shadow-xs">
                 <div className="flex flex-wrap items-center justify-between gap-3 mb-2.5">
                     <div className="flex items-center gap-2.5">
                         <div className={cn("p-1.5 rounded-lg border bg-muted/30", theme.badge)}>
@@ -157,7 +157,7 @@ export function PasswordStrengthDashboard({ data }: PasswordStrengthDashboardPro
 
             {/* Quick Stat Cards */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <div className="bg-card/70 border border-border/70 rounded-xl p-2.5 shadow-xs">
+                <div className="bg-card border border-border/70 rounded-xl p-2.5 shadow-xs">
                     <div className="flex items-center justify-between text-muted-foreground mb-1">
                         <span className="text-xs font-medium">Length</span>
                         <Lock className="w-3.5 h-3.5 text-primary" />
@@ -166,16 +166,16 @@ export function PasswordStrengthDashboard({ data }: PasswordStrengthDashboardPro
                     <div className="text-[11px] text-muted-foreground truncate">characters</div>
                 </div>
 
-                <div className="bg-card/70 border border-border/70 rounded-xl p-2.5 shadow-xs">
+                <div className="bg-card border border-border/70 rounded-xl p-2.5 shadow-xs">
                     <div className="flex items-center justify-between text-muted-foreground mb-1">
                         <span className="text-xs font-medium">Entropy</span>
-                        <Cpu className="w-3.5 h-3.5 text-blue-500" />
+                        <Cpu className="w-3.5 h-3.5 text-primary" />
                     </div>
                     <div className="text-lg font-bold tracking-tight">{data.entropyBits.toFixed(1)}</div>
                     <div className="text-[11px] text-muted-foreground truncate">bits of entropy</div>
                 </div>
 
-                <div className="bg-card/70 border border-border/70 rounded-xl p-2.5 shadow-xs">
+                <div className="bg-card border border-border/70 rounded-xl p-2.5 shadow-xs">
                     <div className="flex items-center justify-between text-muted-foreground mb-1">
                         <span className="text-xs font-medium">Pool Size</span>
                         <Key className="w-3.5 h-3.5 text-emerald-500" />
@@ -184,7 +184,7 @@ export function PasswordStrengthDashboard({ data }: PasswordStrengthDashboardPro
                     <div className="text-[11px] text-muted-foreground truncate">character pool</div>
                 </div>
 
-                <div className="bg-card/70 border border-border/70 rounded-xl p-2.5 shadow-xs">
+                <div className="bg-card border border-border/70 rounded-xl p-2.5 shadow-xs">
                     <div className="flex items-center justify-between text-muted-foreground mb-1">
                         <span className="text-xs font-medium">Char Types</span>
                         <Shield className="w-3.5 h-3.5 text-amber-500" />
@@ -198,7 +198,7 @@ export function PasswordStrengthDashboard({ data }: PasswordStrengthDashboardPro
 
             {/* Estimated Crack Times */}
             {data.crackTimes && data.crackTimes.length > 0 && (
-                <div className="bg-card/70 border border-border/70 rounded-xl p-3 shadow-xs space-y-2">
+                <div className="bg-card border border-border/70 rounded-xl p-3 shadow-xs space-y-2">
                     <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                         <div className="flex items-center gap-2">
                             <Clock className="w-4 h-4 text-primary" />
@@ -224,7 +224,7 @@ export function PasswordStrengthDashboard({ data }: PasswordStrengthDashboardPro
             )}
 
             {/* Character Composition Breakdown */}
-            <div className="bg-card/70 border border-border/70 rounded-xl p-3 shadow-xs space-y-2.5">
+            <div className="bg-card border border-border/70 rounded-xl p-3 shadow-xs space-y-2.5">
                 <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     <div className="flex items-center gap-2">
                         <Key className="w-4 h-4 text-primary" />
@@ -236,10 +236,10 @@ export function PasswordStrengthDashboard({ data }: PasswordStrengthDashboardPro
                 {/* Segmented Progress Bar */}
                 <div className="h-2.5 w-full rounded-full bg-muted/60 overflow-hidden flex shadow-inner">
                     {data.lowercaseCount > 0 && (
-                        <div style={{ width: `${lowerPct}%` }} className="bg-blue-500 h-full transition-all" title={`Lowercase: ${data.lowercaseCount} (${lowerPct}%)`} />
+                        <div style={{ width: `${lowerPct}%` }} className="bg-primary h-full transition-all" title={`Lowercase: ${data.lowercaseCount} (${lowerPct}%)`} />
                     )}
                     {data.uppercaseCount > 0 && (
-                        <div style={{ width: `${upperPct}%` }} className="bg-indigo-500 h-full transition-all" title={`Uppercase: ${data.uppercaseCount} (${upperPct}%)`} />
+                        <div style={{ width: `${upperPct}%` }} className="bg-primary h-full transition-all" title={`Uppercase: ${data.uppercaseCount} (${upperPct}%)`} />
                     )}
                     {data.digitCount > 0 && (
                         <div style={{ width: `${digitPct}%` }} className="bg-emerald-500 h-full transition-all" title={`Digits: ${data.digitCount} (${digitPct}%)`} />
@@ -252,12 +252,12 @@ export function PasswordStrengthDashboard({ data }: PasswordStrengthDashboardPro
                 {/* Legend Chips */}
                 <div className="flex flex-wrap gap-2 text-xs">
                     <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-muted/50 border border-border/50">
-                        <div className="w-2 h-2 rounded-full bg-blue-500" />
+                        <div className="w-2 h-2 rounded-full bg-primary" />
                         <span className="font-medium text-foreground">Lowercase:</span>
                         <span className="text-muted-foreground">{data.lowercaseCount}</span>
                     </div>
                     <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-muted/50 border border-border/50">
-                        <div className="w-2 h-2 rounded-full bg-indigo-500" />
+                        <div className="w-2 h-2 rounded-full bg-primary" />
                         <span className="font-medium text-foreground">Uppercase:</span>
                         <span className="text-muted-foreground">{data.uppercaseCount}</span>
                     </div>
@@ -276,7 +276,7 @@ export function PasswordStrengthDashboard({ data }: PasswordStrengthDashboardPro
 
             {/* Security Criteria Checklist */}
             {data.criteria && data.criteria.length > 0 && (
-                <div className="bg-card/70 border border-border/70 rounded-xl p-3 shadow-xs space-y-2">
+                <div className="bg-card border border-border/70 rounded-xl p-3 shadow-xs space-y-2">
                     <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                         <div className="flex items-center gap-2">
                             <ShieldCheck className="w-4 h-4 text-primary" />

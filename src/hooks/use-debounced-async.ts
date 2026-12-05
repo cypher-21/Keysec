@@ -13,6 +13,7 @@ export function useDebouncedAsync<TArgs extends unknown[] = [], TResult = unknow
   const [lastError, setLastError] = useState<Error | null>(null);
 
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const rejectRef = useRef<((error: Error) => void) | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
 
   const cancel = useCallback(() => {
@@ -24,6 +25,8 @@ export function useDebouncedAsync<TArgs extends unknown[] = [], TResult = unknow
       controllerRef.current.abort();
       controllerRef.current = null;
     }
+    rejectRef.current?.(new DOMException('Cancelled', 'AbortError'));
+    rejectRef.current = null;
     setPending(false);
   }, []);
 
@@ -34,6 +37,7 @@ export function useDebouncedAsync<TArgs extends unknown[] = [], TResult = unknow
       new Promise<TResult>((resolve, reject) => {
         // Cancel previous scheduled or in-flight run
         cancel();
+        rejectRef.current = reject;
 
         // Debounce schedule
         timerRef.current = setTimeout(async () => {
@@ -47,11 +51,14 @@ export function useDebouncedAsync<TArgs extends unknown[] = [], TResult = unknow
             resolve(res);
           } catch (e) {
             const err = e instanceof Error ? e : new Error(String(e));
-            setLastError(err);
+            if (controllerRef.current === controller) setLastError(err);
             reject(err);
           } finally {
-            setPending(false);
-            controllerRef.current = null;
+            if (controllerRef.current === controller) {
+              setPending(false);
+              controllerRef.current = null;
+              rejectRef.current = null;
+            }
           }
         }, delay);
       }),

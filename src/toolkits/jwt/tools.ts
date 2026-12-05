@@ -104,6 +104,8 @@ const pemToJwk = async (pem: string): Promise<JsonWebKey> => {
 
 export const jwtTools: Tool[] = [
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'jwt-decode',
         name: 'JWT Decode',
         description: 'Decode a JWT into header, payload, and signature',
@@ -118,6 +120,7 @@ export const jwtTools: Tool[] = [
         }, { timeoutMs: 5000, label: 'JWT Decode' }),
     },
     {
+        execution: 'worker',
         id: 'jwt-encode',
         name: 'JWT Encode (HS256)',
         description: 'Create a signed JWT using HMAC-SHA256',
@@ -129,6 +132,7 @@ export const jwtTools: Tool[] = [
         recipeCompatible: false,
     },
     {
+        execution: 'worker',
         id: 'jwt-interactive',
         name: 'JWT Interactive Editor',
         description: 'Bidirectional JWT decoder & encoder - edit either JWT or JSON',
@@ -141,6 +145,8 @@ export const jwtTools: Tool[] = [
     },
     // ==================== JWT RS256 VERIFY ====================
     {
+        primaryInput: 'jwt', inputKind: 'text',
+        execution: 'worker',
         id: 'jwt-rs256-verify',
         name: 'JWT RS256 Verify',
         description: 'Verify JWT signature using RSA-SHA256 public key (JWK or PEM)',
@@ -211,6 +217,8 @@ export const jwtTools: Tool[] = [
     },
     // ==================== JWT ES256 VERIFY ====================
     {
+        primaryInput: 'jwt', inputKind: 'text',
+        execution: 'worker',
         id: 'jwt-es256-verify',
         name: 'JWT ES256 Verify',
         description: 'Verify JWT signature using ECDSA P-256 public key (JWK or PEM)',
@@ -290,6 +298,8 @@ export const jwtTools: Tool[] = [
     },
     // ==================== JWK TO PEM ====================
     {
+        primaryInput: 'jwk', inputKind: 'text',
+        execution: 'worker',
         id: 'jwk-to-pem',
         name: 'JWK to PEM Converter',
         description: 'Convert JSON Web Key (JWK) to PEM format (RSA or EC)',
@@ -321,7 +331,10 @@ export const jwtTools: Tool[] = [
     },
     // ==================== PEM TO JWK ====================
     {
+        primaryInput: 'pem', inputKind: 'text',
+        execution: 'worker',
         id: 'pem-to-jwk',
+        outputFormat: 'code', outputLanguage: 'json',
         name: 'PEM to JWK Converter',
         description: 'Convert PEM key to JSON Web Key (JWK) format',
         category: 'jwt',

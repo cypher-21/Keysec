@@ -3,6 +3,8 @@
  */
 
 import { Tool, ToolResult } from '@/types';
+import { getToolById } from '@/core/registry';
+import { publicInputs, encodeState, decodeState } from '@/core/privacy';
 
 export interface ToolConfiguration {
   toolId: string;
@@ -24,7 +26,9 @@ export interface ExportableResult {
  * Export tool configuration as JSON
  */
 export function exportToolConfig(config: ToolConfiguration): string {
-  return JSON.stringify(config, null, 2);
+  const tool = getToolById(config.toolId);
+  if (!tool) throw new Error('Unknown tool');
+  return JSON.stringify({ ...config, inputs: publicInputs(tool, config.inputs) }, null, 2);
 }
 
 /**
@@ -40,7 +44,7 @@ export function exportAsTextReport(data: ExportableResult): string {
     '='.repeat(60),
     '',
     'INPUTS:',
-    JSON.stringify(data.inputs, null, 2),
+    JSON.stringify(publicInputs(data.tool, data.inputs), null, 2),
     '',
   ];
 
@@ -106,7 +110,7 @@ export function exportAsMarkdown(data: ExportableResult): string {
 ## Inputs
 
 \`\`\`json
-${JSON.stringify(data.inputs, null, 2)}
+${JSON.stringify(publicInputs(data.tool, data.inputs), null, 2)}
 \`\`\`
 
 ## Result
@@ -123,9 +127,9 @@ ${data.result?.error ? `**Error:** ${data.result.error}` : ''}
  * Generate shareable link with encoded configuration
  */
 export function generateShareableLink(config: ToolConfiguration): string {
-  const encoded = btoa(JSON.stringify(config));
+  const encoded = encodeState(JSON.parse(exportToolConfig(config)));
   const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
-  return `${baseUrl}/tools/${config.toolId}?config=${encoded}`;
+  return `${baseUrl}/tools/${config.toolId}#config=${encoded}`;
 }
 
 /**
@@ -140,8 +144,7 @@ export function parseShareableLink(searchParams: URLSearchParams): ToolConfigura
       return null;
     }
 
-    const decoded = atob(configEncoded);
-    const config = JSON.parse(decoded) as ToolConfiguration;
+    const config = decodeState(configEncoded) as ToolConfiguration;
 
     return config;
   } catch {

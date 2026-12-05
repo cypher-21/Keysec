@@ -1,3 +1,5 @@
+import { init } from '@paralleldrive/cuid2';
+import { randomBytes } from '@/lib/secure-random';
 /**
  * CUID2 Generator & Cryptographic Entropy Engine
  * Adheres strictly to the CUID2 specification by Eric Elliott et al.
@@ -56,101 +58,16 @@ export interface CUID2Result {
 // CUID2 SYSTEM STATE & PRNG
 // ==========================================
 
-const ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';
-const LETTERS = 'abcdefghijklmnopqrstuvwxyz';
-
-// System session fingerprint initialized once per runtime
-let sessionFingerprint = '';
-function getSessionFingerprint(): string {
-  if (!sessionFingerprint) {
-    const bytes = new Uint8Array(8);
-    if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
-      crypto.getRandomValues(bytes);
-    } else {
-      for (let i = 0; i < 8; i++) bytes[i] = Math.floor(Math.random() * 256);
-    }
-    sessionFingerprint = Array.from(bytes, (b) => ALPHABET[b % ALPHABET.length]).join('').slice(0, 4);
+const generators = new Map<number, () => string>();
+export function generateSingleCUID2(targetLength = 24): { id: string; decomposition: CUID2Decomposition } {
+  if (!Number.isInteger(targetLength) || targetLength < 4 || targetLength > 32) throw new Error('CUID2 length must be 4–32');
+  let generate = generators.get(targetLength);
+  if (!generate) {
+    generate = init({ length: targetLength, random: () => new DataView(randomBytes(4).buffer).getUint32(0) / 0x100000000 });
+    generators.set(targetLength, generate);
   }
-  return sessionFingerprint;
-}
-
-// Rolling monotonic counter with random initial offset to prevent intra-millisecond collisions
-let rollingCounter = Math.floor(Math.random() * 46656); // 36^3
-function getNextCounter(): string {
-  rollingCounter = (rollingCounter + 1) % 1679616; // 36^4
-  return rollingCounter.toString(36).padStart(3, '0');
-}
-
-function getRandomBase36(length: number): string {
-  const bytes = new Uint8Array(length * 2);
-  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
-    crypto.getRandomValues(bytes);
-  } else {
-    for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
-  }
-  let str = '';
-  for (let i = 0; i < bytes.length && str.length < length; i++) {
-    const char = ALPHABET[bytes[i] % 36];
-    str += char;
-  }
-  while (str.length < length) {
-    str += ALPHABET[Math.floor(Math.random() * 36)];
-  }
-  return str;
-}
-
-/**
- * Generate a single CUID2 identifier with full structural decomposition.
- */
-export function generateSingleCUID2(targetLength: number = 24): { id: string; decomposition: CUID2Decomposition } {
-  const len = Math.max(4, Math.min(32, targetLength));
-
-  // 1. Prefix: Lowercase letter (a-z). Ensures safe JS identifier and HTML ID syntax.
-  const prefix = LETTERS[Math.floor(Math.random() * 26)];
-
-  // 2. Base36 Millisecond Timestamp
-  const now = Date.now();
-  const rawTimestamp = now.toString(36); // typically 8 chars
-
-  // 3. Fingerprint (node/session identifier)
-  const fp = getSessionFingerprint();
-
-  // 4. Monotonic counter
-  const counter = getNextCounter();
-
-  // 5. Entropy filler
-  const fixedLen = 1 + rawTimestamp.length + fp.length + counter.length;
-  const neededEntropy = Math.max(0, len - fixedLen);
-  const entropy = getRandomBase36(neededEntropy + 4);
-
-  // Combine full raw stream
-  const rawId = prefix + rawTimestamp + fp + counter + entropy;
-  const fullId = rawId.slice(0, len);
-
-  // Decompose based on actual slice lengths
-  let remaining = fullId.slice(1);
-  const tsLen = Math.min(remaining.length, rawTimestamp.length);
-  const slicedTs = remaining.slice(0, tsLen);
-  remaining = remaining.slice(tsLen);
-
-  const fpLen = Math.min(remaining.length, fp.length);
-  const slicedFp = remaining.slice(0, fpLen);
-  remaining = remaining.slice(fpLen);
-
-  const ctrLen = Math.min(remaining.length, counter.length);
-  const slicedCtr = remaining.slice(0, ctrLen);
-  const slicedEntropy = remaining.slice(ctrLen);
-
-  const decomposition: CUID2Decomposition = {
-    prefix,
-    timestamp: slicedTs,
-    fingerprint: slicedFp,
-    counter: slicedCtr,
-    entropy: slicedEntropy,
-    fullId
-  };
-
-  return { id: fullId, decomposition };
+  const id = generate();
+  return { id, decomposition: { prefix: id[0], timestamp: '', fingerprint: '', counter: '', entropy: id.slice(1), fullId: id } };
 }
 
 /**
@@ -185,7 +102,7 @@ export function calculateCUID2Stats(length: number): {
   const collisionHorizon50 = `${kMantissa} x 10^${kExp} IDs`;
 
   // Safe generation rate estimation
-  let safeRatePerSec = '> 1,000,000 / sec';
+  let safeRatePerSec = 'Depends on lifetime ID count';
   if (length <= 8) {
     safeRatePerSec = '100 / sec (short ID)';
   } else if (length <= 12) {
@@ -299,13 +216,7 @@ export function generateCUID2WithAnalysis(options: CUID2GeneratorOptions = {}): 
   lines.push(`  50% Collision Point: ${stats.collisionHorizon50}`);
   lines.push('\n\n');
 
-  lines.push('STRUCTURAL DECOMPOSITION');
-  lines.push(`  Prefix [a-z]:        ${primaryItem.decomposition.prefix} (Valid HTML/JS identifier prefix)`);
-  lines.push(`  Base36 Timestamp:    ${primaryItem.decomposition.timestamp} (Millisecond epoch)`);
-  lines.push(`  Node Fingerprint:    ${primaryItem.decomposition.fingerprint || 'N/A'}`);
-  lines.push(`  Monotonic Counter:   ${primaryItem.decomposition.counter || 'N/A'}`);
-  lines.push(`  Entropy Tail:        ${primaryItem.decomposition.entropy || 'N/A'}`);
-  lines.push('\n\n');
+  lines.push('CUID2 hashes its time, counter, fingerprint and entropy. These cannot be decoded from the ID.');
 
   if (count > 1) {
     lines.push(`GENERATED CUID2 IDENTIFIERS (${count} TOTAL)`);

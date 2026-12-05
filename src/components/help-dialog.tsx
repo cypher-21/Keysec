@@ -53,7 +53,7 @@ const tips = [
     icon: Code,
     title: 'Chain Tools Together',
     description: 'Copy the output from one tool and paste it into another to create multi-step transformations.',
-    color: 'text-blue-500 bg-blue-500/10'
+    color: 'text-primary bg-primary/10'
   },
   {
     icon: Shield,
@@ -194,8 +194,8 @@ export function HelpDialog({ children }: HelpDialogProps) {
               animate={{ opacity: 1, scale: 1 }}
               className="text-center py-8"
             >
-              <h2 className="text-4xl font-black text-gradient mb-3">KeySec</h2>
-              <p className="text-lg text-foreground font-medium">Next-Generation Cryptographic Toolkit</p>
+              <h2 className="text-4xl font-black text-primary mb-3">KeySec</h2>
+              <p className="text-lg text-foreground font-medium">Cryptography & Developer Toolkit</p>
               <p className="text-sm text-muted-foreground mt-2">Version {appVersion}</p>
             </motion.div>
 
@@ -236,8 +236,8 @@ export function HelpDialog({ children }: HelpDialogProps) {
                 transition={{ delay: 0.3 }}
                 className="p-4 bg-card border border-border rounded-xl flex items-start gap-4 hover:bg-accent/50 transition-colors group"
               >
-                <div className="w-10 h-10 rounded-lg bg-purple-500/10 flex items-center justify-center flex-shrink-0 group-hover:bg-purple-500/20 transition-colors">
-                  <Palette className="w-5 h-5 text-purple-500" />
+                <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0 group-hover:bg-primary/20 transition-colors">
+                  <Palette className="w-5 h-5 text-primary" />
                 </div>
                 <div>
                   <h3 className="font-bold text-foreground text-sm mb-1">Beautiful UI</h3>
@@ -251,8 +251,8 @@ export function HelpDialog({ children }: HelpDialogProps) {
                 transition={{ delay: 0.4 }}
                 className="p-4 bg-card border border-border rounded-xl flex items-start gap-4 hover:bg-accent/50 transition-colors group"
               >
-                <div className="w-10 h-10 rounded-lg bg-blue-500/10 flex items-center justify-center flex-shrink-0 group-hover:bg-blue-500/20 transition-colors">
-                  <Github className="w-5 h-5 text-blue-500" />
+                <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0 group-hover:bg-primary/20 transition-colors">
+                  <Github className="w-5 h-5 text-primary" />
                 </div>
                 <div>
                   <h3 className="font-bold text-foreground text-sm mb-1">Open Source</h3>
@@ -289,7 +289,7 @@ export function HelpDialog({ children }: HelpDialogProps) {
                     className="inline-flex items-center justify-center h-10 w-10 rounded-full border border-input bg-background hover:bg-accent hover:text-accent-foreground transition-colors hover:border-primary/50"
                     title="LinkedIn"
                   >
-                    <Linkedin className="w-5 h-5 text-[#0077b5]" />
+                    <Linkedin className="w-5 h-5 text-[currentColor]" />
                   </a>
 
                   <a

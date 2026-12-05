@@ -1,11 +1,11 @@
 {
     "name": "KeySec - Cryptographic Toolkit",
     "short_name": "KeySec",
-    "description": "Professional-grade cryptographic toolkit with 280+ tools for hashing, encoding, decoding, encryption, and security analysis. Features Base64, Hex, MD5, SHA256, AES, RSA, JWT, and more.",
+    "description": "Cryptographic toolkit with 280+ tools for hashing, encoding, decoding, encryption, and security analysis. Features Base64, Hex, MD5, SHA256, AES, RSA, JWT, and more.",
     "start_url": "/",
     "display": "standalone",
-    "background_color": "#0a0f1c",
-    "theme_color": "#7c3aed",
+    "background_color": "#0D0D0C",
+    "theme_color": "#1B1A19",
     "orientation": "portrait-primary",
     "scope": "/",
     "icons": [

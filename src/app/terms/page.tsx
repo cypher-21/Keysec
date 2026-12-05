@@ -14,7 +14,7 @@ export default function TermsOfServicePage() {
   return (
     <div className="min-h-[80vh] flex flex-col bg-background">
       {/* Header */}
-      <header className="sticky top-0 z-50 w-full border-b border-border bg-background/80 backdrop-blur-md">
+      <header className="sticky top-0 z-50 w-full border-b border-border bg-background backdrop-blur-none">
         <div className="max-w-5xl mx-auto px-4 py-4 flex items-center gap-3">
           <Link
             href="/"
@@ -38,9 +38,9 @@ export default function TermsOfServicePage() {
             Last updated: April 28, 2026
           </p>
 
-          <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl p-5 mb-8">
+          <div className="bg-muted/10 border border-info/20 rounded-xl p-5 mb-8">
             <div className="flex items-start gap-3">
-              <FileText className="w-6 h-6 text-blue-500 mt-0.5 flex-shrink-0" />
+              <FileText className="w-6 h-6 text-info mt-0.5 flex-shrink-0" />
               <div>
                 <h2 className="text-base font-semibold text-foreground mt-0 mb-1">Summary</h2>
                 <p className="text-sm text-muted-foreground mb-0">

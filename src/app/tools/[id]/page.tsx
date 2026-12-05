@@ -88,7 +88,7 @@ export default async function ToolPage({ params }: Props) {
                 <h2>How to Use {tool.name}</h2>
                 <ol>
                     <li>Enter your data in the input field</li>
-                    <li>The result appears instantly in the output panel</li>
+                    <li>Read the result in the output panel</li>
                     <li>Click Copy to copy the result to your clipboard</li>
                     <li>Use the Download button to save results as a file</li>
                 </ol>

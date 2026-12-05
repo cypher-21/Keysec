@@ -1,3 +1,4 @@
+import Papa from 'papaparse';
 /**
  * Developer utility functions for minification, beautification, markdown tables,
  * JSON schema validation, regex explanation, diff viewing, and ULID generation
@@ -145,13 +146,9 @@ export function csvToMarkdownTable(
 ): string {
   const { hasHeader = true, delimiter = ',', alignment = 'left' } = options;
 
-  const lines = csv.trim().split('\n');
-  if (lines.length === 0) return '';
-
-  // Parse CSV (simple implementation, doesn't handle quoted values with commas)
-  const rows = lines.map(line =>
-    line.split(delimiter).map(cell => cell.trim().replace(/^"|"$/g, ''))
-  );
+  const parsed = Papa.parse<string[]>(csv, { delimiter, skipEmptyLines: 'greedy' });
+  if (parsed.errors.length) throw new Error(`Invalid CSV: ${parsed.errors[0].message}`);
+  const rows = parsed.data;
 
   if (rows.length === 0) return '';
 
@@ -180,7 +177,7 @@ export function arrayToMarkdownTable(
 
   // Escape pipe characters in cell content
   const escape = (str: unknown): string =>
-    String(str ?? '').replace(/\|/g, '\\|');
+    String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
 
   // Header row
   let table = '| ' + cols.map(escape).join(' | ') + ' |\n';

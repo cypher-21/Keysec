@@ -1,7 +1,9 @@
+> Reliability update: see `security.md`, `recipes.md` and `implementation-plan.md` for the current execution/privacy contracts. The registry is authoritative for tool counts.
+
 # KeySec Toolkits Inventory & Specification
 
-> **Comprehensive Catalog of All 20 Registered Toolkit Categories (288 Tools)**  
-> **Total Registered Tools:** 288 | **Active Categories:** 20
+> **Comprehensive Catalog of All 20 Registered Toolkit Categories (302 Tools)**
+> **Total Registered Tools:** 302 | **Active Categories:** 20
 > **Source of truth:** `src/core/registry.ts` (`categories`, `allTools`) and `src/toolkits/<category>/tools.ts`. Counts below were verified against tool `id:` entries.
 
 ---
@@ -10,8 +12,8 @@
 
 | Category ID | Display Name | Tool Count | Primary Focus | UI Type |
 |---|---|---|---|---|
-| `encoding` | Encodings | **39** | Base64, Hex, URL, HTML, Binary, ASCII, Morse, Base32/58Check/85/36/Base-N, Unicode, Brainfuck, UUEncode, Quoted-Printable, Base64 image tools | Universal ToolExecutor |
-| `hash` | Hash Functions | **28** | SHA-1/2/3, MD4/5, BLAKE2/3, Keccak, Whirlpool, xxHash, CRC, HMAC | Universal ToolExecutor |
+| `encoding` | Encodings | **44** | Base64, Hex, URL, HTML, Binary, ASCII, Morse, Base32/58Check/85/36/Base-N, Unicode, Brainfuck, UUEncode, Quoted-Printable, Base64 image tools | Universal ToolExecutor |
+| `hash` | Hash Functions | **29** | SHA-1/2/3, MD4/5, BLAKE2/3, Keccak, Whirlpool, xxHash, CRC, HMAC | Universal ToolExecutor |
 | `cipher` | Ciphers | **28** | Caesar/ROT, Atbash, Vigenère, Rail Fence, Columnar Transposition, XOR, Playfair, AES, DES, RC4, Polybius, Hill, A1Z26, brute-force analyzers | Universal ToolExecutor |
 | `networking` | Networking | **21** | CIDR, Subnet, DNS, IPv6, MAC, URL Parser, TLS Checker | Universal ToolExecutor |
 | `text` | Text Utilities | **15** | Case transform, regex, flag extractor, string metrics | ToolExecutor + Visual Text Analysis |
@@ -30,7 +32,7 @@
 | `jwt` | JWT | **7** | JWT encode, decode, interactive debugger, RS256/ES256 verify, JWK converters | 2 Dedicated Custom UIs + ToolExecutor |
 | `password-hashing` | Password Hashing | **5** | Argon2, bcrypt, scrypt, PBKDF2 hash & verify | Universal ToolExecutor |
 | `ai` | AI Tools | **5** | TOON↔JSON, prompt cleaner, log analyzer, YARA helper | Universal ToolExecutor |
-| **TOTAL (registered)** | | **288** | | |
+| **TOTAL (registered)** | | **302** | | |
 
 ---
 
@@ -212,3 +214,7 @@ export const allTools: Tool[] = categories.flatMap(c => c.tools);
 ## 5. Adding a New Category
 
 To add a brand new category (e.g., `cloud`), follow `docs/development.md` §4.3: create `src/toolkits/<new-category>/` (`tools.ts`, `category.ts`, `utils.ts`, `index.ts`), register it in `src/core/registry.ts`, and bind its icon/colors in `src/lib/category-ui.ts`. Shared form validation lives in `src/lib/validation.ts` (`validateToolInput`) — do not create per-toolkit validation copies.
+
+## Reliability release additions
+
+Encoding adds five explicit byte conversion operations (`hex-to-bytes`, `utf8-to-bytes`, `bytes-to-hex`, `bytes-to-base64`, `bytes-to-utf8`). Hashing adds `sha3-256`; the existing `sha3` route now implements SHA3-512. Forensics adds eight tools: `ioc-extractor`, `indicator-defang`, `guided-decode`, `forensic-timestamp`, `email-header-analyzer`, `har-inspector`, `sigma-structure-check`, and `file-triage`. See the registry and `analysis-tools.ts` for authoritative inputs and limits.

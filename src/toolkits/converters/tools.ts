@@ -33,6 +33,7 @@ const makeOptions = (units: Record<string, number> | readonly string[]) => {
 export const convertersTools: Tool[] = [
     // ==================== TEMPERATURE ====================
     {
+        execution: 'worker',
         id: 'temperature-converter',
         name: 'Temperature Converter',
         description: 'Convert between Celsius, Fahrenheit, and Kelvin',
@@ -55,6 +56,7 @@ export const convertersTools: Tool[] = [
 
     // ==================== LENGTH ====================
     {
+        execution: 'worker',
         id: 'length-converter',
         name: 'Length Converter',
         description: 'Convert between meters, feet, inches, miles, kilometers, and more',
@@ -77,6 +79,7 @@ export const convertersTools: Tool[] = [
 
     // ==================== WEIGHT/MASS ====================
     {
+        execution: 'worker',
         id: 'weight-converter',
         name: 'Weight/Mass Converter',
         description: 'Convert between kilograms, pounds, ounces, grams, and more',
@@ -99,6 +102,7 @@ export const convertersTools: Tool[] = [
 
     // ==================== DATA SIZE ====================
     {
+        execution: 'worker',
         id: 'data-size-converter',
         name: 'Data Size Converter',
         description: 'Convert between bytes, KB, MB, GB, TB, and bits',
@@ -121,6 +125,7 @@ export const convertersTools: Tool[] = [
 
     // ==================== TIME DURATION ====================
     {
+        execution: 'worker',
         id: 'time-duration-converter',
         name: 'Time Duration Converter',
         description: 'Convert between seconds, minutes, hours, days, weeks, months, and years',
@@ -143,6 +148,7 @@ export const convertersTools: Tool[] = [
 
     // ==================== SPEED ====================
     {
+        execution: 'worker',
         id: 'speed-converter',
         name: 'Speed Converter',
         description: 'Convert between km/h, mph, m/s, knots, and ft/s',
@@ -165,6 +171,7 @@ export const convertersTools: Tool[] = [
 
     // ==================== AREA ====================
     {
+        execution: 'worker',
         id: 'area-converter',
         name: 'Area Converter',
         description: 'Convert between square meters, acres, hectares, square feet, and more',
@@ -187,6 +194,7 @@ export const convertersTools: Tool[] = [
 
     // ==================== VOLUME ====================
     {
+        execution: 'worker',
         id: 'volume-converter',
         name: 'Volume Converter',
         description: 'Convert between liters, gallons, cups, milliliters, and more',
@@ -209,6 +217,8 @@ export const convertersTools: Tool[] = [
 
     // ==================== ROMAN NUMERALS ====================
     {
+        primaryInput: 'value', inputKind: 'text',
+        execution: 'worker',
         id: 'roman-numeral-converter',
         name: 'Roman Numeral Converter',
         description: 'Convert between Roman numerals and decimal numbers',
@@ -251,6 +261,7 @@ export const convertersTools: Tool[] = [
 
     // ==================== PERCENTAGE CALCULATOR ====================
     {
+        execution: 'worker',
         id: 'percentage-converter',
         name: 'Percentage Calculator',
         description: 'Calculate percentages: X% of Y, X is what % of Y, % change',
@@ -290,6 +301,8 @@ export const convertersTools: Tool[] = [
 
     // ==================== SCIENTIFIC NOTATION ====================
     {
+        primaryInput: 'value', inputKind: 'text',
+        execution: 'worker',
         id: 'scientific-notation-converter',
         name: 'Scientific Notation Converter',
         description: 'Convert between standard numbers and scientific notation',

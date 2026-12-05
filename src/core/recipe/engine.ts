@@ -1,531 +1,135 @@
-import { Tool, ToolResult } from '@/types';
+import type { Tool, Recipe, RecipeOperation, RecipeExecution, RecipeState } from '@/core/types';
+import { convertCyberChef } from './cyberchef';
 import { appVersion } from '@/lib/version';
-import { Telemetry } from '@/lib/telemetry';
 import { getToolById } from '@/core/registry';
-
-export interface RecipeOperation {
-  id: string;
-  toolId: string;
-  tool: Tool;
-  inputs: Record<string, unknown>;
-  enabled: boolean;
-  breakpoint: boolean;
-  position: number;
-  result?: ToolResult;
-  executionTime?: number;
-}
-
-export interface Recipe {
-  id: string;
-  name: string;
-  description?: string;
-  operations: RecipeOperation[];
-  metadata: {
-    created: string;
-    modified: string;
-    author?: string;
-    version: string;
-  };
-}
-
-export interface RecipeExecution {
-  id: string;
-  recipeId: string;
-  input: string;
-  output?: string;
-  error?: string;
-  operations: RecipeOperation[];
-  executionTime: number;
-  timestamp: string;
-  success: boolean;
-  autoBake: boolean;
-}
-
-export interface RecipeState {
-  input: string;
-  currentOperation: number;
-  operationResults: Map<string, ToolResult>;
-  globalError?: string;
-  isExecuting: boolean;
-  executionId: string;
-}
+import { executeTool } from '@/core/execution';
+import { isToolRecipeCompatible } from './compatibility';
+import { publicInputs, encodeState, decodeState } from '@/core/privacy';
+export type { Recipe, RecipeOperation, RecipeExecution, RecipeState } from '@/core/types';
 
 export class RecipeEngine {
   private static instance: RecipeEngine;
-  private executions: Map<string, RecipeExecution> = new Map();
   private currentState: RecipeState | null = null;
+  static getInstance(): RecipeEngine { return this.instance ??= new RecipeEngine(); }
+  getCurrentState() { return this.currentState; }
+  // Execution inputs/results are deliberately not retained in a singleton history.
+  clearExecutions() { this.currentState = null; }
 
-  static getInstance(): RecipeEngine {
-    if (!RecipeEngine.instance) {
-      RecipeEngine.instance = new RecipeEngine();
-    }
-    return RecipeEngine.instance;
-  }
-
-  /**
-   * Execute a recipe with the given input
-   */
-  async executeRecipe(recipe: Recipe, input: string, autoBake: boolean = true, signal?: AbortSignal): Promise<RecipeExecution> {
-    const startTime = performance.now();
-    const executionId = `exec_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
-
-    const execution: RecipeExecution = {
-      id: executionId,
-      recipeId: recipe.id,
-      input,
-      operations: [...recipe.operations],
-      executionTime: 0,
-      timestamp: new Date().toISOString(),
-      success: false,
-      autoBake
-    };
-
-    this.currentState = {
-      input,
-      currentOperation: 0,
-      operationResults: new Map(),
-      isExecuting: true,
-      executionId
-    };
-
+  async executeRecipe(recipe: Recipe, input: string, autoBake = true, signal?: AbortSignal): Promise<RecipeExecution> {
+    const start = performance.now();
+    const operations = recipe.operations.map(op => ({ ...op, inputs: { ...op.inputs }, result: undefined, executionTime: undefined })) as RecipeOperation[];
+    const execution: RecipeExecution = { id: crypto.randomUUID(), recipeId: recipe.id, input, operations, executionTime: 0, timestamp: new Date().toISOString(), success: false, autoBake };
+    const state: RecipeState = { input: '', currentOperation: 0, operationResults: new Map(), isExecuting: true, executionId: execution.id };
+    this.currentState = state;
     try {
-      Telemetry.logBakeStart(executionId, recipe.id);
-      if (signal?.aborted) {
-        throw new Error('Cancelled');
+      if (operations.length > 100) throw new Error('Recipes are limited to 100 steps');
+      let data: string | Uint8Array = input;
+      for (const [index, operation] of operations.entries()) {
+        if (signal?.aborted) throw new Error('Cancelled');
+        if (!operation.enabled) continue;
+        if (operation.breakpoint) break;
+        const tool = operation.tool;
+        if (!tool || !isToolRecipeCompatible(tool) || !tool.primaryInput) throw new Error(`Unsupported recipe tool: ${operation.toolId}`);
+        state.currentOperation = index;
+        if (data instanceof Uint8Array && tool.inputKind !== 'bytes') throw new Error(`${tool.name} requires text. Add an explicit binary-to-text conversion first.`);
+        if (typeof data === 'string' && tool.inputKind === 'bytes') throw new Error(`${tool.name} requires bytes. Add an explicit text-to-binary conversion first.`);
+        const opStart = performance.now();
+        const result = await executeTool(tool, { ...operation.inputs, [tool.primaryInput]: data }, { signal });
+        operation.result = result;
+        operation.executionTime = performance.now() - opStart;
+        state.operationResults.set(operation.id, result);
+        if (!result.success || result.output === undefined) throw new Error(`${tool.name}: ${result.error || 'No output'}`);
+        data = result.output;
       }
-      let currentData = input;
-      let hasError = false;
-
-      // Execute each operation in sequence
-      for (let i = 0; i < recipe.operations.length; i++) {
-        if (signal?.aborted) {
-          throw new Error('Cancelled');
-        }
-        const operation = recipe.operations[i];
-
-        if (!operation.enabled) {
-          continue;
-        }
-
-        // Check for breakpoint
-        if (operation.breakpoint) {
-          // Breakpoint hit
-          break;
-        }
-
-        this.currentState.currentOperation = i;
-
-        try {
-          const opStartTime = performance.now();
-
-          // Validate operation and tool
-          if (!operation.tool) {
-            throw new Error(`Operation at position ${i} has no associated tool`);
-          }
-
-          // Prepare inputs with current data
-          const inputs = {
-            ...operation.inputs,
-            text: currentData // Always pass the current data as 'text' input
-          };
-
-          // Check for required inputs
-          const missingInputs = operation.tool.inputs
-            .filter(input => input.required && (inputs[input.name as keyof typeof inputs] === undefined || inputs[input.name as keyof typeof inputs] === ''))
-            .map(input => input.name);
-
-          if (missingInputs.length > 0) {
-            throw new Error(`Missing required inputs for ${operation.tool.name}: ${missingInputs.join(', ')}`);
-          }
-
-          // Execute the operation with timeout protection
-          const timeoutMs = 30000; // 30 seconds max execution time
-          let timeoutId: NodeJS.Timeout | null = null;
-
-          const resultPromise = operation.tool.execute(inputs);
-          const timeoutPromise = new Promise<never>((_, reject) => {
-            timeoutId = setTimeout(() => {
-              reject(new Error(`Operation ${operation.tool.name} timed out after ${timeoutMs}ms`));
-            }, timeoutMs);
-          });
-
-          const result = await Promise.race([resultPromise, timeoutPromise])
-            .finally(() => {
-              if (timeoutId) clearTimeout(timeoutId);
-            });
-
-          const opEndTime = performance.now();
-
-          operation.result = result;
-          operation.executionTime = opEndTime - opStartTime;
-
-          this.currentState.operationResults.set(operation.id, result);
-
-          if (signal?.aborted) {
-            throw new Error('Recipe execution cancelled by user');
-          }
-
-          if (result.success && result.output !== undefined) {
-            if (typeof result.output === 'string') {
-              currentData = result.output;
-            } else if (result.output instanceof Uint8Array || Array.isArray(result.output)) {
-              // Convert binary output to latin1 (raw byte string) to preserve byte values
-              // for chained operations. Each byte maps to a single char (charCode 0-255).
-              try {
-                let bin = '';
-                for (let k = 0; k < result.output.length; k++) bin += String.fromCharCode(result.output[k]);
-                currentData = bin;
-              } catch (convError) {
-                throw new Error(`Failed to convert binary output: ${String(convError)}`);
-              }
-            } else {
-              throw new Error(`Unsupported output type from ${operation.tool.name}: ${typeof result.output}`);
-            }
-          } else {
-            // Operation failed
-            hasError = true;
-            execution.error = result.error || `Operation ${operation.tool.name} failed with no specific error message`;
-            break;
-          }
-
-        } catch (error) {
-          hasError = true;
-          const errorMessage = error instanceof Error ? error.message : String(error);
-          execution.error = `Error in ${operation.tool.name}: ${errorMessage}`;
-          operation.result = {
-            success: false,
-            error: errorMessage
-          };
-          break;
-        }
-      }
-
-      if (!hasError) {
-        execution.output = currentData;
-        execution.success = true;
-      }
-
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      execution.error = message;
-      execution.success = false;
-    } finally {
-      const endTime = performance.now();
-      execution.executionTime = endTime - startTime;
-
-      this.currentState.isExecuting = false;
-      this.executions.set(executionId, execution);
-      Telemetry.logBakeEnd({ id: execution.id, recipeId: execution.recipeId, success: execution.success, executionTime: execution.executionTime, error: execution.error });
-    }
-
+      if (signal?.aborted) throw new Error('Cancelled');
+      if (data instanceof Uint8Array) {
+        execution.output = Array.from(data, b => b.toString(16).padStart(2, '0')).join('');
+        execution.outputEncoding = 'hex';
+      } else { execution.output = data; execution.outputEncoding = 'text'; }
+      execution.success = true;
+    } catch (error) { execution.error = error instanceof Error ? error.message : String(error); }
+    finally { state.isExecuting = false; execution.executionTime = performance.now() - start; }
     return execution;
   }
-
-  /**
-   * Get the current execution state
-   */
-  getCurrentState(): RecipeState | null {
-    return this.currentState;
-  }
-
-  /**
-   * Get execution by ID
-   */
-  getExecution(id: string): RecipeExecution | undefined {
-    return this.executions.get(id);
-  }
-
-  /**
-   * Clear execution history
-   */
-  clearExecutions(): void {
-    this.executions.clear();
-  }
-
-  /**
-   * Validate a recipe before execution
-   */
   validateRecipe(recipe: Recipe): { valid: boolean; errors: string[] } {
     const errors: string[] = [];
-
-    if (!recipe.name.trim()) {
-      errors.push('Recipe name is required');
-    }
-
-    if (recipe.operations.length === 0) {
-      errors.push('Recipe must contain at least one operation');
-    }
-
-    // Check for duplicate operation IDs
-    const operationIds = recipe.operations.map(op => op.id);
-    const duplicateIds = operationIds.filter((id, index) => operationIds.indexOf(id) !== index);
-    if (duplicateIds.length > 0) {
-      errors.push(`Duplicate operation IDs found: ${duplicateIds.join(', ')}`);
-    }
-
-    // Validate each operation
-    recipe.operations.forEach((operation, index) => {
-      if (!operation.tool) {
-        errors.push(`Operation ${index + 1} is missing tool reference`);
-        return;
+    if (!recipe.name.trim()) errors.push('Recipe name is required');
+    if (!recipe.operations.length || recipe.operations.length > 100) errors.push('A recipe must contain 1–100 steps');
+    if (new Set(recipe.operations.map(op => op.id)).size !== recipe.operations.length) errors.push('Duplicate operation IDs');
+    for (const op of recipe.operations) {
+      if (!op.enabled) continue;
+      if (!op.tool || !isToolRecipeCompatible(op.tool)) { errors.push(`Unsupported tool: ${op.toolId}`); continue; }
+      for (const field of op.tool.inputs) {
+        if (field.required && field.name !== op.tool.primaryInput && (op.inputs[field.name] ?? field.defaultValue ?? '') === '') errors.push(`${op.tool.name}: ${field.label} is required`);
       }
-
-      // Check required inputs
-      const requiredInputs = operation.tool.inputs.filter(input => input.required && input.name !== 'text');
-      requiredInputs.forEach(input => {
-        if (operation.inputs[input.name] === undefined || operation.inputs[input.name] === '') {
-          errors.push(`Operation ${index + 1} (${operation.tool.name}) is missing required input: ${input.label}`);
-        }
-      });
-    });
-
-    return {
-      valid: errors.length === 0,
-      errors
-    };
+    }
+    return { valid: !errors.length, errors };
   }
-
-  /**
-   * Create a new empty recipe
-   */
   createEmptyRecipe(): Recipe {
-    return {
-      id: `recipe_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`,
-      name: 'New Recipe',
-      description: '',
-      operations: [],
-      metadata: {
-        created: new Date().toISOString(),
-        modified: new Date().toISOString(),
-        version: appVersion
-      }
-    };
+    const now = new Date().toISOString();
+    return { id: crypto.randomUUID(), name: 'New Recipe', operations: [], metadata: { created: now, modified: now, version: appVersion } };
   }
-
-  /**
-   * Add operation to recipe
-   */
+  private touch(recipe: Recipe) {
+    recipe.operations.forEach((op, i) => { op.position = i; });
+    recipe.metadata.modified = new Date().toISOString();
+  }
   addOperationToRecipe(recipe: Recipe, tool: Tool, position?: number, initialInputs?: Record<string, unknown>): RecipeOperation {
-    const operation: RecipeOperation = {
-      id: `op_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`,
-      toolId: tool.id,
-      tool,
-      inputs: { ...this.getDefaultInputs(tool), ...initialInputs },
-      enabled: true,
-      breakpoint: false,
-      position: position ?? recipe.operations.length
-    };
-
-    if (position !== undefined && position < recipe.operations.length) {
-      recipe.operations.splice(position, 0, operation);
-      // Update positions of subsequent operations
-      for (let i = position + 1; i < recipe.operations.length; i++) {
-        recipe.operations[i].position = i;
-      }
-    } else {
-      recipe.operations.push(operation);
-    }
-
-    recipe.metadata.modified = new Date().toISOString();
-    return operation;
+    if (!isToolRecipeCompatible(tool)) throw new Error(`${tool.name} is not recipe compatible`);
+    const op: RecipeOperation = { id: crypto.randomUUID(), toolId: tool.id, tool, inputs: { ...Object.fromEntries(tool.inputs.map(f => [f.name, f.defaultValue ?? ''])), ...initialInputs }, enabled: true, breakpoint: false, position: position ?? recipe.operations.length };
+    recipe.operations.splice(position ?? recipe.operations.length, 0, op);
+    this.touch(recipe); return op;
   }
-
-  /**
-   * Remove operation from recipe
-   */
-  removeOperationFromRecipe(recipe: Recipe, operationId: string): boolean {
-    const index = recipe.operations.findIndex(op => op.id === operationId);
-    if (index === -1) return false;
-
-    recipe.operations.splice(index, 1);
-
-    // Update positions of subsequent operations
-    for (let i = index; i < recipe.operations.length; i++) {
-      recipe.operations[i].position = i;
-    }
-
-    recipe.metadata.modified = new Date().toISOString();
-    return true;
+  removeOperationFromRecipe(recipe: Recipe, id: string): boolean {
+    const index = recipe.operations.findIndex(op => op.id === id);
+    if (index < 0) return false;
+    recipe.operations.splice(index, 1); this.touch(recipe); return true;
   }
-
-  /**
-   * Move operation in recipe
-   */
-  moveOperation(recipe: Recipe, operationId: string, newPosition: number): boolean {
-    const currentIndex = recipe.operations.findIndex(op => op.id === operationId);
-    if (currentIndex === -1) return false;
-
-    const operation = recipe.operations[currentIndex];
-    recipe.operations.splice(currentIndex, 1);
-    recipe.operations.splice(newPosition, 0, operation);
-
-    // Update all positions
-    recipe.operations.forEach((op, index) => {
-      op.position = index;
-    });
-
-    recipe.metadata.modified = new Date().toISOString();
-    return true;
+  moveOperation(recipe: Recipe, id: string, position: number): boolean {
+    const index = recipe.operations.findIndex(op => op.id === id);
+    if (index < 0 || position < 0 || position >= recipe.operations.length) return false;
+    recipe.operations.splice(position, 0, recipe.operations.splice(index, 1)[0]); this.touch(recipe); return true;
   }
-
-  /**
-   * Get default inputs for a tool
-   */
-  private getDefaultInputs(tool: Tool): Record<string, unknown> {
-    const inputs: Record<string, unknown> = {};
-    tool.inputs.forEach(input => {
-      inputs[input.name] = input.defaultValue ?? '';
-    });
-    return inputs;
-  }
-
-  /**
-   * Export recipe to JSON
-   */
+  /** Portable versioned schema excludes live functions, input text, secrets and previous results. */
   exportRecipe(recipe: Recipe): string {
-    return JSON.stringify(recipe, null, 2);
+    return JSON.stringify({ schemaVersion: 1, id: recipe.id, name: recipe.name, description: recipe.description,
+      operations: recipe.operations.map(op => ({ id: op.id, toolId: op.toolId, inputs: publicInputs(op.tool, op.inputs), enabled: op.enabled, breakpoint: op.breakpoint })), metadata: recipe.metadata }, null, 2);
   }
-
-  /**
-   * Import recipe from JSON
-   */
-  importRecipe(jsonString: string): Recipe {
-    try {
-      const imported = JSON.parse(jsonString);
-
-      // Validate imported recipe structure
-      if (!imported.id || !imported.name || !Array.isArray(imported.operations)) {
-        throw new Error('Invalid recipe format');
-      }
-
-      // Rehydrate tool references from registry
-      return this.rehydrateRecipe(imported as Recipe);
-    } catch (error) {
-      throw new Error(`Failed to import recipe: ${error instanceof Error ? error.message : String(error)}`);
-    }
+  importRecipe(json: string): Recipe {
+    if (json.length > 140_000) throw new Error('Recipe exceeds size limit');
+    const value = JSON.parse(json);
+    return this.rehydrateRecipe(Array.isArray(value) ? convertCyberChef(value) : value);
   }
-
-  /**
-   * Serialize recipe to a URL-safe string for sharing
-   * Format: Compact JSON → Base64 → URL-safe encoding
-   */
-  serializeToUrl(recipe: Recipe, input?: string): string {
-    const compact = {
-      n: recipe.name,
-      d: recipe.description || undefined,
-      o: recipe.operations.map(op => ({
-        t: op.toolId,
-        i: op.inputs,
-        e: op.enabled === false ? false : undefined,
-      })),
-      i: input || undefined, // Include input if provided
-    };
-
-    // Remove undefined values and minify
-    const json = JSON.stringify(compact, (_, v) => v === undefined ? undefined : v);
-
-    // Base64 encode (URL-safe variant) — using TextEncoder instead of deprecated unescape()
-    const bytes = new TextEncoder().encode(json);
-    let binary = '';
-    for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-    const base64 = btoa(binary)
-      .replace(/\+/g, '-')
-      .replace(/\//g, '_')
-      .replace(/=+$/, '');
-
-    return base64;
+  rehydrateRecipe(value: unknown): Recipe {
+    if (!value || typeof value !== 'object') throw new Error('Invalid recipe');
+    const raw = value as Partial<Recipe> & { schemaVersion?: number };
+    if (raw.schemaVersion !== undefined && raw.schemaVersion !== 1) throw new Error('Unsupported recipe schema version');
+    if (typeof raw.name !== 'string' || raw.name.length > 200 || !Array.isArray(raw.operations) || raw.operations.length > 100) throw new Error('Invalid recipe structure');
+    const recipe = this.createEmptyRecipe();
+    recipe.name = raw.name;
+    recipe.id = typeof raw.id === 'string' ? raw.id : recipe.id;
+    recipe.description = typeof raw.description === 'string' ? raw.description.slice(0, 2000) : '';
+    recipe.operations = raw.operations.map((op, index) => {
+      if (!op || typeof op.toolId !== 'string') throw new Error('Invalid recipe operation');
+      const tool = getToolById(op.toolId);
+      if (!tool || !isToolRecipeCompatible(tool)) throw new Error(`Unsupported tool: ${op.toolId}`);
+      const inputs = op.inputs && typeof op.inputs === 'object' && !Array.isArray(op.inputs) ? publicInputs(tool, op.inputs) : {};
+      return { id: crypto.randomUUID(), toolId: tool.id, tool, inputs: { ...Object.fromEntries(tool.inputs.map(f => [f.name, f.defaultValue ?? ''])), ...inputs }, enabled: op.enabled !== false, breakpoint: op.breakpoint === true, position: index };
+    });
+    return recipe;
   }
-
-  /**
-   * Deserialize recipe from URL-safe string
-   */
+  serializeToUrl(recipe: Recipe, _input?: string): string { return encodeState(JSON.parse(this.exportRecipe(recipe))); }
   deserializeFromUrl(encoded: string): { recipe: Recipe; input?: string } | null {
     try {
-      // Restore Base64 padding and decode
-      let base64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
-      while (base64.length % 4) base64 += '=';
-
-      // Decode Base64 to bytes and then to UTF-8 — using TextDecoder instead of deprecated escape()
-      const binaryStr = atob(base64);
-      const bytesArr = new Uint8Array(binaryStr.length);
-      for (let i = 0; i < binaryStr.length; i++) bytesArr[i] = binaryStr.charCodeAt(i);
-      const json = new TextDecoder().decode(bytesArr);
-      const compact = JSON.parse(json);
-
-      if (!compact.n || !Array.isArray(compact.o)) {
-        return null;
+      const value = decodeState(encoded) as Record<string, unknown>;
+      if (Array.isArray(value.o)) {
+        // Legacy links are migrated without retaining their source input or secrets.
+        return { recipe: this.rehydrateRecipe({ name: value.n, description: value.d, operations: value.o.map(op => ({ toolId: op.t, inputs: op.i, enabled: op.e })) }) };
       }
-
-      const recipe: Recipe = {
-        id: `recipe_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`,
-        name: compact.n,
-        description: compact.d,
-        operations: compact.o.map((op: { t: string; i: Record<string, unknown>; e?: boolean }, index: number) => {
-          const tool = this.findToolById(op.t);
-          if (!tool) {
-            throw new Error(`Unknown tool: ${op.t}`);
-          }
-          return {
-            id: `op_${Date.now()}_${index}_${Math.random().toString(36).slice(2, 7)}`,
-            toolId: op.t,
-            tool,
-            inputs: op.i || {},
-            enabled: op.e !== false,
-            breakpoint: false,
-            position: index,
-          };
-        }),
-        metadata: {
-          created: new Date().toISOString(),
-          modified: new Date().toISOString(),
-          version: appVersion,
-        },
-      };
-
-      return { recipe, input: compact.i };
-    } catch {
-      // Failed to deserialize recipe from URL
-      return null;
-    }
+      return { recipe: this.rehydrateRecipe(value) };
+    } catch { return null; }
   }
-
-  /**
-   * Rehydrate a recipe loaded from localStorage/JSON.
-   * Restores live tool references (including execute function) from the registry
-   * since functions are lost during JSON serialization.
-   * Returns the rehydrated recipe, or null if any tool could not be found.
-   */
-  rehydrateRecipe(recipe: Recipe): Recipe {
-    const rehydratedOps = recipe.operations.map(op => {
-      const liveTool = this.findToolById(op.toolId);
-      if (liveTool) {
-        return { ...op, tool: liveTool };
-      }
-      // If tool not found, keep original (will fail on execute but won't crash on display)
-      return op;
-    });
-
-    return {
-      ...recipe,
-      operations: rehydratedOps,
-    };
-  }
-
-  /**
-   * Find tool by ID from registry
-   */
-  private findToolById(toolId: string): Tool | undefined {
-    return getToolById(toolId);
-  }
-
-  /**
-   * Generate a shareable URL for the current recipe
-   */
-  generateShareUrl(recipe: Recipe, input?: string): string {
-    const encoded = this.serializeToUrl(recipe, input);
-    const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
-    return `${baseUrl}/recipes?r=${encoded}`;
+  generateShareUrl(recipe: Recipe, _input?: string): string {
+    return `${typeof window !== 'undefined' ? window.location.origin : ''}/recipes#r=${this.serializeToUrl(recipe)}`;
   }
 }
-
 export default RecipeEngine;

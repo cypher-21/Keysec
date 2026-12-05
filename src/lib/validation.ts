@@ -66,7 +66,7 @@ export function validateToolInput(
   const isNumericRule = rules.type === 'number' || rules.min !== undefined || rules.max !== undefined;
   if (isNumericRule) {
     if (typeof input === 'number') {
-      if (Number.isNaN(input)) {
+      if (!Number.isFinite(input)) {
         errors.push(rules.message || 'Please enter a valid number');
       } else {
         if (rules.min !== undefined && input < rules.min) {
@@ -84,7 +84,7 @@ export function validateToolInput(
         }
       } else {
         const parsed = Number(trimmed);
-        if (Number.isNaN(parsed)) {
+        if (!Number.isFinite(parsed)) {
           errors.push(rules.message || 'Please enter a valid number');
         } else {
           if (rules.min !== undefined && parsed < rules.min) {
@@ -136,7 +136,7 @@ export function validateToolInput(
           errors.push(rules.message || 'Input does not match required format');
         }
       } catch {
-        // Ignore invalid regex string
+        errors.push('Invalid validation pattern');
       }
     }
 

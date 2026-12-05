@@ -36,7 +36,7 @@ export default function NotFound() {
           {/* Animated 404 badge */}
           <div className="flex justify-center">
             <div className="relative">
-              <div className="w-24 h-24 rounded-2xl bg-primary/10 flex items-center justify-center animate-glow">
+              <div className="w-24 h-24 rounded-2xl bg-primary/10 flex items-center justify-center">
                 <ShieldAlert className="w-12 h-12 text-primary" />
               </div>
             </div>

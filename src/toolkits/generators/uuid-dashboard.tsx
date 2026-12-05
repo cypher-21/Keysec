@@ -38,7 +38,7 @@ export function UUIDDashboard({ data }: UUIDDashboardProps) {
     return (
         <div className="space-y-3 text-foreground animate-fade-in p-1">
             {/* Hero Primary UUID Card */}
-            <div className="bg-card/70 border border-border/70 rounded-xl p-3.5 shadow-xs">
+            <div className="bg-card border border-border/70 rounded-xl p-3.5 shadow-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                     <div className="flex items-center gap-2">
                         <div className="p-1.5 rounded-lg border bg-primary/10 text-primary border-primary/20">
@@ -86,7 +86,7 @@ export function UUIDDashboard({ data }: UUIDDashboardProps) {
 
             {/* Quick Stat Cards */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <div className="bg-card/70 border border-border/70 rounded-xl p-2.5 shadow-xs">
+                <div className="bg-card border border-border/70 rounded-xl p-2.5 shadow-xs">
                     <div className="flex items-center justify-between text-muted-foreground mb-1">
                         <span className="text-xs font-medium">Version</span>
                         <Fingerprint className="w-3.5 h-3.5 text-primary" />
@@ -95,16 +95,16 @@ export function UUIDDashboard({ data }: UUIDDashboardProps) {
                     <div className="text-[11px] text-muted-foreground truncate">{primary.versionLabel}</div>
                 </div>
 
-                <div className="bg-card/70 border border-border/70 rounded-xl p-2.5 shadow-xs">
+                <div className="bg-card border border-border/70 rounded-xl p-2.5 shadow-xs">
                     <div className="flex items-center justify-between text-muted-foreground mb-1">
                         <span className="text-xs font-medium">Standard</span>
-                        <Shield className="w-3.5 h-3.5 text-blue-500" />
+                        <Shield className="w-3.5 h-3.5 text-primary" />
                     </div>
                     <div className="text-lg font-bold tracking-tight">{primary.standardSpec}</div>
                     <div className="text-[11px] text-muted-foreground truncate">{primary.variant}</div>
                 </div>
 
-                <div className="bg-card/70 border border-border/70 rounded-xl p-2.5 shadow-xs">
+                <div className="bg-card border border-border/70 rounded-xl p-2.5 shadow-xs">
                     <div className="flex items-center justify-between text-muted-foreground mb-1">
                         <span className="text-xs font-medium">Entropy</span>
                         <Hash className="w-3.5 h-3.5 text-emerald-500" />
@@ -113,7 +113,7 @@ export function UUIDDashboard({ data }: UUIDDashboardProps) {
                     <div className="text-[11px] text-muted-foreground truncate">random state bits</div>
                 </div>
 
-                <div className="bg-card/70 border border-border/70 rounded-xl p-2.5 shadow-xs">
+                <div className="bg-card border border-border/70 rounded-xl p-2.5 shadow-xs">
                     <div className="flex items-center justify-between text-muted-foreground mb-1">
                         <span className="text-xs font-medium">Temporal Type</span>
                         <Clock className="w-3.5 h-3.5 text-amber-500" />
@@ -129,7 +129,7 @@ export function UUIDDashboard({ data }: UUIDDashboardProps) {
 
             {/* Decoded Timestamp Banner (if temporal) */}
             {primary.isTemporal && primary.timestampUtc && (
-                <div className="bg-card/70 border border-border/70 rounded-xl p-3 shadow-xs flex flex-wrap items-center justify-between gap-2">
+                <div className="bg-card border border-border/70 rounded-xl p-3 shadow-xs flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                         <div className="p-1 rounded-md bg-amber-500/10 text-amber-500 border border-amber-500/20">
                             <Calendar className="w-4 h-4" />
@@ -150,7 +150,7 @@ export function UUIDDashboard({ data }: UUIDDashboardProps) {
             )}
 
             {/* RFC Anatomy Breakdown */}
-            <div className="bg-card/70 border border-border/70 rounded-xl p-3 shadow-xs space-y-2.5">
+            <div className="bg-card border border-border/70 rounded-xl p-3 shadow-xs space-y-2.5">
                 <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     <div className="flex items-center gap-2">
                         <FileCode className="w-4 h-4 text-primary" />
@@ -161,12 +161,12 @@ export function UUIDDashboard({ data }: UUIDDashboardProps) {
 
                 {/* 5 Segment Visual Block */}
                 <div className="grid grid-cols-5 gap-1 font-mono text-xs text-center font-semibold">
-                    <div className="p-2 rounded-lg bg-blue-500/15 border border-blue-500/30 text-blue-500">
+                    <div className="p-2 rounded-lg bg-primary/15 border border-primary/30 text-primary">
                         <div className="text-sm tracking-wide truncate">{primary.anatomy.timeLow}</div>
                         <div className="text-[10px] uppercase font-sans text-muted-foreground mt-0.5">Time-Low (32b)</div>
                     </div>
 
-                    <div className="p-2 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-indigo-500">
+                    <div className="p-2 rounded-lg bg-primary/15 border border-primary/30 text-primary">
                         <div className="text-sm tracking-wide truncate">{primary.anatomy.timeMid}</div>
                         <div className="text-[10px] uppercase font-sans text-muted-foreground mt-0.5">Time-Mid (16b)</div>
                     </div>
@@ -187,7 +187,7 @@ export function UUIDDashboard({ data }: UUIDDashboardProps) {
                         <div className="text-[10px] uppercase font-sans text-muted-foreground mt-0.5">Var & Clock (16b)</div>
                     </div>
 
-                    <div className="p-2 rounded-lg bg-purple-500/15 border border-purple-500/30 text-purple-500">
+                    <div className="p-2 rounded-lg bg-primary/15 border border-primary/30 text-primary">
                         <div className="text-sm tracking-wide truncate">{primary.anatomy.node}</div>
                         <div className="text-[10px] uppercase font-sans text-muted-foreground mt-0.5">Node ID (48b)</div>
                     </div>
@@ -204,7 +204,7 @@ export function UUIDDashboard({ data }: UUIDDashboardProps) {
             </div>
 
             {/* Multi-Format Export Matrix */}
-            <div className="bg-card/70 border border-border/70 rounded-xl p-3 shadow-xs space-y-2">
+            <div className="bg-card border border-border/70 rounded-xl p-3 shadow-xs space-y-2">
                 <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     <div className="flex items-center gap-2">
                         <Layers className="w-4 h-4 text-primary" />
@@ -249,7 +249,7 @@ export function UUIDDashboard({ data }: UUIDDashboardProps) {
 
             {/* Batch List Card (when count > 1) */}
             {count > 1 && (
-                <div className="bg-card/70 border border-border/70 rounded-xl p-3 shadow-xs space-y-2">
+                <div className="bg-card border border-border/70 rounded-xl p-3 shadow-xs space-y-2">
                     <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                         <div className="flex items-center gap-2">
                             <Layers className="w-4 h-4 text-primary" />

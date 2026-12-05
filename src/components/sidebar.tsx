@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useMemo, memo, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import NProgress from 'nprogress';
 
-import { Search, Hash, Moon, Sun, Star, BookOpen, Home, Clock, Sparkles, Loader2, Menu } from 'lucide-react';
+import { Search, Hash, Moon, Sun, Star, BookOpen, Home, Clock, Loader2, Menu } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useTheme } from '@/components/theme-provider';
@@ -192,21 +192,18 @@ export const Sidebar = memo(function Sidebar({ categories, selectedTool, onToolS
 
 
   return (
-    <div className="flex flex-col h-full glass-card border-r border-border/50 transition-all duration-300 ease-in-out">
+    <div className="flex flex-col h-full workbench-panel border-r border-border/50 transition-all duration-300 ease-in-out">
       {/* Enhanced Header */}
       <div className="p-4 border-b border-border/50 transition-all duration-300 ease-in-out">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center">
-              <Sparkles className="h-4 w-4 text-primary-foreground" />
-            </div>
             <h1 className="text-xl font-bold">
-              <Link href="/" className="text-gradient inline-block hover:opacity-90 transition-opacity no-underline" onClick={(e) => { e.preventDefault(); onHome?.(); }}>KeySec</Link>
+              <Link href="/" className="text-primary inline-block hover:opacity-90 transition-opacity no-underline" onClick={(e) => { e.preventDefault(); onHome?.(); }}>KeySec</Link>
             </h1>
           </div>
           <div className="flex items-center gap-1">
             {/* Home only; Back removed */}
-            <Button asChild variant="ghost" size="icon" className="h-8 w-8 hover-lift transition-all duration-200" title="Home">
+            <Button asChild variant="ghost" size="icon" className="h-8 w-8 transition-all duration-200" title="Home">
               <Link href="/" onClick={(e) => { e.preventDefault(); onHome?.(); }}>
                 <Home className="h-4 w-4" />
               </Link>
@@ -215,7 +212,7 @@ export const Sidebar = memo(function Sidebar({ categories, selectedTool, onToolS
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8 hover-lift transition-all duration-200"
+                className="h-8 w-8 transition-all duration-200"
                 title="Help & Shortcuts"
               >
                 <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -227,7 +224,7 @@ export const Sidebar = memo(function Sidebar({ categories, selectedTool, onToolS
               variant="ghost"
               size="icon"
               onClick={cycleTheme}
-              className="h-8 w-8 hover-lift transition-all duration-200"
+              className="h-8 w-8 transition-all duration-200"
               title={mounted ? `Switch to ${theme === 'light' ? 'dark' : theme === 'dark' ? 'system' : 'light'} theme` : 'Toggle theme'}
             >
               <ThemeIcon className="h-4 w-4" />
@@ -238,7 +235,7 @@ export const Sidebar = memo(function Sidebar({ categories, selectedTool, onToolS
                 variant="ghost"
                 size="icon"
                 onClick={onClose}
-                className="h-8 w-8 hover-lift transition-all duration-200 mr-1 text-muted-foreground hover:text-foreground"
+                className="h-8 w-8 transition-all duration-200 mr-1 text-muted-foreground hover:text-foreground"
                 title="Collapse Sidebar (Ctrl+B)"
                 aria-label="Collapse Sidebar"
               >
@@ -293,8 +290,8 @@ export const Sidebar = memo(function Sidebar({ categories, selectedTool, onToolS
             <button
               onClick={() => toggleCategory('favorites')}
               className={cn(
-                "w-full flex items-center justify-between px-3 py-2.5 text-left text-sm font-medium rounded-xl transition-all duration-200 border border-border bg-card/50",
-                "hover:bg-accent/80 hover:text-accent-foreground hover-lift hover:border-primary/50",
+                "w-full flex items-center justify-between px-3 py-2.5 text-left text-sm font-medium rounded-xl transition-all duration-200 border border-border bg-card",
+                "hover:bg-accent/80 hover:text-accent-foreground hover:border-primary/50",
                 expandedCategories.has('favorites') && "bg-accent/50 text-accent-foreground shadow-sm border-primary/50"
               )}
             >
@@ -327,7 +324,7 @@ export const Sidebar = memo(function Sidebar({ categories, selectedTool, onToolS
                       key={tool.id}
                       onClick={() => handleToolClick(tool)}
                       className={cn(
-                        "w-full text-left px-3 py-2 text-sm rounded-lg transition-all duration-200 hover-lift group",
+                        "w-full text-left px-3 py-2 text-sm rounded-lg transition-all duration-200 group",
                         "hover:bg-muted/80 hover:text-foreground",
                         selectedTool?.id === tool.id && "bg-primary text-primary-foreground shadow-sm"
                       )}
@@ -361,8 +358,8 @@ export const Sidebar = memo(function Sidebar({ categories, selectedTool, onToolS
               <button
                 onClick={() => toggleCategory('recent')}
                 className={cn(
-                  "w-full flex items-center justify-between px-3 py-2.5 text-left text-sm font-medium rounded-xl transition-all duration-200 border border-border bg-card/50",
-                  "hover:bg-accent/80 hover:text-accent-foreground hover-lift hover:border-primary/50",
+                  "w-full flex items-center justify-between px-3 py-2.5 text-left text-sm font-medium rounded-xl transition-all duration-200 border border-border bg-card",
+                  "hover:bg-accent/80 hover:text-accent-foreground hover:border-primary/50",
                   expandedCategories.has('recent') && "bg-accent/50 text-accent-foreground shadow-sm border-primary/50"
                 )}
               >
@@ -394,7 +391,7 @@ export const Sidebar = memo(function Sidebar({ categories, selectedTool, onToolS
                       key={tool.id}
                       onClick={() => handleToolClick(tool)}
                       className={cn(
-                        "w-full text-left px-3 py-2 text-sm rounded-lg transition-all duration-200 hover-lift group",
+                        "w-full text-left px-3 py-2 text-sm rounded-lg transition-all duration-200 group",
                         "hover:bg-muted/80 hover:text-foreground",
                         selectedTool?.id === tool.id && "bg-primary text-primary-foreground shadow-sm"
                       )}
@@ -436,7 +433,7 @@ export const Sidebar = memo(function Sidebar({ categories, selectedTool, onToolS
                       }
                     }}
                     className={cn(
-                      "w-full text-left px-3 py-2.5 text-sm rounded-lg transition-all duration-200 hover-lift",
+                      "w-full text-left px-3 py-2.5 text-sm rounded-lg transition-all duration-200",
                       "hover:bg-muted/80 hover:text-foreground border border-transparent hover:border-border/50",
                       selectedTool?.id === tool.id && "bg-primary text-primary-foreground shadow-sm border-primary/20"
                     )}
@@ -476,8 +473,8 @@ export const Sidebar = memo(function Sidebar({ categories, selectedTool, onToolS
                   }}
                   onClick={() => toggleCategory(category.id)}
                   className={cn(
-                    "w-full flex items-center justify-between px-3 py-2.5 text-left text-sm font-medium rounded-xl transition-all duration-200 border border-border bg-card/50",
-                    "hover:bg-accent/80 hover:text-accent-foreground hover-lift hover:border-primary/50",
+                    "w-full flex items-center justify-between px-3 py-2.5 text-left text-sm font-medium rounded-xl transition-all duration-200 border border-border bg-card",
+                    "hover:bg-accent/80 hover:text-accent-foreground hover:border-primary/50",
                     isExpanded && "bg-accent/50 text-accent-foreground shadow-sm border-primary/50"
                   )}
                 >
@@ -506,7 +503,7 @@ export const Sidebar = memo(function Sidebar({ categories, selectedTool, onToolS
                 {isExpanded && (
                   <div className="ml-6 mt-2 space-y-1 animate-slide-in-left">
                     {filteredTools.length > 0 && (
-                      <div className="flex flex-col rounded-lg border border-border/40 bg-card/20 overflow-hidden mb-2">
+                      <div className="flex flex-col rounded-lg border border-border/40 bg-card overflow-hidden mb-2">
                         {filteredTools.map((tool, toolIndex) => (
                           <button
                             key={tool.id}
@@ -557,7 +554,7 @@ export const Sidebar = memo(function Sidebar({ categories, selectedTool, onToolS
                               }}
                               onClick={() => handleToolClick(tool)}
                               className={cn(
-                                "w-full text-left px-3 py-2 text-sm rounded-lg transition-all duration-200 hover-lift",
+                                "w-full text-left px-3 py-2 text-sm rounded-lg transition-all duration-200",
                                 "hover:bg-muted/80 hover:text-foreground",
                                 selectedTool?.id === tool.id && "bg-primary text-primary-foreground shadow-sm"
                               )}

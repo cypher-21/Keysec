@@ -12,6 +12,8 @@ import { NetworkingUtils } from './utils';
 export const networkingTools: Tool[] = [
     // ==================== URL TOOLS (Most Popular) ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'url-parser',
         name: 'URL Parser',
         description: 'Parse URL into components',
@@ -25,6 +27,8 @@ export const networkingTools: Tool[] = [
         }, { timeoutMs: 2000, label: 'URL Parse' }),
     },
     {
+        primaryInput: 'protocol', inputKind: 'text',
+        execution: 'worker',
         id: 'url-builder',
         name: 'URL Builder',
         description: 'Build URL from components',
@@ -64,6 +68,8 @@ export const networkingTools: Tool[] = [
         }, { timeoutMs: 2000, label: 'URL Build' }),
     },
     {
+        primaryInput: 'url', inputKind: 'text',
+        execution: 'worker',
         id: 'http-request-builder',
         name: 'HTTP Request Builder',
         description: 'Build raw HTTP requests with custom headers and body',
@@ -214,6 +220,8 @@ export const networkingTools: Tool[] = [
     },
     // ==================== IP & NETWORK TOOLS ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'ipv6-validator',
         name: 'IPv6 Validator/Converter',
         description: 'Validate and expand/compress IPv6 addresses',
@@ -290,6 +298,8 @@ export const networkingTools: Tool[] = [
         }, { timeoutMs: 2000, label: 'IPv6 Validator' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'cidr-calculator',
         name: 'CIDR Calculator',
         description: 'Calculate subnet information from CIDR notation',
@@ -302,6 +312,8 @@ export const networkingTools: Tool[] = [
         }, { timeoutMs: 2000, label: 'CIDR Calc' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'ip-to-binary',
         name: 'IP to Binary',
         description: 'Convert IPv4 address to binary',
@@ -317,6 +329,8 @@ export const networkingTools: Tool[] = [
         }, { timeoutMs: 1000, label: 'IP to Binary' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'ip-to-decimal',
         name: 'IP to Decimal',
         description: 'Convert IPv4 address to decimal',
@@ -332,6 +346,8 @@ export const networkingTools: Tool[] = [
         }, { timeoutMs: 1000, label: 'IP to Decimal' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'mac-lookup',
         name: 'MAC Address Lookup',
         description: 'Identify vendor from MAC address',
@@ -405,6 +421,8 @@ export const networkingTools: Tool[] = [
     },
     // ==================== MAC ADDRESS CONVERTER ====================
     {
+        primaryInput: 'mac', inputKind: 'text',
+        execution: 'worker',
         id: 'mac-converter',
         name: 'MAC Address Converter',
         description: 'Convert a MAC address between integer, hexadecimal, dot notation and more',
@@ -501,6 +519,7 @@ export const networkingTools: Tool[] = [
         }, { timeoutMs: 2000, label: 'MAC Converter' }),
     },
     {
+        execution: 'worker',
         id: 'port-lookup',
         name: 'Port Number Lookup',
         description: 'Look up common port numbers and services',
@@ -566,6 +585,8 @@ export const networkingTools: Tool[] = [
         }, { timeoutMs: 2000, label: 'Port Lookup' }),
     },
     {
+        primaryInput: 'value', inputKind: 'text',
+        execution: 'worker',
         id: 'dns-record-parser',
         name: 'DNS Record Simulator',
         description: 'Parse and explain DNS record formats',
@@ -612,6 +633,8 @@ export const networkingTools: Tool[] = [
         }, { timeoutMs: 2000, label: 'DNS Record' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'email-validator',
         name: 'Email Validator',
         description: 'Validate email address (RFC 5322)',
@@ -624,6 +647,8 @@ export const networkingTools: Tool[] = [
         }, { timeoutMs: 1000, label: 'Email Validate' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'domain-validator',
         name: 'Domain Validator',
         description: 'Validate domain name',
@@ -636,6 +661,8 @@ export const networkingTools: Tool[] = [
         }, { timeoutMs: 1000, label: 'Domain Validate' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'user-agent-parser',
         name: 'User-Agent Parser',
         description: 'Parse User-Agent string',
@@ -648,6 +675,7 @@ export const networkingTools: Tool[] = [
         }, { timeoutMs: 2000, label: 'UA Parse' }),
     },
     {
+        execution: 'worker',
         id: 'http-status-lookup',
         name: 'HTTP Status Code Lookup',
         description: 'Look up HTTP status code information',
@@ -662,6 +690,8 @@ export const networkingTools: Tool[] = [
         }, { timeoutMs: 1000, label: 'Status Lookup' }),
     },
     {
+        primaryInput: 'extension', inputKind: 'text',
+        execution: 'worker',
         id: 'content-type-lookup',
         name: 'Content-Type Lookup',
         description: 'Get MIME type for file extension',
@@ -672,6 +702,8 @@ export const networkingTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => NetworkingUtils.getContentTypeInfo(S(inputs.extension)), { timeoutMs: 1000, label: 'Content-Type' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'private-ip-check',
         name: 'Private IP Checker',
         description: 'Check if IP address is private',
@@ -688,6 +720,7 @@ export const networkingTools: Tool[] = [
         }, { timeoutMs: 1000, label: 'IP Check' }),
     },
     {
+        execution: 'worker',
         id: 'latency-calculator',
         name: 'Ping/Latency Calculator',
         description: 'Calculate round-trip time and network latency',
@@ -757,6 +790,7 @@ export const networkingTools: Tool[] = [
         }, { timeoutMs: 2000, label: 'Latency Calc' }),
     },
     {
+        execution: 'worker',
         id: 'network-speed-converter',
         name: 'Network Speed Converter',
         description: 'Convert between network speed units (Mbps, MBps, Gbps)',
@@ -809,6 +843,8 @@ export const networkingTools: Tool[] = [
         }, { timeoutMs: 2000, label: 'Speed Convert' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'cidr-expander',
         name: 'CIDR to IP List',
         description: 'Expand CIDR notation to list of individual IP addresses',
@@ -884,6 +920,7 @@ export const networkingTools: Tool[] = [
     },
 
     {
+        execution: 'worker',
         id: 'tls-version-checker',
         name: 'SSL/TLS Version Checker',
         description: 'Explain TLS versions and their security status',

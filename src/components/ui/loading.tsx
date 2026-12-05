@@ -9,7 +9,7 @@ interface SkeletonProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 export function Skeleton({ className, lines = 1, variant = "text", ...props }: SkeletonProps) {
-  const baseClasses = "animate-shimmer bg-gradient-to-r from-muted via-muted/50 to-muted bg-[length:200%_100%] rounded-md";
+  const baseClasses = "bg-muted rounded-md";
 
   const variants = {
     text: "h-4 w-full",
@@ -173,7 +173,7 @@ export function LoadingOverlay({ isLoading, message, children }: LoadingOverlayP
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="absolute inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center z-50 rounded-md"
+          className="absolute inset-0 bg-background backdrop-blur-none flex items-center justify-center z-50 rounded-md"
         >
           <div className="flex flex-col items-center space-y-4">
             <LoadingSpinner size="lg" />

@@ -1,3 +1,4 @@
+import { decodeHTML } from 'entities';
 /**
  * Encoding Toolkit - Tool definitions
  * Morse Code, Base36, Base58Check, Brainfuck, and Unicode normalization
@@ -22,6 +23,8 @@ import {
 export const encodingTools: Tool[] = [
     // ==================== BASE64 ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'base64-encode',
         name: 'Base64 Encode',
         description: 'Encode text to Base64',
@@ -36,6 +39,8 @@ export const encodingTools: Tool[] = [
         }, { label: 'Base64 Encode' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'base64-decode',
         name: 'Base64 Decode',
         description: 'Decode Base64 to text',
@@ -101,6 +106,8 @@ export const encodingTools: Tool[] = [
     },
     // ==================== URL ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'url-encode',
         name: 'URL Encode',
         description: 'Encode text for URLs (percent encoding)',
@@ -119,6 +126,8 @@ export const encodingTools: Tool[] = [
         }, { label: 'URL Encode' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'url-decode',
         name: 'URL Decode',
         description: 'Decode URL-encoded text',
@@ -129,6 +138,8 @@ export const encodingTools: Tool[] = [
     },
     // ==================== HEX ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'hex-encode',
         name: 'Hex Encode',
         description: 'Encode text to hexadecimal',
@@ -146,6 +157,8 @@ export const encodingTools: Tool[] = [
         }, { label: 'Hex Encode' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'hex-decode',
         name: 'Hex Decode',
         description: 'Decode hexadecimal to text',
@@ -183,6 +196,8 @@ export const encodingTools: Tool[] = [
     },
     // ==================== HTML ENTITIES ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'html-encode',
         name: 'HTML Encode',
         description: 'Encode special characters as HTML entities',
@@ -192,6 +207,8 @@ export const encodingTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => S(inputs.text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'), { label: 'HTML Encode' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'html-decode',
         name: 'HTML Decode',
         description: 'Decode HTML entities to text',
@@ -199,13 +216,13 @@ export const encodingTools: Tool[] = [
         keywords: ['html', 'decode', 'entities', 'unescape'],
         inputs: [{ name: 'text', type: 'textarea', label: 'HTML Encoded', placeholder: 'Enter HTML-encoded text...', required: true, validation: { maxLength: 200000 } }],
         execute: async (inputs) => wrapTool(() => {
-            const txt = document.createElement('textarea');
-            txt.innerHTML = S(inputs.text);
-            return txt.value;
+            return decodeHTML(S(inputs.text));
         }, { label: 'HTML Decode' }),
     },
     // ==================== BINARY ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'binary-encode',
         name: 'Binary Encode',
         description: 'Encode text to decimal byte values',
@@ -222,6 +239,8 @@ export const encodingTools: Tool[] = [
         }, { label: 'Binary Encode' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'binary-decode',
         name: 'Binary Decode',
         description: 'Convert binary to text',
@@ -246,6 +265,8 @@ export const encodingTools: Tool[] = [
     },
     // ==================== ASCII ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'ascii-encode',
         name: 'ASCII Encode',
         description: 'Convert text to ASCII codes',
@@ -262,6 +283,8 @@ export const encodingTools: Tool[] = [
         }, { label: 'ASCII Encode' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'ascii-decode',
         name: 'ASCII Decode',
         description: 'Convert ASCII codes to text',
@@ -284,6 +307,8 @@ export const encodingTools: Tool[] = [
     },
     // ==================== MORSE CODE ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'morse-code-encode',
         name: 'Morse Code Encode',
         description: 'Convert text to Morse code signals',
@@ -332,6 +357,8 @@ export const encodingTools: Tool[] = [
         },
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'morse-code-decode',
         name: 'Morse Code Decode',
         description: 'Convert Morse code signals back to text',
@@ -413,6 +440,8 @@ export const encodingTools: Tool[] = [
     },
     // ==================== BASE32 ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'base32-encode',
         name: 'Base32 Encode',
         description: 'Encode text to Base32',
@@ -431,6 +460,8 @@ export const encodingTools: Tool[] = [
         }, { label: 'Base32 Encode' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'base32-decode',
         name: 'Base32 Decode',
         description: 'Decode Base32 to text',
@@ -470,6 +501,8 @@ export const encodingTools: Tool[] = [
     },
     // ==================== DECIMAL ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'decimal-encode',
         name: 'Decimal Encode',
         description: 'Encode text to decimal byte values',
@@ -486,6 +519,8 @@ export const encodingTools: Tool[] = [
         }, { label: 'Decimal Encode' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'decimal-decode',
         name: 'Decimal Decode',
         description: 'Convert decimal codes to text',
@@ -508,6 +543,8 @@ export const encodingTools: Tool[] = [
     },
     // ==================== OCTAL ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'octal-encode',
         name: 'Octal Encode',
         description: 'Convert text to octal codes',
@@ -524,6 +561,8 @@ export const encodingTools: Tool[] = [
         }, { label: 'Octal Encode' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'octal-decode',
         name: 'Octal Decode',
         description: 'Convert octal codes to text',
@@ -546,6 +585,8 @@ export const encodingTools: Tool[] = [
     },
     // ==================== BASE-N (2-85) ====================
     {
+        primaryInput: 'number', inputKind: 'text',
+        execution: 'worker',
         id: 'base-n-encode',
         name: 'Base-N Encode',
         description: 'Encode number to any base (2-85)',
@@ -584,7 +625,7 @@ export const encodingTools: Tool[] = [
             // Parse input to BigInt
             let value = BigInt(0);
             for (const char of inputStr) {
-                const digit = ALPHABET.indexOf(char);
+                const digit = ALPHABET.indexOf(effectiveFromBase <= 36 ? char.toUpperCase() : char);
                 if (digit === -1 || digit >= effectiveFromBase) {
                     throw new Error(`Invalid character '${char}' for base ${effectiveFromBase}`);
                 }
@@ -604,6 +645,8 @@ export const encodingTools: Tool[] = [
         }, { label: 'Base-N Encode' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'base-n-decode',
         name: 'Base-N Decode',
         description: 'Decode from any base (2-85) to decimal',
@@ -623,7 +666,7 @@ export const encodingTools: Tool[] = [
 
             let value = BigInt(0);
             for (const char of inputStr) {
-                const digit = ALPHABET.indexOf(char);
+                const digit = ALPHABET.indexOf(fromBase <= 36 ? char.toUpperCase() : char);
                 if (digit === -1 || digit >= fromBase) {
                     throw new Error(`Invalid character '${char}' for base ${fromBase}`);
                 }
@@ -635,6 +678,8 @@ export const encodingTools: Tool[] = [
     },
     // ==================== BASE85 (ASCII85) ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'base85-encode',
         name: 'Base85 Encode',
         description: 'Encode text to Base85 (ASCII85, !-u alphabet, matching CyberChef)',
@@ -667,6 +712,8 @@ export const encodingTools: Tool[] = [
         }, { label: 'Base85 Encode' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'base85-decode',
         name: 'Base85 Decode',
         description: 'Decode Base85 (ASCII85, !-u alphabet, matching CyberChef)',
@@ -700,6 +747,8 @@ export const encodingTools: Tool[] = [
     },
     // ==================== BASE36 ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'base36-encode',
         name: 'Base36 Encode',
         description: 'Encode text to Base36 (0-9, A-Z)',
@@ -725,6 +774,8 @@ export const encodingTools: Tool[] = [
         },
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'base36-decode',
         name: 'Base36 Decode',
         description: 'Decode Base36 to text',
@@ -751,6 +802,8 @@ export const encodingTools: Tool[] = [
     },
     // ==================== BASE58CHECK ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'base58check-encode',
         name: 'Base58Check Encode',
         description: 'Encode with Base58Check (cryptocurrency standard with checksum)',
@@ -777,6 +830,8 @@ export const encodingTools: Tool[] = [
         },
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'base58check-decode',
         name: 'Base58Check Decode',
         description: 'Decode and validate Base58Check with checksum verification',
@@ -812,6 +867,8 @@ export const encodingTools: Tool[] = [
     },
     // ==================== BRAINFUCK ====================
     {
+        primaryInput: 'code', inputKind: 'text',
+        execution: 'worker',
         id: 'brainfuck-decode',
         name: 'Brainfuck Decoder',
         description: 'Decode Brainfuck code by running it (outputs the text)',
@@ -839,6 +896,8 @@ export const encodingTools: Tool[] = [
         },
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'brainfuck-encode',
         name: 'Brainfuck Encoder',
         description: 'Convert text to Brainfuck code',
@@ -865,6 +924,8 @@ export const encodingTools: Tool[] = [
     },
     // ==================== UNICODE ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'unicode-normalize',
         name: 'Unicode Normalization',
         description: 'Normalize Unicode text (NFC, NFD, NFKC, NFKD)',
@@ -905,6 +966,8 @@ export const encodingTools: Tool[] = [
         },
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'unicode-encode',
         name: 'Unicode Encode',
         description: 'Convert text to Unicode code points',
@@ -914,6 +977,8 @@ export const encodingTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => [...S(inputs.text)].map(c => 'U+' + c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')).join(' '), { label: 'Unicode Encode' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'unicode-decode',
         name: 'Unicode Decode',
         description: 'Convert Unicode code points to text',
@@ -924,6 +989,8 @@ export const encodingTools: Tool[] = [
     },
     // ==================== UUENCODE ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'uuencode',
         name: 'UUEncode',
         description: 'Encode text using UUEncoding',
@@ -947,6 +1014,8 @@ export const encodingTools: Tool[] = [
         }, { label: 'UUEncode' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'uudecode',
         name: 'UUDecode',
         description: 'Decode UUEncoded text',
@@ -971,6 +1040,8 @@ export const encodingTools: Tool[] = [
     },
     // ==================== QUOTED-PRINTABLE ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'quoted-printable-encode',
         name: 'Quoted-Printable Encode',
         description: 'Encode text using Quoted-Printable (email standard)',
@@ -986,6 +1057,8 @@ export const encodingTools: Tool[] = [
         }, { label: 'QP Encode' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'quoted-printable-decode',
         name: 'Quoted-Printable Decode',
         description: 'Decode Quoted-Printable text',
@@ -996,6 +1069,8 @@ export const encodingTools: Tool[] = [
     },
     // ==================== IMAGE ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'base64-image-viewer',
         name: 'Base64 Image Viewer',
         description: 'View an image from a Base64 string',
@@ -1046,6 +1121,7 @@ export const encodingTools: Tool[] = [
         },
     },
     {
+        execution: 'worker',
         id: 'image-to-base64',
         name: 'Image to Base64',
         description: 'Convert an image file to a Base64 string',
@@ -1053,7 +1129,7 @@ export const encodingTools: Tool[] = [
         keywords: ['image', 'base64', 'convert', 'encode'],
         recipeCompatible: false,
         inputs: [
-            {
+            { fileMode: 'buffer',
                 name: 'file',
                 type: 'file',
                 label: 'Image File',

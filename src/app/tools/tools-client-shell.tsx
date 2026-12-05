@@ -93,10 +93,6 @@ function ToolsLayoutInner({ children }: { children: React.ReactNode }) {
     return (
         <div className="flex h-screen bg-background relative overflow-hidden">
             {/* Animated background elements */}
-            <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                <div className="absolute -top-40 -right-40 w-80 h-80 rounded-full bg-gradient-to-br from-primary/10 to-transparent blur-3xl animate-pulse" />
-                <div className="absolute -bottom-40 -left-40 w-80 h-80 rounded-full bg-gradient-to-tr from-primary/5 to-transparent blur-3xl animate-pulse" style={{ animationDelay: '1s' }} />
-            </div>
 
             {/* Mobile Sidebar Overlay */}
             {isSidebarOpen && (

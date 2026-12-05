@@ -53,8 +53,22 @@ export class Compress {
         const ab = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer;
         const readable = new Response(new Blob([ab])).body as ReadableStream<Uint8Array>;
         const processed = readable.pipeThrough(transformer);
-        const res = await new Response(processed).arrayBuffer();
-        return new Uint8Array(res);
+        const reader = processed.getReader();
+        const chunks: Uint8Array[] = [];
+        let size = 0;
+        try {
+            while (true) {
+                const { value, done } = await reader.read();
+                if (done) break;
+                size += value.byteLength;
+                if (size > 32 * 1024 * 1024) throw new Error('Decompressed output exceeds the 32 MiB limit');
+                chunks.push(value);
+            }
+        } finally { await reader.cancel(); }
+        const out = new Uint8Array(size);
+        let offset = 0;
+        for (const chunk of chunks) { out.set(chunk, offset); offset += chunk.length; }
+        return out;
     }
 
     static async gzipCompress(input: string): Promise<string> {
@@ -255,80 +269,19 @@ export class Compress {
         }
     }
 
-    /**
-     * Brotli compression using fflate library with gzip (highest quality)
-     * Note: True Brotli requires WASM. We use high-quality gzip as approximation
-     * or native browser API where available
-     */
-    static async brotliCompress(input: string, quality: number = 6): Promise<string> {
-        if (!input || input.trim().length === 0) {
-            throw new Error('Input text is required for compression.');
-        }
-
-        // Try using native browser Brotli if available (Chrome 120+)
-        try {
-            if (typeof CompressionStream !== 'undefined') {
-                const data = await this.strToUint8(input);
-                // Try brotli format if available
-                try {
-                    const out = await this.streamProcess(
-                        data,
-                        // @ts-expect-error - experimental format
-                        new CompressionStream('br') as TransformStream<Uint8Array, Uint8Array>
-                    );
-                    return this.uint8ToBase64(out);
-                } catch {
-                    // Brotli not supported in CompressionStream, fall through
-                }
-            }
-        } catch {
-            // Fall through to fflate
-        }
-
-        // Use fflate for compression (high quality gzip as fallback)
-        const { gzipSync } = await import('fflate');
-        const data = await this.strToUint8(input);
-        const level = Math.min(quality, 9) as 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
-        const compressed = gzipSync(data, { level });
-        return this.uint8ToBase64(compressed) + '\n\n⚠️ Note: Native Brotli not available. Output is high-quality gzip.';
+    /** Never substitute a different wire format for Brotli. */
+    static async brotliCompress(input: string, _quality = 6): Promise<string> {
+        let stream: CompressionStream;
+        try { stream = new CompressionStream('brotli' as CompressionFormat); }
+        catch { throw new Error('Native Brotli compression is unavailable in this browser. Choose Gzip explicitly instead.'); }
+        return this.uint8ToBase64(await this.streamProcess(await this.strToUint8(input), stream as unknown as TransformStream<Uint8Array, Uint8Array>));
     }
 
-    /**
-     * Brotli decompression
-     */
-    static async brotliDecompress(base64Input: string): Promise<string> {
-        if (!base64Input || base64Input.trim().length === 0) {
-            throw new Error('Base64-encoded compressed data is required.');
-        }
-
-        const bytes = this.base64ToUint8(base64Input);
-
-        // Try native browser Brotli decompression if available
-        try {
-            if (typeof DecompressionStream !== 'undefined') {
-                try {
-                    const out = await this.streamProcess(
-                        bytes,
-                        // @ts-expect-error - experimental format
-                        new DecompressionStream('br') as TransformStream<Uint8Array, Uint8Array>
-                    );
-                    return this.uint8ToStr(out);
-                } catch {
-                    // Not valid Brotli, try gzip
-                }
-            }
-        } catch {
-            // Fall through
-        }
-
-        // Try gzip decompression as fallback
-        try {
-            const { gunzipSync } = await import('fflate');
-            const decompressed = gunzipSync(bytes);
-            return this.uint8ToStr(decompressed);
-        } catch {
-            throw new Error('Decompression failed. The data may not be valid Brotli or gzip format.');
-        }
+    static async brotliDecompress(input: string): Promise<string> {
+        const bytes = this.base64ToUint8(input);
+        let stream: DecompressionStream;
+        try { stream = new DecompressionStream('brotli' as CompressionFormat); }
+        catch { throw new Error('Native Brotli decompression is unavailable in this browser.'); }
+        return this.uint8ToStr(await this.streamProcess(bytes, stream as unknown as TransformStream<Uint8Array, Uint8Array>));
     }
 }
-

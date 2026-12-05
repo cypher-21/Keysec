@@ -199,10 +199,6 @@ export function HomeClient() {
     return (
         <div className="flex h-screen bg-background relative overflow-hidden">
             {/* Animated background elements */}
-            <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                <div className="absolute -top-40 -right-40 w-80 h-80 rounded-full bg-gradient-to-br from-primary/10 to-transparent blur-3xl animate-pulse" />
-                <div className="absolute -bottom-40 -left-40 w-80 h-80 rounded-full bg-gradient-to-tr from-primary/5 to-transparent blur-3xl animate-pulse" style={{ animationDelay: '1s' }} />
-            </div>
 
             {/* Main Content - Landing Page Only */}
             <div className="flex-1 flex flex-col min-w-0 relative">
@@ -219,17 +215,16 @@ export function HomeClient() {
                         <div className="max-w-6xl mx-auto space-y-5">
                             {/* Branding Section */}
                             <div className="text-center space-y-3 py-4 lg:py-6">
-                                <h1 className="text-5xl lg:text-6xl font-bold tracking-tight">
-                                    <Link href="/" className="text-gradient inline-block no-underline pb-2">
+                                <h1 className="text-3xl lg:text-4xl font-bold tracking-tight">
+                                    <Link href="/" className="text-primary inline-block no-underline pb-2">
                                         KeySec
                                     </Link>
                                 </h1>
                                 <p className="text-xl lg:text-2xl text-foreground font-medium">
-                                    Next-Generation Cryptographic Toolkit
+                                    Cryptography & Developer Toolkit
                                 </p>
                                 <p className="text-base lg:text-lg text-muted-foreground max-w-3xl mx-auto leading-relaxed">
-                                    KeySec is a Powerful Cryptography and Data-Transformation Toolkit for Developers, Security Testers, and Researchers.
-                                    Perform Secure Hashing, Encoding, Decoding, and Cipher Operations.
+                                    Hash files, decode text, inspect keys, or chain operations in a recipe.
                                 </p>
 
                                 {/* Stats Pills */}
@@ -240,7 +235,7 @@ export function HomeClient() {
                                         <span className="text-muted-foreground text-sm">Categories</span>
                                     </div>
                                     <div className="flex items-center gap-2 px-4 py-2 bg-card rounded-full border border-border shadow-sm">
-                                        <div className="w-2 h-2 rounded-full bg-blue-500" />
+                                        <div className="w-2 h-2 rounded-full bg-primary" />
                                         <span className="font-semibold text-foreground">{totalTools}</span>
                                         <span className="text-muted-foreground text-sm">Tools</span>
                                     </div>
@@ -281,7 +276,7 @@ export function HomeClient() {
 
                                     {/* Direct Search Results Dropdown */}
                                     {searchFocused && searchQuery && searchResults.length > 0 && (
-                                        <div className="absolute left-0 right-0 top-full mt-2 bg-card text-card-foreground border border-border rounded-xl shadow-xl ring-1 ring-black/5 dark:ring-white/10 backdrop-blur-sm z-50 overflow-hidden animate-scale-in">
+                                        <div className="absolute left-0 right-0 top-full mt-2 bg-card text-card-foreground border border-border rounded-xl shadow-xl ring-1 ring-black/5 dark:ring-white/10 backdrop-blur-none z-50 overflow-hidden animate-scale-in">
                                             <div className="px-4 py-3 border-b border-border bg-muted/50">
                                                 <span className="text-sm font-semibold text-foreground">Search Results ({searchResults.length})</span>
                                             </div>
@@ -331,7 +326,7 @@ export function HomeClient() {
 
                                     {/* No results message */}
                                     {searchFocused && searchQuery && searchResults.length === 0 && (
-                                        <div className="absolute left-0 right-0 top-full mt-2 bg-card text-card-foreground border border-border rounded-xl shadow-xl ring-1 ring-black/5 dark:ring-white/10 backdrop-blur-sm z-50 overflow-hidden animate-scale-in">
+                                        <div className="absolute left-0 right-0 top-full mt-2 bg-card text-card-foreground border border-border rounded-xl shadow-xl ring-1 ring-black/5 dark:ring-white/10 backdrop-blur-none z-50 overflow-hidden animate-scale-in">
                                             <div className="p-6 text-center text-sm text-muted-foreground">
                                                 No tools found for &quot;{searchQuery}&quot;
                                             </div>
@@ -341,7 +336,7 @@ export function HomeClient() {
                             </div>
 
                             {/* Recipe Highlight Section */}
-                            <div className="bg-gradient-to-r from-primary/10 via-primary/5 to-purple-500/10 border-2 border-primary/30 rounded-2xl p-6 lg:p-8 hover:border-primary/50 transition-all">
+                            <div className="bg-primary/10 border-2 border-primary/30 rounded-2xl p-6 lg:p-8 hover:border-primary/50 transition-all">
                                 <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
                                     <div className="flex-1">
                                         <div className="flex items-center gap-3 mb-3">
@@ -366,7 +361,7 @@ export function HomeClient() {
                                     <Link
                                         href="/recipes"
                                         prefetch={true}
-                                        className="inline-flex w-fit items-center gap-2 px-6 py-3 bg-primary text-primary-foreground rounded-xl font-semibold hover:bg-primary/90 transition-all shadow-lg hover:shadow-primary/25 border-2 border-primary-foreground/10 hover:border-primary-foreground/20 group hover:-translate-y-0.5 active:translate-y-0 active:shadow-md"
+                                        className="inline-flex w-fit items-center gap-2 px-6 py-3 bg-primary text-primary-foreground rounded-xl font-semibold hover:bg-primary/90 transition-all shadow-sm border-2 border-primary-foreground/10 hover:border-primary-foreground/20 group active:translate-y-0 active:shadow-md"
                                     >
                                         Try Recipe Builder
                                         <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
@@ -471,31 +466,31 @@ export function HomeClient() {
                                         {/* Quick Start Card */}
                                         <div className="bg-card border border-border rounded-2xl p-6 shadow-md hover:shadow-lg transition-shadow">
                                             <div className="flex items-center gap-3 mb-5">
-                                                <div className="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center">
-                                                    <Zap className="w-5 h-5 text-blue-500" />
+                                                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                                                    <Zap className="w-5 h-5 text-primary" />
                                                 </div>
                                                 <h3 className="text-lg font-bold text-foreground">Quick Start</h3>
                                             </div>
                                             <ul className="space-y-3">
                                                 <li className="flex items-start gap-3">
-                                                    <span className="w-6 h-6 rounded-full bg-blue-500/10 flex items-center justify-center flex-shrink-0 text-xs font-bold text-blue-500">1</span>
+                                                    <span className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 text-xs font-bold text-primary">1</span>
                                                     <span className="text-sm text-foreground">Select tools from <strong> Search Bar </strong></span>
                                                 </li>
                                                 <li className="flex items-start gap-3">
-                                                    <span className="w-6 h-6 rounded-full bg-blue-500/10 flex items-center justify-center flex-shrink-0 text-xs font-bold text-blue-500">2</span>
+                                                    <span className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 text-xs font-bold text-primary">2</span>
                                                     <span className="text-sm text-foreground">Browse tools in <strong>Sidebar</strong></span>
                                                 </li>
                                                 <li className="flex items-start gap-3">
-                                                    <span className="w-6 h-6 rounded-full bg-blue-500/10 flex items-center justify-center flex-shrink-0 text-xs font-bold text-blue-500">3</span>
+                                                    <span className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 text-xs font-bold text-primary">3</span>
                                                     <span className="text-sm text-foreground">Press <kbd className="px-1.5 py-0.5 bg-muted rounded text-xs font-mono font-semibold">Ctrl+K</kbd> to search</span>
                                                 </li>
                                                 <li className="flex items-start gap-3">
-                                                    <span className="w-6 h-6 rounded-full bg-blue-500/10 flex items-center justify-center flex-shrink-0 text-xs font-bold text-blue-500">4</span>
+                                                    <span className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 text-xs font-bold text-primary">4</span>
                                                     <span className="text-sm text-foreground">Add favorites with the <strong>★ Star</strong></span>
                                                 </li>
                                                 <li className="flex items-start gap-3">
-                                                    <span className="w-6 h-6 rounded-full bg-blue-500/10 flex items-center justify-center flex-shrink-0 text-xs font-bold text-blue-500">5</span>
-                                                    <span className="text-sm text-foreground">Copy results to clipboard instantly</span>
+                                                    <span className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 text-xs font-bold text-primary">5</span>
+                                                    <span className="text-sm text-foreground">Copy results to the clipboard</span>
                                                 </li>
                                             </ul>
                                         </div>
@@ -503,8 +498,8 @@ export function HomeClient() {
                                         {/* Top Categories Card */}
                                         <div className="bg-card border border-border rounded-2xl p-6 shadow-md hover:shadow-lg transition-shadow">
                                             <div className="flex items-center gap-3 mb-5">
-                                                <div className="w-10 h-10 rounded-xl bg-purple-500/10 flex items-center justify-center">
-                                                    <Package className="w-5 h-5 text-purple-500" />
+                                                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                                                    <Package className="w-5 h-5 text-primary" />
                                                 </div>
                                                 <h3 className="text-lg font-bold text-foreground">Top Categories</h3>
                                             </div>

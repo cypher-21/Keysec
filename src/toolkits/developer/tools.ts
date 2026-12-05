@@ -25,6 +25,7 @@ import {
 export const developerTools: Tool[] = [
     // ==================== ADVANCED TEXT DIFF ====================
     {
+        execution: 'worker',
         id: 'advanced-diff',
         name: 'Text Difference',
         description: 'Compare two texts with high-precision highlighting and multiple view modes',
@@ -37,7 +38,10 @@ export const developerTools: Tool[] = [
     },
     // ==================== CODE MINIFIER ====================
     {
+        primaryInput: 'code', inputKind: 'text',
+        execution: 'worker',
         id: 'code-minifier',
+        outputFormat: 'code',
         name: 'HTML/CSS/JS Minifier',
         description: 'Minify code to reduce file size (lightweight, regex-based)',
         category: 'developer',
@@ -108,7 +112,10 @@ ${minified}
 
     // ==================== CODE BEAUTIFIER ====================
     {
+        primaryInput: 'code', inputKind: 'text',
+        execution: 'worker',
         id: 'code-beautifier',
+        outputFormat: 'code',
         name: 'Code Beautifier',
         description: 'Format and pretty-print JavaScript, HTML, CSS, and JSON',
         category: 'developer',
@@ -172,7 +179,10 @@ ${minified}
 
     // ==================== MARKDOWN TABLE GENERATOR ====================
     {
+        primaryInput: 'data', inputKind: 'text',
+        execution: 'worker',
         id: 'markdown-table',
+        outputFormat: 'markdown',
         name: 'Markdown Table Generator',
         description: 'Convert CSV or JSON data into Markdown tables',
         category: 'developer',
@@ -243,6 +253,8 @@ ${minified}
 
     // ==================== JSON SCHEMA VALIDATOR ====================
     {
+        primaryInput: 'data', inputKind: 'text',
+        execution: 'worker',
         id: 'json-schema-validator',
         name: 'JSON Schema Validator',
         description: 'Validate JSON data against JSON Schema (AJV)',
@@ -302,6 +314,8 @@ Validation Errors:
 
     // ==================== REGEX EXPLAINER ====================
     {
+        primaryInput: 'pattern', inputKind: 'text',
+        execution: 'worker',
         id: 'regex-explainer',
         name: 'Regex Explainer',
         description: 'Explain JavaScript regular expressions in plain English',
@@ -379,6 +393,7 @@ Validation Errors:
 
     // ==================== ULID GENERATOR ====================
     {
+        execution: 'worker',
         id: 'ulid-generator',
         name: 'ULID Generator',
         description: 'Generate ULIDs (Universally Unique Lexicographically Sortable IDs)',
@@ -437,6 +452,8 @@ ${ulids.join('\n')}`;
     },
     // ==================== INI PARSER ====================
     {
+        primaryInput: 'ini', inputKind: 'text',
+        execution: 'worker',
         id: 'ini-parser',
         name: 'INI Parser',
         description: 'Parse INI file to JSON',
@@ -468,6 +485,8 @@ ${ulids.join('\n')}`;
     },
     // ==================== ENV PARSER ====================
     {
+        primaryInput: 'env', inputKind: 'text',
+        execution: 'worker',
         id: 'env-parser',
         name: '.env Parser',
         description: 'Parse .env file to JSON',
@@ -498,6 +517,7 @@ ${ulids.join('\n')}`;
     },
     // ==================== USER-AGENT RANDOMIZER ====================
     {
+        execution: 'worker',
         id: 'user-agent-randomizer',
         name: 'User-Agent Randomizer',
         description: 'Generate random or browser-specific User-Agent strings',
@@ -545,6 +565,8 @@ ${ulids.join('\n')}`;
     },
     // ==================== UNIX TIMESTAMP CONVERTER ====================
     {
+        primaryInput: 'input', inputKind: 'text',
+        execution: 'worker',
         id: 'unix-timestamp',
         name: 'Unix Timestamp Converter',
         description: 'Convert between Unix timestamps and human-readable dates',
@@ -660,6 +682,8 @@ Relative:
 
     // ==================== SQL FORMATTER ====================
     {
+        primaryInput: 'sql', inputKind: 'text',
+        execution: 'worker',
         id: 'sql-formatter',
         name: 'SQL Formatter',
         description: 'Format and beautify SQL queries with customizable indentation',

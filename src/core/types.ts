@@ -4,6 +4,13 @@
  */
 
 export interface Tool {
+  outputFormat?: 'text' | 'markdown' | 'code';
+  outputLanguage?: 'json' | 'xml' | 'yaml' | 'javascript' | 'css';
+  /** Explicit pipeline target. Omit for standalone/reference tools. */
+  primaryInput?: string;
+  inputKind?: 'text' | 'bytes';
+  /** DOM-dependent tools must explicitly select the main thread. */
+  execution?: 'worker' | 'main';
   id: string;
   name: string;
   description: string;
@@ -24,6 +31,11 @@ export interface Tool {
 }
 
 export interface ToolInput {
+  /** File inputs are native File objects unless a legacy binary adapter is declared. */
+  fileMode?: 'file' | 'buffer';
+  sensitive?: boolean;
+  /** Text values are private by default. Only opt in non-secret configuration. */
+  shareable?: boolean;
   name: string;
   type: 'text' | 'number' | 'select' | 'checkbox' | 'textarea' | 'file' | 'color';
   label: string;
@@ -166,6 +178,7 @@ export interface RecipeExecution {
   recipeId: string;
   input: string;
   output?: string;
+  outputEncoding?: 'text' | 'hex';
   error?: string;
   operations: RecipeOperation[];
   executionTime: number;

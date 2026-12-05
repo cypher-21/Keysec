@@ -20,6 +20,8 @@ function hexDecode(hex: string, delimiter: string = ' '): string {
 export const cipherTools: Tool[] = [
     // Classical Ciphers
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'caesar-cipher',
         name: 'Caesar Cipher',
         description: 'Encrypt/decrypt using Caesar cipher with custom shift',
@@ -33,6 +35,8 @@ export const cipherTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => ClassicalCiphers.caesar(S(inputs.text), N(inputs.shift, 3)), { label: 'Caesar Cipher' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'rot-cipher',
         name: 'ROT Cipher',
         description: 'Apply ROT cipher with presets (ROT5, ROT13, ROT18, ROT47) or custom shift',
@@ -98,6 +102,8 @@ export const cipherTools: Tool[] = [
         }, { label: 'ROT Cipher' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'atbash-cipher',
         name: 'Atbash Cipher',
         description: 'Apply Atbash cipher (A=Z, B=Y, etc.)',
@@ -109,6 +115,8 @@ export const cipherTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => ClassicalCiphers.atbash(S(inputs.text)), { label: 'Atbash' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'vigenere-encrypt',
         name: 'Vigenère Encrypt',
         description: 'Encrypt using Vigenère cipher',
@@ -117,11 +125,13 @@ export const cipherTools: Tool[] = [
         recipeCompatible: true,
         inputs: [
             { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to encrypt...', required: true, validation: { maxLength: 50000 } },
-            { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter encryption key...', required: true, validation: { maxLength: 256, pattern: '^[a-zA-Z]+$', message: 'Key must contain only letters' } },
+            { sensitive: true, name: 'key', type: 'text', label: 'Key', placeholder: 'Enter encryption key...', required: true, validation: { maxLength: 256, pattern: '^[a-zA-Z]+$', message: 'Key must contain only letters' } },
         ],
         execute: async (inputs) => wrapTool(() => ClassicalCiphers.vigenereEncrypt(S(inputs.text), S(inputs.key)), { label: 'Vigenère Encrypt' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'vigenere-decrypt',
         name: 'Vigenère Decrypt',
         description: 'Decrypt using Vigenère cipher',
@@ -129,11 +139,13 @@ export const cipherTools: Tool[] = [
         keywords: ['vigenere', 'decrypt', 'key', 'cipher'],
         inputs: [
             { name: 'text', type: 'textarea', label: 'Encrypted Text', placeholder: 'Enter text to decrypt...', required: true, validation: { maxLength: 50000 } },
-            { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter decryption key...', required: true, validation: { maxLength: 256, pattern: '^[a-zA-Z]+$', message: 'Key must contain only letters' } },
+            { sensitive: true, name: 'key', type: 'text', label: 'Key', placeholder: 'Enter decryption key...', required: true, validation: { maxLength: 256, pattern: '^[a-zA-Z]+$', message: 'Key must contain only letters' } },
         ],
         execute: async (inputs) => wrapTool(() => ClassicalCiphers.vigenereDecrypt(S(inputs.text), S(inputs.key)), { label: 'Vigenère Decrypt' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'rail-fence-encrypt',
         name: 'Rail Fence Encrypt',
         description: 'Encrypt using Rail Fence cipher',
@@ -146,6 +158,8 @@ export const cipherTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => ClassicalCiphers.railFenceEncrypt(S(inputs.text), N(inputs.rails, 3)), { label: 'Rail Fence Encrypt' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'rail-fence-decrypt',
         name: 'Rail Fence Decrypt',
         description: 'Decrypt using Rail Fence cipher',
@@ -158,6 +172,8 @@ export const cipherTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => ClassicalCiphers.railFenceDecrypt(S(inputs.text), N(inputs.rails, 3)), { label: 'Rail Fence Decrypt' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'columnar-transposition-encrypt',
         name: 'Columnar Transposition Encrypt',
         description: 'Encrypt using Columnar Transposition cipher',
@@ -165,11 +181,13 @@ export const cipherTools: Tool[] = [
         keywords: ['columnar', 'transposition', 'encrypt', 'grid'],
         inputs: [
             { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to encrypt...', required: true, validation: { maxLength: 50000 } },
-            { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter alphabetic key...', required: true, validation: { maxLength: 256 } },
+            { sensitive: true, name: 'key', type: 'text', label: 'Key', placeholder: 'Enter alphabetic key...', required: true, validation: { maxLength: 256 } },
         ],
         execute: async (inputs) => wrapTool(() => ClassicalCiphers.columnarTranspositionEncrypt(S(inputs.text), S(inputs.key)), { label: 'Columnar Encrypt' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'columnar-transposition-decrypt',
         name: 'Columnar Transposition Decrypt',
         description: 'Decrypt using Columnar Transposition cipher',
@@ -177,11 +195,13 @@ export const cipherTools: Tool[] = [
         keywords: ['columnar', 'transposition', 'decrypt', 'grid'],
         inputs: [
             { name: 'text', type: 'textarea', label: 'Encrypted Text', placeholder: 'Enter text to decrypt...', required: true, validation: { maxLength: 50000 } },
-            { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter alphabetic key...', required: true, validation: { maxLength: 256 } },
+            { sensitive: true, name: 'key', type: 'text', label: 'Key', placeholder: 'Enter alphabetic key...', required: true, validation: { maxLength: 256 } },
         ],
         execute: async (inputs) => wrapTool(() => ClassicalCiphers.columnarTranspositionDecrypt(S(inputs.text), S(inputs.key)), { label: 'Columnar Decrypt' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'xor-cipher',
         name: 'XOR Cipher',
         description: 'Encrypt/decrypt using XOR stream cipher with multiple key formats',
@@ -189,7 +209,7 @@ export const cipherTools: Tool[] = [
         keywords: ['xor', 'stream', 'cipher', 'key', 'hex', 'binary', 'base64'],
         inputs: [
             { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to encrypt/decrypt...', required: true, validation: { maxLength: 50000 } },
-            { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter XOR key...', required: true, validation: { maxLength: 256 } },
+            { sensitive: true, name: 'key', type: 'text', label: 'Key', placeholder: 'Enter XOR key...', required: true, validation: { maxLength: 256 } },
             {
                 name: 'keyFormat',
                 type: 'select',
@@ -239,6 +259,8 @@ export const cipherTools: Tool[] = [
         }, { label: 'XOR Cipher' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'playfair-encrypt',
         name: 'Playfair Encrypt',
         description: 'Encrypt using Playfair cipher',
@@ -246,11 +268,13 @@ export const cipherTools: Tool[] = [
         keywords: ['playfair', 'encrypt', 'digraph', 'matrix'],
         inputs: [
             { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to encrypt...', required: true, validation: { maxLength: 50000 } },
-            { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter alphabetic key...', required: true, validation: { maxLength: 100, pattern: '^[a-zA-Z]+$', message: 'Key must contain only letters' } },
+            { sensitive: true, name: 'key', type: 'text', label: 'Key', placeholder: 'Enter alphabetic key...', required: true, validation: { maxLength: 100, pattern: '^[a-zA-Z]+$', message: 'Key must contain only letters' } },
         ],
         execute: async (inputs) => wrapTool(() => ClassicalCiphers.playfairEncrypt(S(inputs.text), S(inputs.key)), { label: 'Playfair Encrypt' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'playfair-decrypt',
         name: 'Playfair Decrypt',
         description: 'Decrypt using Playfair cipher',
@@ -258,12 +282,14 @@ export const cipherTools: Tool[] = [
         keywords: ['playfair', 'decrypt', 'digraph', 'matrix'],
         inputs: [
             { name: 'text', type: 'textarea', label: 'Encrypted Text', placeholder: 'Enter text to decrypt...', required: true, validation: { maxLength: 50000 } },
-            { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter alphabetic key...', required: true, validation: { maxLength: 100, pattern: '^[a-zA-Z]+$', message: 'Key must contain only letters' } },
+            { sensitive: true, name: 'key', type: 'text', label: 'Key', placeholder: 'Enter alphabetic key...', required: true, validation: { maxLength: 100, pattern: '^[a-zA-Z]+$', message: 'Key must contain only letters' } },
         ],
         execute: async (inputs) => wrapTool(() => ClassicalCiphers.playfairDecrypt(S(inputs.text), S(inputs.key)), { label: 'Playfair Decrypt' }),
     },
     // Modern Ciphers
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'aes-encrypt',
         name: 'AES Encrypt',
         description: 'Encrypt using AES (Advanced Encryption Standard)',
@@ -271,7 +297,7 @@ export const cipherTools: Tool[] = [
         keywords: ['aes', 'encrypt', 'advanced', 'symmetric'],
         inputs: [
             { name: 'text', type: 'textarea', label: 'Plain Text', placeholder: 'Enter text to encrypt...', required: true, validation: { maxLength: 50000 } },
-            { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter encryption key...', required: true, validation: { maxLength: 256 } },
+            { sensitive: true, name: 'key', type: 'text', label: 'Key', placeholder: 'Enter encryption key...', required: true, validation: { maxLength: 256 } },
             {
                 name: 'mode', type: 'select', label: 'Mode', defaultValue: 'CBC', options: [
                     { label: 'CBC', value: 'CBC' }, { label: 'ECB', value: 'ECB' }, { label: 'CFB', value: 'CFB' }, { label: 'OFB', value: 'OFB' }, { label: 'CTR', value: 'CTR' },
@@ -297,6 +323,8 @@ export const cipherTools: Tool[] = [
         }, { label: 'AES Encrypt' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'aes-decrypt',
         name: 'AES Decrypt',
         description: 'Decrypt using AES (Advanced Encryption Standard)',
@@ -304,7 +332,7 @@ export const cipherTools: Tool[] = [
         keywords: ['aes', 'decrypt', 'advanced', 'symmetric'],
         inputs: [
             { name: 'text', type: 'textarea', label: 'Cipher Text', placeholder: 'Enter ciphertext (hex, base64, or raw)...', required: true, validation: { maxLength: 100000 } },
-            { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter decryption key...', required: true, validation: { maxLength: 256 } },
+            { sensitive: true, name: 'key', type: 'text', label: 'Key', placeholder: 'Enter decryption key...', required: true, validation: { maxLength: 256 } },
             {
                 name: 'mode', type: 'select', label: 'Mode', defaultValue: 'CBC', options: [
                     { label: 'CBC', value: 'CBC' }, { label: 'ECB', value: 'ECB' }, { label: 'CFB', value: 'CFB' }, { label: 'OFB', value: 'OFB' }, { label: 'CTR', value: 'CTR' },
@@ -330,6 +358,8 @@ export const cipherTools: Tool[] = [
         }, { label: 'AES Decrypt' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'des-encrypt',
         name: 'DES Encrypt',
         description: 'Encrypt using DES (Data Encryption Standard)',
@@ -337,7 +367,7 @@ export const cipherTools: Tool[] = [
         keywords: ['des', 'encrypt', 'data', 'symmetric'],
         inputs: [
             { name: 'text', type: 'textarea', label: 'Plain Text', placeholder: 'Enter text to encrypt...', required: true, validation: { maxLength: 50000 } },
-            { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter encryption key...', required: true, validation: { maxLength: 256 } },
+            { sensitive: true, name: 'key', type: 'text', label: 'Key', placeholder: 'Enter encryption key...', required: true, validation: { maxLength: 256 } },
             { name: 'mode', type: 'select', label: 'Mode', defaultValue: 'CBC', options: [{ label: 'CBC', value: 'CBC' }, { label: 'ECB', value: 'ECB' }] },
             { name: 'keyFormat', type: 'select', label: 'Key Format', defaultValue: 'utf8', options: [{ label: 'Text', value: 'utf8' }, { label: 'Hex', value: 'hex' }] },
             { name: 'iv', type: 'text', label: 'IV (leave empty for auto)', placeholder: 'Initialization vector (hex)...' },
@@ -353,6 +383,8 @@ export const cipherTools: Tool[] = [
         }, { label: 'DES Encrypt' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'des-decrypt',
         name: 'DES Decrypt',
         description: 'Decrypt using DES (Data Encryption Standard)',
@@ -360,7 +392,7 @@ export const cipherTools: Tool[] = [
         keywords: ['des', 'decrypt', 'data', 'symmetric'],
         inputs: [
             { name: 'text', type: 'textarea', label: 'Cipher Text', placeholder: 'Enter ciphertext...', required: true, validation: { maxLength: 100000 } },
-            { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter decryption key...', required: true, validation: { maxLength: 256 } },
+            { sensitive: true, name: 'key', type: 'text', label: 'Key', placeholder: 'Enter decryption key...', required: true, validation: { maxLength: 256 } },
             { name: 'mode', type: 'select', label: 'Mode', defaultValue: 'CBC', options: [{ label: 'CBC', value: 'CBC' }, { label: 'ECB', value: 'ECB' }] },
             { name: 'keyFormat', type: 'select', label: 'Key Format', defaultValue: 'utf8', options: [{ label: 'Text', value: 'utf8' }, { label: 'Hex', value: 'hex' }] },
             { name: 'iv', type: 'text', label: 'IV', placeholder: 'Initialization vector (hex)...' },
@@ -376,6 +408,8 @@ export const cipherTools: Tool[] = [
         }, { label: 'DES Decrypt' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'rc4-encrypt',
         name: 'RC4 Encrypt',
         description: 'Encrypt using RC4 stream cipher',
@@ -383,7 +417,7 @@ export const cipherTools: Tool[] = [
         keywords: ['rc4', 'encrypt', 'stream', 'cipher'],
         inputs: [
             { name: 'text', type: 'textarea', label: 'Plain Text', placeholder: 'Enter text to encrypt...', required: true, validation: { maxLength: 50000 } },
-            { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter encryption key...', required: true, validation: { maxLength: 256 } },
+            { sensitive: true, name: 'key', type: 'text', label: 'Key', placeholder: 'Enter encryption key...', required: true, validation: { maxLength: 256 } },
             { name: 'keyFormat', type: 'select', label: 'Key Format', defaultValue: 'utf8', options: [{ label: 'Text', value: 'utf8' }, { label: 'Hex', value: 'hex' }] },
             { name: 'keyDelimiter', type: 'select', label: 'Key Delimiter (if hex)', defaultValue: ' ', options: delimiterOptions },
         ],
@@ -396,6 +430,8 @@ export const cipherTools: Tool[] = [
         }, { label: 'RC4 Encrypt' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'rc4-decrypt',
         name: 'RC4 Decrypt',
         description: 'Decrypt using RC4 stream cipher',
@@ -403,7 +439,7 @@ export const cipherTools: Tool[] = [
         keywords: ['rc4', 'decrypt', 'stream', 'cipher'],
         inputs: [
             { name: 'text', type: 'textarea', label: 'Cipher Text', placeholder: 'Enter text to decrypt...', required: true, validation: { maxLength: 100000 } },
-            { name: 'key', type: 'text', label: 'Key', placeholder: 'Enter decryption key...', required: true, validation: { maxLength: 256 } },
+            { sensitive: true, name: 'key', type: 'text', label: 'Key', placeholder: 'Enter decryption key...', required: true, validation: { maxLength: 256 } },
             { name: 'keyFormat', type: 'select', label: 'Key Format', defaultValue: 'utf8', options: [{ label: 'Text', value: 'utf8' }, { label: 'Hex', value: 'hex' }] },
             { name: 'keyDelimiter', type: 'select', label: 'Key Delimiter (if hex)', defaultValue: ' ', options: delimiterOptions },
         ],
@@ -417,6 +453,8 @@ export const cipherTools: Tool[] = [
     },
     // ==================== CTF / CRYPTO ANALYSIS ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'caesar-brute-force',
         name: 'Caesar/ROT Brute Force',
         description: 'Try all 26 Caesar cipher shifts and display results',
@@ -438,6 +476,8 @@ export const cipherTools: Tool[] = [
         }, { label: 'Caesar Brute Force' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'xor-brute-force',
         name: 'XOR Single-Byte Brute Force',
         description: 'Try all 256 single-byte XOR keys and score by printability',
@@ -500,6 +540,8 @@ export const cipherTools: Tool[] = [
         }, { label: 'XOR Brute Force' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'frequency-analysis',
         name: 'Frequency Analysis',
         description: 'Analyze letter frequencies for breaking substitution ciphers',
@@ -550,6 +592,8 @@ export const cipherTools: Tool[] = [
         }, { label: 'Frequency Analysis' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'vigenere-analyzer',
         name: 'Vigenère Key Length Analyzer',
         description: 'Find probable key length using Kasiski examination and Index of Coincidence',
@@ -629,6 +673,8 @@ export const cipherTools: Tool[] = [
     },
     // ==================== POLYBIUS SQUARE CIPHER ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'polybius-encode',
         name: 'Polybius Square Encode',
         description: 'Encode using Polybius Square cipher (5x5 grid, A-Z without J)',
@@ -636,11 +682,13 @@ export const cipherTools: Tool[] = [
         keywords: ['polybius', 'square', 'grid', 'encode', 'classical', 'cipher'],
         inputs: [
             { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to encode...', required: true, validation: { maxLength: 50000 } },
-            { name: 'key', type: 'text', label: 'Key (optional)', placeholder: 'Leave empty for standard ABCDEFGHIKLMNOPQRSTUVWXYZ', validation: { maxLength: 25, pattern: '^[a-zA-Z]*$', message: 'Key must contain only letters' } },
+            { sensitive: true, name: 'key', type: 'text', label: 'Key (optional)', placeholder: 'Leave empty for standard ABCDEFGHIKLMNOPQRSTUVWXYZ', validation: { maxLength: 25, pattern: '^[a-zA-Z]*$', message: 'Key must contain only letters' } },
         ],
         execute: async (inputs) => wrapTool(() => ClassicalCiphers.polybiusEncode(S(inputs.text), S(inputs.key, '')), { label: 'Polybius Encode' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'polybius-decode',
         name: 'Polybius Square Decode',
         description: 'Decode using Polybius Square cipher (pairs of digits 1-5)',
@@ -648,12 +696,14 @@ export const cipherTools: Tool[] = [
         keywords: ['polybius', 'square', 'grid', 'decode', 'classical', 'cipher'],
         inputs: [
             { name: 'text', type: 'textarea', label: 'Encoded Text', placeholder: 'Enter pairs of digits (e.g., 23 15 31 31 34)...', required: true, validation: { maxLength: 100000 } },
-            { name: 'key', type: 'text', label: 'Key (optional)', placeholder: 'Leave empty for standard ABCDEFGHIKLMNOPQRSTUVWXYZ', validation: { maxLength: 25, pattern: '^[a-zA-Z]*$', message: 'Key must contain only letters' } },
+            { sensitive: true, name: 'key', type: 'text', label: 'Key (optional)', placeholder: 'Leave empty for standard ABCDEFGHIKLMNOPQRSTUVWXYZ', validation: { maxLength: 25, pattern: '^[a-zA-Z]*$', message: 'Key must contain only letters' } },
         ],
         execute: async (inputs) => wrapTool(() => ClassicalCiphers.polybiusDecode(S(inputs.text), S(inputs.key, '')), { label: 'Polybius Decode' }),
     },
     // ==================== HILL CIPHER ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'hill-cipher-encrypt',
         name: 'Hill Cipher Encrypt',
         description: 'Encrypt using Hill cipher with a key matrix (2x2 or 3x3). Matrix must be invertible in mod 26.',
@@ -692,6 +742,8 @@ export const cipherTools: Tool[] = [
         }, { label: 'Hill Cipher Encrypt' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'hill-cipher-decrypt',
         name: 'Hill Cipher Decrypt',
         description: 'Decrypt using Hill cipher with a key matrix (2x2 or 3x3). Matrix must be invertible in mod 26.',
@@ -731,6 +783,8 @@ export const cipherTools: Tool[] = [
     },
     // ==================== A1Z26 CIPHER ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'a1z26-encode',
         name: 'A1Z26 Encode',
         description: 'Encode text using A1Z26 cipher (A=1, B=2, ..., Z=26)',
@@ -744,6 +798,8 @@ export const cipherTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => ClassicalCiphers.a1z26Encode(S(inputs.text), S(inputs.delimiter, ' ')), { label: 'A1Z26 Encode' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'a1z26-decode',
         name: 'A1Z26 Decode',
         description: 'Decode A1Z26 cipher (1=A, 2=B, ..., 26=Z) back to text',

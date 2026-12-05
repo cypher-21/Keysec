@@ -1,150 +1,29 @@
-# KeySec Recipe Engine & Pipeline Guide
+# Recipe contracts
 
-> **Architecture, Compatibility Rules, and Integration Guide for Multi-Step Data Pipelines**  
-> **Route:** `/recipes` | **Core Engine:** `src/core/recipe/`
+The canonical types live in `src/core/types.ts`. `src/core/recipe/engine.ts` orchestrates steps through the same `executeTool` service used by the standalone UI.
 
----
+## Inputs and outputs
 
-## 1. Overview of Recipes
+Each compatible tool declares `primaryInput` and `inputKind` (`text` or `bytes`). The engine maps the previous result to that input and preserves all other configured parameters. Shared validation applies defaults, validates options and enforces bounds. File/custom-route/reference tools are excluded. An explicit opt-in can override category exclusion, but cannot bypass the required input contract.
 
-Recipes in KeySec allow users to compose multiple individual tools into sequential data transformation pipelines. For example:
+Binary results remain `Uint8Array`. A binary-to-text mismatch fails with an actionable error. `hex-to-bytes`, `utf8-to-bytes`, `bytes-to-hex`, `bytes-to-base64` and `bytes-to-utf8` provide explicit conversions; invalid UTF-8 is rejected. Final binary output is rendered as hex and labeled in execution metadata.
 
-```
-[Raw Payload] ──> Base64 Decode ──> Gzip Decompress ──> SHA-256 Hash ──> Output
-```
+Execution snapshots copy operations and never put results into saved recipe definitions. Each execution owns its own state; singleton history does not retain inputs. The browser runner terminates workers on cancellation and timeout. Recipes are limited to 100 steps. A breakpoint returns the output of completed steps, without running the breakpoint operation.
 
-Each operation consumes the textual output of the previous step as its primary input, applies its transformation (configured with customizable parameters), and passes the result downstream.
+## Persistence and sharing
 
-### Key Capabilities
-- **Sequential Chaining:** Chain an arbitrary number of operations.
-- **Per-Step Parameter Controls:** Configure individual settings (e.g., delimiters, secret keys, iterations) on each pipeline node.
-- **Step-by-Step Timing & Status:** Live status indicators, individual step execution durations, and granular error isolation.
-- **One-Click Presets:** UI-level preset support in the Recipe Builder (see `src/components/recipe-builder.tsx`; there is no `src/core/recipe/samples.ts` in the current tree).
-- **Shareable Recipes:** Entire pipelines can be serialized into URL hashes or JSON configurations for team sharing.
+`exportRecipe` produces a versioned schema of IDs, names, public settings and enabled/breakpoint flags. Source data, secret parameters, live tool objects and execution results are excluded. Enter secrets again after loading. Names/descriptions are preserved; do not put confidential data there.
 
----
+Share URLs use `/recipes#r=...`. Imports are bounded, validated and rehydrated only from known compatible tools. Legacy compact links and saved records are sanitized on import. URL fragments are readable by recipients and are not encryption.
 
-## 2. Recipe Engine Architecture
+## CyberChef interoperability
 
-The Recipe Engine is implemented in `src/core/recipe/engine.ts`:
+The JSON importer accepts arrays with these operations: `From Base64`, `To Base64`, `URL Decode`, `URL Encode`. Only omitted or empty `args` are supported. Non-default options, disabled operations, breakpoints and unsupported operations are rejected with the step number. This subset is intended for text workflows; binary CyberChef semantics are not claimed to be equivalent.
 
-```mermaid
-sequenceDiagram
-    participant UI as RecipeBuilder UI
-    participant Engine as RecipeEngine
-    participant Reg as ToolRegistry
-    participant Tool as Tool.execute()
+Example:
 
-    UI->>Engine: executeRecipe(recipe, initialInput)
-    loop For each Operation in recipe.operations
-        Engine->>Reg: getToolById(op.toolId)
-        Reg-->>Engine: Tool definition
-        Engine->>Tool: execute({ ...op.inputs, text: currentData })
-        alt Execution Succeeded
-            Tool-->>Engine: { success: true, output: nextData }
-            Engine->>Engine: currentData = nextData
-        else Execution Failed
-            Tool-->>Engine: { success: false, error: "..." }
-            Engine-->>UI: Halt with Step Index & Error
-        end
-    end
-    Engine-->>UI: RecipeResult (Final output, per-step metrics)
+```json
+[{"op":"From Base64","args":[]},{"op":"URL Decode","args":[]}]
 ```
 
-### 2.1 The Data Flow Contract
-- **Text-In / Text-Out:** The pipeline contract specifies that the output of Operation $N$ is mapped directly to the primary `text` (or `textarea`) parameter of Operation $N+1$.
-- **Parameter Merging:** Any additional parameters defined on the operation (e.g., cipher key, shift amount, hashing rounds) are passed alongside the piped text input.
-
----
-
-## 3. Centralized Compatibility System
-
-Not every tool can participate in an automated pipeline. For instance, tools that require interactive canvas drawing, binary file drag-and-drop, or custom 3-pane UIs cannot execute headlessly.
-
-Compatibility is governed by `src/core/recipe/compatibility.ts`:
-
-```typescript
-import {
-  isToolRecipeCompatible,        // Validates a single tool
-  getRecipeCompatibleTools,      // Filters an array of tools
-  getRecipeCompatibleCategories, // Filters categories, omitting empty ones
-} from '@/core/recipe';
-```
-
-### 3.1 Priority-Ordered Decision Tree
-
-When evaluating whether a tool is allowed in the recipe builder:
-
-| Priority | Check | Evaluation | Result |
-|---|---|---|---|
-| **1** | `tool.informational === true` | Tool is purely a reference guide or cheatsheet (e.g. SQLi Cheatsheet) | **Excluded** |
-| **2** | `tool.recipeCompatible === false` | Tool explicitly declares incompatibility | **Excluded** |
-| **3** | `tool.recipeCompatible === true` | Explicit opt-in override | **Included** |
-| **4** | Excluded Category | Belongs to `generators`, `color`, `math`, `security`, `forensics`, or `image` (see `EXCLUDED_CATEGORIES` in `compatibility.ts`) | **Excluded** |
-| **5** | File Input Present | Tool has any input of `type: 'file'` | **Excluded** |
-| **6** | Custom Route Component | Tool declares `tool.customComponent` (`jwt-interactive`, `hex-editor`) | **Excluded** |
-| **7** | Default Fallback | Tool transforms text input into text output | **Included** |
-
----
-
-## 4. Authoring Recipe-Compatible Tools
-
-If you are developing a new tool and want it to work seamlessly inside recipes:
-
-### 4.1 Requirements Checklist
-1. **Primary Input Naming:** Name your primary input field `text`:
-   ```typescript
-   inputs: [
-     {
-       name: 'text',
-       type: 'textarea',
-       label: 'Input Text',
-       required: true,
-     },
-     // Optional secondary parameters:
-     {
-       name: 'shift',
-       type: 'number',
-       label: 'Shift Amount',
-       defaultValue: 3,
-     }
-   ]
-   ```
-2. **Stateless String Output:** Ensure `execute()` returns a plain string inside `ToolResult.output`.
-3. **No Heavy Browser DOM Dependencies:** Do not query DOM elements or trigger file download popups inside `execute()`.
-
-### 4.2 Overriding Category Exclusions
-If your tool resides in an excluded category (e.g., `forensics`), but performs a pure string transformation (e.g., stripping non-printable characters), explicitly set:
-```typescript
-{
-  id: 'strip-non-printable',
-  category: 'forensics',
-  recipeCompatible: true, // Forces inclusion in Recipe Builder
-  // ...
-}
-```
-
----
-
-## 5. Built-in Recipe Samples
-
-There is currently no `src/core/recipe/samples.ts` file in the repository. Recipe presets, if any, live in the UI layer (`src/components/recipe-builder.tsx` and `src/app/recipes/page.tsx`). If you add canonical samples, register them there and document the exact recipe IDs here. Example pipeline shapes that only use verified registered tools:
-
-1. **Base64 Decode + Format JSON:** `base64-decode` → JSON formatter/parser tool.
-2. **Multi-stage decoding:** `base64-decode` → ROT/caesar transform → `url-decode`.
-3. **Hash chain:** compute SHA-256 (or MD5/SHA-1) over the piped output in a single pass.
-
----
-
-## 6. CyberChef Comparison & Future Roadmap
-
-| Recipe Feature | CyberChef | KeySec (Current) | Roadmap Target |
-|---|---|---|---|
-| Linear Pipeline | Yes | **Yes** | Fully supported |
-| Auto-Bake (Live Updates) | Yes | **Yes** | Debounced auto-execution |
-| Step Timing & Profiling | Yes | **Yes** | Granular millisecond metrics |
-| Export / Share Link | Yes | **Yes** | Base64 URL state |
-| Flow Control (Fork / Merge) | Yes | Missing | Planned (P2) |
-| Conditional Branches (If/Else)| Yes | Missing | Planned (P2) |
-| Registers / Variables | Yes | Missing | Planned (P2) |
-| CyberChef Recipe Import | N/A | Missing | Planned (P2) |
+Use native KeySec byte operations for binary pipelines. Broader CyberChef compatibility requires explicit per-operation argument and byte-semantics tests, not guessed mappings.

@@ -130,7 +130,7 @@ export function BarcodeDashboard({ data }: BarcodeDashboardProps) {
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Hero Barcode Canvas Card */}
-      <Card className="border-border/60 bg-card/60 backdrop-blur-md shadow-sm overflow-hidden">
+      <Card className="border-border/60 bg-card backdrop-blur-none shadow-sm overflow-hidden">
         <div className="p-6 flex flex-col items-center space-y-5">
           {/* Header Specs & Status */}
           <div className="w-full flex items-center justify-between flex-wrap gap-2">
@@ -223,7 +223,7 @@ export function BarcodeDashboard({ data }: BarcodeDashboardProps) {
       {/* 4 Stat Metric Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         {/* Metric 1: Symbology */}
-        <Card className="border-border/60 bg-card/40 backdrop-blur-xs">
+        <Card className="border-border/60 bg-card backdrop-blur-xs">
           <CardHeader className="p-3.5 pb-1">
             <div className="flex items-center justify-between text-muted-foreground">
               <span className="text-xs font-medium">Symbology</span>
@@ -241,7 +241,7 @@ export function BarcodeDashboard({ data }: BarcodeDashboardProps) {
         </Card>
 
         {/* Metric 2: Check Digit */}
-        <Card className="border-border/60 bg-card/40 backdrop-blur-xs">
+        <Card className="border-border/60 bg-card backdrop-blur-xs">
           <CardHeader className="p-3.5 pb-1">
             <div className="flex items-center justify-between text-muted-foreground">
               <span className="text-xs font-medium">Check Character</span>
@@ -259,7 +259,7 @@ export function BarcodeDashboard({ data }: BarcodeDashboardProps) {
         </Card>
 
         {/* Metric 3: Total Modules */}
-        <Card className="border-border/60 bg-card/40 backdrop-blur-xs">
+        <Card className="border-border/60 bg-card backdrop-blur-xs">
           <CardHeader className="p-3.5 pb-1">
             <div className="flex items-center justify-between text-muted-foreground">
               <span className="text-xs font-medium">Total Modules</span>
@@ -277,11 +277,11 @@ export function BarcodeDashboard({ data }: BarcodeDashboardProps) {
         </Card>
 
         {/* Metric 4: Bar Density */}
-        <Card className="border-border/60 bg-card/40 backdrop-blur-xs">
+        <Card className="border-border/60 bg-card backdrop-blur-xs">
           <CardHeader className="p-3.5 pb-1">
             <div className="flex items-center justify-between text-muted-foreground">
               <span className="text-xs font-medium">Bar Density</span>
-              <Activity className="w-4 h-4 text-blue-500" />
+              <Activity className="w-4 h-4 text-primary" />
             </div>
           </CardHeader>
           <CardContent className="p-3.5 pt-0">
@@ -296,7 +296,7 @@ export function BarcodeDashboard({ data }: BarcodeDashboardProps) {
       </div>
 
       {/* Check Digit Mathematical Audit Card */}
-      <Card className="border-border/60 bg-card/40 backdrop-blur-xs">
+      <Card className="border-border/60 bg-card backdrop-blur-xs">
         <CardHeader className="p-4 pb-2">
           <div className="flex items-center justify-between">
             <div>
@@ -326,7 +326,7 @@ export function BarcodeDashboard({ data }: BarcodeDashboardProps) {
       </Card>
 
       {/* Symbology Architecture Structural Breakdown */}
-      <Card className="border-border/60 bg-card/40 backdrop-blur-xs">
+      <Card className="border-border/60 bg-card backdrop-blur-xs">
         <CardHeader className="p-4 pb-2">
           <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
             <BarChart3 className="w-4 h-4 text-primary" />
@@ -370,7 +370,7 @@ export function BarcodeDashboard({ data }: BarcodeDashboardProps) {
       </Card>
 
       {/* Terminal UTF-8 Monospace 1D Barcode Preview */}
-      <Card className="border-border/60 bg-card/40 backdrop-blur-xs">
+      <Card className="border-border/60 bg-card backdrop-blur-xs">
         <CardHeader className="p-4 pb-2">
           <div className="flex items-center justify-between">
             <div>

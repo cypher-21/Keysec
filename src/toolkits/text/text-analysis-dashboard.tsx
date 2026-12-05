@@ -57,11 +57,11 @@ export function TextAnalysisDashboard({ data }: TextAnalysisDashboardProps) {
             case 'Simple':
                 return "bg-emerald-500/15 text-emerald-500 border-emerald-500/30";
             case 'Moderate':
-                return "bg-blue-500/15 text-blue-500 border-blue-500/30";
+                return "bg-primary/15 text-primary border-primary/30";
             case 'Complex':
                 return "bg-amber-500/15 text-amber-500 border-amber-500/30";
             case 'Technical / Dense':
-                return "bg-purple-500/15 text-purple-500 border-purple-500/30";
+                return "bg-primary/15 text-primary border-primary/30";
             default:
                 return "bg-muted text-muted-foreground border-border";
         }
@@ -72,7 +72,7 @@ export function TextAnalysisDashboard({ data }: TextAnalysisDashboardProps) {
             {/* Quick Stat Cards */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 {/* Characters */}
-                <div className="bg-card/70 border border-border/70 rounded-xl p-3 shadow-xs">
+                <div className="bg-card border border-border/70 rounded-xl p-3 shadow-xs">
                     <div className="flex items-center justify-between text-muted-foreground mb-1">
                         <span className="text-xs font-medium">Characters</span>
                         <Type className="w-3.5 h-3.5 text-primary" />
@@ -84,10 +84,10 @@ export function TextAnalysisDashboard({ data }: TextAnalysisDashboardProps) {
                 </div>
 
                 {/* Words */}
-                <div className="bg-card/70 border border-border/70 rounded-xl p-3 shadow-xs">
+                <div className="bg-card border border-border/70 rounded-xl p-3 shadow-xs">
                     <div className="flex items-center justify-between text-muted-foreground mb-1">
                         <span className="text-xs font-medium">Words</span>
-                        <AlignLeft className="w-3.5 h-3.5 text-blue-500" />
+                        <AlignLeft className="w-3.5 h-3.5 text-primary" />
                     </div>
                     <div className="text-xl font-bold tracking-tight">{data.wordCount.toLocaleString()}</div>
                     <div className="text-[11px] text-muted-foreground truncate">
@@ -96,7 +96,7 @@ export function TextAnalysisDashboard({ data }: TextAnalysisDashboardProps) {
                 </div>
 
                 {/* Sentences & Paragraphs */}
-                <div className="bg-card/70 border border-border/70 rounded-xl p-3 shadow-xs">
+                <div className="bg-card border border-border/70 rounded-xl p-3 shadow-xs">
                     <div className="flex items-center justify-between text-muted-foreground mb-1">
                         <span className="text-xs font-medium">Sentences</span>
                         <FileText className="w-3.5 h-3.5 text-emerald-500" />
@@ -108,7 +108,7 @@ export function TextAnalysisDashboard({ data }: TextAnalysisDashboardProps) {
                 </div>
 
                 {/* Reading Time */}
-                <div className="bg-card/70 border border-border/70 rounded-xl p-3 shadow-xs">
+                <div className="bg-card border border-border/70 rounded-xl p-3 shadow-xs">
                     <div className="flex items-center justify-between text-muted-foreground mb-1">
                         <span className="text-xs font-medium">Read Time</span>
                         <Clock className="w-3.5 h-3.5 text-amber-500" />
@@ -121,7 +121,7 @@ export function TextAnalysisDashboard({ data }: TextAnalysisDashboardProps) {
             </div>
 
             {/* Text Structure & Complexity */}
-            <div className="bg-card/70 border border-border/70 rounded-xl p-4 shadow-xs">
+            <div className="bg-card border border-border/70 rounded-xl p-4 shadow-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                     <div className="flex items-center gap-2">
                         <BookOpen className="w-4 h-4 text-primary" />
@@ -157,7 +157,7 @@ export function TextAnalysisDashboard({ data }: TextAnalysisDashboardProps) {
             </div>
 
             {/* Character Composition Breakdown */}
-            <div className="bg-card/70 border border-border/70 rounded-xl p-4 shadow-xs space-y-3">
+            <div className="bg-card border border-border/70 rounded-xl p-4 shadow-xs space-y-3">
                 <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     <div className="flex items-center gap-2">
                         <BarChart2 className="w-4 h-4 text-primary" />
@@ -169,7 +169,7 @@ export function TextAnalysisDashboard({ data }: TextAnalysisDashboardProps) {
                 {/* Segmented Progress Bar */}
                 <div className="h-3 w-full rounded-full bg-muted/60 overflow-hidden flex shadow-inner">
                     {data.letters > 0 && (
-                        <div style={{ width: `${lettersPct}%` }} className="bg-blue-500 h-full transition-all" title={`Letters: ${data.letters} (${lettersPct}%)`} />
+                        <div style={{ width: `${lettersPct}%` }} className="bg-primary h-full transition-all" title={`Letters: ${data.letters} (${lettersPct}%)`} />
                     )}
                     {data.digits > 0 && (
                         <div style={{ width: `${digitsPct}%` }} className="bg-emerald-500 h-full transition-all" title={`Digits: ${data.digits} (${digitsPct}%)`} />
@@ -188,7 +188,7 @@ export function TextAnalysisDashboard({ data }: TextAnalysisDashboardProps) {
                 {/* Legend Chips */}
                 <div className="flex flex-wrap gap-2 pt-1 text-xs">
                     <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-muted/50 border border-border/50">
-                        <div className="w-2 h-2 rounded-full bg-blue-500" />
+                        <div className="w-2 h-2 rounded-full bg-primary" />
                         <span className="font-medium text-foreground">Letters:</span>
                         <span className="text-muted-foreground">{data.letters} ({lettersPct}%)</span>
                         <span className="text-[10px] text-muted-foreground/75">[A-Z: {data.uppercase}, a-z: {data.lowercase}]</span>
@@ -219,7 +219,7 @@ export function TextAnalysisDashboard({ data }: TextAnalysisDashboardProps) {
             </div>
 
             {/* Word Analysis & Frequency */}
-            <div className="bg-card/70 border border-border/70 rounded-xl p-4 shadow-xs space-y-3">
+            <div className="bg-card border border-border/70 rounded-xl p-4 shadow-xs space-y-3">
                 <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     <div className="flex items-center gap-2">
                         <Hash className="w-4 h-4 text-primary" />

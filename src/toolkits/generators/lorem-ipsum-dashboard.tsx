@@ -68,7 +68,7 @@ export function LoremIpsumDashboard({ data }: LoremIpsumDashboardProps) {
   return (
     <div className="space-y-4 animate-fade-in text-card-foreground">
       {/* Hero Reader & Formatter Card */}
-      <Card className="border-border/60 bg-gradient-to-br from-card/90 via-card/70 to-card/50 shadow-md backdrop-blur-sm overflow-hidden">
+      <Card className="border-border/60 bg-card shadow-md backdrop-blur-none overflow-hidden">
         <CardHeader className="p-4 sm:p-5 pb-3 border-b border-border/40">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2">
@@ -132,7 +132,7 @@ export function LoremIpsumDashboard({ data }: LoremIpsumDashboardProps) {
         <CardContent className="p-4 sm:p-5">
           {/* Reader Display */}
           {activeTab === 'plain' || activeTab === 'markdown' ? (
-            <div className="p-4 rounded-lg bg-background/60 border border-border/70 max-h-72 overflow-y-auto space-y-3 font-serif text-sm sm:text-base leading-relaxed text-foreground scrollbar-thin">
+            <div className="p-4 rounded-lg bg-background border border-border/70 max-h-72 overflow-y-auto space-y-3 font-serif text-sm sm:text-base leading-relaxed text-foreground scrollbar-thin">
               {paragraphs.map((para, idx) => (
                 <p key={idx} className="indent-4 first:indent-0">
                   {para}
@@ -141,7 +141,7 @@ export function LoremIpsumDashboard({ data }: LoremIpsumDashboardProps) {
             </div>
           ) : (
             /* Syntax Code View for HTML / JSON */
-            <div className="relative p-3.5 rounded-lg bg-background/60 border border-border/80 font-mono text-xs max-h-72 overflow-y-auto scrollbar-thin">
+            <div className="relative p-3.5 rounded-lg bg-background border border-border/80 font-mono text-xs max-h-72 overflow-y-auto scrollbar-thin">
               <pre className="text-foreground whitespace-pre-wrap break-all">
                 {currentContent}
               </pre>
@@ -157,7 +157,7 @@ export function LoremIpsumDashboard({ data }: LoremIpsumDashboardProps) {
 
       {/* 4 Stat Metric Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Card className="border-border/60 bg-card/60 backdrop-blur-sm">
+        <Card className="border-border/60 bg-card backdrop-blur-none">
           <CardContent className="p-3 sm:p-4">
             <div className="flex items-center justify-between text-muted-foreground mb-1">
               <span className="text-xs font-medium">Total Words</span>
@@ -172,7 +172,7 @@ export function LoremIpsumDashboard({ data }: LoremIpsumDashboardProps) {
           </CardContent>
         </Card>
 
-        <Card className="border-border/60 bg-card/60 backdrop-blur-sm">
+        <Card className="border-border/60 bg-card backdrop-blur-none">
           <CardContent className="p-3 sm:p-4">
             <div className="flex items-center justify-between text-muted-foreground mb-1">
               <span className="text-xs font-medium">Total Characters</span>
@@ -187,7 +187,7 @@ export function LoremIpsumDashboard({ data }: LoremIpsumDashboardProps) {
           </CardContent>
         </Card>
 
-        <Card className="border-border/60 bg-card/60 backdrop-blur-sm">
+        <Card className="border-border/60 bg-card backdrop-blur-none">
           <CardContent className="p-3 sm:p-4">
             <div className="flex items-center justify-between text-muted-foreground mb-1">
               <span className="text-xs font-medium">Reading Time</span>
@@ -202,7 +202,7 @@ export function LoremIpsumDashboard({ data }: LoremIpsumDashboardProps) {
           </CardContent>
         </Card>
 
-        <Card className="border-border/60 bg-card/60 backdrop-blur-sm">
+        <Card className="border-border/60 bg-card backdrop-blur-none">
           <CardContent className="p-3 sm:p-4">
             <div className="flex items-center justify-between text-muted-foreground mb-1">
               <span className="text-xs font-medium">Sentence Cadence</span>
@@ -219,7 +219,7 @@ export function LoremIpsumDashboard({ data }: LoremIpsumDashboardProps) {
       </div>
 
       {/* Typesetting Specs & Readability Matrix */}
-      <Card className="border-border/60 bg-card/60 backdrop-blur-sm">
+      <Card className="border-border/60 bg-card backdrop-blur-none">
         <CardHeader className="p-3 sm:p-4 pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
             <Layers className="w-4 h-4 text-primary" />
@@ -228,7 +228,7 @@ export function LoremIpsumDashboard({ data }: LoremIpsumDashboardProps) {
         </CardHeader>
         <CardContent className="p-3 sm:p-4 pt-0">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-            <div className="p-2.5 rounded bg-background/50 border border-border/40">
+            <div className="p-2.5 rounded bg-background border border-border/40">
               <div className="flex items-center gap-1 text-muted-foreground mb-0.5">
                 <FileText className="w-3.5 h-3.5 text-primary" />
                 <span>Paragraphs</span>
@@ -238,9 +238,9 @@ export function LoremIpsumDashboard({ data }: LoremIpsumDashboardProps) {
               </div>
             </div>
 
-            <div className="p-2.5 rounded bg-background/50 border border-border/40">
+            <div className="p-2.5 rounded bg-background border border-border/40">
               <div className="flex items-center gap-1 text-muted-foreground mb-0.5">
-                <AlignLeft className="w-3.5 h-3.5 text-sky-400" />
+                <AlignLeft className="w-3.5 h-3.5 text-info" />
                 <span>Sentences</span>
               </div>
               <div className="font-mono font-bold text-foreground">
@@ -248,7 +248,7 @@ export function LoremIpsumDashboard({ data }: LoremIpsumDashboardProps) {
               </div>
             </div>
 
-            <div className="p-2.5 rounded bg-background/50 border border-border/40">
+            <div className="p-2.5 rounded bg-background border border-border/40">
               <div className="flex items-center gap-1 text-muted-foreground mb-0.5">
                 <Clock className="w-3.5 h-3.5 text-emerald-400" />
                 <span>Reading (200 WPM)</span>
@@ -258,9 +258,9 @@ export function LoremIpsumDashboard({ data }: LoremIpsumDashboardProps) {
               </div>
             </div>
 
-            <div className="p-2.5 rounded bg-background/50 border border-border/40">
+            <div className="p-2.5 rounded bg-background border border-border/40">
               <div className="flex items-center gap-1 text-muted-foreground mb-0.5">
-                <Volume2 className="w-3.5 h-3.5 text-purple-400" />
+                <Volume2 className="w-3.5 h-3.5 text-primary" />
                 <span>Speaking (130 WPM)</span>
               </div>
               <div className="font-mono font-bold text-foreground">

@@ -23,6 +23,7 @@ import { generateBarcodeWithAnalysis, BarcodeSymbology } from './barcode-generat
 
 export const generatorsTools: Tool[] = [
     {
+        execution: 'worker',
         id: 'password-generator',
         name: 'Password Generator',
         description: 'Generate secure random passwords with customizable options',
@@ -65,6 +66,8 @@ export const generatorsTools: Tool[] = [
         },
     },
     {
+        primaryInput: 'name', inputKind: 'text',
+        execution: 'worker',
         id: 'uuid-generator',
         name: 'UUID Generator',
         description: 'Generate UUIDs (versions 1, 3, 4, 5, 6, 7) with customizable options',
@@ -187,6 +190,8 @@ export const generatorsTools: Tool[] = [
         },
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'main',
         id: 'qr-encode',
         name: 'QR Code Generator',
         description: 'ISO/IEC 18004 QR code generator with Reed-Solomon error correction and matrix inspector',
@@ -243,6 +248,8 @@ export const generatorsTools: Tool[] = [
         },
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'entropy-calculator',
         name: 'Entropy Calculator',
         description: 'Calculate Shannon entropy, information density, and compression limits',
@@ -269,6 +276,7 @@ export const generatorsTools: Tool[] = [
         },
     },
     {
+        execution: 'worker',
         id: 'random-key-generator',
         name: 'Random Key Generator',
         description: 'Generate cryptographically secure random keys/tokens',
@@ -306,12 +314,14 @@ export const generatorsTools: Tool[] = [
         },
     },
     {
+        primaryInput: 'password', inputKind: 'text',
+        execution: 'worker',
         id: 'password-strength',
         name: 'Password Strength',
         description: 'Evaluate password complexity, Shannon entropy, and brute-force resistance',
         category: 'generators',
         keywords: ['password', 'strength', 'check', 'security', 'entropy', 'audit'],
-        inputs: [{ name: 'password', type: 'textarea', label: 'Password', placeholder: 'Enter password to analyze...', required: true, validation: { maxLength: 1000 } }],
+        inputs: [{ sensitive: true, name: 'password', type: 'textarea', label: 'Password', placeholder: 'Enter password to analyze...', required: true, validation: { maxLength: 1000 } }],
         execute: async (inputs) => {
             try {
                 const res = analyzePasswordStrength(S(inputs.password));
@@ -331,6 +341,8 @@ export const generatorsTools: Tool[] = [
         },
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'slug-generator',
         name: 'Slug Generator',
         description: 'Generate URL-safe slugs from text with SEO analysis and format variants',
@@ -381,6 +393,7 @@ export const generatorsTools: Tool[] = [
         },
     },
     {
+        execution: 'worker',
         id: 'lorem-ipsum',
         name: 'Lorem Ipsum Generator',
         description: 'Generate classical Latin placeholder text with typesetting and readability analysis',
@@ -430,13 +443,15 @@ export const generatorsTools: Tool[] = [
         },
     },
     {
+        primaryInput: 'secret', inputKind: 'text',
+        execution: 'worker',
         id: 'totp-generator',
         name: 'TOTP Generator',
         description: 'Generate Time-based One-Time Passwords (2FA codes) with RFC 6238 timing analysis',
         category: 'generators',
         keywords: ['totp', 'otp', '2fa', 'authenticator', 'two-factor', 'token', 'google', 'rfc6238'],
         inputs: [
-            { name: 'secret', type: 'text', label: 'Secret Key (Base32, leave empty to generate)', placeholder: 'JBSWY3DPEHPK3PXP' },
+            { sensitive: true, name: 'secret', type: 'text', label: 'Secret Key (Base32, leave empty to generate)', placeholder: 'JBSWY3DPEHPK3PXP' },
             {
                 name: 'algorithm', type: 'select', label: 'HMAC Algorithm', defaultValue: 'SHA-1', options: [
                     { label: 'SHA-1 (Default / Authenticator Apps)', value: 'SHA-1' },
@@ -480,6 +495,7 @@ export const generatorsTools: Tool[] = [
         },
     },
     {
+        execution: 'worker',
         id: 'fake-data-generator',
         name: 'Fake Data Generator',
         description: 'Generate realistic test data (names, emails, addresses, etc.)',
@@ -522,6 +538,8 @@ export const generatorsTools: Tool[] = [
     },
     // ==================== BARCODE GENERATOR ====================
     {
+        primaryInput: 'data', inputKind: 'text',
+        execution: 'worker',
         id: 'barcode-generator',
         name: 'Barcode Generator',
         description: 'Generate Code 128, EAN-13, UPC-A, Code 39, and ITF-14 barcodes with check digit validation',
@@ -582,6 +600,8 @@ export const generatorsTools: Tool[] = [
     },
     // ==================== API KEY GENERATOR ====================
     {
+        primaryInput: 'prefix', inputKind: 'text',
+        execution: 'worker',
         id: 'api-key-generator',
         name: 'API Key Generator',
         description: 'Generate secure, configurable API keys',
@@ -625,6 +645,7 @@ export const generatorsTools: Tool[] = [
     },
     // ==================== CUID2 GENERATOR ====================
     {
+        execution: 'worker',
         id: 'cuid2-generator',
         name: 'CUID2 Generator',
         description: 'Generate collision-resistant, sortable CUID2 identifiers',
@@ -656,6 +677,7 @@ export const generatorsTools: Tool[] = [
     },
     // ==================== SNOWFLAKE ID GENERATOR ====================
     {
+        execution: 'worker',
         id: 'snowflake-id-generator',
         name: 'Snowflake ID Generator',
         description: 'Generate Twitter-style Snowflake IDs (64-bit distributed IDs)',

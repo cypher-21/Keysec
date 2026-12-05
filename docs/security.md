@@ -1,107 +1,39 @@
-# KeySec Security Architecture & Threat Model
+# Security and privacy model
 
-> **Security Model, Cryptographic Standards, and Privacy Guarantees**  
-> **Classification:** Strict Zero-Knowledge / Client-Side Only
+KeySec performs tool computation in the browser. This is a local-processing design, not a cryptographic zero-knowledge protocol or a guarantee against a compromised browser, host or dependency.
 
----
+## Execution boundary
 
-## 1. Core Security Tenet: Zero Data Exfiltration
+`src/core/execution.ts` is the entry point used by the shared tool UI and recipe engine. Inputs pass through `prepareInputs`. Most computations run in a dedicated module worker. Cancellation and deadlines terminate the worker; unsupported worker environments fail explicitly. DOM-dependent image operations run on the main thread and cannot be forcibly interrupted by JavaScript timers. Files and strings have explicit size limits. Streaming decompression stops after 32 MiB of output. These limits reduce risk; they do not prove a strict upper bound on all library allocations.
 
-KeySec is engineered with a strict **Zero-Knowledge Architecture**. The fundamental security guarantee is:
+`wrapTool` catches errors and clears asynchronous timeout timers. It does not claim to interrupt synchronous work. Tool implementations must not add external fetches, analytics or remote analysis. Worker module loading and application asset caching are same-origin infrastructure requests, not data uploads.
 
-> **No user input, file content, cryptographic key, plaintext, ciphertext, token, or metadata is ever transmitted across the network.**
+## Cryptography
 
-All computations are performed locally in the user's browser runtime. KeySec has no backend application servers, no storage databases, and zero analytics beacons that capture or transmit user-provided data.
+SHA-3 uses standardized FIPS 202 implementations; Keccak remains separately named. Argon2 and scrypt use hash-wasm. KDF results disclose salt encoding, cost and output encoding. BCrypt rejects passwords exceeding its 72-byte limit instead of silently truncating. Blockchain validators check checksums, payload lengths and supported networks; they do not check account existence.
 
-### Verification of Local-Only Execution
-1. **Network Tab Verification:** Inspecting developer tools during any operation (hashing, decryption, token generation, forensic analysis) reveals zero outgoing HTTP/WebSocket requests.
-2. **CSP Enforcement:** `connect-src 'self'` guarantees the browser will reject any attempt by code or third-party dependencies to initiate network connections outside the origin domain.
-3. **Local-Only Telemetry:** The `Telemetry` utility (`src/lib/telemetry.ts`) outputs exclusively to `console.debug()` when `NEXT_PUBLIC_TELEMETRY` is enabled. It contains zero network transport calls (`fetch`, `XMLHttpRequest`, `navigator.sendBeacon`).
+API-key randomness fails if secure randomness is unavailable and uses rejection sampling. CUID2 delegates to its maintained library with an explicitly supplied CSPRNG. MD5, SHA-1 and historical ciphers are interoperability/learning tools, not recommendations for new security systems.
 
----
+## Data lifetime
 
-## 2. HTTP Security Headers & Content Security Policy
+Source input and results live in component/worker memory. Workers are terminated after each job. JavaScript cannot guarantee secure memory zeroization. The recipe engine does not retain an unbounded execution history or mutate recipe definitions with results.
 
-KeySec applies stringent HTTP security headers configured in `next.config.ts`:
+Saved/exported/shared recipes contain a versioned allowlisted schema. They omit tool functions, results, source text, files and sensitive parameters. Text settings are private unless explicitly marked shareable. Names and descriptions are user-authored and retained. Result downloads intentionally contain results; inspect them before sharing.
 
-### 2.1 Content Security Policy (CSP)
-```http
-Content-Security-Policy: 
-  default-src 'self'; 
-  script-src 'self' 'unsafe-inline' 'unsafe-eval'; 
-  style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; 
-  img-src 'self' data: blob:; 
-  font-src 'self' https://fonts.gstatic.com; 
-  connect-src 'self'; 
-  frame-ancestors 'none'; 
-  base-uri 'self'; 
-  form-action 'self';
-```
+Share links use fragments, which are not sent in HTTP requests. Fragments remain visible to recipients, browser history and page scripts. Legacy query links are read for migration, stripped from the address bar, and sanitized; the initial request may already have reached hosting infrastructure. Remove old sensitive links from bookmarks and logs where applicable.
 
-- **`connect-src 'self'`**: Hard boundary preventing data exfiltration to external analytics, command-and-control, or third-party servers.
-- **`frame-ancestors 'none'`**: Completely blocks framing of KeySec inside `<iframe>`, `<frame>`, `<embed>`, or `<object>` elements, preventing clickjacking attacks.
-- **`form-action 'self'`**: Prevents forms from submitting data to external destinations.
-- **`base-uri 'self'`**: Mitigates base-tag hijacking attacks.
+LocalStorage contains preferences, favorite/recent tool IDs and sanitized saved recipes. The privacy page offers a control to clear KeySec local data. Service-worker caches contain application routes/assets, not arbitrary input-bearing query requests.
 
-### 2.2 Complementary Headers
-| Header | Value | Purpose |
-|---|---|---|
-| `Strict-Transport-Security` | `max-age=63072000; includeSubDomains; preload` | Enforces TLS across all subdomains for 2 years |
-| `X-Frame-Options` | `DENY` | Legacy fallback anti-clickjacking protection |
-| `X-Content-Type-Options` | `nosniff` | Disables MIME type sniffing |
-| `Referrer-Policy` | `strict-origin-when-cross-origin` | Strips paths/queries on cross-origin navigation |
-| `Permissions-Policy` | `camera=(), microphone=(), geolocation=()` | Blocks browser hardware and location API access |
-| `X-XSS-Protection` | `0` | Disables legacy XSS auditor (modern browsers; avoids XSS-filter side effects) |
-| `X-Middleware-Subrequest` | `blocked` | Guards against middleware sub-request abuse |
+## Hosting and CSP
 
----
+Production CSP blocks general JavaScript eval but permits WebAssembly compilation. Inline scripts remain permitted for statically generated Next.js hydration and JSON-LD; this is a documented limitation, not a strict script-injection boundary. `connect-src 'self'` permits same-origin connections and is not proof that data cannot leave a browser. No third-party fonts are needed.
 
-## 3. Cryptographic Implementation Standards
+The hosting operator can receive IP addresses, request paths and ordinary connection metadata. HTTPS is required outside localhost. Review headers when deploying to a different hosting platform. Next.js security updates matter even when tool execution is local.
 
-KeySec uses a combination of modern cryptographic standards:
+## Offline
 
-### 3.1 Web Cryptography API (`window.crypto.subtle`)
-Whenever available, native browser cryptographic primitives are utilized:
-- **AES-GCM / AES-CBC:** Hardware-accelerated native WebCrypto implementation.
-- **HMAC / SHA-256 / SHA-512:** Native cryptographic primitives.
-- **Entropy & Randomness:** All random key and token generation uses `window.crypto.getRandomValues()`. Never `Math.random()`.
+Visited clean navigation routes and assets are cached. `/offline` downloads the production manifest's routes and assets with bounded concurrency. Client navigation switches to full HTML navigation when the browser reports offline. Browser storage eviction, incomplete downloads and inaccurate online-state reporting remain limitations. Verify the intended tools after disconnecting; use a local installation for durable availability.
 
-### 3.2 Cryptographic Dependencies
-For algorithms not present in the Web Cryptography standard:
-- **`crypto-js`:** Primary implementation backing the current `hash` toolkit (`src/toolkits/hash/utils.ts`: MD5, SHA-1/2/3, RIPEMD-160) and legacy/non-standard ciphers (DES, 3DES, RC4).
-- **`bcryptjs`:** Real bcrypt implementation used by `src/toolkits/password-hashing/utils.ts`.
-- **`hash-wasm`:** Installed WebAssembly dependency available for high-performance hashing; not the primary path for the current hash/password utilities.
-- **Important limitation:** `src/toolkits/password-hashing/utils.ts` currently implements **Argon2 and scrypt as PBKDF2 approximations** (see inline `Note: True Argon2/scrypt requires WebAssembly` comments). Do not represent these two tools as audited memory-hard implementations until the WASM integration lands.
+## Verification and disclosure
 
----
-
-## 4. Input Sanitization & Attack Surface Mitigation
-
-### 4.1 Regular Expression Denial of Service (ReDoS) Protection
-- Regular expressions used for text parsing, token detection, and pattern matching avoid catastrophic backtracking.
-- Heavy tools and regex engines execute with timeout safeguards via `wrapTool()`.
-
-### 4.2 Large File & Memory Exhaustion Safeguards
-- In digital forensics tools (Hex Editor, Strings Extractor, PE/ELF Parsers):
-  - File reading uses chunked `ArrayBuffer` slicing rather than loading gigabyte files entirely into string memory.
-  - The Hex Editor utilizes virtualized scrolling (`hex-editor-dashboard.tsx`), rendering only the bytes visible in the viewport to avoid browser freeze.
-
-### 4.3 HTML & Script Injection Defense
-- Outputs rendered in the DOM are treated as pure text strings by React by default.
-- Dangerous methods like `dangerouslySetInnerHTML` are prohibited across the codebase, except for tightly controlled SVG icons.
-- JSON/XML formatters escape output entities.
-
----
-
-## 5. Offline Isolation & Service Worker Integrity
-
-- **Service Worker (`public/sw.js`):** Implements static asset caching for offline operation.
-- **Air-Gapped Operation:** Once cached or downloaded as a PWA, KeySec can be operated completely disconnected from the internet (e.g., inside air-gapped secure labs, forensic workstations, or during red team engagements).
-
----
-
-## 6. Responsible Disclosure & Security Reporting
-
-If you identify a security vulnerability, side-channel leak, or implementation defect:
-- Do not open a public GitHub issue.
-- Please report security concerns directly to the project maintainers via the security advisory tab on GitHub (`https://github.com/cypher-21/keysec/security/advisories`).
+Tests establish specific properties and known-answer results, not an independent security certification. Run `npm run check` and `npm audit`. Report security issues privately through the project's GitHub security advisory channel; avoid including real secrets or confidential files in issue reports.

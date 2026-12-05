@@ -904,7 +904,7 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
 
       {/* Desktop Header */}
       <div
-        className="hidden lg:block px-6 py-3 border-b animate-fade-in bg-card/30"
+        className="hidden lg:block px-6 py-3 border-b animate-fade-in bg-card"
       >
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0 flex-1 flex items-center gap-3">
@@ -964,7 +964,7 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
         className="relative flex-1 overflow-hidden flex flex-col min-h-0 animate-fade-in"
       >
         {isHeavyTool && isLoading && (
-          <div className="absolute inset-0 z-10 bg-background/80 backdrop-blur-sm flex items-center justify-center">
+          <div className="absolute inset-0 z-10 bg-background backdrop-blur-none flex items-center justify-center">
             <div className="flex flex-col items-center gap-3">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
               <div className="text-sm text-muted-foreground">{overlayText}</div>
@@ -1137,7 +1137,7 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
                       <span className="hidden sm:inline">Export</span>
                     </Button>
                     {exportMenuOpen && (
-                      <div className="absolute mt-2 right-0 z-50 bg-card text-card-foreground border border-border rounded-lg shadow-xl ring-1 ring-black/5 dark:ring-white/10 text-sm min-w-[140px] py-1 backdrop-blur-sm">
+                      <div className="absolute mt-2 right-0 z-50 bg-card text-card-foreground border border-border rounded-lg shadow-xl ring-1 ring-black/5 dark:ring-white/10 text-sm min-w-[140px] py-1 backdrop-blur-none">
                         <button className="block w-full text-left px-4 py-2 hover:bg-accent hover:text-accent-foreground transition-colors rounded-sm" onClick={() => {
                           const data = { tool, inputs, result: { success: true, output }, executionTime, timestamp: Date.now() };
                           const md = exportAsMarkdown(data);

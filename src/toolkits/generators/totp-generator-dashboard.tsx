@@ -48,7 +48,7 @@ export function TOTPDashboard({ data }: TOTPDashboardProps) {
   return (
     <div className="space-y-4 animate-fade-in text-card-foreground">
       {/* Hero Authenticator Card */}
-      <Card className="border-border/60 bg-gradient-to-br from-card/90 via-card/70 to-card/50 shadow-md backdrop-blur-sm overflow-hidden">
+      <Card className="border-border/60 bg-card shadow-md backdrop-blur-none overflow-hidden">
         <CardContent className="p-4 sm:p-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
             <div className="flex items-center gap-2">
@@ -86,7 +86,7 @@ export function TOTPDashboard({ data }: TOTPDashboardProps) {
           </div>
 
           {/* Large Spaced Digits Display */}
-          <div className="p-4 rounded-lg bg-background/60 border border-border/80 flex flex-col items-center justify-center min-h-[90px] gap-2">
+          <div className="p-4 rounded-lg bg-background border border-border/80 flex flex-col items-center justify-center min-h-[90px] gap-2">
             <span className="text-3xl sm:text-4xl font-bold font-mono text-primary tracking-widest select-all">
               {formattedCode}
             </span>
@@ -124,7 +124,7 @@ export function TOTPDashboard({ data }: TOTPDashboardProps) {
 
       {/* 4 Stat Metric Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Card className="border-border/60 bg-card/60 backdrop-blur-sm">
+        <Card className="border-border/60 bg-card backdrop-blur-none">
           <CardContent className="p-3 sm:p-4">
             <div className="flex items-center justify-between text-muted-foreground mb-1">
               <span className="text-xs font-medium">Time Window</span>
@@ -139,7 +139,7 @@ export function TOTPDashboard({ data }: TOTPDashboardProps) {
           </CardContent>
         </Card>
 
-        <Card className="border-border/60 bg-card/60 backdrop-blur-sm">
+        <Card className="border-border/60 bg-card backdrop-blur-none">
           <CardContent className="p-3 sm:p-4">
             <div className="flex items-center justify-between text-muted-foreground mb-1">
               <span className="text-xs font-medium">HMAC Algorithm</span>
@@ -154,7 +154,7 @@ export function TOTPDashboard({ data }: TOTPDashboardProps) {
           </CardContent>
         </Card>
 
-        <Card className="border-border/60 bg-card/60 backdrop-blur-sm">
+        <Card className="border-border/60 bg-card backdrop-blur-none">
           <CardContent className="p-3 sm:p-4">
             <div className="flex items-center justify-between text-muted-foreground mb-1">
               <span className="text-xs font-medium">Time Counter (T)</span>
@@ -169,7 +169,7 @@ export function TOTPDashboard({ data }: TOTPDashboardProps) {
           </CardContent>
         </Card>
 
-        <Card className="border-border/60 bg-card/60 backdrop-blur-sm">
+        <Card className="border-border/60 bg-card backdrop-blur-none">
           <CardContent className="p-3 sm:p-4">
             <div className="flex items-center justify-between text-muted-foreground mb-1">
               <span className="text-xs font-medium">Secret Key Strength</span>
@@ -186,7 +186,7 @@ export function TOTPDashboard({ data }: TOTPDashboardProps) {
       </div>
 
       {/* Adjacent Clock Drift Windows Matrix (T-1, T, T+1) */}
-      <Card className="border-border/60 bg-card/60 backdrop-blur-sm">
+      <Card className="border-border/60 bg-card backdrop-blur-none">
         <CardHeader className="p-3 sm:p-4 pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center justify-between">
             <span className="flex items-center gap-2">
@@ -206,7 +206,7 @@ export function TOTPDashboard({ data }: TOTPDashboardProps) {
                   className={`p-3 rounded-lg border flex flex-col justify-between gap-2 ${
                     isCurrent
                       ? 'bg-primary/5 border-primary/40 shadow-xs'
-                      : 'bg-background/50 border-border/60'
+                      : 'bg-background border-border/60'
                   }`}
                 >
                   <div className="flex items-center justify-between">
@@ -240,7 +240,7 @@ export function TOTPDashboard({ data }: TOTPDashboardProps) {
       </Card>
 
       {/* Authenticator URI & Secret Card */}
-      <Card className="border-border/60 bg-card/60 backdrop-blur-sm">
+      <Card className="border-border/60 bg-card backdrop-blur-none">
         <CardHeader className="p-3 sm:p-4 pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
             <QrCode className="w-4 h-4 text-primary" />
@@ -248,7 +248,7 @@ export function TOTPDashboard({ data }: TOTPDashboardProps) {
           </CardTitle>
         </CardHeader>
         <CardContent className="p-3 sm:p-4 pt-0 space-y-2.5">
-          <div className="p-2.5 rounded-lg bg-background/60 border border-border/70 flex items-center justify-between gap-2">
+          <div className="p-2.5 rounded-lg bg-background border border-border/70 flex items-center justify-between gap-2">
             <span className="font-mono text-xs text-foreground truncate select-all">
               {otpauthUri}
             </span>
@@ -272,7 +272,7 @@ export function TOTPDashboard({ data }: TOTPDashboardProps) {
             </Button>
           </div>
 
-          <div className="p-2.5 rounded-lg bg-background/50 border border-border/60 flex items-center justify-between text-xs">
+          <div className="p-2.5 rounded-lg bg-background border border-border/60 flex items-center justify-between text-xs">
             <div className="flex items-center gap-2 overflow-hidden">
               <Key className="w-4 h-4 text-primary shrink-0" />
               <div className="truncate font-mono">
@@ -297,7 +297,7 @@ export function TOTPDashboard({ data }: TOTPDashboardProps) {
       </Card>
 
       {/* Code Integration Snippets */}
-      <Card className="border-border/60 bg-card/60 backdrop-blur-sm">
+      <Card className="border-border/60 bg-card backdrop-blur-none">
         <CardHeader className="p-3 sm:p-4 pb-2">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
@@ -323,7 +323,7 @@ export function TOTPDashboard({ data }: TOTPDashboardProps) {
           </div>
         </CardHeader>
         <CardContent className="p-3 sm:p-4 pt-0">
-          <div className="relative p-3 rounded-lg bg-background/60 border border-border/80 font-mono text-xs overflow-x-auto">
+          <div className="relative p-3 rounded-lg bg-background border border-border/80 font-mono text-xs overflow-x-auto">
             <div className="flex items-center justify-between mb-2">
               <span className="text-[11px] text-muted-foreground uppercase">
                 {activeSnippetTab === 'typescript' && 'Node.js / TypeScript (`otplib`)'}

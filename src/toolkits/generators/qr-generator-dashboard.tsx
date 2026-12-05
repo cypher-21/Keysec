@@ -117,11 +117,11 @@ export function QRCodeDashboard({ data }: QRCodeDashboardProps) {
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Hero QR Card with Side-by-Side Preview and Controls */}
-      <Card className="border-border/60 bg-card/60 backdrop-blur-md shadow-sm overflow-hidden">
+      <Card className="border-border/60 bg-card backdrop-blur-none shadow-sm overflow-hidden">
         <div className="p-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
           {/* QR Code Visual Canvas */}
           <div className="md:col-span-5 flex flex-col items-center justify-center">
-            <div className="relative group p-4 rounded-xl border border-border/80 bg-background/90 shadow-md flex items-center justify-center max-w-[280px] aspect-square w-full">
+            <div className="relative group p-4 rounded-xl border border-border/80 bg-background shadow-md flex items-center justify-center max-w-[280px] aspect-square w-full">
               <div
                 className="w-full h-full flex items-center justify-center [&>svg]:w-full [&>svg]:h-full [&>svg]:max-w-[240px] [&>svg]:max-h-[240px] [&>svg]:rounded-md"
                 dangerouslySetInnerHTML={{ __html: data.svgMarkup }}
@@ -256,7 +256,7 @@ export function QRCodeDashboard({ data }: QRCodeDashboardProps) {
       {/* 4 Stat Metric Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         {/* Metric 1: Grid Size & Version */}
-        <Card className="border-border/60 bg-card/40 backdrop-blur-xs">
+        <Card className="border-border/60 bg-card backdrop-blur-xs">
           <CardHeader className="p-3.5 pb-1">
             <div className="flex items-center justify-between text-muted-foreground">
               <span className="text-xs font-medium">Matrix Version</span>
@@ -274,7 +274,7 @@ export function QRCodeDashboard({ data }: QRCodeDashboardProps) {
         </Card>
 
         {/* Metric 2: Error Correction */}
-        <Card className="border-border/60 bg-card/40 backdrop-blur-xs">
+        <Card className="border-border/60 bg-card backdrop-blur-xs">
           <CardHeader className="p-3.5 pb-1">
             <div className="flex items-center justify-between text-muted-foreground">
               <span className="text-xs font-medium">Error Correction</span>
@@ -292,7 +292,7 @@ export function QRCodeDashboard({ data }: QRCodeDashboardProps) {
         </Card>
 
         {/* Metric 3: Mask Pattern */}
-        <Card className="border-border/60 bg-card/40 backdrop-blur-xs">
+        <Card className="border-border/60 bg-card backdrop-blur-xs">
           <CardHeader className="p-3.5 pb-1">
             <div className="flex items-center justify-between text-muted-foreground">
               <span className="text-xs font-medium">Mask Pattern</span>
@@ -310,11 +310,11 @@ export function QRCodeDashboard({ data }: QRCodeDashboardProps) {
         </Card>
 
         {/* Metric 4: Module Density */}
-        <Card className="border-border/60 bg-card/40 backdrop-blur-xs">
+        <Card className="border-border/60 bg-card backdrop-blur-xs">
           <CardHeader className="p-3.5 pb-1">
             <div className="flex items-center justify-between text-muted-foreground">
               <span className="text-xs font-medium">Module Density</span>
-              <Activity className="w-4 h-4 text-blue-500" />
+              <Activity className="w-4 h-4 text-primary" />
             </div>
           </CardHeader>
           <CardContent className="p-3.5 pt-0">
@@ -329,7 +329,7 @@ export function QRCodeDashboard({ data }: QRCodeDashboardProps) {
       </div>
 
       {/* Matrix Architecture & Functional Patterns Card */}
-      <Card className="border-border/60 bg-card/40 backdrop-blur-xs">
+      <Card className="border-border/60 bg-card backdrop-blur-xs">
         <CardHeader className="p-4 pb-2">
           <div className="flex items-center justify-between">
             <div>
@@ -392,7 +392,7 @@ export function QRCodeDashboard({ data }: QRCodeDashboardProps) {
       </Card>
 
       {/* Terminal / Plain-Text ASCII Art Card with Copy */}
-      <Card className="border-border/60 bg-card/40 backdrop-blur-xs">
+      <Card className="border-border/60 bg-card backdrop-blur-xs">
         <CardHeader className="p-4 pb-2">
           <div className="flex items-center justify-between">
             <div>

@@ -226,7 +226,7 @@ export function Select({
                             "rounded-lg border border-border shadow-xl",
                             "bg-card text-card-foreground",
                             "ring-1 ring-black/5 dark:ring-white/10",
-                            "backdrop-blur-sm",
+                            "backdrop-blur-none",
                             "scrollbar-thin scrollbar-thumb-muted-foreground/20 scrollbar-track-transparent"
                         )}
                     >

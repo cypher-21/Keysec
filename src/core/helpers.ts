@@ -19,7 +19,7 @@ export const S = (v: unknown, d: string = ''): string =>
  * @param d - Default value if not a number
  */
 export const N = (v: unknown, d: number = 0): number =>
-    typeof v === 'number' ? v : d;
+    typeof v === 'number' && Number.isFinite(v) ? v : d;
 
 /**
  * Safely coerce unknown value to boolean
@@ -43,14 +43,15 @@ export interface WrapToolOptions {
  * @param options - Execution options
  */
 export async function wrapTool(
-    fn: () => string | Promise<string>,
+    fn: () => string | ToolResult | Promise<string | ToolResult>,
     options: WrapToolOptions = {}
 ): Promise<ToolResult> {
     const { timeoutMs = 30000, label = 'Tool execution' } = options;
 
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
         const timeoutPromise = new Promise<never>((_, reject) => {
-            setTimeout(() => reject(new Error(`${label} timed out after ${timeoutMs}ms`)), timeoutMs);
+            timer = setTimeout(() => reject(new Error(`${label} timed out after ${timeoutMs}ms`)), timeoutMs);
         });
 
         const result = await Promise.race([
@@ -58,12 +59,14 @@ export async function wrapTool(
             timeoutPromise,
         ]);
 
-        return { success: true, output: result };
+        return typeof result === 'string' ? { success: true, output: result } : result;
     } catch (error) {
         return {
             success: false,
             error: error instanceof Error ? error.message : String(error),
         };
+    } finally {
+        clearTimeout(timer);
     }
 }
 

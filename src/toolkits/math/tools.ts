@@ -17,6 +17,8 @@ import {
 
 export const mathTools: Tool[] = [
     {
+        primaryInput: 'a', inputKind: 'text',
+        execution: 'worker',
         id: 'big-number-calculator',
         name: 'Big Number Calculator',
         description: 'Perform arithmetic on numbers larger than JavaScript limits',
@@ -47,6 +49,8 @@ export const mathTools: Tool[] = [
         }, { timeoutMs: 2000, label: 'Big Number Calc' }),
     },
     {
+        primaryInput: 'a', inputKind: 'text',
+        execution: 'worker',
         id: 'modular-arithmetic',
         name: 'Modular Arithmetic',
         description: 'Calculate mod, inverse mod, GCD, and LCM',
@@ -75,6 +79,8 @@ export const mathTools: Tool[] = [
         }, { timeoutMs: 2000, label: 'Modular Arithmetic' }),
     },
     {
+        primaryInput: 'p', inputKind: 'text',
+        execution: 'worker',
         id: 'rsa-validator',
         name: 'RSA Parameters Validator',
         description: 'Validate RSA parameters (p, q, n, e) for correctness',
@@ -103,6 +109,8 @@ This key pair is mathematically sound.`;
         }, { timeoutMs: 5000, label: 'RSA Validator' }),
     },
     {
+        primaryInput: 'matrixA', inputKind: 'text',
+        execution: 'worker',
         id: 'matrix-calculator',
         name: 'Matrix Calculator',
         description: 'Matrix operations: add, subtract, multiply, determinant, inverse, transpose, trace, rank',
@@ -151,6 +159,8 @@ This key pair is mathematically sound.`;
         }, { timeoutMs: 5000, label: 'Matrix Calculator' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'boolean-algebra',
         name: 'Boolean Algebra Calculator',
         description: 'Evaluate boolean expressions and generate truth tables',
@@ -165,6 +175,7 @@ This key pair is mathematically sound.`;
     },
     // ==================== PERCENTAGE CALCULATOR ====================
     {
+        execution: 'worker',
         id: 'percentage-calculator',
         name: 'Percentage Calculator',
         description: 'Calculate percentages, increases, decreases, and more',
@@ -235,6 +246,7 @@ This key pair is mathematically sound.`;
     },
     // ==================== UNIT CONVERTER ====================
     {
+        execution: 'worker',
         id: 'unit-converter',
         name: 'Unit Converter',
         description: 'Convert between units of length, weight, temperature, and more',
@@ -352,6 +364,8 @@ This key pair is mathematically sound.`;
     },
     // ==================== NUMBER BASE CONVERTER ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'number-base-converter',
         name: 'Number Base Converter',
         description: 'Convert numbers between binary, octal, decimal, and hexadecimal',
@@ -432,6 +446,8 @@ Bit length: ${binary.length} bits`;
     },
     // ==================== BITWISE CALCULATOR ====================
     {
+        primaryInput: 'a', inputKind: 'text',
+        execution: 'worker',
         id: 'bitwise-calculator',
         name: 'Bitwise Calculator',
         description: 'Perform bitwise operations: AND, OR, XOR, NOT, shifts',
@@ -510,6 +526,8 @@ Bit length: ${binary.length} bits`;
     },
     // ==================== SCIENTIFIC NOTATION ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'scientific-notation',
         name: 'Scientific Notation Converter',
         description: 'Convert between standard numbers and scientific notation',

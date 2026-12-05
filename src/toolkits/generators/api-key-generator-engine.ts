@@ -1,3 +1,4 @@
+import { randomBytes, randomString } from '@/lib/secure-random';
 /**
  * API Key & Secret Token Generator Engine
  * Adheres strictly to zero-emoji policy, industry credential storage guidelines (PCI-DSS / SOC-2),
@@ -61,27 +62,8 @@ export interface ApiKeyResult {
 
 const BASE62_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 
-function getRandomBytes(length: number): Uint8Array {
-  const bytes = new Uint8Array(length);
-  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
-    crypto.getRandomValues(bytes);
-  } else {
-    for (let i = 0; i < length; i++) bytes[i] = Math.floor(Math.random() * 256);
-  }
-  return bytes;
-}
-
-function getRandomBase62(length: number): string {
-  const bytes = getRandomBytes(length * 2);
-  let result = '';
-  for (let i = 0; i < bytes.length && result.length < length; i++) {
-    result += BASE62_CHARS[bytes[i] % 62];
-  }
-  while (result.length < length) {
-    result += BASE62_CHARS[Math.floor(Math.random() * 62)];
-  }
-  return result;
-}
+const getRandomBytes = randomBytes;
+const getRandomBase62 = (length: number) => randomString(length, BASE62_CHARS);
 
 function getRandomHex(length: number): string {
   const byteCount = Math.ceil(length / 2);

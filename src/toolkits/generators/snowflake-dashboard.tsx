@@ -58,7 +58,7 @@ export function SnowflakeDashboard({ data }: SnowflakeDashboardProps) {
       {/* ============================================================ */}
       {/* 1. HERO SNOWFLAKE INSPECTOR CARD */}
       {/* ============================================================ */}
-      <Card className="border-border/50 bg-card/60 backdrop-blur-sm shadow-md overflow-hidden">
+      <Card className="border-border/50 bg-card backdrop-blur-none shadow-md overflow-hidden">
         <CardContent className="p-6 space-y-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-start gap-4">
@@ -134,7 +134,7 @@ export function SnowflakeDashboard({ data }: SnowflakeDashboardProps) {
               </span>
             </div>
 
-            <div className="p-3.5 rounded-lg bg-background/50 border border-border/40 space-y-3">
+            <div className="p-3.5 rounded-lg bg-background border border-border/40 space-y-3">
               {/* Colored Segments Ribbon */}
               <div className="flex items-center gap-1 font-mono text-[11px] sm:text-xs font-semibold overflow-x-auto pb-1">
                 {/* Sign bit */}
@@ -165,7 +165,7 @@ export function SnowflakeDashboard({ data }: SnowflakeDashboardProps) {
                 </div>
                 {/* Worker 5 bits */}
                 <div
-                  className="px-2 py-1 rounded bg-cyan-500/15 text-cyan-400 border border-cyan-500/30 whitespace-nowrap"
+                  className="px-2 py-1 rounded bg-primary/15 text-primary border border-primary/30 whitespace-nowrap"
                   title={`Worker [16..12]: ID ${decomp.extractedWorkerId}`}
                 >
                   <span className="opacity-70 text-[9px] block">Worker (5b)</span>
@@ -173,7 +173,7 @@ export function SnowflakeDashboard({ data }: SnowflakeDashboardProps) {
                 </div>
                 {/* Sequence 12 bits */}
                 <div
-                  className="px-2 py-1 rounded bg-purple-500/15 text-purple-400 border border-purple-500/30 whitespace-nowrap"
+                  className="px-2 py-1 rounded bg-primary/15 text-primary border border-primary/30 whitespace-nowrap"
                   title={`Sequence [11..0]: #${decomp.extractedSequence}`}
                 >
                   <span className="opacity-70 text-[9px] block">Seq (12b)</span>
@@ -197,13 +197,13 @@ export function SnowflakeDashboard({ data }: SnowflakeDashboardProps) {
                 </div>
                 <div className="p-2 rounded bg-muted/20 border border-border/30">
                   <div className="text-[10px] text-muted-foreground uppercase font-medium">Worker Node</div>
-                  <div className="font-mono font-semibold text-cyan-400 text-xs mt-0.5">
+                  <div className="font-mono font-semibold text-primary text-xs mt-0.5">
                     Worker #{decomp.extractedWorkerId} <span className="text-[10px] text-muted-foreground">({decomp.workerBits})</span>
                   </div>
                 </div>
                 <div className="p-2 rounded bg-muted/20 border border-border/30">
                   <div className="text-[10px] text-muted-foreground uppercase font-medium">Sequence Counter</div>
-                  <div className="font-mono font-semibold text-purple-400 text-xs mt-0.5">
+                  <div className="font-mono font-semibold text-primary text-xs mt-0.5">
                     #{decomp.extractedSequence} / 4095
                   </div>
                 </div>
@@ -217,7 +217,7 @@ export function SnowflakeDashboard({ data }: SnowflakeDashboardProps) {
       {/* 2. FOUR QUICK STAT METRIC CARDS */}
       {/* ============================================================ */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <Card className="border-border/50 bg-card/60 backdrop-blur-sm p-4 space-y-1">
+        <Card className="border-border/50 bg-card backdrop-blur-none p-4 space-y-1">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-[11px] font-medium uppercase tracking-wider">Extracted Date</span>
             <Clock className="w-3.5 h-3.5 text-primary" />
@@ -230,12 +230,12 @@ export function SnowflakeDashboard({ data }: SnowflakeDashboardProps) {
           </div>
         </Card>
 
-        <Card className="border-border/50 bg-card/60 backdrop-blur-sm p-4 space-y-1">
+        <Card className="border-border/50 bg-card backdrop-blur-none p-4 space-y-1">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-[11px] font-medium uppercase tracking-wider">Node Cluster</span>
-            <Server className="w-3.5 h-3.5 text-cyan-400" />
+            <Server className="w-3.5 h-3.5 text-primary" />
           </div>
-          <div className="text-2xl font-bold font-mono text-cyan-400">
+          <div className="text-2xl font-bold font-mono text-primary">
             {data.datacenterId}:{data.workerId}
           </div>
           <div className="text-[11px] text-muted-foreground">
@@ -243,12 +243,12 @@ export function SnowflakeDashboard({ data }: SnowflakeDashboardProps) {
           </div>
         </Card>
 
-        <Card className="border-border/50 bg-card/60 backdrop-blur-sm p-4 space-y-1">
+        <Card className="border-border/50 bg-card backdrop-blur-none p-4 space-y-1">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-[11px] font-medium uppercase tracking-wider">Sequence</span>
-            <Layers className="w-3.5 h-3.5 text-purple-400" />
+            <Layers className="w-3.5 h-3.5 text-primary" />
           </div>
-          <div className="text-2xl font-bold font-mono text-purple-400">
+          <div className="text-2xl font-bold font-mono text-primary">
             #{decomp.extractedSequence}
           </div>
           <div className="text-[11px] text-muted-foreground">
@@ -256,7 +256,7 @@ export function SnowflakeDashboard({ data }: SnowflakeDashboardProps) {
           </div>
         </Card>
 
-        <Card className="border-border/50 bg-card/60 backdrop-blur-sm p-4 space-y-1">
+        <Card className="border-border/50 bg-card backdrop-blur-none p-4 space-y-1">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-[11px] font-medium uppercase tracking-wider">Peak Rate</span>
             <HardDrive className="w-3.5 h-3.5 text-emerald-400" />
@@ -274,7 +274,7 @@ export function SnowflakeDashboard({ data }: SnowflakeDashboardProps) {
       {/* 3. BATCH RESULTS LIST (WHEN COUNT > 1) */}
       {/* ============================================================ */}
       {data.count > 1 && (
-        <Card className="border-border/50 bg-card/60 backdrop-blur-sm overflow-hidden shadow-sm">
+        <Card className="border-border/50 bg-card backdrop-blur-none overflow-hidden shadow-sm">
           <CardHeader className="p-4 pb-3 border-b border-border/30 flex flex-row items-center justify-between">
             <CardTitle className="text-sm font-semibold flex items-center gap-2 text-foreground">
               <span>Generated Batch</span>
@@ -350,7 +350,7 @@ export function SnowflakeDashboard({ data }: SnowflakeDashboardProps) {
       {/* ============================================================ */}
       {/* 4. DEVELOPER CODE INTEGRATION SNIPPETS */}
       {/* ============================================================ */}
-      <Card className="border-border/50 bg-card/60 backdrop-blur-sm overflow-hidden shadow-sm">
+      <Card className="border-border/50 bg-card backdrop-blur-none overflow-hidden shadow-sm">
         <CardHeader className="p-4 pb-3 border-b border-border/30 flex flex-row items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2">
             <Code2 className="w-4 h-4 text-primary" />

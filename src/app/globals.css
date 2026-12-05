@@ -18,78 +18,105 @@ summary {
   cursor: pointer;
 }
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --radius-xs: 0;
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-2xl: 0;
+  --radius-3xl: 0;
+  --radius-4xl: 0;
+  --shadow-sm: 2px 2px 0 #090908;
+  --shadow-md: 3px 3px 0 #090908;
+  --shadow-lg: 4px 4px 0 #090908;
+  --shadow-xl: 5px 5px 0 #090908;
+  --shadow-2xl: 6px 6px 0 #090908;
+
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-success: hsl(var(--success));
+  --color-success-foreground: hsl(var(--success-foreground));
+  --color-warning: hsl(var(--warning));
+  --color-warning-foreground: hsl(var(--warning-foreground));
+  --color-info: hsl(var(--info));
+  --color-info-foreground: hsl(var(--info-foreground));
+}
+
 @layer base {
   :root {
-    /* Enhanced Light Theme */
-    --background: 0 0% 98%;
-    --foreground: 220 18% 12%;
-    --card: 0 0% 100%;
-    --card-foreground: 220 18% 12%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 220 18% 12%;
-    --primary: 262 84% 58%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 210 40% 96%;
-    --secondary-foreground: 220 18% 12%;
-    --muted: 216 12% 94%;
-    --muted-foreground: 220 9% 46%;
-    --accent: 216 12% 94%;
-    --accent-foreground: 220 18% 12%;
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 220 13% 82%;
-    --input: 220 13% 82%;
-    --ring: 262 84% 58%;
-    --radius: 0.75rem;
+    color-scheme: dark;
+    --background: 30 5% 10%;
+    --foreground: 42 12% 89%;
+    --card: 30 4% 15%;
+    --popover: 30 4% 17%;
+    --primary: 25 61% 62%;
+    --primary-foreground: 24 12% 8%;
+    --secondary: 30 4% 19%;
+    --muted: 30 4% 18%;
+    --muted-foreground: 36 8% 71%;
+    --accent: 30 6% 24%;
+    --destructive: 6 60% 65%;
+    --success: 88 25% 62%;
+    --warning: 39 63% 65%;
+    --info: 34 17% 73%;
+    --border: 30 5% 36%;
+    --input: 30 5% 49%;
+    --success-foreground: var(--primary-foreground);
+    --warning-foreground: var(--primary-foreground);
+    --info-foreground: var(--primary-foreground);
+    --destructive-foreground: var(--primary-foreground);
+    --card-foreground: var(--foreground);
+    --popover-foreground: var(--foreground);
+    --accent-foreground: var(--foreground);
+    --secondary-foreground: var(--foreground);
+    --ring: var(--primary);
+    --radius: 0;
+  }
 
-    /* Custom colors for crypto app */
-    --success: 142 76% 36%;
-    --success-foreground: 0 0% 98%;
-    --warning: 45 93% 47%;
-    --warning-foreground: 0 0% 98%;
-    --info: 217 91% 60%;
-    --info-foreground: 0 0% 98%;
-
-    /* Gradient stops */
-    --gradient-from: 262 84% 58%;
-    --gradient-to: 293 69% 49%;
-    --gradient-via: 276 76% 53%;
+  .light {
+    color-scheme: light;
+    --background: 40 23% 91%;
+    --card: 42 32% 96%;
+    --popover: 42 30% 98%;
+    --foreground: 30 10% 12%;
+    --muted-foreground: 30 8% 34%;
+    --primary: 18 60% 32%;
+    --primary-foreground: 42 40% 97%;
+    --secondary: 39 17% 84%;
+    --muted: 39 16% 86%;
+    --accent: 35 22% 79%;
+    --border: 32 10% 42%;
+    --input: 32 12% 36%;
+    --success: 92 34% 29%;
+    --warning: 31 78% 30%;
+    --destructive: 6 56% 37%;
+    --info: 33 19% 32%;
   }
 
   .dark {
-    /* Enhanced Dark Theme */
-    --background: 224 71% 4%;
-    --foreground: 213 31% 91%;
-    --card: 224 71% 4%;
-    --card-foreground: 213 31% 91%;
-    --popover: 224 71% 4%;
-    --popover-foreground: 213 31% 91%;
-    --primary: 263 70% 50%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 215 27% 17%;
-    --secondary-foreground: 213 31% 91%;
-    --muted: 215 27% 17%;
-    --muted-foreground: 217 10% 65%;
-    --accent: 215 27% 17%;
-    --accent-foreground: 213 31% 91%;
-    --destructive: 0 62% 30%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 215 27% 30%;
-    --input: 215 27% 30%;
-    --ring: 263 70% 50%;
-
-    /* Custom dark colors */
-    --success: 142 76% 36%;
-    --success-foreground: 0 0% 98%;
-    --warning: 45 93% 47%;
-    --warning-foreground: 0 0% 98%;
-    --info: 217 91% 60%;
-    --info-foreground: 0 0% 98%;
-
-    /* Dark gradient stops */
-    --gradient-from: 263 70% 50%;
-    --gradient-to: 293 69% 49%;
-    --gradient-via: 276 76% 53%;
+    --background: 30 4% 5%;
+    --card: 30 4% 11%;
+    --popover: 30 4% 14%;
   }
 }
 
@@ -101,7 +128,7 @@ summary {
   /* Note: scroll-behavior is set via data-scroll-behavior="smooth" on html element for Next.js compatibility */
 
   body {
-    background: linear-gradient(135deg, hsl(var(--background)) 0%, hsl(var(--muted)) 100%);
+    background: hsl(var(--background));
     color: hsl(var(--foreground));
     font-feature-settings: "rlig" 1, "calt" 1;
     line-height: 1.6;
@@ -177,53 +204,10 @@ summary {
 }
 
 /* Enhanced Custom Components */
-.glass-card {
-  background: hsl(var(--card) / 0.8);
-  backdrop-filter: blur(20px);
-  border: 1px solid hsl(var(--border) / 0.2);
-  box-shadow: 0 8px 32px hsl(var(--foreground) / 0.1);
-}
-
-.gradient-border {
-  position: relative;
+.workbench-panel {
   background: hsl(var(--card));
-  border-radius: var(--radius);
-}
-
-.gradient-border::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  padding: 1px;
-  background: linear-gradient(135deg, hsl(var(--gradient-from)), hsl(var(--gradient-via)), hsl(var(--gradient-to)));
-  border-radius: inherit;
-  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  mask-composite: xor;
-  -webkit-mask-composite: xor;
-}
-
-.text-gradient,
-.text-gradient:hover,
-.text-gradient:focus,
-.text-gradient:active,
-.text-gradient:visited {
-  background: linear-gradient(135deg, hsl(var(--gradient-from)), hsl(var(--gradient-via)), hsl(var(--gradient-to)));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  /* Safari/Chromium */
-  color: transparent;
-  /* Firefox */
-  text-decoration: none;
-}
-
-.hover-lift {
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.hover-lift:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 25px hsl(var(--foreground) / 0.15);
+  border: 2px solid hsl(var(--border));
+  box-shadow: 3px 3px 0 #090908;
 }
 
 .neo-brutalism {
@@ -341,27 +325,7 @@ summary {
   }
 }
 
-@keyframes shimmer {
-  0% {
-    background-position: -200% 0;
-  }
 
-  100% {
-    background-position: 200% 0;
-  }
-}
-
-@keyframes glow {
-
-  0%,
-  100% {
-    box-shadow: 0 0 20px hsl(var(--primary) / 0.1);
-  }
-
-  50% {
-    box-shadow: 0 0 30px hsl(var(--primary) / 0.2), 0 0 40px hsl(var(--primary) / 0.1);
-  }
-}
 
 .animate-fade-in {
   animation: fadeIn 0.4s ease-out;
@@ -379,15 +343,7 @@ summary {
   animation: scaleIn 0.3s ease-out;
 }
 
-.animate-shimmer {
-  background: linear-gradient(90deg, transparent, hsl(var(--muted)), transparent);
-  background-size: 200% 100%;
-  animation: shimmer 2s infinite;
-}
 
-.animate-glow {
-  animation: glow 2s ease-in-out infinite;
-}
 
 /* Enhanced Mobile Optimizations */
 @media (max-width: 1024px) {
@@ -495,7 +451,6 @@ summary {
 .resizable-divider:active .resizable-divider-handle {
   background: hsl(var(--primary));
   height: 48px;
-  box-shadow: 0 0 10px hsl(var(--primary) / 0.6);
 }
 
 /* Mobile: stack vertically, hide divider */

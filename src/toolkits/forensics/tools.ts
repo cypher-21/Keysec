@@ -31,6 +31,7 @@ const getFile = (input: unknown): FileInfo => {
 
 export const forensicsTools: Tool[] = [
     {
+        execution: 'worker',
         id: 'hex-editor',
         name: 'Hex Editor & Viewer',
         description: 'Interactive high-performance hex editor and viewer with zero-lag chunked rendering, search, byte inspector, and binary file export',
@@ -42,6 +43,7 @@ export const forensicsTools: Tool[] = [
         execute: async () => ({ success: true, output: '' }),
     },
     {
+        execution: 'worker',
         id: 'magic-bytes-detector',
         name: 'Magic Bytes Detector',
         description: 'Identify file type by checking magic byte signatures',
@@ -49,7 +51,7 @@ export const forensicsTools: Tool[] = [
         keywords: ['magic', 'bytes', 'file', 'type', 'signature', 'forensics'],
         recipeCompatible: false,
         inputs: [
-            { name: 'file', type: 'file', label: 'File to analyze', required: true, maxSize: 50 * 1024 * 1024 },
+            { fileMode: 'buffer', name: 'file', type: 'file', label: 'File to analyze', required: true, maxSize: 50 * 1024 * 1024 },
         ],
         execute: async (inputs) => {
             return wrapTool(() => {
@@ -67,6 +69,7 @@ export const forensicsTools: Tool[] = [
         },
     },
     {
+        execution: 'worker',
         id: 'strings-extractor',
         name: 'Strings Extractor',
         description: 'Extract readable ASCII/Unicode strings from binary files',
@@ -74,7 +77,7 @@ export const forensicsTools: Tool[] = [
         keywords: ['strings', 'extract', 'ascii', 'text', 'binary', 'forensics'],
         recipeCompatible: false,
         inputs: [
-            { name: 'file', type: 'file', label: 'Binary file', required: true, maxSize: 20 * 1024 * 1024 },
+            { fileMode: 'buffer', name: 'file', type: 'file', label: 'Binary file', required: true, maxSize: 20 * 1024 * 1024 },
             { name: 'minLength', type: 'number', label: 'Minimum string length', defaultValue: 4, min: 1, max: 100, validation: { min: 1, max: 100, type: 'number' } },
             { name: 'maxStrings', type: 'number', label: 'Max strings to show', defaultValue: 1000, min: 10, max: 10000, validation: { min: 10, max: 10000, type: 'number' } },
             {
@@ -107,6 +110,7 @@ export const forensicsTools: Tool[] = [
         },
     },
     {
+        execution: 'worker',
         id: 'file-hash-calculator',
         name: 'File Hash Calculator',
         description: 'Compute cryptographic hashes (MD5, SHA-1, SHA-256, etc.) for uploaded files',
@@ -115,7 +119,7 @@ export const forensicsTools: Tool[] = [
         heavy: true,
         recipeCompatible: false,
         inputs: [
-            { name: 'file', type: 'file', label: 'File to hash', required: true, maxSize: 100 * 1024 * 1024 },
+            { fileMode: 'buffer', name: 'file', type: 'file', label: 'File to hash', required: true, maxSize: 100 * 1024 * 1024 },
         ],
         execute: async (inputs) => {
             return wrapTool(async () => {
@@ -146,6 +150,7 @@ export const forensicsTools: Tool[] = [
         },
     },
     {
+        execution: 'worker',
         id: 'entropy-visualizer',
         name: 'Entropy Heatmap Visualizer',
         description: 'Show entropy distribution to detect compressed/encrypted regions',
@@ -154,7 +159,7 @@ export const forensicsTools: Tool[] = [
         keywords: ['entropy', 'heatmap', 'compression', 'encryption', 'analysis'],
         recipeCompatible: false,
         inputs: [
-            { name: 'file', type: 'file', label: 'File to analyze', required: true, maxSize: 10 * 1024 * 1024 },
+            { fileMode: 'buffer', name: 'file', type: 'file', label: 'File to analyze', required: true, maxSize: 10 * 1024 * 1024 },
             { name: 'chunkSize', type: 'number', label: 'Chunk size (bytes)', defaultValue: 256, min: 64, max: 4096, validation: { min: 64, max: 4096, type: 'number' } },
         ],
         execute: async (inputs) => {
@@ -187,6 +192,7 @@ export const forensicsTools: Tool[] = [
         },
     },
     {
+        execution: 'worker',
         id: 'pe-parser',
         name: 'PE File Parser',
         description: 'Parse Windows Portable Executable (PE) structure and headers',
@@ -194,7 +200,7 @@ export const forensicsTools: Tool[] = [
         keywords: ['pe', 'exe', 'dll', 'windows', 'executable', 'portable'],
         recipeCompatible: false,
         inputs: [
-            { name: 'file', type: 'file', label: 'PE file (.exe, .dll)', required: true, accept: '.exe,.dll', maxSize: 50 * 1024 * 1024 },
+            { fileMode: 'buffer', name: 'file', type: 'file', label: 'PE file (.exe, .dll)', required: true, accept: '.exe,.dll', maxSize: 50 * 1024 * 1024 },
         ],
         execute: async (inputs) => {
             return wrapTool(() => {
@@ -205,6 +211,7 @@ export const forensicsTools: Tool[] = [
         },
     },
     {
+        execution: 'worker',
         id: 'elf-parser',
         name: 'ELF File Parser',
         description: 'Parse Linux ELF (Executable and Linkable Format) headers',
@@ -212,7 +219,7 @@ export const forensicsTools: Tool[] = [
         keywords: ['elf', 'linux', 'executable', 'binary', 'unix'],
         recipeCompatible: false,
         inputs: [
-            { name: 'file', type: 'file', label: 'ELF file', required: true, maxSize: 50 * 1024 * 1024 },
+            { fileMode: 'buffer', name: 'file', type: 'file', label: 'ELF file', required: true, maxSize: 50 * 1024 * 1024 },
         ],
         execute: async (inputs) => {
             return wrapTool(() => {
@@ -223,6 +230,7 @@ export const forensicsTools: Tool[] = [
         },
     },
     {
+        execution: 'worker',
         id: 'macho-parser',
         name: 'Mach-O Parser',
         description: 'Parse macOS Mach-O executable headers and architecture',
@@ -230,7 +238,7 @@ export const forensicsTools: Tool[] = [
         keywords: ['macho', 'mach-o', 'macos', 'executable', 'darwin'],
         recipeCompatible: false,
         inputs: [
-            { name: 'file', type: 'file', label: 'Mach-O file', required: true, maxSize: 50 * 1024 * 1024 },
+            { fileMode: 'buffer', name: 'file', type: 'file', label: 'Mach-O file', required: true, maxSize: 50 * 1024 * 1024 },
         ],
         execute: async (inputs) => {
             return wrapTool(() => {
@@ -241,6 +249,7 @@ export const forensicsTools: Tool[] = [
         },
     },
     {
+        execution: 'worker',
         id: 'exif-extractor',
         name: 'EXIF Metadata Extractor',
         description: 'Extract camera, GPS, and timestamp metadata from images (JPEG, PNG, WEBP)',
@@ -248,7 +257,7 @@ export const forensicsTools: Tool[] = [
         keywords: ['exif', 'metadata', 'image', 'photo', 'gps', 'camera'],
         recipeCompatible: false,
         inputs: [
-            { name: 'file', type: 'file', label: 'Image file', required: true, accept: 'image/*', maxSize: 20 * 1024 * 1024 },
+            { fileMode: 'buffer', name: 'file', type: 'file', label: 'Image file', required: true, accept: 'image/*', maxSize: 20 * 1024 * 1024 },
         ],
         execute: async (inputs) => {
             return wrapTool(() => {
@@ -259,6 +268,7 @@ export const forensicsTools: Tool[] = [
         },
     },
     {
+        execution: 'main',
         id: 'exif-remover',
         name: 'EXIF Metadata Remover',
         description: 'Strip metadata from images for privacy (re-encodes image)',
@@ -266,7 +276,7 @@ export const forensicsTools: Tool[] = [
         keywords: ['exif', 'metadata', 'remove', 'privacy', 'strip', 'image'],
         recipeCompatible: false,
         inputs: [
-            { name: 'file', type: 'file', label: 'Image file', required: true, accept: 'image/*', maxSize: 20 * 1024 * 1024 },
+            { fileMode: 'buffer', name: 'file', type: 'file', label: 'Image file', required: true, accept: 'image/*', maxSize: 20 * 1024 * 1024 },
         ],
         execute: async (inputs) => {
             try {
@@ -328,6 +338,7 @@ export const forensicsTools: Tool[] = [
         },
     },
     {
+        execution: 'main',
         id: 'qr-reader',
         name: 'QR Code Reader',
         description: 'Scan and decode QR codes from uploaded images (cross-browser compatible)',
@@ -335,7 +346,7 @@ export const forensicsTools: Tool[] = [
         keywords: ['qr', 'code', 'scan', 'decode', 'reader', 'barcode'],
         recipeCompatible: false,
         inputs: [
-            { name: 'file', type: 'file', label: 'Image with QR code', required: true, accept: 'image/*', maxSize: 10 * 1024 * 1024 },
+            { fileMode: 'buffer', name: 'file', type: 'file', label: 'Image with QR code', required: true, accept: 'image/*', maxSize: 10 * 1024 * 1024 },
         ],
         execute: async (inputs) => {
             return wrapTool(async () => {
@@ -424,6 +435,7 @@ export const forensicsTools: Tool[] = [
         },
     },
     {
+        execution: 'main',
         id: 'barcode-reader',
         name: 'Barcode Reader',
         description: 'Decode barcodes (Code128, EAN, UPC, QR, etc.) from images (cross-browser compatible)',
@@ -431,7 +443,7 @@ export const forensicsTools: Tool[] = [
         keywords: ['barcode', 'code128', 'ean', 'upc', 'scan', 'decode'],
         recipeCompatible: false,
         inputs: [
-            { name: 'file', type: 'file', label: 'Image with barcode', required: true, accept: 'image/*', maxSize: 10 * 1024 * 1024 },
+            { fileMode: 'buffer', name: 'file', type: 'file', label: 'Image with barcode', required: true, accept: 'image/*', maxSize: 10 * 1024 * 1024 },
         ],
         execute: async (inputs) => {
             return wrapTool(async () => {
@@ -512,6 +524,7 @@ export const forensicsTools: Tool[] = [
         },
     },
     {
+        execution: 'main',
         id: 'image-to-ascii',
         name: 'Image to ASCII Art',
         description: 'Convert uploaded images into ASCII art using brightness mapping',
@@ -519,7 +532,7 @@ export const forensicsTools: Tool[] = [
         keywords: ['ascii', 'art', 'image', 'convert', 'text'],
         recipeCompatible: false,
         inputs: [
-            { name: 'file', type: 'file', label: 'Image file', required: true, accept: 'image/*', maxSize: 5 * 1024 * 1024 },
+            { fileMode: 'buffer', name: 'file', type: 'file', label: 'Image file', required: true, accept: 'image/*', maxSize: 5 * 1024 * 1024 },
             { name: 'width', type: 'number', label: 'ASCII width (chars)', defaultValue: 80, min: 20, max: 200, validation: { min: 20, max: 200, type: 'number' } },
         ],
         execute: async (inputs) => {
@@ -572,6 +585,8 @@ export const forensicsTools: Tool[] = [
         },
     },
     {
+        primaryInput: 'hexInput', inputKind: 'text',
+        execution: 'worker',
         id: 'file-signature-lookup',
         name: 'File Signature Lookup',
         description: 'Look up file type magic bytes (hex signatures) or identify file type from hex input',

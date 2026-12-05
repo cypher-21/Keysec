@@ -21,7 +21,10 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const viewport: Viewport = {
-  themeColor: "#7c3aed",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#EDEAE3" },
+    { media: "(prefers-color-scheme: dark)", color: "#0D0D0C" },
+  ],
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
@@ -29,10 +32,10 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: {
-    default: "KeySec - Next-Generation Cryptographic Toolkit",
+    default: "KeySec - Cryptography & Developer Toolkit",
     template: "%s | KeySec"
   },
-  description: "Professional-grade cryptographic operations, encoding transformations, and security analysis tools. Featuring client-side processing, real-time operations, and a modern interface for developers and security researchers.",
+  description: "Cryptographic operations, encoding transformations, and security analysis tools. Featuring client-side processing, real-time operations, and a modern interface for developers and security researchers.",
   keywords: [
     // Brand
     "keysec", "key sec", "keysec.in", "keysec toolkit",
@@ -71,7 +74,7 @@ export const metadata: Metadata = {
   },
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://keysec.in'),
   openGraph: {
-    title: "KeySec - Next-Generation Cryptographic Toolkit",
+    title: "KeySec - Cryptography & Developer Toolkit",
     description: "Professional cryptographic operations and security tools with modern interface and client-side processing.",
     type: "website",
     locale: "en_US",
@@ -87,7 +90,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "KeySec - Next-Generation Cryptographic Toolkit",
+    title: "KeySec - Cryptography & Developer Toolkit",
     description: "Professional cryptographic operations and security tools with modern interface.",
     images: ["/icons/icon-512.png"],
   },
@@ -133,7 +136,7 @@ export default function RootLayout({
           <TopProgressBar />
         </Suspense>
         <ThemeProvider
-          defaultTheme="system"
+          defaultTheme="dark"
           storageKey="keysec-theme"
         >
           <StructuredData />

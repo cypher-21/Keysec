@@ -20,33 +20,33 @@ const TOOL_RELATIONSHIPS: Record<string, string[]> = {
     'url-decode': ['url-encode', 'html-decode'],
 
     // Hash relationships
-    'md5-hash': ['sha1-hash', 'sha256-hash', 'sha512-hash'],
-    'sha1-hash': ['md5-hash', 'sha256-hash', 'sha512-hash'],
-    'sha256-hash': ['sha1-hash', 'sha512-hash', 'md5-hash'],
+    'md5': ['sha1', 'sha256', 'sha512'],
+    'sha1': ['md5', 'sha256', 'sha512'],
+    'sha256': ['sha1', 'sha512', 'md5'],
 
     // Cipher relationships
-    'caesar-cipher': ['rot13', 'vigenere-cipher', 'atbash-cipher'],
-    'rot13': ['caesar-cipher', 'rot47'],
-    'xor-cipher': ['hex-decode', 'binary-decode'],
+    'caesar': ['rot13', 'vigenere-encrypt', 'atbash'],
+    'rot13': ['caesar', 'rot47'],
+    'xor': ['hex-decode', 'binary-decode'],
 
     // JSON relationships
-    'json-beautify': ['json-minify', 'json-escape', 'json-to-yaml'],
-    'json-minify': ['json-beautify', 'json-escape'],
+    'json-formatter': ['code-minifier', 'json-escape', 'json-to-yaml'],
+    'code-minifier': ['json-formatter', 'json-escape'],
 
     // Text relationships
-    'text-reverse': ['text-uppercase', 'text-lowercase'],
-    'text-uppercase': ['text-lowercase', 'text-reverse'],
+    'text-reverse': ['case-converter', 'reverse-lines'],
+    'case-converter': ['text-reverse', 'reverse-lines'],
 };
 
 /**
  * Common workflow sequences
  */
 const COMMON_WORKFLOWS: { trigger: string; nextTools: string[] }[] = [
-    { trigger: 'base64-decode', nextTools: ['json-beautify', 'hex-decode', 'text-reverse'] },
-    { trigger: 'hex-decode', nextTools: ['base64-decode', 'xor-cipher', 'binary-decode'] },
-    { trigger: 'json-beautify', nextTools: ['json-minify', 'base64-decode', 'url-decode'] },
-    { trigger: 'jwt-decode', nextTools: ['json-beautify', 'base64-decode'] },
-    { trigger: 'url-decode', nextTools: ['json-beautify', 'base64-decode', 'html-decode'] },
+    { trigger: 'base64-decode', nextTools: ['json-formatter', 'hex-decode', 'text-reverse'] },
+    { trigger: 'hex-decode', nextTools: ['base64-decode', 'xor', 'binary-decode'] },
+    { trigger: 'json-formatter', nextTools: ['code-minifier', 'base64-decode', 'url-decode'] },
+    { trigger: 'jwt-decode', nextTools: ['json-formatter', 'base64-decode'] },
+    { trigger: 'url-decode', nextTools: ['json-formatter', 'base64-decode', 'html-decode'] },
 ];
 
 /**
@@ -181,10 +181,8 @@ export class SmartSuggestions {
             'hex-decode': 'hex-encode',
             'url-encode': 'url-decode',
             'url-decode': 'url-encode',
-            'json-beautify': 'json-minify',
-            'json-minify': 'json-beautify',
-            'text-uppercase': 'text-lowercase',
-            'text-lowercase': 'text-uppercase',
+            'json-formatter': 'code-minifier',
+            'code-minifier': 'json-formatter',
             'gzip': 'gunzip',
             'gunzip': 'gzip',
         };

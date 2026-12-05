@@ -15,6 +15,7 @@ const hexValidation = { maxLength: 9, pattern: hexPattern, message: 'Invalid HEX
 export const colorTools: Tool[] = [
     // ==================== HEX TO RGB ====================
     {
+        execution: 'worker',
         id: 'hex-to-rgb',
         name: 'HEX to RGB',
         description: 'Convert HEX color to RGB format',
@@ -32,6 +33,7 @@ export const colorTools: Tool[] = [
 
     // ==================== RGB TO HEX ====================
     {
+        execution: 'worker',
         id: 'rgb-to-hex',
         name: 'RGB to HEX',
         description: 'Convert RGB color to HEX format',
@@ -50,6 +52,7 @@ export const colorTools: Tool[] = [
 
     // ==================== HEX TO HSL ====================
     {
+        execution: 'worker',
         id: 'hex-to-hsl',
         name: 'HEX to HSL',
         description: 'Convert HEX color to HSL format',
@@ -68,6 +71,7 @@ export const colorTools: Tool[] = [
 
     // ==================== HSL TO HEX ====================
     {
+        execution: 'worker',
         id: 'hsl-to-hex',
         name: 'HSL to HEX',
         description: 'Convert HSL color to HEX format',
@@ -87,6 +91,7 @@ export const colorTools: Tool[] = [
 
     // ==================== RGB TO CMYK ====================
     {
+        execution: 'worker',
         id: 'rgb-to-cmyk',
         name: 'RGB to CMYK',
         description: 'Convert RGB color to CMYK format (print design)',
@@ -106,6 +111,7 @@ export const colorTools: Tool[] = [
 
     // ==================== CMYK TO RGB ====================
     {
+        execution: 'worker',
         id: 'cmyk-to-rgb',
         name: 'CMYK to RGB',
         description: 'Convert CMYK color to RGB format',
@@ -126,6 +132,7 @@ export const colorTools: Tool[] = [
 
     // ==================== WCAG CONTRAST ====================
     {
+        execution: 'worker',
         id: 'wcag-contrast',
         name: 'WCAG Contrast Checker',
         description: 'Check color contrast for accessibility (WCAG 2.0)',
@@ -144,6 +151,7 @@ export const colorTools: Tool[] = [
 
     // ==================== LIGHTEN/DARKEN ====================
     {
+        execution: 'worker',
         id: 'color-adjust-lightness',
         name: 'Lighten/Darken Color',
         description: 'Adjust color brightness by percentage',
@@ -164,6 +172,7 @@ export const colorTools: Tool[] = [
 
     // ==================== COLOR BLENDER ====================
     {
+        execution: 'worker',
         id: 'color-blender',
         name: 'Color Blender',
         description: 'Blend two colors together at a specified ratio',
@@ -186,6 +195,7 @@ export const colorTools: Tool[] = [
 
     // ==================== COMPLEMENTARY COLOR ====================
     {
+        execution: 'worker',
         id: 'color-complementary',
         name: 'Complementary Color',
         description: 'Get the complementary (opposite) color on the color wheel',
@@ -204,6 +214,7 @@ export const colorTools: Tool[] = [
 
     // ==================== COLOR PALETTE GENERATOR ====================
     {
+        execution: 'worker',
         id: 'color-palette',
         name: 'Color Palette Generator',
         description: 'Generate harmonious color palettes (triadic, analogous, shades, tints)',

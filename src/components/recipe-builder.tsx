@@ -668,10 +668,18 @@ export function RecipeBuilder({
                 )}
                 <div className="flex items-center gap-2 px-2 py-1 rounded-lg border border-border/60 bg-muted/30 flex-shrink-0">
                   <span className="text-xs font-medium">Auto</span>
-                  <div className="inline-flex items-center rounded-full border border-border overflow-hidden">
-                    <button type="button" className={cn("px-2 py-0.5 text-xs font-medium transition-colors", !autoBake ? "bg-emerald-600/15 text-emerald-600" : "text-muted-foreground hover:bg-muted/50")} onClick={() => setAutoBakeMode(false)}>OFF</button>
-                    <button type="button" className={cn("px-2 py-0.5 text-xs font-medium transition-colors", autoBake ? "bg-emerald-600/15 text-emerald-600" : "text-muted-foreground hover:bg-muted/50")} onClick={() => setAutoBakeMode(true)}>ON</button>
-                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-label="Automatically run recipe"
+                    aria-checked={autoBake}
+                    onClick={() => setAutoBakeMode(!autoBake)}
+                    className={cn("relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 transition-colors",
+                      autoBake ? "border-primary bg-primary" : "border-input bg-muted")}
+                  >
+                    <span aria-hidden="true" className={cn("absolute left-0.5 size-4 rounded-full motion-safe:transition-transform",
+                      autoBake ? "translate-x-5 bg-primary-foreground" : "translate-x-0 bg-muted-foreground")} />
+                  </button>
                 </div>
                 <Button variant="outline" size="sm" onClick={saveRecipe} title="Save" className="border-border/60 flex-shrink-0"><Save className="h-4 w-4" /></Button>
                 <Button variant="outline" size="sm" onClick={exportRecipe} title="Export" className="border-border/60 flex-shrink-0"><Download className="h-4 w-4" /></Button>
@@ -814,7 +822,7 @@ export function RecipeBuilder({
                           <Search className="h-4 w-4 text-primary" />
                           <span>Results ({filteredRecipeTools.allFiltered.length})</span>
                         </div>
-                        <div className="flex flex-col rounded-lg border border-border/40 bg-card/20 overflow-hidden">
+                        <div className="flex flex-col rounded-lg border border-border/40 bg-card overflow-hidden">
                           {filteredRecipeTools.allFiltered.map((tool) => (
                             <div
                               key={`search-${tool.id}`}
@@ -861,7 +869,7 @@ export function RecipeBuilder({
                     <button
                       onClick={() => toggleCategory('favorites')}
                       className={cn(
-                        "w-full flex items-center justify-between px-3 py-2.5 text-left text-sm font-medium rounded-xl transition-all duration-200 border border-border bg-card/50",
+                        "w-full flex items-center justify-between px-3 py-2.5 text-left text-sm font-medium rounded-xl transition-all duration-200 border border-border bg-card",
                         "hover:bg-accent/80 hover:text-accent-foreground hover:border-primary/50",
                         expandedCategories.has('favorites') && "bg-accent/50 text-accent-foreground shadow-sm border-primary/50"
                       )}
@@ -921,7 +929,7 @@ export function RecipeBuilder({
                     <button
                       onClick={() => toggleCategory('recent')}
                       className={cn(
-                        "w-full flex items-center justify-between px-3 py-2.5 text-left text-sm font-medium rounded-xl transition-all duration-200 border border-border bg-card/50",
+                        "w-full flex items-center justify-between px-3 py-2.5 text-left text-sm font-medium rounded-xl transition-all duration-200 border border-border bg-card",
                         "hover:bg-accent/80 hover:text-accent-foreground hover:border-primary/50",
                         expandedCategories.has('recent') && "bg-accent/50 text-accent-foreground shadow-sm border-primary/50"
                       )}
@@ -982,7 +990,7 @@ export function RecipeBuilder({
                       <button
                         onClick={() => toggleCategory(category.id)}
                         className={cn(
-                          "w-full flex items-center justify-between px-3 py-2.5 text-left text-sm font-medium rounded-xl transition-all duration-200 border border-border bg-card/50",
+                          "w-full flex items-center justify-between px-3 py-2.5 text-left text-sm font-medium rounded-xl transition-all duration-200 border border-border bg-card",
                           "hover:bg-accent/80 hover:text-accent-foreground hover:border-primary/50",
                           isExpanded && "bg-accent/50 text-accent-foreground shadow-sm border-primary/50"
                         )}
@@ -1000,7 +1008,7 @@ export function RecipeBuilder({
                       </button>
                       {isExpanded && (
                         <div className="ml-6 mt-2">
-                          <div className="flex flex-col rounded-lg border border-border/40 bg-card/20 overflow-hidden">
+                          <div className="flex flex-col rounded-lg border border-border/40 bg-card overflow-hidden">
                             {filteredTools.map((tool) => (
                               <div
                                 key={`${category.id}-${tool.id}`}
@@ -1047,7 +1055,7 @@ export function RecipeBuilder({
             }}
             title="Drag to resize tools palette"
           >
-            <div className={cn("resizable-divider-handle", isDraggingLeftSplit && "bg-primary shadow-[0_0_10px_hsl(var(--primary)/0.6)]")} />
+            <div className={cn("resizable-divider-handle", isDraggingLeftSplit && "bg-primary")} />
           </div>
 
           {/* CENTER: Recipe Pipeline - order-2 on mobile, resizable on desktop */}
@@ -1247,7 +1255,7 @@ export function RecipeBuilder({
             }}
             title="Drag to resize recipe pipeline"
           >
-            <div className={cn("resizable-divider-handle", isDraggingRightSplit && "bg-primary shadow-[0_0_10px_hsl(var(--primary)/0.6)]")} />
+            <div className={cn("resizable-divider-handle", isDraggingRightSplit && "bg-primary")} />
           </div>
 
           {/* RIGHT: Stacked Input/Output with resizable divider - hidden on mobile (shown above), visible on desktop */}
@@ -1371,7 +1379,7 @@ export function RecipeBuilder({
       {/* Magic Suggestion Modal */}
       {
         showMagicSuggestion && magicResult && (
-          <div className="fixed inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center z-50 animate-in fade-in duration-200" onClick={dismissMagicSuggestion}>
+          <div className="fixed inset-0 bg-background backdrop-blur-none flex items-center justify-center z-50 animate-in fade-in duration-200" onClick={dismissMagicSuggestion}>
             <div className="bg-card border-2 border-border/60 rounded-xl shadow-2xl max-w-lg w-full mx-4 overflow-hidden animate-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
               <div className="p-4 border-b border-border/40 flex items-center gap-3 bg-muted/40">
                 <div className="p-2.5 rounded-lg bg-primary/10 text-primary border border-primary/20">

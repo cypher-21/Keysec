@@ -9,7 +9,10 @@
 export function loadImage(source: File | string): Promise<HTMLImageElement> {
     return new Promise((resolve, reject) => {
         const img = new Image();
-        img.onload = () => resolve(img);
+        img.onload = () => {
+            if (!img.width || !img.height || img.width * img.height > 16_000_000) { reject(new Error('Image must contain 1 to 16 million pixels')); return; }
+            resolve(img);
+        };
         img.onerror = () => reject(new Error('Failed to load image'));
 
         if (source instanceof File) {
@@ -83,6 +86,9 @@ export async function resizeImage(
     }
 
     const canvas = document.createElement('canvas');
+    targetWidth = Math.max(1, targetWidth);
+    targetHeight = Math.max(1, targetHeight);
+    if (targetWidth * targetHeight > 16_000_000) throw new Error('Output exceeds the 16 million pixel limit');
     canvas.width = targetWidth;
     canvas.height = targetHeight;
 
@@ -224,8 +230,8 @@ export async function extractColors(
     const sampleSize = 100;
     const canvas = document.createElement('canvas');
     const scale = Math.min(sampleSize / img.width, sampleSize / img.height, 1);
-    canvas.width = Math.round(img.width * scale);
-    canvas.height = Math.round(img.height * scale);
+    canvas.width = Math.max(1, Math.round(img.width * scale));
+    canvas.height = Math.max(1, Math.round(img.height * scale));
 
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas not supported');
@@ -236,7 +242,7 @@ export async function extractColors(
 
     // Count colors (quantized to reduce unique colors)
     const colorCounts: Map<string, number> = new Map();
-    const quantize = (v: number) => Math.round(v / 32) * 32;
+    const quantize = (v: number) => Math.min(255, Math.round(v / 32) * 32);
 
     for (let i = 0; i < pixels.length; i += 4) {
         const r = quantize(pixels[i]);

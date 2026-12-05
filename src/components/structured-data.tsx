@@ -27,7 +27,7 @@ export function StructuredData() {
         "applicationCategory": "SecurityApplication",
         "operatingSystem": "Any",
         "browserRequirements": "Requires JavaScript",
-        "description": "Next-generation cryptographic toolkit with 280+ tools for hashing, encoding, decoding, encryption, and security analysis. Features Base64, Hex, MD5, SHA256, AES, RSA, JWT decoder, and more.",
+        "description": "Browser tools for hashing, encoding, decoding, encryption, and security analysis. Features Base64, Hex, MD5, SHA256, AES, RSA, JWT decoder, and more.",
         "offers": {
             "@type": "Offer",
             "price": "0",
@@ -64,7 +64,7 @@ export function StructuredData() {
             "price": "0",
             "priceCurrency": "USD"
         },
-        "description": "Professional-grade cryptographic operations, encoding transformations, and security analysis tools with 100% client-side processing."
+        "description": "Cryptographic operations, encoding transformations, and security analysis tools with 100% client-side processing."
     };
 
     const websiteSchema = {

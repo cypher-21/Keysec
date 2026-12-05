@@ -1,3 +1,5 @@
+> Reliability update: see `security.md`, `recipes.md` and `implementation-plan.md` for the current execution/privacy contracts. The registry is authoritative for tool counts.
+
 # KeySec Developer Guide
 
 > **Developer Workflow, Contribution Guide & API Standards**  
@@ -8,7 +10,7 @@
 ## 1. Quick Start & Development Setup
 
 ### 1.1 Prerequisites
-- Node.js 20.x or higher
+- Node.js 24
 - npm 10.x or higher
 
 ### 1.2 Setup Commands
@@ -18,12 +20,12 @@ git clone https://github.com/cypher-21/keysec.git
 cd keysec
 
 # Install dependencies
-npm install
+npm ci
 
 # Start local development server with Turbopack
 npm run dev
 
-# Run comprehensive verification (TypeScript + ESLint + Next.js build)
+# Run comprehensive verification (TypeScript + ESLint + regression tests + Next.js build)
 npm run check
 ```
 
@@ -45,6 +47,10 @@ export interface Tool {
   execute: (inputs: Record<string, unknown>) => Promise<ToolResult>; // Pure execution function
   keywords: string[];                           // Search keywords for NLP & command palette
   
+  primaryInput?: string;                       // Explicit recipe input field
+  inputKind?: 'text' | 'bytes';              // Explicit pipeline type
+  execution?: 'worker' | 'main';             // Main only for DOM dependencies
+
   // Optional parameters
   example?: string;                             // Pre-filled sample input
   customComponent?: string;                     // ID of full-page custom UI ('jwt-interactive', etc.)
@@ -77,7 +83,7 @@ export interface ToolInput {
 ```typescript
 export interface ToolResult {
   success: boolean;
-  output?: string;                              // Primary text/data output
+  output?: string | Uint8Array;                              // Primary text/data output
   error?: string;                               // Descriptive error message if success is false
   metadata?: Record<string, unknown>;           // Structured payload for visual dashboards & metrics
 }
@@ -91,10 +97,10 @@ Never access raw `unknown` inputs without safe coercion. KeySec provides validat
 
 | Helper | Type Signature | Usage |
 |---|---|---|
-| `S(val, fallback = '')` | `(unknown, string?) => string` | Safely coerces input to trimmed string |
+| `S(val, fallback = '')` | `(unknown, string?) => string` | Returns a string unchanged, or the fallback for non-strings |
 | `N(val, fallback = 0)` | `(unknown, number?) => number` | Safely coerces input to valid finite number |
 | `B(val, fallback = false)` | `(unknown, boolean?) => boolean` | Safely coerces input to boolean |
-| `wrapTool(fn, options)` | `(() => Promise<string \| ToolResult>) => Promise<ToolResult>` | Wraps tool execution with standardized error handling and timeout safety |
+| `wrapTool(fn, options)` | `(() => Promise<string \| ToolResult>) => Promise<ToolResult>` | Wraps tool execution with standardized error handling and an asynchronous deadline (CPU cancellation is enforced by the worker runner) |
 
 ### Example using `wrapTool`:
 ```typescript
@@ -125,6 +131,9 @@ import { rot47Transform } from './utils';
 export const cipherTools: Tool[] = [
   // ... existing tools ...
   {
+    primaryInput: 'text',
+    inputKind: 'text',
+    execution: 'worker',
     id: 'rot47',
     name: 'ROT47 Cipher',
     description: 'Rotate ASCII characters by 47 positions (covers ASCII 33 to 126)',
@@ -247,4 +256,12 @@ Before submitting code changes:
 - [ ] Ensure any newly added cryptographic dependencies are tree-shakeable and run in WebAssembly or browser JS.
 - [ ] Ensure all inputs are sanitized with `S()`, `N()`, or `B()`.
 - [ ] Use Tailwind CSS 4 utility classes for styling. Avoid inline styles or hardcoded RGB/HEX values.
-- [ ] Ensure tool IDs are lowercase kebab-case and unique across all 20 registered toolkits (288 tools total).
+- [ ] Ensure tool IDs are lowercase kebab-case and unique across all 20 registered toolkits (302 tools total).
+
+## Shared runtime and privacy contract
+
+UI and recipe execution must call `executeTool` from `src/core/execution.ts`; do not call a tool directly in a new runner. This validates input, adapts explicitly declared buffer files, and terminates worker jobs on timeout or cancellation. Native File objects remain intact for DOM image tools. Declare `fileMode: buffer` only for legacy consumers expecting `{ name, size, type, data }`.
+
+The primary input and all text fields are private by default. Mark secrets `sensitive: true`; use `shareable: true` only for non-secret text configuration. Use `publicInputs` for persistence and sharing rather than serializing runtime state. Keep output portable and place visual data in metadata. Explicit result downloads can contain sensitive output.
+
+Add independent known-answer vectors, malformed input cases and shared-runner regressions for standards-based tools. Round-trip tests alone cannot prove interoperability. Run `npm run check`; test files are also type-checked.

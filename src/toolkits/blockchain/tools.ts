@@ -7,10 +7,12 @@
 
 import { Tool } from '@/core/types';
 import { S, N, wrapTool } from '@/core/helpers';
-import { BlockchainUtils } from './utils';
+import { BlockchainUtils, ethereumChecksum } from './utils';
 
 export const blockchainTools: Tool[] = [
     {
+        primaryInput: 'address', inputKind: 'text',
+        execution: 'worker',
         id: 'bitcoin-validator',
         name: 'Bitcoin Address Validator',
         description: 'Validate Bitcoin addresses (Base58Check, Bech32)',
@@ -29,6 +31,8 @@ export const blockchainTools: Tool[] = [
         }, { label: 'Bitcoin Validator' }),
     },
     {
+        primaryInput: 'address', inputKind: 'text',
+        execution: 'worker',
         id: 'ethereum-validator',
         name: 'Ethereum Address Validator',
         description: 'Validate Ethereum addresses with EIP-55 checksum verification',
@@ -47,6 +51,7 @@ export const blockchainTools: Tool[] = [
         }, { label: 'Ethereum Validator' }),
     },
     {
+        execution: 'worker',
         id: 'bip39-generator',
         name: 'BIP39 Mnemonic Generator',
         description: 'Generate BIP39 mnemonic phrases',
@@ -75,6 +80,8 @@ export const blockchainTools: Tool[] = [
     },
     // ==================== SOLANA VALIDATOR ====================
     {
+        primaryInput: 'address', inputKind: 'text',
+        execution: 'worker',
         id: 'solana-validator',
         name: 'Solana Address Validator',
         description: 'Validate Solana addresses (Base58)',
@@ -86,30 +93,14 @@ export const blockchainTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => {
             const address = S(inputs.address).trim();
 
-            // Solana addresses are 32-44 characters, Base58 encoded
-            const base58Chars = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
-
-            if (address.length < 32 || address.length > 44) {
-                return `   Invalid Solana Address\n\nError: Address must be 32-44 characters (got ${address.length})`;
-            }
-
-            for (const char of address) {
-                if (!base58Chars.includes(char)) {
-                    return `   Invalid Solana Address\n\nError: Invalid character '${char}' (not Base58)`;
-                }
-            }
-
-            // Decode Base58 to check length
-            let value = BigInt(0);
-            for (const char of address) {
-                value = value * 58n + BigInt(base58Chars.indexOf(char));
-            }
-
-            return `  Valid Solana Address\n\nAddress: ${address}\nLength: ${address.length} characters\nEncoding: Base58\n\n📍 This address is syntactically valid for Solana.`;
+            if (!BlockchainUtils.validateSolanaAddress(address)) throw new Error('Invalid Solana address: expected Base58 encoding of exactly 32 bytes');
+            return 'Valid Solana address format (32 bytes). Account existence is not checked.';
         }, { label: 'Solana Validator' }),
     },
     // ==================== WEI/GWEI/ETH CONVERTER ====================
     {
+        primaryInput: 'value', inputKind: 'text',
+        execution: 'worker',
         id: 'wei-converter',
         name: 'Wei/Gwei/ETH Converter',
         description: 'Convert between Ethereum units (Wei, Gwei, Ether)',
@@ -181,6 +172,8 @@ Ether:   ${formatUnit(weiValue, 10n ** 18n, 18)}
     },
     // ==================== HD WALLET DERIVATION ====================
     {
+        primaryInput: 'path', inputKind: 'text',
+        execution: 'worker',
         id: 'hd-wallet-derivation',
         name: 'HD Wallet Path Info',
         description: 'Explain BIP32/BIP44 derivation paths',
@@ -248,13 +241,15 @@ Ether:   ${formatUnit(weiValue, 10n ** 18n, 18)}
     },
     // ==================== MNEMONIC VALIDATOR ====================
     {
+        primaryInput: 'mnemonic', inputKind: 'text',
+        execution: 'worker',
         id: 'mnemonic-validator',
         name: 'Mnemonic Validator',
         description: 'Validate BIP39 mnemonic phrases',
         category: 'blockchain',
         keywords: ['bip39', 'mnemonic', 'validate', 'seed', 'wallet', 'check'],
         inputs: [
-            { name: 'mnemonic', type: 'textarea', label: 'Mnemonic Phrase', placeholder: 'Enter your 12, 15, 18, or 24 word phrase...', required: true, validation: { maxLength: 500 } },
+            { sensitive: true, name: 'mnemonic', type: 'textarea', label: 'Mnemonic Phrase', placeholder: 'Enter your 12, 15, 18, or 24 word phrase...', required: true, validation: { maxLength: 500 } },
         ],
         execute: async (inputs) => wrapTool(async () => {
             const mnemonic = S(inputs.mnemonic).trim().toLowerCase().replace(/\s+/g, ' ');
@@ -282,6 +277,8 @@ Ether:   ${formatUnit(weiValue, 10n ** 18n, 18)}
     },
     // ==================== ADDRESS CHECKSUM ====================
     {
+        primaryInput: 'address', inputKind: 'text',
+        execution: 'worker',
         id: 'eth-checksum',
         name: 'ETH Address Checksummer',
         description: 'Convert Ethereum address to EIP-55 checksummed format',
@@ -302,26 +299,7 @@ Ether:   ${formatUnit(weiValue, 10n ** 18n, 18)}
                 throw new Error('Invalid Ethereum address format (must be 40 hex characters)');
             }
 
-            // Create keccak256-like hash using Web Crypto (simplified)
-            const lowercaseAddress = address.toLowerCase();
-            const encoder = new TextEncoder();
-            const data = encoder.encode(lowercaseAddress);
-            const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-            const hashArray = Array.from(new Uint8Array(hashBuffer));
-            const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-
-            // Apply checksum (simplified EIP-55)
-            let checksummed = '0x';
-            for (let i = 0; i < 40; i++) {
-                const char = lowercaseAddress[i];
-                if (/[a-f]/.test(char)) {
-                    checksummed += parseInt(hashHex[i], 16) >= 8 ? char.toUpperCase() : char;
-                } else {
-                    checksummed += char;
-                }
-            }
-
-            return `🔒 EIP-55 Checksummed Address\n\nOriginal:\n${inputs.address}\n\nChecksummed:\n${checksummed}\n\n  This format helps prevent sending to wrong addresses due to typos.`;
+            return ethereumChecksum('0x' + address);
         }, { label: 'ETH Checksum' }),
     },
 ];

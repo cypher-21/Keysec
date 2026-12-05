@@ -13,6 +13,8 @@ import { TextUtilities } from './text-utils';
 export const textTools: Tool[] = [
     // ==================== CASE CONVERTER ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'case-converter',
         name: 'Case Converter',
         description: 'Convert text to various cases',
@@ -52,6 +54,8 @@ export const textTools: Tool[] = [
     },
     // ==================== TEXT ANALYSIS ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'text-analyze',
         name: 'Text Analysis',
         description: 'Comprehensive text analysis: statistics, readability, character breakdown, and word frequency',
@@ -238,6 +242,8 @@ export const textTools: Tool[] = [
 
     // ==================== SORT LINES ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'sort-lines',
         name: 'Sort Lines',
         description: 'Sort text lines in various orders (A-Z, Z-A, by length, random)',
@@ -268,6 +274,8 @@ export const textTools: Tool[] = [
     },
     // ==================== REMOVE DUPLICATES ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'remove-duplicates',
         name: 'Remove Duplicate Lines',
         description: 'Remove duplicate lines from text',
@@ -282,6 +290,8 @@ export const textTools: Tool[] = [
     },
     // ==================== REMOVE EMPTY LINES ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'remove-empty-lines',
         name: 'Remove Empty Lines',
         description: 'Remove empty lines from text',
@@ -295,6 +305,8 @@ export const textTools: Tool[] = [
     },
     // ==================== EXTRACT EMAILS ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'extract-emails',
         name: 'Extract Emails',
         description: 'Extract email addresses from text',
@@ -315,6 +327,8 @@ export const textTools: Tool[] = [
     },
     // ==================== REGEX TESTER ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'regex-tester',
         name: 'Regex Tester',
         description: 'Test regular expressions with live matching, groups, and replace',
@@ -358,6 +372,8 @@ export const textTools: Tool[] = [
     },
     // ==================== ADD LINE NUMBERS ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'line-numbers-add',
         name: 'Add Line Numbers',
         description: 'Add line numbers to text',
@@ -371,6 +387,8 @@ export const textTools: Tool[] = [
     },
     // ==================== REVERSE LINES ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'reverse-lines',
         name: 'Reverse Lines',
         description: 'Reverse the order of lines',
@@ -381,6 +399,8 @@ export const textTools: Tool[] = [
     },
     // ==================== REVERSE TEXT ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'text-reverse',
         name: 'Reverse Text',
         description: 'Reverse the order of characters in text',
@@ -391,6 +411,8 @@ export const textTools: Tool[] = [
     },
     // ==================== LEVENSHTEIN DISTANCE ====================
     {
+        primaryInput: 'string1', inputKind: 'text',
+        execution: 'worker',
         id: 'levenshtein-distance',
         name: 'Levenshtein Distance',
         description: 'Calculate edit distance between two strings',
@@ -408,6 +430,8 @@ export const textTools: Tool[] = [
     },
     // ==================== RUN LENGTH ENCODE ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'run-length-encode',
         name: 'Run Length Encode',
         description: 'Compress text using run-length encoding',
@@ -418,6 +442,8 @@ export const textTools: Tool[] = [
     },
     // ==================== CTF FLAG EXTRACTOR ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'flag-extractor',
         name: 'CTF Flag Extractor',
         description: 'Extract CTF flags (FLAG{}, CTF{}, HTB{}, etc.) from text',
@@ -504,6 +530,8 @@ export const textTools: Tool[] = [
     },
     // ==================== FIND & REPLACE ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'find-replace',
         name: 'Find & Replace',
         description: 'Search and replace text with support for regex and capture groups',
@@ -549,6 +577,8 @@ export const textTools: Tool[] = [
     },
     // ==================== CHARACTER SET DETECTION ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'charset-detect',
         name: 'Character Set Detection',
         description: 'Detect character encoding and analyze Unicode properties of text',

@@ -11,6 +11,8 @@ export class PasswordHash {
    */
   static async bcryptHash(password: string, rounds: number = 10): Promise<string> {
     try {
+      if (!Number.isInteger(rounds) || rounds < 4 || rounds > 15) throw new Error('bcrypt cost must be between 4 and 15');
+      if (new TextEncoder().encode(password).length > 72) throw new Error('bcrypt passwords must not exceed 72 UTF-8 bytes');
       const salt = await bcrypt.genSalt(rounds);
       return await bcrypt.hash(password, salt);
     } catch (error) {
@@ -23,6 +25,8 @@ export class PasswordHash {
    */
   static async bcryptVerify(password: string, hash: string): Promise<boolean> {
     try {
+      if (new TextEncoder().encode(password).length > 72) throw new Error('bcrypt passwords must not exceed 72 UTF-8 bytes');
+      if (!/^\$2[aby]\$(0[4-9]|1[0-5])\$[./A-Za-z0-9]{53}$/.test(hash)) throw new Error('Invalid bcrypt hash or unsupported cost (maximum 15)');
       return await bcrypt.compare(password, hash);
     } catch (error) {
       throw new Error(`bcrypt verification failed: ${(error as Error).message}`);
@@ -83,47 +87,20 @@ export class PasswordHash {
       .join('');
   }
 
-  /**
-   * scrypt key derivation (using PBKDF2 approximation)
-   * Note: True scrypt requires WebAssembly library for production use
-   */
-  static async scrypt(
-    password: string,
-    salt: string,
-    N: number = 16384,
-    _r: number = 8,
-    _p: number = 1,
-    keyLength: number = 32
-  ): Promise<string> {
-    // Simplified version using PBKDF2
-    // For true scrypt, integrate hash-wasm or noble-hashes library
-    void _r; // intentionally unused in simplified implementation
-    void _p; // intentionally unused in simplified implementation
-    const iterations = Math.floor(N / 16); // Approximation
-    return await this.pbkdf2(password, salt, iterations, keyLength, 'SHA-256');
+  static async scrypt(password: string, salt: string, N = 16384, r = 8, p = 1, keyLength = 32): Promise<string> {
+    if (!Number.isSafeInteger(N) || N < 2 || (N & (N - 1)) !== 0 || N > 131072) throw new Error('scrypt N must be a power of two between 2 and 131072');
+    if (![r, p, keyLength].every(Number.isSafeInteger) || r < 1 || r > 16 || p < 1 || p > 4 || keyLength < 16 || keyLength > 128 || 128 * N * r > 128 * 1024 * 1024) throw new Error('scrypt parameters exceed the 128 MiB memory limit');
+    const { scrypt } = await import('hash-wasm');
+    return scrypt({ password, salt, costFactor: N, blockSize: r, parallelism: p, hashLength: keyLength, outputType: 'hex' });
   }
 
-  /**
-   * Argon2 key derivation (using PBKDF2 approximation)
-   * Note: True Argon2 requires WebAssembly library for production use
-   */
-  static async argon2(
-    password: string,
-    salt: string,
-    iterations: number = 3,
-    _memory: number = 4096,
-    _parallelism: number = 1,
-    keyLength: number = 32,
-    _variant: 'argon2i' | 'argon2d' | 'argon2id' = 'argon2id'
-  ): Promise<string> {
-    // Fallback using PBKDF2 since Argon2 requires WebAssembly
-    // For production, integrate @noble/hashes/argon2 or argon2-browser
-    // Use higher iterations to compensate for lack of memory-hardness
-    void _memory; // intentionally unused in fallback
-    void _parallelism; // intentionally unused in fallback
-    void _variant; // intentionally unused in fallback
-    const effectiveIterations = Math.max(100000, iterations * 10000);
-    return await this.pbkdf2(password, salt, effectiveIterations, keyLength, 'SHA-256');
+  static async argon2(password: string, salt: string, iterations = 3, memory = 4096, parallelism = 1, keyLength = 32, variant: 'argon2i' | 'argon2d' | 'argon2id' = 'argon2id'): Promise<string> {
+    if (![iterations, memory, parallelism, keyLength].every(Number.isSafeInteger) || iterations < 1 || iterations > 10 || memory < 8 * parallelism || memory > 65536 || parallelism < 1 || parallelism > 4 || keyLength < 16 || keyLength > 128) throw new Error('Invalid Argon2 parameters');
+    if (new TextEncoder().encode(salt).length < 8) throw new Error('Argon2 salt must contain at least 8 UTF-8 bytes');
+    const { argon2id, argon2i, argon2d } = await import('hash-wasm');
+    const algorithms = { argon2id, argon2i, argon2d };
+    if (!algorithms[variant]) throw new Error('Invalid Argon2 variant');
+    return algorithms[variant]({ password, salt, iterations, memorySize: memory, parallelism, hashLength: keyLength, outputType: 'hex' });
   }
 
   /**

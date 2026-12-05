@@ -51,7 +51,7 @@ export function SlugGeneratorDashboard({ data }: SlugGeneratorDashboardProps) {
       case 'Optimal':
         return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold border bg-emerald-500/15 text-emerald-400 border-emerald-500/30">Optimal SEO</span>;
       case 'Good':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold border bg-sky-500/15 text-sky-400 border-sky-500/30">Good</span>;
+        return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold border bg-muted/15 text-info border-info/30">Good</span>;
       case 'Too Long':
         return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold border bg-amber-500/15 text-amber-400 border-amber-500/30">Too Long</span>;
       default:
@@ -62,7 +62,7 @@ export function SlugGeneratorDashboard({ data }: SlugGeneratorDashboardProps) {
   return (
     <div className="space-y-4 animate-fade-in text-card-foreground">
       {/* Hero Slug Card */}
-      <Card className="border-border/60 bg-gradient-to-br from-card/90 via-card/70 to-card/50 shadow-md backdrop-blur-sm overflow-hidden">
+      <Card className="border-border/60 bg-card shadow-md backdrop-blur-none overflow-hidden">
         <CardContent className="p-4 sm:p-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
             <div className="flex items-center gap-2">
@@ -98,7 +98,7 @@ export function SlugGeneratorDashboard({ data }: SlugGeneratorDashboardProps) {
           </div>
 
           {/* Large Monospace Slug Display */}
-          <div className="p-3.5 rounded-lg bg-background/60 border border-border/80 flex items-center justify-between min-h-[52px] overflow-x-auto">
+          <div className="p-3.5 rounded-lg bg-background border border-border/80 flex items-center justify-between min-h-[52px] overflow-x-auto">
             <span className="text-base sm:text-lg font-mono font-bold text-primary tracking-tight break-all">
               {primarySlug}
             </span>
@@ -112,7 +112,7 @@ export function SlugGeneratorDashboard({ data }: SlugGeneratorDashboardProps) {
       </Card>
 
       {/* Google SERP Snippet Simulator */}
-      <Card className="border-border/60 bg-card/60 backdrop-blur-sm">
+      <Card className="border-border/60 bg-card backdrop-blur-none">
         <CardHeader className="p-3 sm:p-4 pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
             <Search className="w-4 h-4 text-primary" />
@@ -120,14 +120,14 @@ export function SlugGeneratorDashboard({ data }: SlugGeneratorDashboardProps) {
           </CardTitle>
         </CardHeader>
         <CardContent className="p-3 sm:p-4 pt-0">
-          <div className="p-3.5 rounded-lg bg-background/80 border border-border/70 space-y-1.5 font-sans">
+          <div className="p-3.5 rounded-lg bg-background border border-border/70 space-y-1.5 font-sans">
             {/* Breadcrumb URL */}
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground truncate">
               <Globe className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
               <span className="truncate">example.com &gt; blog &gt; {primarySlug}</span>
             </div>
             {/* Clickable Title */}
-            <div className="text-sm font-medium text-sky-400 hover:underline cursor-pointer truncate flex items-center gap-1">
+            <div className="text-sm font-medium text-info hover:underline cursor-pointer truncate flex items-center gap-1">
               <span>{serpPreview.title}</span>
               <ExternalLink className="w-3 h-3 inline-block shrink-0 opacity-70" />
             </div>
@@ -141,7 +141,7 @@ export function SlugGeneratorDashboard({ data }: SlugGeneratorDashboardProps) {
 
       {/* 4 Stat Metric Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Card className="border-border/60 bg-card/60 backdrop-blur-sm">
+        <Card className="border-border/60 bg-card backdrop-blur-none">
           <CardContent className="p-3 sm:p-4">
             <div className="flex items-center justify-between text-muted-foreground mb-1">
               <span className="text-xs font-medium">Slug Length</span>
@@ -156,7 +156,7 @@ export function SlugGeneratorDashboard({ data }: SlugGeneratorDashboardProps) {
           </CardContent>
         </Card>
 
-        <Card className="border-border/60 bg-card/60 backdrop-blur-sm">
+        <Card className="border-border/60 bg-card backdrop-blur-none">
           <CardContent className="p-3 sm:p-4">
             <div className="flex items-center justify-between text-muted-foreground mb-1">
               <span className="text-xs font-medium">Word Count</span>
@@ -171,7 +171,7 @@ export function SlugGeneratorDashboard({ data }: SlugGeneratorDashboardProps) {
           </CardContent>
         </Card>
 
-        <Card className="border-border/60 bg-card/60 backdrop-blur-sm">
+        <Card className="border-border/60 bg-card backdrop-blur-none">
           <CardContent className="p-3 sm:p-4">
             <div className="flex items-center justify-between text-muted-foreground mb-1">
               <span className="text-xs font-medium">SEO Health Score</span>
@@ -186,7 +186,7 @@ export function SlugGeneratorDashboard({ data }: SlugGeneratorDashboardProps) {
           </CardContent>
         </Card>
 
-        <Card className="border-border/60 bg-card/60 backdrop-blur-sm">
+        <Card className="border-border/60 bg-card backdrop-blur-none">
           <CardContent className="p-3 sm:p-4">
             <div className="flex items-center justify-between text-muted-foreground mb-1">
               <span className="text-xs font-medium">RFC 3986 URL Safe</span>
@@ -203,7 +203,7 @@ export function SlugGeneratorDashboard({ data }: SlugGeneratorDashboardProps) {
       </div>
 
       {/* Multi-Style Slug Variants Matrix */}
-      <Card className="border-border/60 bg-card/60 backdrop-blur-sm">
+      <Card className="border-border/60 bg-card backdrop-blur-none">
         <CardHeader className="p-3 sm:p-4 pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center justify-between">
             <span>Slug Style Variants Matrix</span>
@@ -215,7 +215,7 @@ export function SlugGeneratorDashboard({ data }: SlugGeneratorDashboardProps) {
             {variants.map((v) => (
               <div
                 key={v.id}
-                className="p-2.5 rounded-lg bg-background/50 border border-border/60 flex flex-col justify-between gap-2"
+                className="p-2.5 rounded-lg bg-background border border-border/60 flex flex-col justify-between gap-2"
               >
                 <div>
                   <div className="flex items-center justify-between">
@@ -245,7 +245,7 @@ export function SlugGeneratorDashboard({ data }: SlugGeneratorDashboardProps) {
       </Card>
 
       {/* SEO Compliance Checklist */}
-      <Card className="border-border/60 bg-card/60 backdrop-blur-sm">
+      <Card className="border-border/60 bg-card backdrop-blur-none">
         <CardHeader className="p-3 sm:p-4 pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-primary" />

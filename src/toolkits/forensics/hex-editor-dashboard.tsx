@@ -802,7 +802,7 @@ export function HexEditorDashboard({
                                                         className={`w-7 h-5 text-center rounded transition-all select-none font-mono ${groupMargin}
                                                             ${isSelected ? 'bg-primary text-primary-foreground font-bold ring-1 ring-primary/80 ring-offset-1 ring-offset-background' : ''}
                                                             ${isModified && !isSelected ? 'bg-primary/20 text-primary font-bold border border-primary/50' : ''}
-                                                            ${isMatch && !isSelected ? 'bg-blue-100 dark:bg-blue-950/60 text-blue-900 dark:text-blue-200 ring-1 ring-blue-500 font-bold' : ''}
+                                                            ${isMatch && !isSelected ? 'bg-muted dark:bg-muted/60 text-info dark:text-info ring-1 ring-info font-bold' : ''}
                                                             ${!isSelected && !isModified && !isMatch ? 'hover:bg-muted-foreground/20' : ''}
                                                         `}
                                                     >

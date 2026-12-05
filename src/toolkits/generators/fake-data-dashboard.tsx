@@ -130,7 +130,7 @@ export function FakeDataDashboard({ data }: FakeDataDashboardProps) {
               className="h-7 px-2.5 text-xs gap-1 border-border/60 hover:border-primary/50"
               title="Download JSON file"
             >
-              <FileJson className="w-3.5 h-3.5 text-blue-400" />
+              <FileJson className="w-3.5 h-3.5 text-primary" />
               <span>JSON</span>
             </Button>
             <Button
@@ -175,7 +175,7 @@ export function FakeDataDashboard({ data }: FakeDataDashboardProps) {
       {/* 1. TAB CONTENT: DATA TABLE (DEFAULT) */}
       {/* ============================================================ */}
       {activeTab === 'table' && (
-        <Card className="border-border/50 bg-card/60 backdrop-blur-sm overflow-hidden shadow-sm">
+        <Card className="border-border/50 bg-card backdrop-blur-none overflow-hidden shadow-sm">
           <div className="overflow-x-auto w-full">
             <table className="w-full text-left text-xs border-collapse">
               <thead className="sticky top-0 z-10 bg-muted/90 backdrop-blur-xs">
@@ -380,7 +380,7 @@ export function FakeDataDashboard({ data }: FakeDataDashboardProps) {
           {data.records.map((person) => (
             <Card
               key={person.id}
-              className="border-border/50 bg-card/70 backdrop-blur-sm shadow-xs hover:border-primary/40 transition-colors w-full"
+              className="border-border/50 bg-card backdrop-blur-none shadow-xs hover:border-primary/40 transition-colors w-full"
             >
               <CardHeader className="p-3.5 pb-2.5 border-b border-border/30">
                 <div className="flex items-start justify-between gap-3">
@@ -435,7 +435,7 @@ export function FakeDataDashboard({ data }: FakeDataDashboardProps) {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                   <div className="flex items-center justify-between p-2 rounded bg-muted/25 border border-border/30">
                     <div className="flex items-center gap-2 min-w-0">
-                      <Mail className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                      <Mail className="w-3.5 h-3.5 text-primary shrink-0" />
                       <span className="font-mono text-xs text-foreground truncate">{person.email}</span>
                     </div>
                     <button
@@ -541,7 +541,7 @@ export function FakeDataDashboard({ data }: FakeDataDashboardProps) {
       {/* 3. TAB CONTENT: EXPORT CODE */}
       {/* ============================================================ */}
       {activeTab === 'export' && (
-        <Card className="border-border/50 bg-card/60 backdrop-blur-sm shadow-xs overflow-hidden">
+        <Card className="border-border/50 bg-card backdrop-blur-none shadow-xs overflow-hidden">
           <CardHeader className="p-3 pb-2 border-b border-border/30 flex flex-row items-center justify-between">
             <div className="flex items-center gap-1.5">
               <button

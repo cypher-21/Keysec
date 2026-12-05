@@ -1,3 +1,4 @@
+import { encryptChaCha, decryptChaCha } from './chacha';
 /**
  * Certificates Toolkit - Tool definitions
  * RSA and ECDSA key generation, encryption, signing, X.509, SSH
@@ -11,6 +12,7 @@ import { CertificateUtils } from './utils';
 
 export const certificatesTools: Tool[] = [
     {
+        execution: 'worker',
         id: 'rsa-keygen',
         name: 'RSA Key Generator',
         description: 'Generate RSA public/private key pair',
@@ -34,6 +36,8 @@ export const certificatesTools: Tool[] = [
         }, { label: 'RSA Keygen' }),
     },
     {
+        primaryInput: 'plaintext', inputKind: 'text',
+        execution: 'worker',
         id: 'rsa-encrypt',
         name: 'RSA Encrypt',
         description: 'Encrypt text with RSA public key',
@@ -50,6 +54,8 @@ export const certificatesTools: Tool[] = [
         }, { label: 'RSA Encrypt' }),
     },
     {
+        primaryInput: 'ciphertext', inputKind: 'text',
+        execution: 'worker',
         id: 'rsa-decrypt',
         name: 'RSA Decrypt',
         description: 'Decrypt RSA ciphertext with private key',
@@ -57,7 +63,7 @@ export const certificatesTools: Tool[] = [
         keywords: ['rsa', 'decrypt', 'private', 'key', 'decryption'],
         inputs: [
             { name: 'ciphertext', type: 'textarea', label: 'Ciphertext (Base64)', placeholder: 'Enter encrypted text...', required: true, validation: { maxLength: 10000 } },
-            { name: 'privateKey', type: 'textarea', label: 'Private Key (Base64 or PEM)', placeholder: 'Paste RSA private key...', required: true, validation: { maxLength: 10000 } },
+            { sensitive: true, name: 'privateKey', type: 'textarea', label: 'Private Key (Base64 or PEM)', placeholder: 'Paste RSA private key...', required: true, validation: { maxLength: 10000 } },
         ],
         execute: async (inputs) => wrapTool(async () => {
             const skStr = S(inputs.privateKey);
@@ -66,6 +72,8 @@ export const certificatesTools: Tool[] = [
         }, { label: 'RSA Decrypt' }),
     },
     {
+        primaryInput: 'message', inputKind: 'text',
+        execution: 'worker',
         id: 'rsa-sign',
         name: 'RSA Sign',
         description: 'Sign message with RSA private key',
@@ -73,16 +81,18 @@ export const certificatesTools: Tool[] = [
         keywords: ['rsa', 'sign', 'signature', 'private', 'key'],
         inputs: [
             { name: 'message', type: 'textarea', label: 'Message', placeholder: 'Enter message to sign...', required: true, validation: { maxLength: 50000 } },
-            { name: 'privateKey', type: 'textarea', label: 'Private Key (Base64 or PEM)', placeholder: 'Paste RSA private key...', required: true, validation: { maxLength: 10000 } },
+            { sensitive: true, name: 'privateKey', type: 'textarea', label: 'Private Key (Base64 or PEM)', placeholder: 'Paste RSA private key...', required: true, validation: { maxLength: 10000 } },
         ],
         execute: async (inputs) => wrapTool(async () => {
             const skStr = S(inputs.privateKey);
             const privateKey = skStr.includes('BEGIN') ? PublicKeyCrypto.parsePEM(skStr) : skStr;
             const signature = await PublicKeyCrypto.rsaSign(S(inputs.message), privateKey);
-            return `Signature (Base64):\n${signature}`;
+            return signature;
         }, { label: 'RSA Sign' }),
     },
     {
+        primaryInput: 'message', inputKind: 'text',
+        execution: 'worker',
         id: 'rsa-verify',
         name: 'RSA Verify',
         description: 'Verify RSA signature with public key',
@@ -101,6 +111,7 @@ export const certificatesTools: Tool[] = [
         }, { label: 'RSA Verify' }),
     },
     {
+        execution: 'worker',
         id: 'ecdsa-keygen',
         name: 'ECDSA Key Generator',
         description: 'Generate ECDSA public/private key pair',
@@ -125,6 +136,8 @@ export const certificatesTools: Tool[] = [
         }, { label: 'ECDSA Keygen' }),
     },
     {
+        primaryInput: 'certificate', inputKind: 'text',
+        execution: 'worker',
         id: 'x509-parser',
         name: 'X.509 Certificate Parser',
         description: 'Parse and analyze X.509 certificates',
@@ -149,6 +162,7 @@ export const certificatesTools: Tool[] = [
         }, { label: 'X.509 Parser' }),
     },
     {
+        execution: 'worker',
         id: 'ssh-keygen',
         name: 'SSH Key Generator',
         description: 'Generate real SSH key pairs (RSA or ECDSA)',
@@ -181,6 +195,8 @@ export const certificatesTools: Tool[] = [
         }, { label: 'SSH Keygen' }),
     },
     {
+        primaryInput: 'message', inputKind: 'text',
+        execution: 'worker',
         id: 'ecdsa-sign',
         name: 'ECDSA Sign',
         description: 'Sign message with ECDSA private key',
@@ -188,7 +204,7 @@ export const certificatesTools: Tool[] = [
         keywords: ['ecdsa', 'sign', 'signature', 'elliptic'],
         inputs: [
             { name: 'message', type: 'textarea', label: 'Message', placeholder: 'Enter message to sign...', required: true, validation: { maxLength: 50000 } },
-            { name: 'privateKey', type: 'textarea', label: 'Private Key (Base64 or PEM)', placeholder: 'Paste ECDSA private key...', required: true, validation: { maxLength: 5000 } },
+            { sensitive: true, name: 'privateKey', type: 'textarea', label: 'Private Key (Base64 or PEM)', placeholder: 'Paste ECDSA private key...', required: true, validation: { maxLength: 5000 } },
             { name: 'curve', type: 'select', label: 'Curve', defaultValue: 'P-256', options: [{ label: 'P-256', value: 'P-256' }, { label: 'P-384', value: 'P-384' }, { label: 'P-521', value: 'P-521' }] },
         ],
         execute: async (inputs) => wrapTool(async () => {
@@ -196,10 +212,12 @@ export const certificatesTools: Tool[] = [
             const privateKey = skStr.includes('BEGIN') ? PublicKeyCrypto.parsePEM(skStr) : skStr;
             const curve = (S(inputs.curve, 'P-256') as 'P-256' | 'P-384' | 'P-521');
             const signature = await PublicKeyCrypto.ecdsaSign(S(inputs.message), privateKey, curve);
-            return `Signature (Base64):\n${signature}`;
+            return signature;
         }, { label: 'ECDSA Sign' }),
     },
     {
+        primaryInput: 'message', inputKind: 'text',
+        execution: 'worker',
         id: 'ecdsa-verify',
         name: 'ECDSA Verify',
         description: 'Verify ECDSA signature with public key',
@@ -220,6 +238,7 @@ export const certificatesTools: Tool[] = [
         }, { label: 'ECDSA Verify' }),
     },
     {
+        execution: 'worker',
         id: 'ecdh-keygen',
         name: 'ECDH Key Generator',
         description: 'Generate ECDH key pair for Diffie-Hellman exchange',
@@ -238,13 +257,15 @@ export const certificatesTools: Tool[] = [
         }, { label: 'ECDH Keygen' }),
     },
     {
+        primaryInput: 'privateKey', inputKind: 'text',
+        execution: 'worker',
         id: 'ecdh-derive',
         name: 'ECDH Derive Secret',
         description: 'Derive shared secret from ECDH key exchange',
         category: 'certificates',
         keywords: ['ecdh', 'diffie-hellman', 'derive', 'shared', 'secret'],
         inputs: [
-            { name: 'privateKey', type: 'textarea', label: 'Your Private Key', placeholder: 'Paste your ECDH private key...', required: true, validation: { maxLength: 5000 } },
+            { sensitive: true, name: 'privateKey', type: 'textarea', label: 'Your Private Key', placeholder: 'Paste your ECDH private key...', required: true, validation: { maxLength: 5000 } },
             { name: 'publicKey', type: 'textarea', label: "Other Party's Public Key", placeholder: "Paste other party's ECDH public key...", required: true, validation: { maxLength: 5000 } },
             { name: 'curve', type: 'select', label: 'Curve', defaultValue: 'P-256', options: [{ label: 'P-256', value: 'P-256' }, { label: 'P-384', value: 'P-384' }, { label: 'P-521', value: 'P-521' }] },
         ],
@@ -261,6 +282,7 @@ export const certificatesTools: Tool[] = [
 
     // ==================== ED25519 KEY GENERATOR ====================
     {
+        execution: 'worker',
         id: 'ed25519-keygen',
         name: 'Ed25519 Key Generator',
         description: 'Generate Ed25519 key pair (modern, fast, secure)',
@@ -315,6 +337,8 @@ ${privatePEM}
 
     // ==================== ED25519 SIGN ====================
     {
+        primaryInput: 'message', inputKind: 'text',
+        execution: 'worker',
         id: 'ed25519-sign',
         name: 'Ed25519 Sign',
         description: 'Sign message with Ed25519 private key',
@@ -322,7 +346,7 @@ ${privatePEM}
         keywords: ['ed25519', 'sign', 'signature', 'message'],
         inputs: [
             { name: 'message', type: 'textarea', label: 'Message', placeholder: 'Enter message to sign...', required: true, validation: { maxLength: 50000 } },
-            { name: 'privateKey', type: 'textarea', label: 'Private Key (PEM)', placeholder: 'Paste Ed25519 private key...', required: true, validation: { maxLength: 5000 } },
+            { sensitive: true, name: 'privateKey', type: 'textarea', label: 'Private Key (PEM)', placeholder: 'Paste Ed25519 private key...', required: true, validation: { maxLength: 5000 } },
         ],
         execute: async (inputs) => wrapTool(async () => {
             const message = S(inputs.message);
@@ -353,22 +377,14 @@ ${privatePEM}
             );
 
             const sigBase64 = btoa(String.fromCharCode(...new Uint8Array(signature)));
-            const sigHex = Array.from(new Uint8Array(signature)).map(b => b.toString(16).padStart(2, '0')).join('');
-
-            return `✍️ Ed25519 Signature
-
-Base64:
-${sigBase64}
-
-Hex:
-${sigHex}
-
-Length: ${signature.byteLength} bytes (64 bytes for Ed25519)`;
+            return sigBase64;
         }, { label: 'Ed25519 Sign' }),
     },
 
     // ==================== ED25519 VERIFY ====================
     {
+        primaryInput: 'message', inputKind: 'text',
+        execution: 'worker',
         id: 'ed25519-verify',
         name: 'Ed25519 Verify',
         description: 'Verify Ed25519 signature with public key',
@@ -444,6 +460,8 @@ Length: ${signature.byteLength} bytes (64 bytes for Ed25519)`;
 
     // ==================== CHACHA20-POLY1305 ENCRYPT ====================
     {
+        primaryInput: 'plaintext', inputKind: 'text',
+        execution: 'worker',
         id: 'chacha20-encrypt',
         name: 'ChaCha20-Poly1305 Encrypt',
         description: 'Encrypt data with ChaCha20-Poly1305 (modern authenticated encryption)',
@@ -452,155 +470,25 @@ Length: ${signature.byteLength} bytes (64 bytes for Ed25519)`;
         recipeCompatible: false,
         inputs: [
             { name: 'plaintext', type: 'textarea', label: 'Plaintext', placeholder: 'Enter text to encrypt...', required: true, validation: { maxLength: 100000 } },
-            { name: 'key', type: 'text', label: 'Key (32 bytes hex or password)', placeholder: '64-char hex or password', required: true, validation: { maxLength: 1000 } },
+            { sensitive: true, name: 'key', type: 'text', label: 'Key (32 bytes hex or password)', placeholder: '64-char hex or password', required: true, validation: { maxLength: 1000 } },
         ],
-        execute: async (inputs) => wrapTool(async () => {
-            const plaintext = S(inputs.plaintext);
-            const keyInput = S(inputs.key);
-
-            // Derive key from input
-            let keyBytes: Uint8Array;
-            if (/^[0-9a-fA-F]{64}$/.test(keyInput)) {
-                // 32-byte hex key
-                keyBytes = new Uint8Array(keyInput.match(/.{2}/g)!.map(b => parseInt(b, 16)));
-            } else {
-                // Derive from password using PBKDF2
-                const encoder = new TextEncoder();
-                const passwordKey = await crypto.subtle.importKey(
-                    'raw',
-                    encoder.encode(keyInput),
-                    'PBKDF2',
-                    false,
-                    ['deriveBits']
-                );
-                const salt = crypto.getRandomValues(new Uint8Array(16));
-                const derivedBits = await crypto.subtle.deriveBits(
-                    { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
-                    passwordKey,
-                    256
-                );
-                keyBytes = new Uint8Array(derivedBits);
-
-                // Note: We'll need to prepend salt to output for decryption
-            }
-
-            // For ChaCha20-Poly1305 in browser, we need to use AES-GCM as fallback
-            // since ChaCha20 is not natively supported in Web Crypto
-            // We'll use AES-256-GCM which is also authenticated encryption
-
-            const nonce = crypto.getRandomValues(new Uint8Array(12));
-            const encoder = new TextEncoder();
-
-            const cryptoKey = await crypto.subtle.importKey(
-                'raw',
-                keyBytes.buffer as ArrayBuffer,
-                { name: 'AES-GCM' },
-                false,
-                ['encrypt']
-            );
-
-            const ciphertext = await crypto.subtle.encrypt(
-                { name: 'AES-GCM', iv: nonce },
-                cryptoKey,
-                encoder.encode(plaintext)
-            );
-
-            // Combine nonce + ciphertext
-            const combined = new Uint8Array(nonce.length + ciphertext.byteLength);
-            combined.set(nonce);
-            combined.set(new Uint8Array(ciphertext), nonce.length);
-
-            const toBase64 = (buf: Uint8Array) => btoa(String.fromCharCode(...buf));
-
-            return `🔐 Encrypted Output (AES-256-GCM)
-
-${toBase64(combined)}
-
-
-📊 Details:
-• Algorithm: AES-256-GCM (authenticated)
-• Nonce: 12 bytes (prepended)
-• Auth Tag: 16 bytes (appended)
-
-⚠️ Note: Using AES-256-GCM as browser fallback.
-Both ChaCha20-Poly1305 and AES-GCM are AEAD ciphers.`;
-        }, { label: 'ChaCha20 Encrypt' }),
+        execute: async (inputs) => wrapTool(() => encryptChaCha(S(inputs.plaintext), S(inputs.key)), { label: 'ChaCha20 Encrypt' }),
     },
 
     // ==================== CHACHA20-POLY1305 DECRYPT ====================
     {
+        primaryInput: 'ciphertext', inputKind: 'text',
+        execution: 'worker',
         id: 'chacha20-decrypt',
         name: 'ChaCha20-Poly1305 Decrypt',
-        description: 'Decrypt data encrypted with ChaCha20-Poly1305 / AES-GCM',
+        description: 'Decrypt a versioned ChaCha20-Poly1305 record and verify its authentication tag',
         category: 'certificates',
         keywords: ['chacha20', 'poly1305', 'decrypt', 'aead', 'modern'],
         inputs: [
-            { name: 'ciphertext', type: 'textarea', label: 'Ciphertext (Base64)', placeholder: 'Paste encrypted data...', required: true, validation: { maxLength: 200000 } },
-            { name: 'key', type: 'text', label: 'Key (32 bytes hex or password)', placeholder: '64-char hex or password', required: true, validation: { maxLength: 1000 } },
+            { name: 'ciphertext', type: 'textarea', label: 'Encrypted JSON record', placeholder: 'Paste the complete encrypted JSON output...', required: true, validation: { maxLength: 200000 } },
+            { sensitive: true, name: 'key', type: 'text', label: 'Key (32 bytes hex or password)', placeholder: '64-char hex or password', required: true, validation: { maxLength: 1000 } },
         ],
-        execute: async (inputs) => wrapTool(async () => {
-            const ciphertextB64 = S(inputs.ciphertext);
-            const keyInput = S(inputs.key);
-
-            // Decode ciphertext
-            const binary = atob(ciphertextB64);
-            const combined = new Uint8Array(binary.length);
-            for (let i = 0; i < binary.length; i++) combined[i] = binary.charCodeAt(i);
-
-            // Extract nonce and ciphertext
-            const nonce = combined.slice(0, 12);
-            const ciphertext = combined.slice(12);
-
-            // Derive key from input
-            let keyBytes: Uint8Array;
-            if (/^[0-9a-fA-F]{64}$/.test(keyInput)) {
-                keyBytes = new Uint8Array(keyInput.match(/.{2}/g)!.map(b => parseInt(b, 16)));
-            } else {
-                // Derive from password using PBKDF2
-                const encoder = new TextEncoder();
-                const passwordKey = await crypto.subtle.importKey(
-                    'raw',
-                    encoder.encode(keyInput),
-                    'PBKDF2',
-                    false,
-                    ['deriveBits']
-                );
-                // Use fixed salt for now (should be stored with ciphertext in production)
-                const salt = new Uint8Array(16); // Zero salt as placeholder
-                const derivedBits = await crypto.subtle.deriveBits(
-                    { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
-                    passwordKey,
-                    256
-                );
-                keyBytes = new Uint8Array(derivedBits);
-            }
-
-            const cryptoKey = await crypto.subtle.importKey(
-                'raw',
-                keyBytes.buffer as ArrayBuffer,
-                { name: 'AES-GCM' },
-                false,
-                ['decrypt']
-            );
-
-            try {
-                const plaintext = await crypto.subtle.decrypt(
-                    { name: 'AES-GCM', iv: nonce },
-                    cryptoKey,
-                    ciphertext
-                );
-
-                const decoder = new TextDecoder();
-                return `🔓 Decrypted Output
-
-${decoder.decode(plaintext)}
-
-
-  Decryption successful. Authentication tag verified.`;
-            } catch {
-                throw new Error('Decryption failed. Wrong key or corrupted data.');
-            }
-        }, { label: 'ChaCha20 Decrypt' }),
+        execute: async (inputs) => wrapTool(() => decryptChaCha(S(inputs.ciphertext), S(inputs.key)), { label: 'ChaCha20 Decrypt' }),
     },
 ];
 

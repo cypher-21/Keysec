@@ -25,8 +25,8 @@ export function KeyGeneratorDashboard({ data }: KeyGeneratorDashboardProps) {
         switch (tier) {
             case 'Maximum (512-bit+)':
                 return {
-                    badge: "bg-purple-500/15 text-purple-500 border-purple-500/30",
-                    progress: "bg-purple-500",
+                    badge: "bg-primary/15 text-primary border-primary/30",
+                    progress: "bg-primary",
                     icon: ShieldCheck,
                 };
             case 'Enterprise (256-bit)':
@@ -37,8 +37,8 @@ export function KeyGeneratorDashboard({ data }: KeyGeneratorDashboardProps) {
                 };
             case 'Standard (128-bit)':
                 return {
-                    badge: "bg-blue-500/15 text-blue-500 border-blue-500/30",
-                    progress: "bg-blue-500",
+                    badge: "bg-primary/15 text-primary border-primary/30",
+                    progress: "bg-primary",
                     icon: Shield,
                 };
             case 'Basic (< 128-bit)':
@@ -59,7 +59,7 @@ export function KeyGeneratorDashboard({ data }: KeyGeneratorDashboardProps) {
     return (
         <div className="space-y-3 text-foreground animate-fade-in p-1">
             {/* Hero Key Display Card */}
-            <div className="bg-card/70 border border-border/70 rounded-xl p-3.5 shadow-xs">
+            <div className="bg-card border border-border/70 rounded-xl p-3.5 shadow-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                     <div className="flex items-center gap-2">
                         <div className={cn("p-1.5 rounded-lg border bg-muted/30", theme.badge)}>
@@ -107,7 +107,7 @@ export function KeyGeneratorDashboard({ data }: KeyGeneratorDashboardProps) {
 
             {/* 4 Stat Metric Cards */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <div className="bg-card/70 border border-border/70 rounded-xl p-2.5 shadow-xs">
+                <div className="bg-card border border-border/70 rounded-xl p-2.5 shadow-xs">
                     <div className="flex items-center justify-between text-muted-foreground mb-1">
                         <span className="text-xs font-medium">Entropy</span>
                         <Hash className="w-3.5 h-3.5 text-primary" />
@@ -116,16 +116,16 @@ export function KeyGeneratorDashboard({ data }: KeyGeneratorDashboardProps) {
                     <div className="text-[11px] text-muted-foreground truncate">CSPRNG randomness</div>
                 </div>
 
-                <div className="bg-card/70 border border-border/70 rounded-xl p-2.5 shadow-xs">
+                <div className="bg-card border border-border/70 rounded-xl p-2.5 shadow-xs">
                     <div className="flex items-center justify-between text-muted-foreground mb-1">
                         <span className="text-xs font-medium">Byte Length</span>
-                        <Cpu className="w-3.5 h-3.5 text-blue-500" />
+                        <Cpu className="w-3.5 h-3.5 text-primary" />
                     </div>
                     <div className="text-lg font-bold tracking-tight">{data.byteLength} bytes</div>
                     <div className="text-[11px] text-muted-foreground truncate">{data.byteLength * 8} bits in memory</div>
                 </div>
 
-                <div className="bg-card/70 border border-border/70 rounded-xl p-2.5 shadow-xs">
+                <div className="bg-card border border-border/70 rounded-xl p-2.5 shadow-xs">
                     <div className="flex items-center justify-between text-muted-foreground mb-1">
                         <span className="text-xs font-medium">Character Length</span>
                         <Layers className="w-3.5 h-3.5 text-emerald-500" />
@@ -134,10 +134,10 @@ export function KeyGeneratorDashboard({ data }: KeyGeneratorDashboardProps) {
                     <div className="text-[11px] text-muted-foreground truncate">{data.formatRequested} representation</div>
                 </div>
 
-                <div className="bg-card/70 border border-border/70 rounded-xl p-2.5 shadow-xs">
+                <div className="bg-card border border-border/70 rounded-xl p-2.5 shadow-xs">
                     <div className="flex items-center justify-between text-muted-foreground mb-1">
                         <span className="text-xs font-medium">Security Tier</span>
-                        <ShieldCheck className="w-3.5 h-3.5 text-purple-500" />
+                        <ShieldCheck className="w-3.5 h-3.5 text-primary" />
                     </div>
                     <div className="text-sm font-bold tracking-tight mt-0.5 truncate">{data.securityTier}</div>
                     <div className="text-[11px] text-muted-foreground truncate">CSPRNG pool</div>
@@ -145,7 +145,7 @@ export function KeyGeneratorDashboard({ data }: KeyGeneratorDashboardProps) {
             </div>
 
             {/* Technical Security Description */}
-            <div className="bg-card/70 border border-border/70 rounded-xl p-3 shadow-xs flex items-center justify-between gap-2 text-xs text-muted-foreground">
+            <div className="bg-card border border-border/70 rounded-xl p-3 shadow-xs flex items-center justify-between gap-2 text-xs text-muted-foreground">
                 <div className="flex items-center gap-2">
                     <Terminal className="w-4 h-4 text-primary shrink-0" />
                     <span>{data.securityTierDescription}</span>
@@ -156,7 +156,7 @@ export function KeyGeneratorDashboard({ data }: KeyGeneratorDashboardProps) {
             </div>
 
             {/* Multi-Format Export Matrix */}
-            <div className="bg-card/70 border border-border/70 rounded-xl p-3 shadow-xs space-y-2">
+            <div className="bg-card border border-border/70 rounded-xl p-3 shadow-xs space-y-2">
                 <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     <div className="flex items-center gap-2">
                         <Layers className="w-4 h-4 text-primary" />
@@ -199,7 +199,7 @@ export function KeyGeneratorDashboard({ data }: KeyGeneratorDashboardProps) {
             </div>
 
             {/* Code Integration Snippets */}
-            <div className="bg-card/70 border border-border/70 rounded-xl p-3 shadow-xs space-y-2">
+            <div className="bg-card border border-border/70 rounded-xl p-3 shadow-xs space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                         <Code2 className="w-4 h-4 text-primary" />

@@ -58,7 +58,7 @@ export function ApiKeyDashboard({ data }: ApiKeyDashboardProps) {
       {/* ============================================================ */}
       {/* 1. HERO API KEY INSPECTOR CARD */}
       {/* ============================================================ */}
-      <Card className="border-border/50 bg-card/60 backdrop-blur-sm shadow-md overflow-hidden">
+      <Card className="border-border/50 bg-card backdrop-blur-none shadow-md overflow-hidden">
         <CardContent className="p-6 space-y-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-start gap-4">
@@ -143,7 +143,7 @@ export function ApiKeyDashboard({ data }: ApiKeyDashboardProps) {
           {/* Database Storage Hash & Header Chips */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {/* SHA-256 Storage Hash */}
-            <div className="p-3.5 rounded-lg bg-background/60 border border-border/40 space-y-1.5">
+            <div className="p-3.5 rounded-lg bg-background border border-border/40 space-y-1.5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
                   <Database className="w-3.5 h-3.5 text-primary" />
@@ -171,7 +171,7 @@ export function ApiKeyDashboard({ data }: ApiKeyDashboardProps) {
             </div>
 
             {/* HTTP Authorization Header */}
-            <div className="p-3.5 rounded-lg bg-background/60 border border-border/40 space-y-1.5">
+            <div className="p-3.5 rounded-lg bg-background border border-border/40 space-y-1.5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
@@ -193,7 +193,7 @@ export function ApiKeyDashboard({ data }: ApiKeyDashboardProps) {
               <p className="text-[11px] text-muted-foreground font-mono break-all">
                 Authorization: Bearer {data.primaryMasked}
               </p>
-              <span className="text-[10px] text-blue-400 font-mono block">
+              <span className="text-[10px] text-primary font-mono block">
                 cURL: -H &quot;Authorization: Bearer &lt;key&gt;&quot;
               </span>
             </div>
@@ -205,7 +205,7 @@ export function ApiKeyDashboard({ data }: ApiKeyDashboardProps) {
       {/* 2. FOUR STAT METRIC CARDS */}
       {/* ============================================================ */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <Card className="border-border/50 bg-card/60 backdrop-blur-sm p-4 space-y-1">
+        <Card className="border-border/50 bg-card backdrop-blur-none p-4 space-y-1">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-[11px] font-medium uppercase tracking-wider">Format</span>
             <Layers className="w-3.5 h-3.5 text-primary" />
@@ -218,7 +218,7 @@ export function ApiKeyDashboard({ data }: ApiKeyDashboardProps) {
           </div>
         </Card>
 
-        <Card className="border-border/50 bg-card/60 backdrop-blur-sm p-4 space-y-1">
+        <Card className="border-border/50 bg-card backdrop-blur-none p-4 space-y-1">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-[11px] font-medium uppercase tracking-wider">Entropy</span>
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
@@ -231,12 +231,12 @@ export function ApiKeyDashboard({ data }: ApiKeyDashboardProps) {
           </div>
         </Card>
 
-        <Card className="border-border/50 bg-card/60 backdrop-blur-sm p-4 space-y-1">
+        <Card className="border-border/50 bg-card backdrop-blur-none p-4 space-y-1">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-[11px] font-medium uppercase tracking-wider">Pool Size</span>
-            <Lock className="w-3.5 h-3.5 text-purple-400" />
+            <Lock className="w-3.5 h-3.5 text-primary" />
           </div>
-          <div className="text-2xl font-bold font-mono text-purple-400">
+          <div className="text-2xl font-bold font-mono text-primary">
             {data.stats.characterPoolSize}
           </div>
           <div className="text-[11px] text-muted-foreground">
@@ -244,12 +244,12 @@ export function ApiKeyDashboard({ data }: ApiKeyDashboardProps) {
           </div>
         </Card>
 
-        <Card className="border-border/50 bg-card/60 backdrop-blur-sm p-4 space-y-1">
+        <Card className="border-border/50 bg-card backdrop-blur-none p-4 space-y-1">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-[11px] font-medium uppercase tracking-wider">Storage Spec</span>
-            <Database className="w-3.5 h-3.5 text-blue-400" />
+            <Database className="w-3.5 h-3.5 text-primary" />
           </div>
-          <div className="text-sm sm:text-base font-bold font-mono text-blue-400">
+          <div className="text-sm sm:text-base font-bold font-mono text-primary">
             Zero Plaintext
           </div>
           <div className="text-[11px] text-muted-foreground">
@@ -262,7 +262,7 @@ export function ApiKeyDashboard({ data }: ApiKeyDashboardProps) {
       {/* 3. BATCH RESULTS LIST (WHEN COUNT > 1) */}
       {/* ============================================================ */}
       {data.count > 1 && (
-        <Card className="border-border/50 bg-card/60 backdrop-blur-sm overflow-hidden shadow-sm">
+        <Card className="border-border/50 bg-card backdrop-blur-none overflow-hidden shadow-sm">
           <CardHeader className="p-4 pb-3 border-b border-border/30 flex flex-row items-center justify-between">
             <CardTitle className="text-sm font-semibold flex items-center gap-2 text-foreground">
               <span>Generated Batch</span>
@@ -341,7 +341,7 @@ export function ApiKeyDashboard({ data }: ApiKeyDashboardProps) {
       {/* ============================================================ */}
       {/* 4. DEVELOPER CODE INTEGRATION SNIPPETS */}
       {/* ============================================================ */}
-      <Card className="border-border/50 bg-card/60 backdrop-blur-sm overflow-hidden shadow-sm">
+      <Card className="border-border/50 bg-card backdrop-blur-none overflow-hidden shadow-sm">
         <CardHeader className="p-4 pb-3 border-b border-border/30 flex flex-row items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2">
             <Code2 className="w-4 h-4 text-primary" />

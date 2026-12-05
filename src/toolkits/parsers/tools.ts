@@ -11,7 +11,10 @@ import { ParseUtils } from '@/lib/parse';
 export const parsersTools: Tool[] = [
     // JSON <-> YAML
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'json-to-yaml',
+        outputFormat: 'code', outputLanguage: 'yaml',
         name: 'JSON to YAML',
         description: 'Convert JSON data to YAML format',
         category: 'parsers',
@@ -24,7 +27,10 @@ export const parsersTools: Tool[] = [
         }, { timeoutMs: 5000, label: 'JSON to YAML' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'yaml-to-json',
+        outputFormat: 'code', outputLanguage: 'json',
         name: 'YAML to JSON',
         description: 'Convert YAML data to JSON format',
         category: 'parsers',
@@ -42,7 +48,10 @@ export const parsersTools: Tool[] = [
 
     // JSON <-> XML
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'json-to-xml',
+        outputFormat: 'code', outputLanguage: 'xml',
         name: 'JSON to XML',
         description: 'Convert JSON data to XML format',
         category: 'parsers',
@@ -58,7 +67,10 @@ export const parsersTools: Tool[] = [
         }, { timeoutMs: 5000, label: 'JSON to XML' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'xml-to-json',
+        outputFormat: 'code', outputLanguage: 'json',
         name: 'XML to JSON',
         description: 'Convert XML data to JSON format',
         category: 'parsers',
@@ -76,6 +88,8 @@ export const parsersTools: Tool[] = [
 
     // JSON <-> CSV
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'json-to-csv',
         name: 'JSON to CSV',
         description: 'Convert JSON array to CSV format',
@@ -92,7 +106,10 @@ export const parsersTools: Tool[] = [
         }, { timeoutMs: 5000, label: 'JSON to CSV' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'csv-to-json',
+        outputFormat: 'code', outputLanguage: 'json',
         name: 'CSV to JSON',
         description: 'Convert CSV data to JSON format',
         category: 'parsers',
@@ -112,7 +129,10 @@ export const parsersTools: Tool[] = [
 
     // Config file parsers
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'toml-to-json',
+        outputFormat: 'code', outputLanguage: 'json',
         name: 'TOML to JSON',
         description: 'Parse TOML configuration file to JSON',
         category: 'parsers',
@@ -126,7 +146,10 @@ export const parsersTools: Tool[] = [
 
     // JSON utilities
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'json-formatter',
+        outputFormat: 'code', outputLanguage: 'json',
         name: 'JSON Formatter',
         description: 'Prettify or minify JSON data',
         category: 'parsers',
@@ -151,6 +174,8 @@ export const parsersTools: Tool[] = [
         }, { timeoutMs: 5000, label: 'JSON Formatter' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'json-validator',
         name: 'JSON Validator',
         description: 'Validate JSON syntax and structure',
@@ -168,6 +193,8 @@ export const parsersTools: Tool[] = [
         }, { timeoutMs: 5000, label: 'JSON Validator' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'json-to-typescript',
         name: 'JSON to TypeScript',
         description: 'Generate TypeScript interface from JSON object',
@@ -184,6 +211,8 @@ export const parsersTools: Tool[] = [
         }, { timeoutMs: 5000, label: 'JSON to TypeScript' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'json-escape',
         name: 'JSON Escape/Unescape',
         description: 'Escape or unescape JSON strings',
@@ -208,7 +237,10 @@ export const parsersTools: Tool[] = [
         }, { timeoutMs: 5000, label: 'JSON Escape/Unescape' }),
     },
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'xml-format',
+        outputFormat: 'code', outputLanguage: 'xml',
         name: 'XML Format',
         description: 'Pretty-print XML',
         category: 'parsers',
@@ -218,6 +250,8 @@ export const parsersTools: Tool[] = [
     },
     // ==================== DATA TYPE DETECTION ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'data-type-detect',
         name: 'Data Type Detection',
         description: 'Analyze input and detect data format (JSON, XML, JWT, Base64, Hex, etc.)',

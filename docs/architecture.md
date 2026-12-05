@@ -1,3 +1,5 @@
+> Reliability update: see `security.md`, `recipes.md` and `implementation-plan.md` for the current execution/privacy contracts. The registry is authoritative for tool counts.
+
 # KeySec Architecture Guide
 
 > **System Architecture & Technical Design Specification**  
@@ -7,12 +9,12 @@
 
 ## 1. High-Level Architecture Overview
 
-KeySec is a 100% client-side security and cryptography workbench. There is **no backend server**, no database, and no external API reliance for tool execution. All computational workloads (hashing, encryption, parsing, encoding, forensic file carving, token generation) execute strictly within the user's browser sandbox.
+KeySec is a 100% client-side security and cryptography workbench. A Next.js server serves generated pages and assets; there is no tool-processing backend or database. All computational workloads (hashing, encryption, parsing, encoding, forensic file carving, token generation) execute strictly within the user's browser sandbox.
 
 ### Core Architectural Principles
-1. **Zero Data Exfiltration:** Input data, keys, tokens, files, and generated outputs never leave the browser.
-2. **Deterministic & Pure Execution:** Core tool logic is isolated in stateless `execute()` functions taking a key-value record and returning structured `ToolResult` objects.
-3. **Static Generation (SSG):** All 288 tool routes are pre-rendered at build time via Next.js `generateStaticParams()`.
+1. **Local processing:** Tool execution makes no external requests. Explicit exports, clipboard actions and ordinary hosting requests have separate privacy boundaries; see `security.md`.
+2. **Stateless execution (random generators deliberately use a CSPRNG):** Core tool logic is isolated in stateless `execute()` functions taking a key-value record and returning structured `ToolResult` objects.
+3. **Static Generation (SSG):** All 302 tool routes are pre-rendered at build time via Next.js `generateStaticParams()`.
 4. **Dual UI Pipeline:** Universal generic runner (`ToolExecutor`) for standard inputs/outputs, paired with dedicated custom dashboards for complex interactions (Hex Editor, JWT Interactive, Visual Generators).
 5. **Composability:** Tools adhering to the string-transformation contract can be chained dynamically into multi-stage pipelines via the Recipe Engine.
 
@@ -28,7 +30,7 @@ src/
 │   ├── home-client.tsx               # Landing page UI (search, categories, favorites, quick run)
 │   ├── globals.css                   # Tailwind CSS 4 imports, theme CSS variables
 │   ├── robots.ts                     # SEO robots configuration
-│   ├── sitemap.ts                    # Dynamic XML sitemap generator (5 static + 288 tool routes = 293 URLs)
+│   ├── sitemap.ts                    # Dynamic XML sitemap generator (5 static + 302 tool routes = 309 URLs)
 │   ├── recipes/                      # Recipe Builder
 │   │   ├── layout.tsx                # Recipe layout wrapper
 │   │   └── page.tsx                  # Interactive pipeline composer
@@ -57,7 +59,7 @@ src/
 │
 ├── core/                             # Core Domain & Engine Logic
 │   ├── types.ts                      # Central TypeScript types (Tool, Category, ToolInput, etc.)
-│   ├── registry.ts               # Central registry combining 20 registered toolkits into `allTools` (288 tools)
+│   ├── registry.ts               # Central registry combining 20 registered toolkits into `allTools` (302 tools)
 │   ├── helpers.ts                    # Coercion (S, N, B), error wrappers (wrapTool)
 │   ├── data-pipeline.ts              # Low-level encoding/decoding conversions (hex, base64, bytes)
 │   ├── smart-suggestions.ts          # Related tool recommendations and graph mappings
@@ -68,7 +70,7 @@ src/
 │       ├── compatibility.ts          # Tool compatibility heuristics and filter rules
 │       └── samples.ts                # Built-in sample recipes (e.g., Defang URL, Base64+Hash)
 │
-├── toolkits/                         # 20 registered toolkits (288 tools)
+├── toolkits/                         # 20 registered toolkits (302 tools)
 │   ├── hash/                         # Cryptographic and checksum hash algorithms (28 tools)
 │   ├── encoding/                     # Base64, Hex, URL, HTML, ASCII, Base58Check, etc. (39 tools)
 │   ├── cipher/                       # Classic and modern symmetric ciphers (28 tools)

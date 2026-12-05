@@ -11,6 +11,8 @@ import { Compress } from './utils';
 export const compressionTools: Tool[] = [
     // ==================== GZIP COMPRESS ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'gzip-compress',
         name: 'Gzip Compress',
         description: 'Compress text using Gzip (Chromium-based browsers required)',
@@ -28,6 +30,8 @@ export const compressionTools: Tool[] = [
 
     // ==================== GZIP DECOMPRESS ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'gzip-decompress',
         name: 'Gzip Decompress',
         description: 'Decompress Gzip data (Chromium-based browsers required)',
@@ -45,6 +49,8 @@ export const compressionTools: Tool[] = [
 
     // ==================== ZLIB DEFLATE ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'zlib-deflate',
         name: 'Zlib Deflate',
         description: 'Compress text using zlib deflate (Chromium-based browsers required)',
@@ -62,6 +68,8 @@ export const compressionTools: Tool[] = [
 
     // ==================== ZLIB INFLATE ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'zlib-inflate',
         name: 'Zlib Inflate',
         description: 'Decompress zlib data (Chromium-based browsers required)',
@@ -79,6 +87,8 @@ export const compressionTools: Tool[] = [
 
     // ==================== LZ COMPRESS ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'lz-compress',
         name: 'LZ Compress',
         description: 'Compress text using LZW algorithm (works in all browsers)',
@@ -95,6 +105,8 @@ export const compressionTools: Tool[] = [
 
     // ==================== LZ DECOMPRESS ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'lz-decompress',
         name: 'LZ Decompress',
         description: 'Decompress LZW-compressed data (works in all browsers)',
@@ -111,6 +123,8 @@ export const compressionTools: Tool[] = [
 
     // ==================== RAW DEFLATE ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'raw-deflate',
         name: 'Raw Deflate',
         description: 'Compress using raw deflate without headers (useful for CTF)',
@@ -128,6 +142,8 @@ export const compressionTools: Tool[] = [
 
     // ==================== RAW INFLATE ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'raw-inflate',
         name: 'Raw Inflate',
         description: 'Decompress raw deflate data without headers (useful for CTF)',
@@ -145,34 +161,27 @@ export const compressionTools: Tool[] = [
 
     // ==================== BROTLI COMPRESS ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'brotli-compress',
         name: 'Brotli Compress',
-        description: 'Compress text using Brotli algorithm (fast, better ratio than gzip)',
+        description: 'Compress text using native Brotli where supported; no format substitution',
         category: 'compression',
         keywords: ['brotli', 'br', 'compress', 'web'],
         recipeCompatible: true,
         heavy: true,
         inputs: [
             { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to compress...', required: true, validation: { maxLength: 10000000 } },
-            {
-                name: 'quality',
-                type: 'select',
-                label: 'Quality',
-                defaultValue: '6',
-                options: [
-                    { label: 'Fast (1)', value: '1' },
-                    { label: 'Balanced (6)', value: '6' },
-                    { label: 'Maximum (11)', value: '11' },
-                ]
-            },
         ],
         execute: async (inputs) => wrapTool(async () => {
-            return await Compress.brotliCompress(S(inputs.text), parseInt(S(inputs.quality, '6')));
+            return await Compress.brotliCompress(S(inputs.text));
         }, { label: 'Brotli Compress' }),
     },
 
     // ==================== BROTLI DECOMPRESS ====================
     {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'brotli-decompress',
         name: 'Brotli Decompress',
         description: 'Decompress Brotli data (used by many web servers)',

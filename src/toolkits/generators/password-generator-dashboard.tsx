@@ -80,7 +80,7 @@ export function PasswordGeneratorDashboard({ data }: PasswordGeneratorDashboardP
       case 'Very Strong':
         return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold border bg-teal-500/15 text-teal-400 border-teal-500/30">Very Strong</span>;
       case 'Strong':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold border bg-sky-500/15 text-sky-400 border-sky-500/30">Strong</span>;
+        return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold border bg-muted/15 text-info border-info/30">Strong</span>;
       case 'Moderate':
         return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold border bg-amber-500/15 text-amber-400 border-amber-500/30">Moderate</span>;
       default:
@@ -93,7 +93,7 @@ export function PasswordGeneratorDashboard({ data }: PasswordGeneratorDashboardP
   return (
     <div className="space-y-4 animate-fade-in text-card-foreground">
       {/* Hero Password Display */}
-      <Card className="border-border/60 bg-gradient-to-br from-card/90 via-card/70 to-card/50 shadow-md backdrop-blur-sm overflow-hidden">
+      <Card className="border-border/60 bg-card shadow-md backdrop-blur-none overflow-hidden">
         <CardContent className="p-4 sm:p-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
             <div className="flex items-center gap-2">
@@ -136,7 +136,7 @@ export function PasswordGeneratorDashboard({ data }: PasswordGeneratorDashboardP
           </div>
 
           {/* Plain Password Display */}
-          <div className="p-4 rounded-lg bg-background/80 border border-border/80 min-h-[56px] flex items-center justify-between gap-3">
+          <div className="p-4 rounded-lg bg-background border border-border/80 min-h-[56px] flex items-center justify-between gap-3">
             <div className="font-mono text-base sm:text-lg lg:text-xl font-bold tracking-wider text-foreground break-all select-all leading-relaxed">
               {isMasked ? '•'.repeat(primary.length) : primary.password}
             </div>
@@ -149,7 +149,7 @@ export function PasswordGeneratorDashboard({ data }: PasswordGeneratorDashboardP
               <span>Lowercase: <strong className="text-foreground font-mono font-medium">{primary.composition.lowercaseCount}</strong></span>
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-sky-400"></span>
+              <span className="w-2 h-2 rounded-full bg-muted"></span>
               <span>Uppercase: <strong className="text-foreground font-mono font-medium">{primary.composition.uppercaseCount}</strong></span>
             </span>
             <span className="flex items-center gap-1.5">
@@ -157,7 +157,7 @@ export function PasswordGeneratorDashboard({ data }: PasswordGeneratorDashboardP
               <span>Numbers: <strong className="text-foreground font-mono font-medium">{primary.composition.numbersCount}</strong></span>
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-purple-400"></span>
+              <span className="w-2 h-2 rounded-full bg-primary"></span>
               <span>Symbols: <strong className="text-foreground font-mono font-medium">{primary.composition.symbolsCount}</strong></span>
             </span>
             <span className="ml-auto text-[11px] text-muted-foreground font-mono">
@@ -169,7 +169,7 @@ export function PasswordGeneratorDashboard({ data }: PasswordGeneratorDashboardP
 
       {/* 4 Stat Metric Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Card className="border-border/60 bg-card/60 backdrop-blur-sm">
+        <Card className="border-border/60 bg-card backdrop-blur-none">
           <CardContent className="p-3 sm:p-4">
             <div className="flex items-center justify-between text-muted-foreground mb-1">
               <span className="text-xs font-medium">Pool Entropy</span>
@@ -184,7 +184,7 @@ export function PasswordGeneratorDashboard({ data }: PasswordGeneratorDashboardP
           </CardContent>
         </Card>
 
-        <Card className="border-border/60 bg-card/60 backdrop-blur-sm">
+        <Card className="border-border/60 bg-card backdrop-blur-none">
           <CardContent className="p-3 sm:p-4">
             <div className="flex items-center justify-between text-muted-foreground mb-1">
               <span className="text-xs font-medium">Character Pool</span>
@@ -199,7 +199,7 @@ export function PasswordGeneratorDashboard({ data }: PasswordGeneratorDashboardP
           </CardContent>
         </Card>
 
-        <Card className="border-border/60 bg-card/60 backdrop-blur-sm">
+        <Card className="border-border/60 bg-card backdrop-blur-none">
           <CardContent className="p-3 sm:p-4">
             <div className="flex items-center justify-between text-muted-foreground mb-1">
               <span className="text-xs font-medium">Password Length</span>
@@ -214,7 +214,7 @@ export function PasswordGeneratorDashboard({ data }: PasswordGeneratorDashboardP
           </CardContent>
         </Card>
 
-        <Card className="border-border/60 bg-card/60 backdrop-blur-sm">
+        <Card className="border-border/60 bg-card backdrop-blur-none">
           <CardContent className="p-3 sm:p-4">
             <div className="flex items-center justify-between text-muted-foreground mb-1">
               <span className="text-xs font-medium">Security Rating</span>
@@ -231,7 +231,7 @@ export function PasswordGeneratorDashboard({ data }: PasswordGeneratorDashboardP
       </div>
 
       {/* Visual Composition Distribution Bar */}
-      <Card className="border-border/60 bg-card/60 backdrop-blur-sm">
+      <Card className="border-border/60 bg-card backdrop-blur-none">
         <CardHeader className="p-3 sm:p-4 pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center justify-between">
             <span>Character Composition Breakdown</span>
@@ -251,7 +251,7 @@ export function PasswordGeneratorDashboard({ data }: PasswordGeneratorDashboardP
             {primary.composition.uppercaseCount > 0 && (
               <div
                 style={{ width: `${primary.composition.uppercasePercent}%` }}
-                className="bg-sky-400 h-full transition-all"
+                className="bg-muted h-full transition-all"
                 title={`Uppercase: ${primary.composition.uppercaseCount}`}
               />
             )}
@@ -265,7 +265,7 @@ export function PasswordGeneratorDashboard({ data }: PasswordGeneratorDashboardP
             {primary.composition.symbolsCount > 0 && (
               <div
                 style={{ width: `${primary.composition.symbolsPercent}%` }}
-                className="bg-purple-400 h-full transition-all"
+                className="bg-primary h-full transition-all"
                 title={`Symbols: ${primary.composition.symbolsCount}`}
               />
             )}
@@ -273,7 +273,7 @@ export function PasswordGeneratorDashboard({ data }: PasswordGeneratorDashboardP
 
           {/* Grid Breakdown Details */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-            <div className="p-2 rounded bg-background/50 border border-border/40">
+            <div className="p-2 rounded bg-background border border-border/40">
               <div className="flex items-center gap-1.5 text-muted-foreground mb-0.5">
                 <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
                 <span>Lowercase</span>
@@ -282,16 +282,16 @@ export function PasswordGeneratorDashboard({ data }: PasswordGeneratorDashboardP
                 {primary.composition.lowercaseCount} <span className="text-[11px] text-muted-foreground">({primary.composition.lowercasePercent}%)</span>
               </div>
             </div>
-            <div className="p-2 rounded bg-background/50 border border-border/40">
+            <div className="p-2 rounded bg-background border border-border/40">
               <div className="flex items-center gap-1.5 text-muted-foreground mb-0.5">
-                <span className="w-2 h-2 rounded-full bg-sky-400"></span>
+                <span className="w-2 h-2 rounded-full bg-muted"></span>
                 <span>Uppercase</span>
               </div>
               <div className="font-mono font-semibold">
                 {primary.composition.uppercaseCount} <span className="text-[11px] text-muted-foreground">({primary.composition.uppercasePercent}%)</span>
               </div>
             </div>
-            <div className="p-2 rounded bg-background/50 border border-border/40">
+            <div className="p-2 rounded bg-background border border-border/40">
               <div className="flex items-center gap-1.5 text-muted-foreground mb-0.5">
                 <span className="w-2 h-2 rounded-full bg-amber-400"></span>
                 <span>Numbers</span>
@@ -300,9 +300,9 @@ export function PasswordGeneratorDashboard({ data }: PasswordGeneratorDashboardP
                 {primary.composition.numbersCount} <span className="text-[11px] text-muted-foreground">({primary.composition.numbersPercent}%)</span>
               </div>
             </div>
-            <div className="p-2 rounded bg-background/50 border border-border/40">
+            <div className="p-2 rounded bg-background border border-border/40">
               <div className="flex items-center gap-1.5 text-muted-foreground mb-0.5">
-                <span className="w-2 h-2 rounded-full bg-purple-400"></span>
+                <span className="w-2 h-2 rounded-full bg-primary"></span>
                 <span>Symbols</span>
               </div>
               <div className="font-mono font-semibold">
@@ -314,7 +314,7 @@ export function PasswordGeneratorDashboard({ data }: PasswordGeneratorDashboardP
       </Card>
 
       {/* Hardware Crack Resistance Matrix */}
-      <Card className="border-border/60 bg-card/60 backdrop-blur-sm">
+      <Card className="border-border/60 bg-card backdrop-blur-none">
         <CardHeader className="p-3 sm:p-4 pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
             <Cpu className="w-4 h-4 text-primary" />
@@ -326,7 +326,7 @@ export function PasswordGeneratorDashboard({ data }: PasswordGeneratorDashboardP
             {primary.crackTimes.map((item, idx) => (
               <div
                 key={idx}
-                className="p-2.5 rounded-lg bg-background/50 border border-border/60 flex flex-col justify-between"
+                className="p-2.5 rounded-lg bg-background border border-border/60 flex flex-col justify-between"
               >
                 <div>
                   <div className="text-xs font-medium text-foreground mb-0.5">{item.tier}</div>
@@ -345,7 +345,7 @@ export function PasswordGeneratorDashboard({ data }: PasswordGeneratorDashboardP
       </Card>
 
       {/* Security Checklist Audit */}
-      <Card className="border-border/60 bg-card/60 backdrop-blur-sm">
+      <Card className="border-border/60 bg-card backdrop-blur-none">
         <CardHeader className="p-3 sm:p-4 pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-primary" />
@@ -380,7 +380,7 @@ export function PasswordGeneratorDashboard({ data }: PasswordGeneratorDashboardP
 
       {/* Batch Generation Table (when totalCount > 1) */}
       {totalCount > 1 && (
-        <Card className="border-border/60 bg-card/60 backdrop-blur-sm">
+        <Card className="border-border/60 bg-card backdrop-blur-none">
           <CardHeader className="p-3 sm:p-4 pb-2">
             <div className="flex items-center justify-between">
               <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
@@ -423,7 +423,7 @@ export function PasswordGeneratorDashboard({ data }: PasswordGeneratorDashboardP
               {passwords.map((pw, idx) => (
                 <div
                   key={idx}
-                  className="p-2 rounded bg-background/50 border border-border/40 flex items-center justify-between gap-3 text-xs font-mono"
+                  className="p-2 rounded bg-background border border-border/40 flex items-center justify-between gap-3 text-xs font-mono"
                 >
                   <div className="flex items-center gap-3 overflow-hidden">
                     <span className="text-muted-foreground text-[11px] w-6 shrink-0">
