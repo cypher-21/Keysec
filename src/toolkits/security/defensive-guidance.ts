@@ -73,4 +73,40 @@ export const defensiveGuidance: Record<string, { control: string; check: string;
         source: owasp + 'Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html',
         label: 'OWASP object authorization',
     },
+    'nosql-injection-cheatsheet': {
+        control: 'Build queries with typed values, reject object-shaped input where a scalar is expected, and disable server-side JavaScript evaluation.',
+        check: 'Verify that login and search endpoints reject object parameters such as $ne, $gt, and $where, and that database JavaScript is disabled.',
+        source: owasp + 'Query_Parameterization_Cheat_Sheet.html',
+        label: 'OWASP query parameterization',
+    },
+    'graphql-security-cheatsheet': {
+        control: 'Disable introspection and GraphQL Playground in production, enforce field-level authorization, limit query depth and cost, and disable batching for sensitive mutations.',
+        check: 'Verify that introspection is rejected, deep or aliased queries are limited, and a lower-privileged token cannot read or mutate protected fields.',
+        source: 'https://cheatsheetseries.owasp.org/cheatsheets/GraphQL_Cheat_Sheet.html',
+        label: 'OWASP GraphQL security',
+    },
+    'ldap-injection-cheatsheet': {
+        control: 'Escape LDAP filter metacharacters before interpolation and use parameterized directory APIs with a least-privileged bind account.',
+        check: 'Verify that usernames containing *, (, ), \\, and NUL are handled as literal text and cannot broaden the filter.',
+        source: owasp + 'LDAP_Injection_Prevention_Cheat_Sheet.html',
+        label: 'OWASP LDAP injection prevention',
+    },
+    'xpath-injection-cheatsheet': {
+        control: 'Avoid string-built XPath. Use parameterized XPath APIs and validate or reject quotes and boolean operators in user input.',
+        check: 'Verify that inputs containing single or double quotes are treated as data and cannot change which node is selected.',
+        source: 'https://cwe.mitre.org/data/definitions/643.html',
+        label: 'MITRE XPath injection mitigations',
+    },
+    'deserialization-cheatsheet': {
+        control: 'Avoid native serialization for untrusted data, prefer signed and schema-validated formats, and restrict deserialization classes and endpoints.',
+        check: 'Verify that tampered cookies, hidden fields, and queue messages are rejected and that deserialization libraries are patched and allowlisted.',
+        source: owasp + 'Deserialization_Cheat_Sheet.html',
+        label: 'OWASP deserialization prevention',
+    },
+    'prototype-pollution-cheatsheet': {
+        control: 'Reject __proto__, constructor, and prototype keys during recursive merge, use null-prototype objects, and pin libraries with known fixes.',
+        check: 'Verify that crafted JSON and query parameters cannot set properties on Object.prototype and that payloads reach no unsafe sink.',
+        source: 'https://cheatsheetseries.owasp.org/cheatsheets/Prototype_Pollution_Prevention_Cheat_Sheet.html',
+        label: 'OWASP prototype pollution prevention',
+    },
 };

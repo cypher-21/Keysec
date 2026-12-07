@@ -2,8 +2,8 @@
 
 # KeySec Toolkits Inventory & Specification
 
-> **Comprehensive Catalog of All 20 Registered Toolkit Categories (302 Tools)**
-> **Total Registered Tools:** 302 | **Active Categories:** 20
+> **Comprehensive Catalog of All 20 Registered Toolkit Categories (308 Tools)**
+> **Total Registered Tools:** 308 | **Active Categories:** 20
 > **Source of truth:** `src/core/registry.ts` (`categories`, `allTools`) and `src/toolkits/<category>/tools.ts`. Counts below were verified against tool `id:` entries.
 
 ---
@@ -21,7 +21,7 @@
 | `generators` | Generators | **14** | UUID, CUID2, Snowflake, Key, Password, TOTP, Barcode, QR | ToolExecutor + 14 Visual Dashboards |
 | `parsers` | Parsers | **13** | JSON, YAML, XML, TOML, CSV conversion & validation | Universal ToolExecutor |
 | `developer` | Developer Tools | **12** | Diff viewer, minifiers, beautifiers, ULID, INI/ENV parsers, user-agent, unix timestamp, SQL formatter | Dedicated DiffViewer + ToolExecutor |
-| `security` | Web Security Cheatsheets | **12** | XSS, SQLi, SSRF, LFI, XXE, SSTI, Reverse Shell payload builders | Universal ToolExecutor |
+| `security` | Web Security Cheatsheets | **18** | XSS, SQLi, NoSQL, GraphQL, LDAP, XPath, deserialization, prototype pollution, SSRF, LFI, XXE, SSTI, reverse shell payload builders | Universal ToolExecutor + Cheatsheet Dashboard |
 | `converters` | Unit Converters | **11** | Temperature, length, weight, data sizes, durations, speed, area, volume, Roman numerals, percentage, scientific notation | Universal ToolExecutor |
 | `color` | Color Tools | **11** | HEX/RGB/HSL/CMYK conversion, WCAG contrast, palette builder | Universal ToolExecutor |
 | `math` | Math & Calculations | **10** | Arbitrary precision arithmetic, modular arithmetic, RSA validator | Universal ToolExecutor |
@@ -32,7 +32,7 @@
 | `jwt` | JWT | **7** | JWT encode, decode, interactive debugger, RS256/ES256 verify, JWK converters | 2 Dedicated Custom UIs + ToolExecutor |
 | `password-hashing` | Password Hashing | **5** | Argon2, bcrypt, scrypt, PBKDF2 hash & verify | Universal ToolExecutor |
 | `ai` | AI Tools | **5** | TOON↔JSON, prompt cleaner, log analyzer, YARA helper | Universal ToolExecutor |
-| **TOTAL (registered)** | | **302** | | |
+| **TOTAL (registered)** | | **308** | | |
 
 ---
 
@@ -158,8 +158,10 @@ export const allTools: Tool[] = categories.flatMap(c => c.tools);
 - **Data & Config:** JSON Schema Validator, INI Parser, .ENV Parser, Markdown Table Generator.
 - **IDs, Time & User-Agent:** ULID Generator, Unix Timestamp Converter (seconds, ms, ISO-8601), Random User-Agent Generator, Regex Explainer.
 
-### 4.8 Web Security Cheatsheets (`security` — 12 Tools)
+### 4.8 Web Security Cheatsheets (`security` — 18 Tools)
 - **Injection Cheatsheets:** SQL Injection (MySQL, Postgres, MSSQL, Oracle, SQLite; auth bypass, fingerprinting, union, column enumeration, error/boolean/time, extraction, file read/write, OOB, privilege, WAF bypass, second-order), Cross-Site Scripting (basic, event, encoded, bypass, DOM, framework, polyglot, mXSS, CSP), Command Injection (separators, blind/time, OOB, argument injection, filter bypass, encodings), XML External Entity (classic, wrappers, SSRF, blind, local DTD, DOCX/XLSX/SVG, SAML/SOAP, error-based, DoS), Server-Side Template Injection (Jinja2, Django, Tornado, Mako, Twig, Smarty, Freemarker, Velocity, Thymeleaf, SpEL, Pebble, ERB, Liquid, Nunjucks, Handlebars, EJS, Pug, Go, Mustache).
+- **Database & API Injection:** NoSQL Injection (MongoDB, CouchDB, Redis, Cassandra, Elasticsearch; auth bypass, operators, JavaScript, blind, enumeration), GraphQL Security (introspection, schema enumeration, authorization/IDOR, injection, batching/DoS, CSRF/transport), LDAP Injection (auth bypass, filter injection, blind, Active Directory, encoding), XPath Injection (auth bypass, boolean, extraction, blind, XPath 2.0).
+- **Object & Runtime:** Deserialization (Java, PHP, Python, .NET, Node.js, Ruby; detection, exploitation payloads, tooling), Prototype Pollution (payloads, filter bypass, sinks, detection, gadget chains).
 - **Access & Logic:** Server-Side Request Forgery (SSRF) URL Generator (localhost, cloud metadata incl. AWS/GCP/Azure/Alibaba/Oracle/K8s/Docker/ECS, internal networks, DNS rebinding, parser confusion, gopher chains, protocol smuggling), Path Traversal & Local File Inclusion (LFI, wrappers, log poisoning, proc/session, pearcmd), Open Redirect (basic, encoding, domain tricks, OAuth `redirect_uri`, parameter list), CRLF Injection (basic, headers, response splitting, encodings, request smuggling, injection points, impact, HTTP/2–3), Insecure Direct Object Reference (IDOR, mass assignment, forced browsing, object types, checklist).
 - **Payloads & Defense:** Reverse Shell Payload Generator (Bash, Python, Netcat, PowerShell, PHP, Ruby, Perl, Java, Node, Go, C, C#, Rust, Dart, Kotlin, Swift, Socat, AWK, Lua, Telnet, OpenSSL, MSHTA, download cradles, LOLBins, web/bind shells, tunnels, listeners, TTY upgrade), Unicode Confusables & Homoglyphs (lookalikes, skeleton, punycode/IDN, zero-width, bidi, mixed-script detection).
 

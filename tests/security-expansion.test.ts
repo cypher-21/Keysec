@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { securityTools } from '@/toolkits/security/tools';
+import { defensiveGuidance } from '@/toolkits/security/defensive-guidance';
 import type { Tool, ToolInput } from '@/core/types';
 
 const sampleText: Record<string, string> = {
@@ -63,4 +64,29 @@ describe('security cheatsheet expansion', () => {
       }
     });
   }
+
+  it('keeps the Phase 2A injection and object tools registered', () => {
+    const ids = new Set(securityTools.map((tool) => tool.id));
+    for (const id of [
+      'nosql-injection-cheatsheet',
+      'graphql-security-cheatsheet',
+      'ldap-injection-cheatsheet',
+      'xpath-injection-cheatsheet',
+      'deserialization-cheatsheet',
+      'prototype-pollution-cheatsheet',
+    ]) {
+      expect(ids.has(id), `${id} is not registered`).toBe(true);
+    }
+  });
+
+  it('provides defensive guidance for every security tool', () => {
+    for (const tool of securityTools) {
+      const guidance = defensiveGuidance[tool.id];
+      expect(guidance, `${tool.id} has no defensive guidance`).toBeTruthy();
+      expect(guidance.control.length).toBeGreaterThan(0);
+      expect(guidance.check.length).toBeGreaterThan(0);
+      expect(guidance.source).toMatch(/^https?:\/\//);
+      expect(guidance.label.length).toBeGreaterThan(0);
+    }
+  });
 });
