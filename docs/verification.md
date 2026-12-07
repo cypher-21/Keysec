@@ -10,7 +10,7 @@
 - Execution: worker cancellation/deadlines, no silent main-thread fallback, native-file adaptation, timer cleanup, secure randomness failure, and debounce cancellation races.
 - Analysis fixtures: indicators, decoding, exact timestamps, email headers, HAR redaction, Sigma structure and local file triage.
 - Service-worker tests: query/external/non-GET exclusion, cached navigation after network failure, namespaced cache cleanup and manifest download.
-- Production build: all routes static or statically generated, including the home page; 308 tool routes. Offline manifest includes 312 routes and the release assets.
+- Production build: all routes static or statically generated, including the home page; 318 tool routes. Offline manifest includes 322 routes and the release assets.
 - Dependency audit after updates: zero known vulnerabilities reported. This is an advisory snapshot, not proof of dependency safety.
 
 ## Production browser checks performed
@@ -27,7 +27,7 @@ The owned production server was stopped after verification. Later source changes
 
 ## Scope and remaining limits
 
-This is targeted regression coverage, not an exhaustive audit of all 308 tools or every parameter. Cross-browser/mobile layout, every image upload path, recipe UI interactions and Docker execution have not received a complete end-to-end test in this session. CI configuration is present but has not run on a remote host.
+This is targeted regression coverage, not an exhaustive audit of all 318 tools or every parameter. Cross-browser/mobile layout, every image upload path, recipe UI interactions and Docker execution have not received a complete end-to-end test in this session. CI configuration is present but has not run on a remote host.
 
 Native Brotli support is browser-dependent and fails explicitly when unavailable. DOM-dependent image operations cannot be forcibly interrupted by worker termination. Email authentication is reported from supplied headers, Sigma validation is structural, and YARA assistance does not execute a detection engine. Portable operation arrays support only the documented text operations. Browser cache eviction and inaccurate online-state reporting remain offline limitations.
 

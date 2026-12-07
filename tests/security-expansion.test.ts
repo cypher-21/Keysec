@@ -74,6 +74,16 @@ describe('security cheatsheet expansion', () => {
       'xpath-injection-cheatsheet',
       'deserialization-cheatsheet',
       'prototype-pollution-cheatsheet',
+      'http-request-smuggling-cheatsheet',
+      'cors-misconfiguration-cheatsheet',
+      'csrf-cheatsheet',
+      'clickjacking-cheatsheet',
+      'host-header-injection-cheatsheet',
+      'file-upload-bypass-cheatsheet',
+      'oauth-oidc-cheatsheet',
+      'saml-injection-cheatsheet',
+      'csp-bypass-cheatsheet',
+      'waf-bypass-cheatsheet',
     ]) {
       expect(ids.has(id), `${id} is not registered`).toBe(true);
     }
