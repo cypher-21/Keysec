@@ -118,8 +118,8 @@ export const defensiveGuidance: Record<string, { control: string; check: string;
     'cors-misconfiguration-cheatsheet': {
         control: 'Use an exact allowlist of origins, bind credentials to specific origins, and validate Origin or Referer per request.',
         check: 'Verify that arbitrary origins are rejected and that sensitive endpoints do not relax CORS.',
-        source: 'https://cheatsheetseries.owasp.org/cheatsheets/Broken_Access_Control_Cheat_Sheet.html',
-        label: 'OWASP access control',
+        source: 'https://cheatsheetseries.owasp.org/cheatsheets/CORS_Security_Cheat_Sheet.html',
+        label: 'OWASP CORS security',
     },
     'csrf-cheatsheet': {
         control: 'Require an anti-CSRF token or SameSite cookies with strict defaults, and validate Origin for unsafe methods.',
@@ -130,26 +130,26 @@ export const defensiveGuidance: Record<string, { control: string; check: string;
     'clickjacking-cheatsheet': {
         control: 'Send X-Frame-Options: DENY or a CSP frame-ancestors directive that denies framing from untrusted origins.',
         check: 'Verify that sensitive pages cannot be embedded in an attacker-controlled frame.',
-        source: 'https://cheatsheetseries.owasp.org/cheatsheets/Clickjacking_Prevention_Cheat_Sheet.html',
+        source: 'https://cheatsheetseries.owasp.org/cheatsheets/Clickjacking_Defense_Cheat_Sheet.html',
         label: 'OWASP clickjacking prevention',
     },
     'host-header-injection-cheatsheet': {
         control: 'Validate or allowlist Host, and sanitize X-Forwarded-Host, X-Forwarded-For and Forwarded headers before use.',
         check: 'Verify that host headers and forwarded headers are constrained and not reflected into responses or links.',
-        source: 'https://cheatsheetseries.owasp.org/cheatsheets/Header_Injection_Prevention_Cheat_Sheet.html',
-        label: 'OWASP header injection prevention',
+        source: 'https://portswigger.net/web-security/host-header',
+        label: 'PortSwigger host header + CWE-644',
     },
     'file-upload-bypass-cheatsheet': {
         control: 'Validate file type by content, serve uploads from a non-executable origin, and contain paths before serving.',
         check: 'Verify that extension checks, MIME checks and magic-byte checks cannot be bypassed by a polyglot or traversal.',
-        source: 'https://owasp.org/www-community/Attacks/File_Upload_Typo_Injection',
+        source: 'https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html',
         label: 'OWASP file upload security',
     },
     'oauth-oidc-cheatsheet': {
         control: 'Use exact redirect URI matching, state validation, PKCE for public clients, and validated id_token signatures and claims.',
         check: 'Verify that redirect URIs, states, PKCE and token validation cannot be abused by an attacker.',
-        source: 'https://cheatsheetseries.owasp.org/cheatsheets/OAuth_2._Threat_Protection_Cheat_Sheet.html',
-        label: 'OWASP OAuth 2 threat protection',
+        source: 'https://cheatsheetseries.owasp.org/cheatsheets/OAuth2_Cheat_Sheet.html',
+        label: 'OWASP OAuth 2.0',
     },
     'saml-injection-cheatsheet': {
         control: 'Do not rely on XML signature only; use strict validation of reference URIs, audience, destination and conditions.',
