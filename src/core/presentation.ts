@@ -5,6 +5,26 @@ export interface ResultReport { title: string; fields: ResultField[]; showOutput
 export interface ResultImage { dataUrl: string; filename: string }
 export interface ResultTable { title: string; columns: string[]; rows: string[][] }
 
+/** A named group of raw payloads in a security cheat sheet. */
+export interface CheatsheetSection {
+  title: string;
+  description?: string;
+  items: string[];
+}
+
+/** Display-only context shown above the payload sections. */
+export interface CheatsheetContext {
+  label: string;
+  value: string;
+}
+
+export interface ResultCheatsheet {
+  title: string;
+  context: CheatsheetContext[];
+  sections: CheatsheetSection[];
+  note?: string;
+}
+
 export interface ResultKeyPair {
   title: string;
   publicKey: string;
@@ -18,6 +38,43 @@ export function keyPairResult(keyPair: ResultKeyPair): ToolResult {
     output: `${keyPair.publicKey.trimEnd()}\n\n${keyPair.privateKey.trimEnd()}\n`,
     metadata: { keyPair },
   };
+}
+
+/**
+ * Build a security cheat sheet result.
+ *
+ * `output` stays a clean, copyable plain-text document (no `---` separators)
+ * while `metadata.cheatsheet` carries the structured sections used by the
+ * visual dashboard. Raw payload text is preserved exactly.
+ */
+export function cheatsheetResult(
+  title: string,
+  sections: CheatsheetSection[],
+  options: { context?: CheatsheetContext[]; note?: string } = {}
+): ToolResult {
+  const context = options.context ?? [];
+  const visibleSections = sections.filter(section => section.items.length > 0);
+  const parts: string[] = [title];
+
+  if (context.length > 0) {
+    parts.push(context.map(item => `${item.label}: ${item.value}`).join('\n'));
+  }
+
+  for (const section of visibleSections) {
+    const header = section.description ? `${section.title}\n${section.description}` : section.title;
+    parts.push(`${header}\n${section.items.join('\n')}`);
+  }
+
+  if (options.note) parts.push(options.note);
+
+  const cheatsheet: ResultCheatsheet = {
+    title,
+    context,
+    sections: visibleSections,
+    ...(options.note ? { note: options.note } : {}),
+  };
+
+  return { success: true, output: parts.join('\n\n'), metadata: { cheatsheet } };
 }
 
 export function reportResult(title: string, values: Record<string, string | number | boolean>): ToolResult {

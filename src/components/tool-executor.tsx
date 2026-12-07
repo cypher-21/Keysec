@@ -2,10 +2,11 @@
 
 import { normalizeHexColor } from '@/toolkits/color/utils';
 import { defensiveGuidance } from '@/toolkits/security/defensive-guidance';
+import { SecurityCheatsheetDashboard } from '@/toolkits/security/security-cheatsheet-dashboard';
 import { executeTool } from '@/core/execution';
 import { publicInputs } from '@/core/privacy';
 import { defaultInputs } from '@/core/input-validation';
-import type { ResultImage, ResultKeyPair, ResultReport, ResultTable } from '@/core/presentation';
+import type { ResultCheatsheet, ResultImage, ResultKeyPair, ResultReport, ResultTable } from '@/core/presentation';
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import Image from 'next/image';
 
@@ -138,9 +139,6 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
     }
     return btoa(binary);
   }, [rawOutput]);
-  const previewOutput = tool.id === 'xss-payload-generator'
-    ? output.replace(/^XSS Payload Generator\n\n---\nBasic Payloads\n\n---\n/, 'XSS Payload Generator\n\nBasic Payloads\n\n')
-    : output;
   const [outputMetadata, setOutputMetadata] = useState<Record<string, unknown> | undefined>();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string>('');
@@ -943,7 +941,7 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
                 </div>
 
                 {/* Visual vs Plain Text Toggle (when visual dashboard metadata is present) */}
-                {!report && !imageAsset && Boolean(outputMetadata?.textAnalysis || outputMetadata?.passwordStrength || outputMetadata?.uuidData || outputMetadata?.entropyData || outputMetadata?.keyData || outputMetadata?.passwordData || outputMetadata?.slugData || outputMetadata?.loremData || outputMetadata?.totpData || outputMetadata?.fakeData || outputMetadata?.cuid2Data || outputMetadata?.snowflakeData || outputMetadata?.apiKeyData || outputMetadata?.qrData || outputMetadata?.barcodeData) && output && (
+                {!report && !imageAsset && Boolean(outputMetadata?.textAnalysis || outputMetadata?.passwordStrength || outputMetadata?.uuidData || outputMetadata?.entropyData || outputMetadata?.keyData || outputMetadata?.passwordData || outputMetadata?.slugData || outputMetadata?.loremData || outputMetadata?.totpData || outputMetadata?.fakeData || outputMetadata?.cuid2Data || outputMetadata?.snowflakeData || outputMetadata?.apiKeyData || outputMetadata?.qrData || outputMetadata?.barcodeData || outputMetadata?.cheatsheet) && output && (
                   <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/80 border border-border/70 text-xs">
                     <button
                       type="button"
@@ -1186,6 +1184,8 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
                     <QRCodeDashboard data={outputMetadata.qrData as unknown as QRCodeGeneratorData} />
                   ) : outputMetadata?.barcodeData && outputViewMode === 'visual' ? (
                     <BarcodeDashboard data={outputMetadata.barcodeData as unknown as BarcodeGeneratorData} />
+                  ) : outputMetadata?.cheatsheet && outputViewMode === 'visual' ? (
+                    <SecurityCheatsheetDashboard data={outputMetadata.cheatsheet as unknown as ResultCheatsheet} />
                   ) : (
                     <div
                       className="whitespace-pre-wrap break-all font-mono text-sm text-foreground"
@@ -1210,8 +1210,8 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
                       ) : (
                         <>
                           {typeof rawOutput !== 'string' && <p className="text-xs text-muted-foreground">Base64 preview · {rawOutput.byteLength.toLocaleString()} bytes</p>}
-                          {previewOutput.length > 100000 && <p className="text-xs text-muted-foreground">Showing the first 100,000 characters. Copy or download for the full result.</p>}
-                          <pre className="whitespace-pre-wrap break-all">{previewOutput.slice(0, 100000)}</pre>
+                          {output.length > 100000 && <p className="text-xs text-muted-foreground">Showing the first 100,000 characters. Copy or download for the full result.</p>}
+                          <pre className="whitespace-pre-wrap break-all">{output.slice(0, 100000)}</pre>
                         </>
                       )}
                     </div>
