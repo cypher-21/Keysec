@@ -388,51 +388,5 @@ export async function generateQRCodeWithAnalysis(
     executionTimeMs,
   };
 
-  // 7. Structured Plain Text Output with dynamic \n\n dividers
-  const output = [
-    `ISO/IEC 18004 QR CODE REPORT\n` +
-      `Payload: ${text.length > 80 ? text.substring(0, 80) + '...' : text}\n` +
-      `Payload Length: ${payloadBytes} bytes (${text.length} characters)\n` +
-      `Error Correction: Level ${errorCorrectionLevel} (~${EC_PERCENTS[errorCorrectionLevel]}% Codeword Recovery Tolerance)\n` +
-      `Execution Time: ${executionTimeMs} ms`,
-
-    `MATRIX ARCHITECTURE & GRID ANALYTICS\n` +
-      `Version: ${version} (Grid Dimension: ${matrixSize} x ${matrixSize} modules)\n` +
-      `Total Grid Modules: ${totalModules.toLocaleString()}\n` +
-      `Dark Modules: ${darkModules.toLocaleString()} (${darkModuleRatio}%)\n` +
-      `Light Modules: ${lightModules.toLocaleString()} (${(100 - darkModuleRatio).toFixed(1)}%)\n` +
-      `Applied Mask Pattern: Pattern ${maskPattern} [Condition: ${maskCondition}]\n` +
-      `Alignment Patterns: ${alignmentCount} (Version ${version})`,
-
-    `DATA CAPACITY & REED-SOLOMON CODEWORDS\n` +
-      `Raw Payload Size: ${payloadBytes} bytes\n` +
-      `Max Capacity (Version ${version}, Level ${errorCorrectionLevel}): ${maxDataCapacityBytes} bytes\n` +
-      `Capacity Utilization: ${capacityUtilizationPct}%\n` +
-      `Remaining Headroom: ${Math.max(0, maxDataCapacityBytes - payloadBytes)} bytes available\n` +
-      `Data & ECC Codewords Area: ${dataAndEccModules.toLocaleString()} modules`,
-
-    `COLOR CONTRAST & SCANNABILITY RATING\n` +
-      `Foreground (Dark): ${darkColor.toUpperCase()}\n` +
-      `Background (Light): ${lightColor.toUpperCase()}\n` +
-      `Luminance Contrast Ratio: ${contrast.contrastRatio}:1\n` +
-      `Scannability Status: ${contrast.scoreLabel}` +
-      (contrast.isInverted
-        ? `\nWarning: Inverted color polarity detected. Some traditional barcode/CCD scanners fail on inverted QR codes.`
-        : contrast.isLow
-        ? `\nWarning: Low contrast ratio (< 3.0:1) may degrade camera detection in low-light environments.`
-        : ''),
-
-    `SCAN-READY UNICODE QR MATRIX ART (UTF-8)\n` +
-      `[Monospace Font Preview - Scan directly with mobile camera]\n\n` +
-      asciiArt,
-
-    `EXPORT ASSETS\n` +
-      `SVG Vector Code: ${svgMarkup.length.toLocaleString()} bytes\n` +
-      `PNG Data URL (${size}x${size} px): ${dataUrl.substring(0, 60)}...`,
-  ].join('\n\n');
-
-  return {
-    data,
-    output,
-  };
+  return { output: data.dataUrl, data };
 }

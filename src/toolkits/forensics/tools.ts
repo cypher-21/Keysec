@@ -6,17 +6,22 @@
  */
 
 import { Tool } from '@/core/types';
-import { wrapTool } from '@/core/helpers';
+import { N, S, wrapTool } from '@/core/helpers';
+import { artifactResult, imageResult, reportResult } from '@/core/presentation';
 import {
     FileInfo,
+    parseHexBytes,
     detectFileType,
-    extractStrings,
+    scanStrings,
+    type StringEncoding,
+    calculateEntropy,
     calculateEntropyMap,
-    extractBasicEXIF,
+    extractEXIF,
     parsePEHeader,
     parseELFHeader,
     parseMachOHeader,
 } from './utils';
+import { convertImageFormat, imageFilename, loadImage } from '@/toolkits/image/utils';
 
 const getFile = (input: unknown): FileInfo => {
     if (!input || typeof input !== 'object') {
@@ -29,12 +34,44 @@ const getFile = (input: unknown): FileInfo => {
     return file;
 };
 
+const asImageFile = (file: FileInfo) => new File([file.data], file.name, { type: file.type || 'image/png' });
+
+interface ScanMatch { rawValue: string; format: string; boundingBox?: DOMRectReadOnly }
+
+async function scanNative(image: HTMLImageElement, formats: string[]): Promise<ScanMatch[]> {
+    const constructor = (window as unknown as { BarcodeDetector?: new (options: { formats: string[] }) => {
+        detect: (image: HTMLImageElement) => Promise<ScanMatch[]>;
+    } }).BarcodeDetector;
+    if (!constructor) return [];
+    try {
+        return await new constructor({ formats }).detect(image);
+    } catch {
+        return [];
+    }
+}
+
+function scanResult(title: string, matches: ScanMatch[]) {
+    const details = matches.map(({ rawValue, format, boundingBox }) => ({
+        content: rawValue, format,
+        ...(boundingBox && { position: [boundingBox.x, boundingBox.y], size: [boundingBox.width, boundingBox.height] }),
+    }));
+    const first = details[0];
+    return artifactResult(details.length === 1 ? first.content : JSON.stringify(details, null, 2), title, {
+        'Codes found': matches.length,
+        Formats: [...new Set(matches.map(match => match.format))].join(', '),
+        ...(details.length === 1 && first.position && first.size && {
+            Position: first.position.map(Math.round).join(', '),
+            Size: first.size.map(Math.round).join(' × '),
+        }),
+    });
+}
+
 export const forensicsTools: Tool[] = [
     {
         execution: 'worker',
         id: 'hex-editor',
         name: 'Hex Editor & Viewer',
-        description: 'Interactive high-performance hex editor and viewer with zero-lag chunked rendering, search, byte inspector, and binary file export',
+        description: 'View, search, edit, and export binary files',
         category: 'forensics',
         keywords: ['hex', 'editor', 'viewer', 'binary', 'byte', 'inspector', 'patch', 'search', 'forensics'],
         recipeCompatible: false,
@@ -45,6 +82,7 @@ export const forensicsTools: Tool[] = [
     {
         execution: 'worker',
         id: 'magic-bytes-detector',
+        outputFormat: 'code', outputLanguage: 'json',
         name: 'Magic Bytes Detector',
         description: 'Identify file type by checking magic byte signatures',
         category: 'forensics',
@@ -72,13 +110,18 @@ export const forensicsTools: Tool[] = [
         execution: 'worker',
         id: 'strings-extractor',
         name: 'Strings Extractor',
-        description: 'Extract readable ASCII/Unicode strings from binary files',
+        description: 'Extract printable ASCII characters stored as ASCII, UTF-16LE, or UTF-16BE',
         category: 'forensics',
         keywords: ['strings', 'extract', 'ascii', 'text', 'binary', 'forensics'],
         recipeCompatible: false,
         inputs: [
             { fileMode: 'buffer', name: 'file', type: 'file', label: 'Binary file', required: true, maxSize: 20 * 1024 * 1024 },
             { name: 'minLength', type: 'number', label: 'Minimum string length', defaultValue: 4, min: 1, max: 100, validation: { min: 1, max: 100, type: 'number' } },
+            { name: 'encoding', type: 'select', label: 'Encoding', defaultValue: 'ascii', options: [
+                { label: 'ASCII', value: 'ascii' },
+                { label: 'UTF-16 little-endian (ASCII range)', value: 'utf-16le' },
+                { label: 'UTF-16 big-endian (ASCII range)', value: 'utf-16be' },
+            ] },
             { name: 'maxStrings', type: 'number', label: 'Max strings to show', defaultValue: 1000, min: 10, max: 10000, validation: { min: 10, max: 10000, type: 'number' } },
             {
                 name: 'outputDelimiter',
@@ -97,21 +140,21 @@ export const forensicsTools: Tool[] = [
         execute: async (inputs) => {
             return wrapTool(() => {
                 const file = getFile(inputs.file);
-                const minLength = Number(inputs.minLength) || 4;
-                const maxStrings = Number(inputs.maxStrings) || 1000;
-                const delimiter = String(inputs.outputDelimiter || '\n');
-                const strings = extractStrings(file.data, minLength);
-                const displayStrings = strings.slice(0, maxStrings);
-                let result = `File: ${file.name}\nExtracted ${strings.length} strings (min length: ${minLength})\n`;
-                result += displayStrings.length < strings.length ? `\nShowing first ${displayStrings.length}:\n\n` : '\n';
-                result += displayStrings.join(delimiter);
-                return result;
+                const minLength = N(inputs.minLength, 4);
+                const limit = N(inputs.maxStrings, 1000);
+                const delimiter = S(inputs.outputDelimiter, '\n');
+                const encoding = S(inputs.encoding, 'ascii') as StringEncoding;
+                const { strings, total } = scanStrings(file.data, minLength, limit, encoding);
+                return artifactResult(strings.map(entry => entry.value).join(delimiter), 'Extracted strings', {
+                    File: file.name, Matches: total, Included: strings.length, 'Minimum length': minLength,
+                });
             }, { timeoutMs: 15000, label: 'String Extraction' });
         },
     },
     {
         execution: 'worker',
         id: 'file-hash-calculator',
+        outputFormat: 'code', outputLanguage: 'json',
         name: 'File Hash Calculator',
         description: 'Compute cryptographic hashes (MD5, SHA-1, SHA-256, etc.) for uploaded files',
         category: 'forensics',
@@ -119,32 +162,25 @@ export const forensicsTools: Tool[] = [
         heavy: true,
         recipeCompatible: false,
         inputs: [
-            { fileMode: 'buffer', name: 'file', type: 'file', label: 'File to hash', required: true, maxSize: 100 * 1024 * 1024 },
+            { name: 'file', type: 'file', label: 'File to hash', required: true, maxSize: 100 * 1024 * 1024 },
         ],
         execute: async (inputs) => {
             return wrapTool(async () => {
-                const file = getFile(inputs.file);
-                const data = new Uint8Array(file.data);
-
-                // Use hash-wasm directly for efficient binary hashing
-                const { md5, sha1, sha256, sha512 } = await import('hash-wasm');
-
-                const [md5Hash, sha1Hash, sha256Hash, sha512Hash] = await Promise.all([
-                    md5(data),
-                    sha1(data),
-                    sha256(data),
-                    sha512(data),
-                ]);
-
+                const file = inputs.file;
+                if (!(file instanceof File)) throw new Error('Select a file to hash.');
+                const { createMD5, createSHA1, createSHA256, createSHA512 } = await import('hash-wasm');
+                const algorithms = await Promise.all([createMD5(), createSHA1(), createSHA256(), createSHA512()]);
+                for (const algorithm of algorithms) algorithm.init();
+                const chunkSize = 1024 * 1024;
+                for (let offset = 0; offset < file.size; offset += chunkSize) {
+                    const chunk = new Uint8Array(await file.slice(offset, offset + chunkSize).arrayBuffer());
+                    for (const algorithm of algorithms) algorithm.update(chunk);
+                }
+                const names = ['MD5', 'SHA-1', 'SHA-256', 'SHA-512'];
                 return JSON.stringify({
                     fileName: file.name,
                     fileSize: file.size,
-                    hashes: {
-                        'MD5': md5Hash,
-                        'SHA-1': sha1Hash,
-                        'SHA-256': sha256Hash,
-                        'SHA-512': sha512Hash,
-                    },
+                    hashes: Object.fromEntries(algorithms.map((algorithm, i) => [names[i], algorithm.digest()])),
                 }, null, 2);
             }, { timeoutMs: 30000, label: 'File Hashing' });
         },
@@ -152,8 +188,9 @@ export const forensicsTools: Tool[] = [
     {
         execution: 'worker',
         id: 'entropy-visualizer',
-        name: 'Entropy Heatmap Visualizer',
-        description: 'Show entropy distribution to detect compressed/encrypted regions',
+        outputFormat: 'code', outputLanguage: 'json',
+        name: 'File Entropy by Chunk',
+        description: 'Measure Shannon entropy across file chunks and the whole file',
         category: 'forensics',
         heavy: true,
         keywords: ['entropy', 'heatmap', 'compression', 'encryption', 'analysis'],
@@ -165,10 +202,12 @@ export const forensicsTools: Tool[] = [
         execute: async (inputs) => {
             return wrapTool(() => {
                 const file = getFile(inputs.file);
-                const chunkSize = Number(inputs.chunkSize) || 256;
+                const chunkSize = N(inputs.chunkSize, 256);
                 const entropyMap = calculateEntropyMap(file.data, chunkSize);
 
-                const avgEntropy = entropyMap.reduce((sum, e) => sum + e.entropy, 0) / entropyMap.length;
+                const avgEntropy = file.data.byteLength
+                    ? entropyMap.reduce((sum, entry) => sum + entry.entropy * entry.length, 0) / file.data.byteLength
+                    : 0;
 
                 return JSON.stringify({
                     file: {
@@ -179,12 +218,12 @@ export const forensicsTools: Tool[] = [
                     analysis: {
                         chunkSize: chunkSize,
                         totalChunks: entropyMap.length,
-                        averageEntropy: Number(avgEntropy.toFixed(4)),
-                        isHighEntropy: avgEntropy > 7.5,
-                        note: avgEntropy > 7.5 ? 'High entropy suggests compressed or encrypted data' : 'Normal entropy levels'
+                        weightedChunkEntropy: Number(avgEntropy.toFixed(4)),
+                        wholeFileEntropy: Number(calculateEntropy(new Uint8Array(file.data)).toFixed(4))
                     },
                     entropyMap: entropyMap.map(e => ({
                         offset: `0x${e.offset.toString(16).padStart(8, '0')}`,
+                        bytes: e.length,
                         entropy: Number(e.entropy.toFixed(4))
                     }))
                 }, null, 2);
@@ -194,6 +233,7 @@ export const forensicsTools: Tool[] = [
     {
         execution: 'worker',
         id: 'pe-parser',
+        outputFormat: 'code', outputLanguage: 'json',
         name: 'PE File Parser',
         description: 'Parse Windows Portable Executable (PE) structure and headers',
         category: 'forensics',
@@ -206,13 +246,14 @@ export const forensicsTools: Tool[] = [
             return wrapTool(() => {
                 const file = getFile(inputs.file);
                 const parsed = parsePEHeader(file.data);
-                return `PE File Analysis\n\nFile: ${file.name}\nSize: ${file.size} bytes\n\n` + JSON.stringify(parsed, null, 2);
+                return artifactResult(JSON.stringify(parsed, null, 2), 'PE File Analysis', { Size: `${file.size} bytes` });
             }, { timeoutMs: 5000, label: 'PE Parsing' });
         },
     },
     {
         execution: 'worker',
         id: 'elf-parser',
+        outputFormat: 'code', outputLanguage: 'json',
         name: 'ELF File Parser',
         description: 'Parse Linux ELF (Executable and Linkable Format) headers',
         category: 'forensics',
@@ -225,13 +266,14 @@ export const forensicsTools: Tool[] = [
             return wrapTool(() => {
                 const file = getFile(inputs.file);
                 const parsed = parseELFHeader(file.data);
-                return `ELF File Analysis\n\nFile: ${file.name}\nSize: ${file.size} bytes\n\n` + JSON.stringify(parsed, null, 2);
+                return artifactResult(JSON.stringify(parsed, null, 2), 'ELF File Analysis', { Size: `${file.size} bytes` });
             }, { timeoutMs: 5000, label: 'ELF Parsing' });
         },
     },
     {
         execution: 'worker',
         id: 'macho-parser',
+        outputFormat: 'code', outputLanguage: 'json',
         name: 'Mach-O Parser',
         description: 'Parse macOS Mach-O executable headers and architecture',
         category: 'forensics',
@@ -244,13 +286,14 @@ export const forensicsTools: Tool[] = [
             return wrapTool(() => {
                 const file = getFile(inputs.file);
                 const parsed = parseMachOHeader(file.data);
-                return `Mach-O File Analysis\n\nFile: ${file.name}\nSize: ${file.size} bytes\n\n` + JSON.stringify(parsed, null, 2);
+                return artifactResult(JSON.stringify(parsed, null, 2), 'Mach-O File Analysis', { Size: `${file.size} bytes` });
             }, { timeoutMs: 5000, label: 'Mach-O Parsing' });
         },
     },
     {
         execution: 'worker',
         id: 'exif-extractor',
+        outputFormat: 'code', outputLanguage: 'json',
         name: 'EXIF Metadata Extractor',
         description: 'Extract camera, GPS, and timestamp metadata from images (JPEG, PNG, WEBP)',
         category: 'forensics',
@@ -260,10 +303,26 @@ export const forensicsTools: Tool[] = [
             { fileMode: 'buffer', name: 'file', type: 'file', label: 'Image file', required: true, accept: 'image/*', maxSize: 20 * 1024 * 1024 },
         ],
         execute: async (inputs) => {
-            return wrapTool(() => {
+            return wrapTool(async () => {
                 const file = getFile(inputs.file);
-                const exif = extractBasicEXIF(file.data);
-                return `EXIF Metadata\n\nFile: ${file.name}\nSize: ${file.size} bytes\n\n` + JSON.stringify(exif, null, 2);
+                const result = await extractEXIF(file.data);
+                const fields: Record<string, string | number> = {
+                    Format: result.fileType,
+                    'EXIF tags': Object.keys(result.exif).length,
+                };
+                const model = result.exif.Model?.description;
+                const captured = result.exif.DateTimeOriginal?.description;
+                if (model) fields.Camera = model;
+                if (captured) fields.Captured = captured;
+                if (result.gps?.Latitude !== undefined && result.gps.Longitude !== undefined) {
+                    fields.Coordinates = `${result.gps.Latitude}, ${result.gps.Longitude}`;
+                }
+                for (const [tag, value] of Object.entries(result.exif)) {
+                    if (tag !== 'Model' && tag !== 'DateTimeOriginal' && value && 'description' in value) {
+                        fields[tag] = String(value.description);
+                    }
+                }
+                return { ...reportResult('EXIF metadata', fields), output: JSON.stringify(result, null, 2) };
             }, { timeoutMs: 5000, label: 'EXIF Extraction' });
         },
     },
@@ -278,64 +337,17 @@ export const forensicsTools: Tool[] = [
         inputs: [
             { fileMode: 'buffer', name: 'file', type: 'file', label: 'Image file', required: true, accept: 'image/*', maxSize: 20 * 1024 * 1024 },
         ],
-        execute: async (inputs) => {
-            try {
-                const timeoutMs = 15000;
-                // Manually handle timeout since we're bypassing wrapTool to return metadata
-                const timeoutPromise = new Promise<never>((_, reject) => {
-                    setTimeout(() => reject(new Error(`EXIF Removal timed out after ${timeoutMs}ms`)), timeoutMs);
-                });
-
-                const processorPromise = (async () => {
-                    const file = getFile(inputs.file);
-                    const blob = new Blob([file.data], { type: file.type });
-                    const url = URL.createObjectURL(blob);
-
-                    return new Promise<{ dataUrl: string; info: string }>((resolve, reject) => {
-                        const img = new Image();
-                        img.onload = () => {
-                            const canvas = document.createElement('canvas');
-                            canvas.width = img.width;
-                            canvas.height = img.height;
-                            const ctx = canvas.getContext('2d');
-                            if (!ctx) {
-                                URL.revokeObjectURL(url);
-                                reject(new Error('Failed to create canvas context'));
-                                return;
-                            }
-                            ctx.drawImage(img, 0, 0);
-                            const cleanImageData = canvas.toDataURL('image/png');
-                            URL.revokeObjectURL(url);
-                            resolve({
-                                dataUrl: cleanImageData,
-                                info: `EXIF metadata has been removed.\nOriginal: ${file.name} (${file.size} bytes)`
-                            });
-                        };
-                        img.onerror = () => {
-                            URL.revokeObjectURL(url);
-                            reject(new Error('Failed to load image. Ensure CSP allows blob: sources.'));
-                        };
-                        img.src = url;
-                    });
-                })();
-
-                const result = await Promise.race([processorPromise, timeoutPromise]);
-
-                return {
-                    success: true,
-                    output: result.dataUrl,
-                    metadata: {
-                        isImage: true,
-                        preview: result.info
-                    }
-                };
-            } catch (error) {
-                return {
-                    success: false,
-                    error: error instanceof Error ? error.message : String(error),
-                };
-            }
-        },
+        execute: async (inputs) => wrapTool(async () => {
+            const file = asImageFile(getFile(inputs.file));
+            const result = await convertImageFormat(file, 'png');
+            return imageResult({
+                dataUrl: result.dataUrl,
+                downloadName: imageFilename(file.name, 'png', '_no-metadata'),
+                Dimensions: `${result.width} × ${result.height}`,
+                'PNG bytes': result.size,
+                Result: 'Re-encoded pixels without source metadata',
+            });
+        }, { timeoutMs: 15000, label: 'EXIF Removal' }),
     },
     {
         execution: 'main',
@@ -350,87 +362,30 @@ export const forensicsTools: Tool[] = [
         ],
         execute: async (inputs) => {
             return wrapTool(async () => {
-                const file = getFile(inputs.file);
-                const blob = new Blob([file.data], { type: file.type });
+                const image = await loadImage(asImageFile(getFile(inputs.file)));
+                const native = await scanNative(image, ['qr_code']);
+                if (native.length) return scanResult('QR code', native);
 
-                // Helper to get ImageData from blob
-                const getImageData = async (): Promise<ImageData> => {
-                    const url = URL.createObjectURL(blob);
-                    return new Promise((resolve, reject) => {
-                        const img = new Image();
-                        img.onload = () => {
-                            const canvas = document.createElement('canvas');
-                            canvas.width = img.width;
-                            canvas.height = img.height;
-                            const ctx = canvas.getContext('2d');
-                            if (!ctx) {
-                                URL.revokeObjectURL(url);
-                                reject(new Error('Failed to create canvas context'));
-                                return;
-                            }
-                            ctx.drawImage(img, 0, 0);
-                            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-                            URL.revokeObjectURL(url);
-                            resolve(imageData);
-                        };
-                        img.onerror = () => {
-                            URL.revokeObjectURL(url);
-                            reject(new Error('Failed to load image'));
-                        };
-                        img.src = url;
-                    });
-                };
-
-                // Try native BarcodeDetector first (Chrome, Edge, Opera)
-                if ('BarcodeDetector' in window) {
-                    try {
-                        const imageBitmap = await createImageBitmap(blob);
-                        const detector = new (window as unknown as { BarcodeDetector: new (options: { formats: string[] }) => { detect: (image: ImageBitmap) => Promise<Array<{ rawValue: string; format: string; boundingBox?: DOMRectReadOnly }>> } }).BarcodeDetector({ formats: ['qr_code'] });
-                        const barcodes = await detector.detect(imageBitmap);
-
-                        if (barcodes.length > 0) {
-                            let result = `${file.name}\n\nFound ${barcodes.length} QR code(s):\n\n`;
-                            barcodes.forEach((barcode, idx) => {
-                                result += `--- QR Code ${idx + 1} ---\n`;
-                                result += `Content: ${barcode.rawValue}\n`;
-                                result += `Format: ${barcode.format}\n`;
-                                if (barcode.boundingBox) {
-                                    result += `Position: (${Math.round(barcode.boundingBox.x)}, ${Math.round(barcode.boundingBox.y)})\n`;
-                                    result += `Size: ${Math.round(barcode.boundingBox.width)}x${Math.round(barcode.boundingBox.height)}\n`;
-                                }
-                                result += '\n';
-                            });
-                            return result;
-                        }
-                    } catch {
-                        // Fall through to jsQR fallback
-                    }
-                }
-
-                // Fallback to jsQR for cross-browser support
+                const canvas = document.createElement('canvas');
+                canvas.width = image.naturalWidth;
+                canvas.height = image.naturalHeight;
+                const context = canvas.getContext('2d');
+                if (!context) throw new Error('Canvas rendering is unavailable');
+                context.drawImage(image, 0, 0);
+                const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
                 const jsQR = (await import('jsqr')).default;
-                const imageData = await getImageData();
                 const code = jsQR(imageData.data, imageData.width, imageData.height);
 
-                if (!code) {
-                    return `${file.name}\n\nNo QR Code Detected in the Image.\n\nTips:\n• Ensure the QR Code is Clearly Visible\n• Try Cropping the Image Closer to the QR Code\n• Ensure Good Lighting and Contrast`;
-                }
-
-                let result = `${file.name}\n\nFound QR Code:\n\n`;
-                result += `Content: ${code.data}\n`;
-                result += `Format: qr_code\n`;
-                if (code.location) {
-                    const loc = code.location;
-                    const x = Math.min(loc.topLeftCorner.x, loc.topRightCorner.x, loc.bottomLeftCorner.x, loc.bottomRightCorner.x);
-                    const y = Math.min(loc.topLeftCorner.y, loc.topRightCorner.y, loc.bottomLeftCorner.y, loc.bottomRightCorner.y);
-                    const width = Math.max(loc.topLeftCorner.x, loc.topRightCorner.x, loc.bottomLeftCorner.x, loc.bottomRightCorner.x) - x;
-                    const height = Math.max(loc.topLeftCorner.y, loc.topRightCorner.y, loc.bottomLeftCorner.y, loc.bottomRightCorner.y) - y;
-                    result += `Position: (${Math.round(x)}, ${Math.round(y)})\n`;
-                    result += `Size: ${Math.round(width)}x${Math.round(height)}\n`;
-                }
-                result += '\n';
-
-                return result;
+                if (!code) return reportResult('No QR code found', { Tip: 'Try a sharper image or crop closer to the code.' });
+                const corners = Object.entries(code.location).filter(([name]) => name.endsWith('Corner')).map(([, point]) => point);
+                const xs = corners.map(point => point.x);
+                const ys = corners.map(point => point.y);
+                const x = Math.min(...xs);
+                const y = Math.min(...ys);
+                return scanResult('QR code', [{
+                    rawValue: code.data, format: 'qr_code',
+                    boundingBox: new DOMRectReadOnly(x, y, Math.max(...xs) - x, Math.max(...ys) - y),
+                }]);
             }, { timeoutMs: 10000, label: 'QR Reading' });
         },
     },
@@ -447,79 +402,34 @@ export const forensicsTools: Tool[] = [
         ],
         execute: async (inputs) => {
             return wrapTool(async () => {
-                const file = getFile(inputs.file);
-                const blob = new Blob([file.data], { type: file.type });
+                const file = asImageFile(getFile(inputs.file));
+                const image = await loadImage(file);
+                const formats = ['code_128', 'code_39', 'code_93', 'ean_8', 'ean_13', 'upc_a', 'upc_e', 'itf', 'codabar', 'data_matrix', 'aztec', 'pdf417', 'qr_code'];
+                const native = await scanNative(image, formats);
+                if (native.length) return scanResult('Barcode', native);
 
-                // Try native BarcodeDetector first (Chrome, Edge, Opera)
-                if ('BarcodeDetector' in window) {
-                    try {
-                        const imageBitmap = await createImageBitmap(blob);
-                        const formats = ['code_128', 'code_39', 'code_93', 'ean_8', 'ean_13', 'upc_a', 'upc_e', 'itf', 'codabar', 'data_matrix', 'aztec', 'pdf417', 'qr_code'];
-                        const detector = new (window as unknown as { BarcodeDetector: new (options: { formats: string[] }) => { detect: (image: ImageBitmap) => Promise<Array<{ rawValue: string; format: string; boundingBox?: DOMRectReadOnly }>> } }).BarcodeDetector({ formats });
-                        const barcodes = await detector.detect(imageBitmap);
-
-                        if (barcodes.length > 0) {
-                            let result = `Barcode Reader\n\nFile: ${file.name}\n\nFound ${barcodes.length} Barcode(s):\n\n`;
-                            barcodes.forEach((barcode, idx) => {
-                                result += `--- Barcode ${idx + 1} ---\n`;
-                                result += `Content: ${barcode.rawValue}\n`;
-                                result += `Format: ${barcode.format}\n`;
-                                if (barcode.boundingBox) {
-                                    result += `Position: (${Math.round(barcode.boundingBox.x)}, ${Math.round(barcode.boundingBox.y)})\n`;
-                                    result += `Size: ${Math.round(barcode.boundingBox.width)}x${Math.round(barcode.boundingBox.height)}\n`;
-                                }
-                                result += '\n';
-                            });
-                            return result;
-                        }
-                    } catch {
-                        // Fall through to html5-qrcode fallback
-                    }
-                }
-
-                // Fallback to html5-qrcode library for cross-browser support
                 const { Html5Qrcode } = await import('html5-qrcode');
-
+                const container = document.createElement('div');
+                container.id = 'barcode-scan-' + crypto.randomUUID();
+                container.hidden = true;
+                document.body.appendChild(container);
                 try {
-                    // Create a temporary hidden container element for the scanner
-                    const tempContainer = document.createElement('div');
-                    tempContainer.id = 'temp-qr-scanner-' + Date.now();
-                    tempContainer.style.display = 'none';
-                    document.body.appendChild(tempContainer);
-
+                    const scanner = new Html5Qrcode(container.id);
                     try {
-                        // Create scanner instance
-                        const scanner = new Html5Qrcode(tempContainer.id);
-
-                        // Create a temporary file for the scanner
-                        const imageFile = new File([blob], file.name, { type: file.type || 'image/png' });
-
-                        // Use Html5Qrcode to scan the file
-                        const results = await scanner.scanFile(imageFile, false);
-
-                        // Clean up
+                        const result = await scanner.scanFileV2(file, false);
+                        return scanResult('Barcode', [{
+                            rawValue: result.decodedText,
+                            format: result.result.format?.formatName ?? 'Auto-detected',
+                        }]);
+                    } catch {
+                        // The fallback scanner reports missing barcodes by rejection.
+                    } finally {
                         scanner.clear();
-                        document.body.removeChild(tempContainer);
-
-                        // scanFile returns a single result string
-                        if (results) {
-                            let result = `Barcode Reader\n\nFile: ${file.name}\n\n Found Barcode:\n\n`;
-                            result += `Content: ${results}\n`;
-                            result += `Format: auto-detected\n\n`;
-                            return result;
-                        }
-                    } catch (scanError) {
-                        // Clean up temp element on error
-                        if (document.body.contains(tempContainer)) {
-                            document.body.removeChild(tempContainer);
-                        }
-                        throw scanError;
                     }
-                } catch {
-                    // No barcode found or error during scanning
+                } finally {
+                    container.remove();
                 }
-
-                return `Barcode Reader\n\nFile: ${file.name}\n\n No Barcode Detected in the Image.\n\nSupported formats: Code128, Code39, Code93, EAN-8, EAN-13, UPC-A, UPC-E, ITF, Codabar, DataMatrix, Aztec, PDF417, QR Code\n\nTips:\n• Ensure the barcode is clearly visible\n• Try cropping the image closer to the barcode\n• Ensure good lighting and contrast`;
+                return reportResult('No barcode found', { Tip: 'Try a sharper image or crop closer to the code.' });
             }, { timeoutMs: 15000, label: 'Barcode Reading' });
         },
     },
@@ -537,49 +447,32 @@ export const forensicsTools: Tool[] = [
         ],
         execute: async (inputs) => {
             return wrapTool(async () => {
-                const file = getFile(inputs.file);
-                const targetWidth = Number(inputs.width) || 80;
-                const blob = new Blob([file.data], { type: file.type });
-                const url = URL.createObjectURL(blob);
-                return new Promise<string>((resolve, reject) => {
-                    const img = new Image();
-                    img.onload = () => {
-                        const canvas = document.createElement('canvas');
-                        const aspectRatio = img.height / img.width;
-                        const targetHeight = Math.floor(targetWidth * aspectRatio * 0.5);
-                        canvas.width = targetWidth;
-                        canvas.height = targetHeight;
-                        const ctx = canvas.getContext('2d');
-                        if (!ctx) {
-                            URL.revokeObjectURL(url);
-                            reject(new Error('Failed to create canvas context'));
-                            return;
-                        }
-                        ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
-                        const imageData = ctx.getImageData(0, 0, targetWidth, targetHeight);
-                        const pixels = imageData.data;
-                        const asciiChars = ' .:-=+*#%@';
-                        let ascii = '';
-                        for (let y = 0; y < targetHeight; y++) {
-                            for (let x = 0; x < targetWidth; x++) {
-                                const index = (y * targetWidth + x) * 4;
-                                const r = pixels[index];
-                                const g = pixels[index + 1];
-                                const b = pixels[index + 2];
-                                const brightness = (r + g + b) / 3;
-                                const charIndex = Math.floor((brightness / 255) * (asciiChars.length - 1));
-                                ascii += asciiChars[charIndex];
-                            }
-                            ascii += '\n';
-                        }
-                        URL.revokeObjectURL(url);
-                        resolve(`Image to ASCII Art\n\nFile: ${file.name}\nDimensions: ${img.width}x${img.height}\nASCII: ${targetWidth}x${targetHeight}\n\n${ascii}`);
-                    };
-                    img.onerror = () => {
-                        URL.revokeObjectURL(url);
-                        reject(new Error('Failed to load image'));
-                    };
-                    img.src = url;
+                const width = N(inputs.width, 80);
+                if (!Number.isInteger(width)) throw new Error('ASCII width must be a whole number');
+                const image = await loadImage(asImageFile(getFile(inputs.file)));
+                const height = Math.max(1, Math.floor(width * image.naturalHeight / image.naturalWidth * 0.5));
+                if (width * height > 1_000_000) throw new Error('Image proportions would produce more than one million characters');
+                const canvas = document.createElement('canvas');
+                canvas.width = width;
+                canvas.height = height;
+                const context = canvas.getContext('2d');
+                if (!context) throw new Error('Canvas rendering is unavailable');
+                context.drawImage(image, 0, 0, width, height);
+                const { data } = context.getImageData(0, 0, width, height);
+                const shades = ' .:-=+*#%@';
+                const rows: string[] = [];
+                for (let y = 0; y < height; y++) {
+                    let row = '';
+                    for (let x = 0; x < width; x++) {
+                        const index = (y * width + x) * 4;
+                        const brightness = (data[index] * 0.299 + data[index + 1] * 0.587 + data[index + 2] * 0.114) * data[index + 3] / 255;
+                        row += shades[Math.floor(brightness / 255 * (shades.length - 1))];
+                    }
+                    rows.push(row);
+                }
+                return artifactResult(rows.join('\n') + '\n', 'ASCII art', {
+                    'Image dimensions': `${image.naturalWidth} × ${image.naturalHeight}`,
+                    'Art dimensions': `${width} × ${height}`,
                 });
             }, { timeoutMs: 15000, label: 'ASCII Conversion' });
         },
@@ -665,7 +558,7 @@ export const forensicsTools: Tool[] = [
                     { label: 'Windows Shortcut (LNK)', value: 'lnk' },
                 ]
             },
-            { name: 'hexInput', type: 'text', label: 'Hex Input (for Identify mode)', placeholder: '89 50 4E 47 0D 0A 1A 0A' },
+            { name: 'hexInput', type: 'text', label: 'Hex Input (for Identify mode)', placeholder: '89 50 4E 47 0D 0A 1A 0A', validation: { maxLength: 120000 } },
         ],
         execute: async (inputs) => wrapTool(() => {
             const mode = String(inputs.mode || 'lookup');
@@ -1092,74 +985,35 @@ export const forensicsTools: Tool[] = [
                 },
             };
 
-            if (mode === 'all') {
-                let result = 'File Signature Reference\n\n';
-                Object.entries(signatures).forEach(([key, sig]) => {
-                    result += `  ${key.toUpperCase()}\n`;
-                    result += `   Hex: ${sig.hex}\n`;
-                    result += `   ASCII: ${sig.ascii}\n`;
-                    result += `   Offset: ${sig.offset}\n`;
-                    result += `   Extensions: ${sig.ext.join(', ')}\n`;
-                    result += `   MIME: ${sig.mime}\n`;
-                    result += `   ${sig.description}\n\n`;
-                });
-                return result;
-            }
-
+            if (mode === 'all') return JSON.stringify(signatures, null, 2);
             if (mode === 'identify') {
-                if (!hexInput) {
-                    return 'Please enter hex bytes to identify (e.g., "89 50 4E 47" or "89504E47")';
-                }
-
-                // Normalize hex input
-                const normalized = hexInput.replace(/[^0-9A-Fa-f]/g, '').toUpperCase();
-                if (normalized.length < 2) {
-                    return 'Please enter at least 2 hex characters';
-                }
-
-                const matches: string[] = [];
-                Object.entries(signatures).forEach(([key, sig]) => {
-                    // Extract just the hex values from the signature (removing wildcards and annotations)
-                    const sigHex = sig.hex.replace(/[^0-9A-Fa-f\s]/g, '').replace(/\s+/g, '').toUpperCase();
-                    if (sigHex && normalized.startsWith(sigHex.slice(0, normalized.length))) {
-                        matches.push(`  ${key.toUpperCase()}\n   Signature: ${sig.hex}\n   Extensions: ${sig.ext.join(', ')}\n   ${sig.description}`);
+                const bytes = parseHexBytes(hexInput);
+                const input = Array.from(bytes, byte => byte.toString(16).padStart(2, '0').toUpperCase());
+                const matches = Object.entries(signatures).flatMap(([type, signature]) => {
+                    const matchingOffsets: number[] = [];
+                    for (const alternate of signature.hex.split(/ or /)) {
+                        const offset = Number(alternate.match(/at offset (\d+)/)?.[1] ?? signature.offset);
+                        const pattern = alternate.split('(')[0].trim().split(/\s+/);
+                        if (input.length >= offset + pattern.length && pattern.every((token, position) =>
+                            token === '??' || token === input[offset + position])) matchingOffsets.push(offset);
                     }
+                    return matchingOffsets.length ? [{ type, offsets: [...new Set(matchingOffsets)], signature: signature.hex }] : [];
                 });
-
-                if (matches.length === 0) {
-                    return `No matching file signature found for: ${hexInput}\n\nTip: Try the first 4-16 bytes of the file header`;
-                }
-
-                return `File Signature Identification\n\nInput: ${hexInput}\n\nMatches found:\n\n${matches.join('\n\n')}`;
+                const detected = detectFileType(bytes.buffer);
+                return artifactResult(JSON.stringify({ detected, matches }, null, 2), 'Signature identification', {
+                    'Header match': detected.type,
+                    'Reference matches': matches.length,
+                });
             }
-
-            // Default: lookup mode
-            const sig = signatures[fileType];
-            if (!sig) {
-                return `Unknown file type: ${fileType}`;
-            }
-
-            return `File Signature: ${fileType.toUpperCase()}
-
-Magic Bytes (Hex):
-${sig.hex}
-
-ASCII Representation:
-${sig.ascii}
-
-Offset: ${sig.offset} bytes from start
-
-File Extensions:
-${sig.ext.join(', ')}
-
-MIME Type:
-${sig.mime}
-
-Description:
-${sig.description}
-
-
-💡 Tip: Use "Identify from Hex" mode to detect file type from raw bytes`;
+            const signature = signatures[fileType];
+            if (!signature) throw new Error('Choose a supported file type');
+            return artifactResult(signature.hex, `${fileType.toUpperCase()} signature`, {
+                ASCII: signature.ascii,
+                Offset: signature.offset,
+                Extensions: signature.ext.join(', '),
+                MIME: signature.mime,
+                Description: signature.description,
+            });
         }, { timeoutMs: 2000, label: 'File Signature Lookup' }),
     },
 ];

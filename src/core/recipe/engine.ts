@@ -1,5 +1,5 @@
 import type { Tool, Recipe, RecipeOperation, RecipeExecution, RecipeState } from '@/core/types';
-import { convertCyberChef } from './cyberchef';
+import { convertPortableRecipe } from './portable-recipe';
 import { appVersion } from '@/lib/version';
 import { getToolById } from '@/core/registry';
 import { executeTool } from '@/core/execution';
@@ -31,7 +31,7 @@ export class RecipeEngine {
         const tool = operation.tool;
         if (!tool || !isToolRecipeCompatible(tool) || !tool.primaryInput) throw new Error(`Unsupported recipe tool: ${operation.toolId}`);
         state.currentOperation = index;
-        if (data instanceof Uint8Array && tool.inputKind !== 'bytes') throw new Error(`${tool.name} requires text. Add an explicit binary-to-text conversion first.`);
+        if (data instanceof Uint8Array && tool.inputKind !== 'bytes' && tool.inputKind !== 'text-or-bytes') throw new Error(`${tool.name} requires text. Add an explicit binary-to-text conversion first.`);
         if (typeof data === 'string' && tool.inputKind === 'bytes') throw new Error(`${tool.name} requires bytes. Add an explicit text-to-binary conversion first.`);
         const opStart = performance.now();
         const result = await executeTool(tool, { ...operation.inputs, [tool.primaryInput]: data }, { signal });
@@ -97,7 +97,7 @@ export class RecipeEngine {
   importRecipe(json: string): Recipe {
     if (json.length > 140_000) throw new Error('Recipe exceeds size limit');
     const value = JSON.parse(json);
-    return this.rehydrateRecipe(Array.isArray(value) ? convertCyberChef(value) : value);
+    return this.rehydrateRecipe(Array.isArray(value) ? convertPortableRecipe(value) : value);
   }
   rehydrateRecipe(value: unknown): Recipe {
     if (!value || typeof value !== 'object') throw new Error('Invalid recipe');

@@ -2,7 +2,7 @@
 import { Suspense } from 'react';
 import { HomeClient } from './home-client';
 import type { Metadata } from 'next';
-import { allTools } from '@/core/registry';
+import { allTools, categories } from '@/core/registry';
 import { parseShareableLink } from '@/lib/export-utils';
 
 type Props = {
@@ -41,7 +41,10 @@ export async function generateMetadata(
 export default function Home() {
   return (
     <Suspense fallback={null}>
-      <HomeClient />
+      <HomeClient categories={categories.map(({ id, name, tools }) => ({
+        id, name, tools: tools.map(({ id, name, category, description, keywords }) =>
+          ({ id, name, category, description, keywords })),
+      }))} />
     </Suspense>
   );
 }

@@ -109,7 +109,7 @@ function transliterateText(text: string): string {
 function buildSlugFromWords(words: string[], separator: string, casing: 'lower' | 'upper' | 'preserve', maxLength: number): string {
   if (words.length === 0) return '';
 
-  let transformedWords = words.map((w) => {
+  const transformedWords = words.map((w) => {
     if (casing === 'lower') return w.toLowerCase();
     if (casing === 'upper') return w.toUpperCase();
     return w;
@@ -118,12 +118,12 @@ function buildSlugFromWords(words: string[], separator: string, casing: 'lower' 
   let slug = transformedWords.join(separator);
 
   // Smart word-boundary truncation
-  if (maxLength > 0 && slug.length > maxLength) {
+  if (maxLength > 0 && Array.from(slug).length > maxLength) {
     const truncatedWords: string[] = [];
     let currentLen = 0;
 
     for (const w of transformedWords) {
-      const addedLen = truncatedWords.length === 0 ? w.length : separator.length + w.length;
+      const addedLen = Array.from(w).length + (truncatedWords.length ? separator.length : 0);
       if (currentLen + addedLen <= maxLength) {
         truncatedWords.push(w);
         currentLen += addedLen;
@@ -135,7 +135,7 @@ function buildSlugFromWords(words: string[], separator: string, casing: 'lower' 
     if (truncatedWords.length > 0) {
       slug = truncatedWords.join(separator);
     } else {
-      slug = slug.slice(0, maxLength);
+      slug = Array.from(slug).slice(0, maxLength).join('');
     }
   }
 
@@ -165,11 +165,7 @@ export function generateSlugWithAnalysis(rawOptions: SlugGeneratorOptions): Slug
   const transliterated = transliterateText(originalText);
 
   // 2. Extract alphanumeric word tokens
-  const rawWords = transliterated
-    .replace(/[^\w\s-]/g, ' ')
-    .split(/[\s_-]+/)
-    .map(w => w.trim())
-    .filter(Boolean);
+  const rawWords: string[] = transliterated.match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*/gu) ?? [];
 
   if (rawWords.length === 0) {
     throw new Error('No valid alphanumeric characters found to generate a slug');
@@ -234,7 +230,7 @@ export function generateSlugWithAnalysis(rawOptions: SlugGeneratorOptions): Slug
   ];
 
   // 6. Metrics & SEO Health Audit
-  const charCount = primarySlug.length;
+  const charCount = Array.from(primarySlug).length;
   const wordCount = primarySlug.split(separator).filter(Boolean).length;
   const separatorCount = (primarySlug.match(new RegExp(separator.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&'), 'g')) || []).length;
 
@@ -275,7 +271,7 @@ export function generateSlugWithAnalysis(rawOptions: SlugGeneratorOptions): Slug
       id: 'rfc3986',
       label: 'RFC 3986 URI Safety',
       passed: isRfcCompliant,
-      detail: isRfcCompliant ? '100% unreserved ASCII characters' : 'Contains non-standard characters',
+      detail: isRfcCompliant ? '100% unreserved ASCII characters' : 'Unicode characters are percent-encoded when used in a URL',
     },
     {
       id: 'wordBoundary',
@@ -315,41 +311,5 @@ export function generateSlugWithAnalysis(rawOptions: SlugGeneratorOptions): Slug
     complianceChecks,
   };
 
-  // Generate plain-text output with dynamic \n\n dividers (STRICTLY ZERO EMOJIS)
-  const sections: string[] = [];
-
-  sections.push(`GENERATED SLUG\n  ${primarySlug}`);
-
-  sections.push(
-    `SEO METRICS & ANALYSIS\n` +
-    `  Length:             ${charCount} characters\n` +
-    `  Word Count:         ${wordCount} words\n` +
-    `  Separators:         ${separatorCount} ('${separator}')\n` +
-    `  SEO Length Health:  ${seoGrade} (${seoScore}/100)\n` +
-    `  Stop Words Filter:  ${removeStopwords ? `Enabled (${stopWordsRemovedCount} removed)` : 'Disabled'}`
-  );
-
-  const variantLines = variants
-    .map(v => `  ${(v.name + ':').padEnd(28)} ${v.slug}`)
-    .join('\n');
-  sections.push(`SLUG STYLE VARIANTS\n${variantLines}`);
-
-  sections.push(
-    `SIMULATED SEARCH RESULT (SERP)\n` +
-    `  Title:  ${serpPreview.title}\n` +
-    `  URL:    ${serpPreview.url}\n` +
-    `  Desc:   ${serpPreview.description}`
-  );
-
-  const checkLines = complianceChecks
-    .map(c => `  [${c.passed ? 'PASS' : 'INFO'}] ${c.label}: ${c.detail}`)
-    .join('\n');
-  sections.push(`COMPLIANCE & AUDIT CHECKLIST\n${checkLines}`);
-
-  const output = sections.join('\n\n');
-
-  return {
-    output,
-    data,
-  };
+  return { output: data.primarySlug, data };
 }

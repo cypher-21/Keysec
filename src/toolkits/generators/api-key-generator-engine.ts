@@ -135,7 +135,8 @@ export function generateSingleApiKey(
   switch (format) {
     case 'prefixed': {
       // Stripe style: prefix_base62
-      const payloadLen = Math.max(16, targetLength - (p.length ? p.length + 1 : 0));
+      const payloadLen = targetLength - (p.length ? p.length + 1 : 0);
+      if (payloadLen < 16) throw new Error('Increase the key length or shorten the prefix to leave 16 random characters');
       const payload = getRandomBase62(payloadLen);
       rawKey = p ? `${p}_${payload}` : payload;
       break;
@@ -144,7 +145,8 @@ export function generateSingleApiKey(
       // GitHub style: prefix_payloadChecksum
       const effectivePrefix = p || 'ghp';
       const checksumLen = 6;
-      const payloadLen = Math.max(16, targetLength - (effectivePrefix.length + 1 + checksumLen));
+      const payloadLen = targetLength - effectivePrefix.length - 1 - checksumLen;
+      if (payloadLen < 16) throw new Error('Increase the key length or shorten the prefix to leave 16 random characters plus the checksum');
       const payload = getRandomBase62(payloadLen);
       const check = encodeCrc32Base62(crc32(payload));
       rawKey = `${effectivePrefix}_${payload}${check}`;
@@ -157,9 +159,11 @@ export function generateSingleApiKey(
     }
     case 'jwt_mock': {
       // Mock JWT structure (header.payload.sig)
-      const header = getRandomBase62(16);
-      const payload = getRandomBase62(Math.max(24, targetLength - 40));
-      const sig = getRandomBase62(20);
+      const randomLength = targetLength - 5;
+      const partLength = Math.floor(randomLength / 3);
+      const header = getRandomBase62(partLength);
+      const payload = getRandomBase62(randomLength - 2 * partLength);
+      const sig = getRandomBase62(partLength);
       rawKey = `eyJ${header}.${payload}.${sig}`;
       break;
     }
@@ -327,43 +331,14 @@ export function generateApiKeyWithAnalysis(options: ApiKeyGeneratorOptions = {})
   }
 
   const primaryItem = items[0];
-  const stats = calculateEntropy(format, primaryItem.key.length);
+  const normalizedPrefix = prefix.replace(/_+$/, '');
+  const fixedLength = format === 'checksummed' ? (normalizedPrefix || 'ghp').length + 7
+    : format === 'prefixed' && normalizedPrefix ? normalizedPrefix.length + 1 : format === 'jwt_mock' ? 5 : 0;
+  const stats = calculateEntropy(format, primaryItem.key.length - fixedLength);
   const snippets = generateSnippets(format, prefix);
 
-  // Format clean plain-text report with dynamic \n\n dividers
-  const lines: string[] = [];
-  lines.push('API KEY & SECRET TOKEN REPORT');
-  lines.push('');
-  lines.push('SUMMARY');
-  lines.push(`  Primary Key:         ${primaryItem.key}`);
-  lines.push(`  Masked Preview:      ${primaryItem.maskedKey}`);
-  lines.push(`  Storage SHA-256:     ${primaryItem.sha256Hash}`);
-  lines.push(`  Format Architecture: ${format.toUpperCase()}`);
-  lines.push(`  Total Entropy:       ${stats.entropyBits} bits (${stats.securityTier})`);
-  lines.push(`  Quantity Generated:  ${count}`);
-  lines.push('\n\n');
-
-  lines.push('SECURITY COMPLIANCE GUIDELINES');
-  lines.push('  Storage Standard:    NEVER store plaintext keys in database.');
-  lines.push('  Database Column:     Store the SHA-256 hash in a UNIQUE indexed column.');
-  lines.push('  Display Standard:    Render only the masked preview in user-facing dashboards.');
-  lines.push('\n\n');
-
-  if (count > 1) {
-    lines.push(`GENERATED BATCH (${count} KEYS)`);
-    items.forEach((it) => {
-      lines.push(`  [${String(it.index).padStart(2, '0')}]  ${it.key}  (Hash: ${it.sha256Hash.slice(0, 16)}...)`);
-    });
-    lines.push('\n\n');
-  }
-
-  lines.push('HTTP HEADER USAGE');
-  lines.push(`  ${primaryItem.bearerHeader}`);
-
-  const textOutput = lines.join('\n');
-
   return {
-    output: textOutput,
+    output: keys.join('\n'),
     data: {
       primaryKey: primaryItem.key,
       primaryMasked: primaryItem.maskedKey,

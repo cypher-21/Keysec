@@ -74,7 +74,7 @@ export function TextAnalysisDashboard({ data }: TextAnalysisDashboardProps) {
                 {/* Characters */}
                 <div className="bg-card border border-border/70 rounded-xl p-3 shadow-xs">
                     <div className="flex items-center justify-between text-muted-foreground mb-1">
-                        <span className="text-xs font-medium">Characters</span>
+                        <span className="text-xs font-medium">Unicode code points</span>
                         <Type className="w-3.5 h-3.5 text-primary" />
                     </div>
                     <div className="text-xl font-bold tracking-tight">{data.chars.toLocaleString()}</div>
@@ -149,7 +149,7 @@ export function TextAnalysisDashboard({ data }: TextAnalysisDashboardProps) {
                         <div className="text-[10px] text-muted-foreground truncate">per sentence</div>
                     </div>
                     <div>
-                        <div className="text-xs text-muted-foreground">Syllables / Word</div>
+                        <div className="text-xs text-muted-foreground">Est. syllables / word</div>
                         <div className="text-sm font-semibold text-foreground mt-0.5">{data.avgSyllablesPerWord.toFixed(2)}</div>
                         <div className="text-[10px] text-muted-foreground truncate">syllable density</div>
                     </div>
@@ -234,14 +234,14 @@ export function TextAnalysisDashboard({ data }: TextAnalysisDashboardProps) {
                             <div className="p-2.5 rounded-lg bg-muted/40 border border-border/50">
                                 <span className="text-muted-foreground">Longest Word: </span>
                                 <span className="font-mono font-medium text-primary break-all">&quot;{data.longestWord}&quot;</span>
-                                <span className="text-muted-foreground text-[11px] ml-1">({data.longestWord.length} chars)</span>
+                                <span className="text-muted-foreground text-[11px] ml-1">({[...data.longestWord].length} chars)</span>
                             </div>
                         )}
                         {data.shortestWord && (
                             <div className="p-2.5 rounded-lg bg-muted/40 border border-border/50">
                                 <span className="text-muted-foreground">Shortest Word: </span>
                                 <span className="font-mono font-medium text-primary break-all">&quot;{data.shortestWord}&quot;</span>
-                                <span className="text-muted-foreground text-[11px] ml-1">({data.shortestWord.length} chars)</span>
+                                <span className="text-muted-foreground text-[11px] ml-1">({[...data.shortestWord].length} chars)</span>
                             </div>
                         )}
                     </div>

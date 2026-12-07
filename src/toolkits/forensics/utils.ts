@@ -7,6 +7,14 @@ export interface FileInfo {
     data: ArrayBuffer;
 }
 
+export function parseHexBytes(input: string): Uint8Array<ArrayBuffer> {
+    const source = input.trim().replace(/^0x/i, '');
+    if (!/^(?:[0-9a-f]{2}(?:[\s:-]*[0-9a-f]{2})*)$/i.test(source)) {
+        throw new Error('Enter complete hex bytes such as 89 50 4E 47');
+    }
+    return Uint8Array.from(source.match(/[0-9a-f]{2}/gi)!, byte => parseInt(byte, 16));
+}
+
 // Magic bytes signatures for common file types
 const MAGIC_BYTES: Record<string, { signature: number[][]; description: string }> = {
     // Images
@@ -15,11 +23,10 @@ const MAGIC_BYTES: Record<string, { signature: number[][]; description: string }
     GIF87: { signature: [[0x47, 0x49, 0x46, 0x38, 0x37, 0x61]], description: 'GIF image (87a)' },
     GIF89: { signature: [[0x47, 0x49, 0x46, 0x38, 0x39, 0x61]], description: 'GIF image (89a)' },
     BMP: { signature: [[0x42, 0x4D]], description: 'BMP image' },
-    WEBP: { signature: [[0x52, 0x49, 0x46, 0x46]], description: 'WEBP image' },
 
     // Archives
     ZIP: { signature: [[0x50, 0x4B, 0x03, 0x04], [0x50, 0x4B, 0x05, 0x06], [0x50, 0x4B, 0x07, 0x08]], description: 'ZIP archive' },
-    RAR: { signature: [[0x52, 0x61, 0x72, 0x21, 0x1A, 0x07]], description: 'RAR archive' },
+    RAR: { signature: [[0x52, 0x61, 0x72, 0x21, 0x1A, 0x07, 0x00], [0x52, 0x61, 0x72, 0x21, 0x1A, 0x07, 0x01, 0x00]], description: 'RAR archive' },
     GZIP: { signature: [[0x1F, 0x8B]], description: 'GZIP archive' },
     TAR: { signature: [[0x75, 0x73, 0x74, 0x61, 0x72]], description: 'TAR archive' },
     SEVENZ: { signature: [[0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C]], description: '7-Zip archive' },
@@ -36,7 +43,7 @@ const MAGIC_BYTES: Record<string, { signature: number[][]; description: string }
     MACH_O_64_REV: { signature: [[0xCF, 0xFA, 0xED, 0xFE]], description: 'Mach-O 64-bit reverse (Mac)' },
 
     // Others
-    SQLITE: { signature: [[0x53, 0x51, 0x4C, 0x69, 0x74, 0x65, 0x20, 0x66, 0x6F, 0x72, 0x6D, 0x61, 0x74, 0x20, 0x33]], description: 'SQLite database' },
+    SQLITE: { signature: [[0x53, 0x51, 0x4C, 0x69, 0x74, 0x65, 0x20, 0x66, 0x6F, 0x72, 0x6D, 0x61, 0x74, 0x20, 0x33, 0]], description: 'SQLite database' },
 };
 
 /**
@@ -44,30 +51,18 @@ const MAGIC_BYTES: Record<string, { signature: number[][]; description: string }
  */
 export function detectFileType(data: ArrayBuffer): { type: string; description: string; confidence: string } {
     const view = new Uint8Array(data);
-    const dataLen = view.length;
-
+    const hasBytes = (bytes: number[], offset: number) =>
+        view.length >= offset + bytes.length && bytes.every((byte, index) => view[offset + index] === byte);
+    if (hasBytes([0x52, 0x49, 0x46, 0x46], 0)) {
+        if (hasBytes([0x57, 0x45, 0x42, 0x50], 8)) return { type: 'WEBP', description: 'WebP image', confidence: 'High' };
+        if (hasBytes([0x57, 0x41, 0x56, 0x45], 8)) return { type: 'WAV', description: 'RIFF/WAVE audio', confidence: 'High' };
+        if (hasBytes([0x41, 0x56, 0x49, 0x20], 8)) return { type: 'AVI', description: 'RIFF/AVI video', confidence: 'High' };
+        return { type: 'RIFF', description: 'RIFF container with unknown form type', confidence: 'Medium' };
+    }
     for (const [type, { signature, description }] of Object.entries(MAGIC_BYTES)) {
-        for (const sig of signature) {
-            let match = true;
-            let offset = 0;
-
-            // Special cases with offsets
-            if (type === 'TAR' && dataLen >= 262) {
-                offset = 257;
-            }
-
-            if (dataLen >= offset + sig.length) {
-                for (let i = 0; i < sig.length; i++) {
-                    if (view[offset + i] !== sig[i]) {
-                        match = false;
-                        break;
-                    }
-                }
-
-                if (match) {
-                    return { type, description, confidence: 'High' };
-                }
-            }
+        const offset = type === 'TAR' ? 257 : 0;
+        if (signature.some(bytes => hasBytes(bytes, offset))) {
+            return { type, description, confidence: ['EXE', 'BMP'].includes(type) ? 'Medium' : 'High' };
         }
     }
 
@@ -328,28 +323,38 @@ export function findAsciiSequence(
 /**
  * Extract printable strings from binary data
  */
-export function extractStrings(data: ArrayBuffer, minLength: number = 4): string[] {
-    const view = new Uint8Array(data);
-    const strings: string[] = [];
-    let currentString = '';
-
-    for (let i = 0; i < view.length; i++) {
-        const byte = view[i];
-        if ((byte >= 32 && byte <= 126) || byte === 9 || byte === 10 || byte === 13) {
-            currentString += String.fromCharCode(byte);
-        } else {
-            if (currentString.length >= minLength) {
-                strings.push(currentString);
-            }
-            currentString = '';
+export type StringEncoding = 'ascii' | 'utf-16le' | 'utf-16be';
+export function scanStrings(data: ArrayBuffer, minLength: number, limit: number, encoding: StringEncoding = 'ascii') {
+    if (!Number.isInteger(minLength) || !Number.isInteger(limit) || minLength < 1 || limit < 1) {
+        throw new Error('String length and result limit must be positive whole numbers');
+    }
+    const bytes = new Uint8Array(data);
+    const decoder = new TextDecoder(encoding === 'ascii' ? 'utf-8' : encoding);
+    const step = encoding === 'ascii' ? 1 : 2;
+    const strings: { offset: number; value: string }[] = [];
+    let total = 0;
+    let start = -1;
+    const finish = (end: number) => {
+        if (start >= 0 && end - start >= minLength * step) {
+            total++;
+            if (strings.length < limit) strings.push({ offset: start, value: decoder.decode(bytes.subarray(start, end)) });
         }
+        start = -1;
+    };
+    let offset = 0;
+    while (offset + step <= bytes.length) {
+        const code = encoding === 'ascii' ? bytes[offset] : encoding === 'utf-16le'
+            ? bytes[offset] | (bytes[offset + 1] << 8)
+            : (bytes[offset] << 8) | bytes[offset + 1];
+        if (code >= 32 && code <= 126) {
+            if (start < 0) start = offset;
+        } else {
+            finish(offset);
+        }
+        offset += step;
     }
-
-    if (currentString.length >= minLength) {
-        strings.push(currentString);
-    }
-
-    return strings;
+    finish(offset);
+    return { strings, total };
 }
 
 /**
@@ -377,86 +382,41 @@ export function calculateEntropy(data: Uint8Array): number {
 /**
  * Calculate entropy in chunks for visualization
  */
-export function calculateEntropyMap(data: ArrayBuffer, chunkSize: number = 256): Array<{ offset: number; entropy: number }> {
+export function calculateEntropyMap(data: ArrayBuffer, chunkSize: number = 256): Array<{ offset: number; entropy: number; length: number }> {
+    if (!Number.isInteger(chunkSize) || chunkSize < 1) throw new Error('Chunk size must be a positive whole number');
     const view = new Uint8Array(data);
-    const map: Array<{ offset: number; entropy: number }> = [];
+    const map: Array<{ offset: number; entropy: number; length: number }> = [];
 
     for (let i = 0; i < view.length; i += chunkSize) {
-        const chunk = view.slice(i, Math.min(i + chunkSize, view.length));
+        const chunk = view.subarray(i, i + chunkSize);
         const entropy = calculateEntropy(chunk);
-        map.push({ offset: i, entropy });
+        map.push({ offset: i, entropy, length: chunk.length });
     }
 
     return map;
 }
 
 /**
- * Simple EXIF extraction (basic implementation)
+ * Read EXIF tags and computed GPS coordinates from local image bytes.
  */
-export function extractBasicEXIF(data: ArrayBuffer): Record<string, unknown> {
-    const view = new DataView(data);
-    const result: Record<string, unknown> = {};
-
-    const signature = view.getUint32(0);
-
-    // Check for PNG
-    if (signature === 0x89504E47) {
-        result.fileType = 'PNG';
-        result.note = 'PNG files can contain EXIF data in eXIf chunks';
-        result.found = false;
-        return result;
-    }
-
-    // Check for JPEG
-    if (view.getUint16(0) === 0xFFD8) {
-        result.fileType = 'JPEG';
-
-        let offset = 2;
-        while (offset < view.byteLength - 1) {
-            try {
-                const marker = view.getUint16(offset);
-                if (marker === 0xFFE1) {
-                    const length = view.getUint16(offset + 2);
-                    if (view.getUint32(offset + 4) === 0x45786966 && view.getUint16(offset + 8) === 0x0000) {
-                        result.found = true;
-                        result.offset = offset;
-                        result.note = 'Full EXIF parsing requires a dedicated library';
-                        return result;
-                    }
-                    offset += 2 + length;
-                } else if (marker === 0xFFDA) {
-                    break;
-                } else {
-                    const length = view.getUint16(offset + 2);
-                    offset += 2 + length;
-                }
-            } catch {
-                break;
-            }
-        }
-
-        result.found = false;
-        result.message = 'No EXIF data found';
-        return result;
-    }
-
-    if (signature === 0x52494646) {
-        result.fileType = 'WEBP';
-        result.found = false;
-        result.note = 'WEBP EXIF parsing requires a library';
-        return result;
-    }
-
-    result.fileType = 'Unknown';
-    result.found = false;
-    result.error = 'Unsupported file format';
-    return result;
+export async function extractEXIF(data: ArrayBuffer) {
+    const { load } = await import('exifreader');
+    const tags = load(data, { expanded: true });
+    const fileType = tags.file?.FileType?.description;
+    if (!fileType) throw new Error('Could not identify the image format');
+    const exif = tags.exif ?? {};
+    return {
+        fileType,
+        exif,
+        ...(tags.gps && Object.keys(tags.gps).length > 0 && { gps: tags.gps }),
+    };
 }
 
 /**
  * Parse PE header
  */
 export function parsePEHeader(data: ArrayBuffer): Record<string, unknown> {
+    if (data.byteLength < 64) throw new Error('Truncated DOS header');
     const view = new DataView(data);
 
     if (view.getUint16(0, true) !== 0x5A4D) {
@@ -464,6 +424,7 @@ export function parsePEHeader(data: ArrayBuffer): Record<string, unknown> {
     }
 
     const peOffset = view.getUint32(0x3C, true);
+    if (peOffset < 64 || peOffset > data.byteLength - 24) throw new Error('Invalid PE header offset');
 
     if (view.getUint32(peOffset, true) !== 0x00004550) {
         throw new Error('Not a valid PE file (missing PE signature)');
@@ -472,7 +433,13 @@ export function parsePEHeader(data: ArrayBuffer): Record<string, unknown> {
     const machine = view.getUint16(peOffset + 4, true);
     const numberOfSections = view.getUint16(peOffset + 6, true);
     const timeDateStamp = view.getUint32(peOffset + 8, true);
+    const optionalSize = view.getUint16(peOffset + 20, true);
     const characteristics = view.getUint16(peOffset + 22, true);
+    const optionalOffset = peOffset + 24;
+    const sectionOffset = optionalOffset + optionalSize;
+    if (sectionOffset + numberOfSections * 40 > data.byteLength) throw new Error('Truncated PE optional header or section table');
+    if (optionalSize === 1) throw new Error('Truncated PE optional header magic');
+    const optionalMagic = optionalSize >= 2 ? view.getUint16(optionalOffset, true) : null;
 
     const machineTypes: Record<number, string> = {
         0x014c: 'Intel 386',
@@ -485,7 +452,8 @@ export function parsePEHeader(data: ArrayBuffer): Record<string, unknown> {
         format: 'PE (Portable Executable)',
         machine: machineTypes[machine] || `Unknown (0x${machine.toString(16)})`,
         numberOfSections,
-        timeDateStamp: new Date(timeDateStamp * 1000).toISOString(),
+        timeDateStamp: timeDateStamp === 0 || timeDateStamp === 0xFFFFFFFF ? null : new Date(timeDateStamp * 1000).toISOString(),
+        optionalHeaderType: optionalMagic === 0x10B ? 'PE32' : optionalMagic === 0x20B ? 'PE32+' : optionalMagic === 0x107 ? 'ROM' : null,
         isDLL: (characteristics & 0x2000) !== 0,
         isExecutable: (characteristics & 0x0002) !== 0,
     };
@@ -495,6 +463,7 @@ export function parsePEHeader(data: ArrayBuffer): Record<string, unknown> {
  * Parse ELF header
  */
 export function parseELFHeader(data: ArrayBuffer): Record<string, unknown> {
+    if (data.byteLength < 16) throw new Error('Truncated ELF identification header');
     const view = new DataView(data);
 
     if (view.getUint32(0) !== 0x7F454C46) {
@@ -503,13 +472,26 @@ export function parseELFHeader(data: ArrayBuffer): Record<string, unknown> {
 
     const elfClass = view.getUint8(4);
     const elfData = view.getUint8(5);
+    if (elfClass !== 1 && elfClass !== 2) throw new Error('Invalid ELF class');
+    if (elfData !== 1 && elfData !== 2) throw new Error('Invalid ELF byte order');
+    if (data.byteLength < (elfClass === 2 ? 64 : 52)) throw new Error('Truncated ELF header');
     const osABI = view.getUint8(7);
+
+    const littleEndian = elfData === 1;
+    const is64Bit = elfClass === 2;
+    if (view.getUint8(6) !== 1 || view.getUint32(20, littleEndian) !== 1) throw new Error('Unsupported ELF header version');
+    const headerSize = view.getUint16(is64Bit ? 52 : 40, littleEndian);
+    if (headerSize !== (is64Bit ? 64 : 52)) throw new Error('Invalid ELF header size');
+    const machine = view.getUint16(18, littleEndian);
+    const entryPoint = is64Bit ? view.getBigUint64(24, littleEndian) : BigInt(view.getUint32(24, littleEndian));
 
     return {
         format: 'ELF (Executable and Linkable Format)',
         class: elfClass === 1 ? '32-bit' : elfClass === 2 ? '64-bit' : 'Unknown',
         endianness: elfData === 1 ? 'Little-endian' : 'Big-endian',
         osABI: osABI === 0 ? 'System V' : osABI === 3 ? 'Linux' : `Unknown (${osABI})`,
+        machine,
+        entryPoint: '0x' + entryPoint.toString(16),
     };
 }
 
@@ -517,6 +499,7 @@ export function parseELFHeader(data: ArrayBuffer): Record<string, unknown> {
  * Parse Mach-O header
  */
 export function parseMachOHeader(data: ArrayBuffer): Record<string, unknown> {
+    if (data.byteLength < 4) throw new Error('Truncated Mach-O signature');
     const view = new DataView(data);
     const magic = view.getUint32(0);
 
@@ -539,14 +522,22 @@ export function parseMachOHeader(data: ArrayBuffer): Record<string, unknown> {
         throw new Error('Not a valid Mach-O file');
     }
 
+    if (data.byteLength < (is64bit ? 32 : 28)) throw new Error('Truncated Mach-O header');
     const cpuType = view.getUint32(4, littleEndian);
     const fileType = view.getUint32(12, littleEndian);
+    const commandCount = view.getUint32(16, littleEndian);
+    const commandBytes = view.getUint32(20, littleEndian);
+    const headerSize = is64bit ? 32 : 28;
+    if (commandBytes > data.byteLength - headerSize || commandCount * 8 > commandBytes) {
+        throw new Error('Truncated or invalid Mach-O load command area');
+    }
 
     return {
         format: 'Mach-O (Mach Object)',
         architecture: is64bit ? '64-bit' : '32-bit',
         endianness: littleEndian ? 'Little-endian' : 'Big-endian',
-        cpuType: cpuType === 7 ? 'x86' : cpuType === 0x01000007 ? 'x86_64' : `0x${cpuType.toString(16)}`,
+        cpuType: cpuType === 7 ? 'x86' : cpuType === 0x01000007 ? 'x86_64' : cpuType === 12 ? 'ARM' : cpuType === 0x0100000c ? 'ARM64' : `0x${cpuType.toString(16)}`,
+        loadCommands: commandCount,
         fileType: fileType === 2 ? 'Executable' : fileType === 6 ? 'Dynamic library' : `Unknown (${fileType})`,
     };
 }

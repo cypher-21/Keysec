@@ -7,7 +7,7 @@ import { Tool } from '@/core/types';
 import { S, N } from '@/core/helpers';
 import { Generators } from './utils';
 import { analyzePasswordStrength } from './password-strength-analyzer';
-import { inspectUUID, formatUUIDTextOutput, UUIDGeneratorData } from './uuid-inspector';
+import { inspectUUID, UUIDGeneratorData } from './uuid-inspector';
 import { analyzeEntropy } from './entropy-analyzer';
 import { generateCryptographicKey } from './key-generator-engine';
 import { generatePasswordWithAnalysis } from './password-generator-engine';
@@ -25,6 +25,7 @@ export const generatorsTools: Tool[] = [
     {
         execution: 'worker',
         id: 'password-generator',
+        manualByDefault: true,
         name: 'Password Generator',
         description: 'Generate secure random passwords with customizable options',
         category: 'generators',
@@ -69,6 +70,7 @@ export const generatorsTools: Tool[] = [
         primaryInput: 'name', inputKind: 'text',
         execution: 'worker',
         id: 'uuid-generator',
+        manualByDefault: true,
         name: 'UUID Generator',
         description: 'Generate UUIDs (versions 1, 3, 4, 5, 6, 7) with customizable options',
         category: 'generators',
@@ -172,7 +174,7 @@ export const generatorsTools: Tool[] = [
                     batch: uuids.map((u, i) => ({ index: i + 1, uuid: u })),
                 };
 
-                const outputText = formatUUIDTextOutput(uuidData);
+                const outputText = uuids.join('\n');
 
                 return {
                     success: true,
@@ -235,6 +237,7 @@ export const generatorsTools: Tool[] = [
                     output: res.output,
                     metadata: {
                         qrData: res.data,
+                        image: { dataUrl: res.data.dataUrl, filename: 'qr-code.png' },
                         isImage: true,
                         preview: text.length > 80 ? text.substring(0, 80) + '...' : text,
                     },
@@ -278,6 +281,7 @@ export const generatorsTools: Tool[] = [
     {
         execution: 'worker',
         id: 'random-key-generator',
+        manualByDefault: true,
         name: 'Random Key Generator',
         description: 'Generate cryptographically secure random keys/tokens',
         category: 'generators',
@@ -395,6 +399,7 @@ export const generatorsTools: Tool[] = [
     {
         execution: 'worker',
         id: 'lorem-ipsum',
+        manualByDefault: true,
         name: 'Lorem Ipsum Generator',
         description: 'Generate classical Latin placeholder text with typesetting and readability analysis',
         category: 'generators',
@@ -446,6 +451,7 @@ export const generatorsTools: Tool[] = [
         primaryInput: 'secret', inputKind: 'text',
         execution: 'worker',
         id: 'totp-generator',
+        manualByDefault: true,
         name: 'TOTP Generator',
         description: 'Generate Time-based One-Time Passwords (2FA codes) with RFC 6238 timing analysis',
         category: 'generators',
@@ -497,6 +503,7 @@ export const generatorsTools: Tool[] = [
     {
         execution: 'worker',
         id: 'fake-data-generator',
+        manualByDefault: true,
         name: 'Fake Data Generator',
         description: 'Generate realistic test data (names, emails, addresses, etc.)',
         category: 'generators',
@@ -586,6 +593,7 @@ export const generatorsTools: Tool[] = [
                     output: res.output,
                     metadata: {
                         barcodeData: res.data,
+                        image: { dataUrl: res.data.dataUrl, filename: 'barcode.svg' },
                         isImage: true,
                         preview: `${res.data.symbology.toUpperCase()}: ${res.data.displayText}`,
                     },
@@ -603,6 +611,7 @@ export const generatorsTools: Tool[] = [
         primaryInput: 'prefix', inputKind: 'text',
         execution: 'worker',
         id: 'api-key-generator',
+        manualByDefault: true,
         name: 'API Key Generator',
         description: 'Generate secure, configurable API keys',
         category: 'generators',
@@ -647,6 +656,7 @@ export const generatorsTools: Tool[] = [
     {
         execution: 'worker',
         id: 'cuid2-generator',
+        manualByDefault: true,
         name: 'CUID2 Generator',
         description: 'Generate collision-resistant, sortable CUID2 identifiers',
         category: 'generators',
@@ -679,6 +689,7 @@ export const generatorsTools: Tool[] = [
     {
         execution: 'worker',
         id: 'snowflake-id-generator',
+        manualByDefault: true,
         name: 'Snowflake ID Generator',
         description: 'Generate Twitter-style Snowflake IDs (64-bit distributed IDs)',
         category: 'generators',

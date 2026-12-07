@@ -2,13 +2,11 @@
  * Math and Logic utility functions
  * Big numbers, modular arithmetic, RSA validation, matrix operations, boolean algebra
  */
-/* eslint-disable @typescript-eslint/no-unused-vars */
+import { artifactResult, type ResultTable } from '@/core/presentation';
 
-import Big from 'big.js';
-
-// Configure Big.js
-Big.DP = 100; // Decimal places
-Big.RM = 1;   // Rounding mode (1 = Round Half Up)
+import type Big from 'big.js';
+import { parseDecimal } from '@/core/decimal';
+import type { ToolResult } from '@/core/types';
 
 // ==================== BIG NUMBER CALCULATOR ====================
 
@@ -18,8 +16,8 @@ export function calculateBigNumber(
     operation: 'add' | 'subtract' | 'multiply' | 'divide' | 'power' | 'mod'
 ): string {
     try {
-        const numA = new Big(a);
-        const numB = new Big(b);
+        const numA = parseDecimal(a);
+        const numB = parseDecimal(b);
 
         let result: Big;
 
@@ -37,10 +35,17 @@ export function calculateBigNumber(
                 if (numB.eq(0)) throw new Error('Division by zero');
                 result = numA.div(numB);
                 break;
-            case 'power':
-                // Big.js pow requires integer exponent
-                result = numA.pow(numB.toNumber());
+            case 'power': {
+                const exponent = numB.toNumber();
+                const magnitude = Number(numA.toExponential().split('e')[1]);
+                if (!Number.isSafeInteger(exponent) || !numB.eq(exponent) ||
+                    Math.abs(exponent) > 10000 || Math.abs(magnitude * exponent) > 100000 ||
+                    a.trim().length * Math.abs(exponent) > 100000) {
+                    throw new Error('Power requires a whole exponent and a result within the calculation limit');
+                }
+                result = numA.pow(exponent);
                 break;
+            }
             case 'mod':
                 result = numA.mod(numB);
                 break;
@@ -56,6 +61,22 @@ export function calculateBigNumber(
     }
 }
 
+export function parseIntegerBase(input: string, selectedBase = 'auto') {
+    const sign = input.trim().startsWith('-') ? -1n : 1n;
+    const unsigned = input.trim().replace(/^[+-]/, '');
+    const prefix = /^(0[xob])/i.exec(unsigned)?.[0].toLowerCase();
+    const bases = { '0x': '16', '0o': '8', '0b': '2' } as const;
+    const prefixBase = prefix ? bases[prefix as keyof typeof bases] : undefined;
+    const digits = prefix ? unsigned.slice(2) : unsigned;
+    const base = selectedBase === 'auto' ? (prefixBase ?? (/^\d+$/.test(digits) ? '10' : '16')) : selectedBase;
+    const patterns: Record<string, RegExp> = { '2': /^[01]+$/, '8': /^[0-7]+$/, '10': /^\d+$/, '16': /^[0-9a-f]+$/i };
+    if ((prefixBase && prefixBase !== base) || !Object.hasOwn(patterns, base) || !patterns[base].test(digits)) {
+        throw new Error(`Invalid integer for base ${base}`);
+    }
+    const literalPrefix = base === '2' ? '0b' : base === '8' ? '0o' : base === '16' ? '0x' : '';
+    return { base, value: sign * BigInt(literalPrefix + digits) };
+}
+
 // ==================== MODULAR ARITHMETIC ====================
 
 export function calculateModular(
@@ -69,6 +90,7 @@ export function calculateModular(
 
         switch (operation) {
             case 'mod':
+                if (numB <= 0n) throw new Error('Modulus must be positive');
                 // Handle negative modulo correctly: (a % n + n) % n
                 return ((numA % numB + numB) % numB).toString();
 
@@ -105,32 +127,18 @@ function gcd(a: bigint, b: bigint): bigint {
 }
 
 function modInverse(a: bigint, m: bigint): bigint {
-    // Extended Euclidean Algorithm
-    let m0 = m;
-    let y = 0n;
-    let x = 1n;
-
-    if (m === 1n) return 0n;
-
-    let a_curr = a;
-
-    while (a_curr > 1n) {
-        if (m0 === 0n) throw new Error('Inverse does not exist (numbers are not coprime)');
-
-        const q = a_curr / m0;
-        let t = m0;
-
-        m0 = a_curr % m0;
-        a_curr = t;
-        t = y;
-
-        y = x - q * y;
-        x = t;
+    if (m <= 1n) throw new Error('Inverse requires a modulus greater than 1');
+    let oldR = m;
+    let r = ((a % m) + m) % m;
+    let oldT = 0n;
+    let t = 1n;
+    while (r !== 0n) {
+        const quotient = oldR / r;
+        [oldR, r] = [r, oldR - quotient * r];
+        [oldT, t] = [t, oldT - quotient * t];
     }
-
-    if (x < 0n) x += m;
-
-    return x;
+    if (oldR !== 1n) throw new Error('Inverse does not exist because the numbers are not coprime');
+    return ((oldT % m) + m) % m;
 }
 
 // ==================== RSA VALIDATOR ====================
@@ -154,8 +162,8 @@ export function validateRSAParams(
         const e = safeBigInt(eStr, 'e');
 
         // 1. Check if p and q are likely prime (basic check)
-        if (!isProbablePrime(p)) errors.push('p does not appear to be prime');
-        if (!isProbablePrime(q)) errors.push('q does not appear to be prime');
+        if (p <= 2n || !isProbablePrime(p)) errors.push('p must be an odd probable prime');
+        if (q <= 2n || !isProbablePrime(q)) errors.push('q must be an odd probable prime');
 
         if (p === q) errors.push('p and q must be distinct');
 
@@ -164,6 +172,7 @@ export function validateRSAParams(
 
         // 3. Calculate phi(n) = (p-1) * (q-1)
         const phi = (p - 1n) * (q - 1n);
+        if (e <= 1n || e >= n) errors.push('Public exponent e must be greater than 1 and less than n');
 
         // 4. Check if e is coprime to phi
         const commonDivisor = gcd(e, phi);
@@ -196,7 +205,7 @@ export function validateRSAParams(
     }
 }
 
-function isProbablePrime(n: bigint, k: number = 5): boolean {
+function isProbablePrime(n: bigint): boolean {
     if (n === 2n || n === 3n) return true;
     if (n < 2n || n % 2n === 0n) return false;
 
@@ -266,65 +275,31 @@ export function parseMatrix(input: string): Matrix {
         throw new Error('Matrix input is empty');
     }
 
-    let rows: string[];
-
-    // Detect array-style input [[...],[...]]
-    if (trimmed.startsWith('[') && trimmed.includes('[', 1)) {
-        // Array format: [[1,2],[3,4]]
-        const matches = trimmed.match(/\[([\d\s,.-]+)\]/g);
-        if (!matches || matches.length === 0) {
-            throw new Error('Invalid array format. Use [[1,2],[3,4]]');
-        }
-        rows = matches.map(m => m.replace(/[\[\]]/g, ''));
-    } else if (trimmed.startsWith('[')) {
-        // Single row array: [1,2,3]
-        rows = [trimmed.replace(/[\[\]]/g, '')];
+    let rows: unknown[][];
+    if (trimmed.startsWith('[')) {
+        const parsed: unknown = JSON.parse(trimmed);
+        if (!Array.isArray(parsed)) throw new Error('Enter a JSON array or numeric rows');
+        rows = Array.isArray(parsed[0]) ? parsed : [parsed];
     } else {
-        // Text format: newlines or semicolons
-        rows = trimmed
-            .split(/[\n;]+/)
-            .map(r => r.trim())
-            .filter(r => r.length > 0);
+        // Allow a comma with spaces on either side without treating it as an empty cell.
+        rows = trimmed.split(/[\n;]+/).filter(row => row.trim()).map(row =>
+            row.trim().split(',').flatMap(cell => cell.trim().split(/\s+/))
+        );
     }
-
-    if (rows.length === 0) {
-        throw new Error('No matrix rows found');
-    }
-
-    const matrix: Matrix = [];
-
-    for (let rowIdx = 0; rowIdx < rows.length; rowIdx++) {
-        const rowStr = rows[rowIdx].trim();
-        if (!rowStr) continue;
-
-        // Split by comma or whitespace
-        const values = rowStr
-            .split(/[\s,]+/)
-            .filter(v => v.length > 0)
-            .map(v => {
-                const num = parseFloat(v);
-                if (!Number.isFinite(num)) {
-                    throw new Error(`Invalid number "${v}" in row ${rowIdx + 1}`);
-                }
-                return num;
-            });
-
-        if (values.length > 0) {
-            matrix.push(values);
-        }
-    }
-
-    if (matrix.length === 0) {
-        throw new Error('Matrix has no valid rows');
-    }
-
-    // Validate: all rows must have same column count
-    const cols = matrix[0].length;
-    for (let i = 1; i < matrix.length; i++) {
-        if (matrix[i].length !== cols) {
-            throw new Error(`Row ${i + 1} has ${matrix[i].length} columns, expected ${cols}`);
-        }
-    }
+    if (!rows.length || !Array.isArray(rows[0]) || !rows[0].length) throw new Error('Matrix has no values');
+    const columns = rows[0].length;
+    if (rows.length > 100 || columns > 100) throw new Error('Matrix dimensions must be at most 100 × 100');
+    const matrix = rows.map((row, index) => {
+        if (!Array.isArray(row) || row.length !== columns) throw new Error(`Row ${index + 1} must contain ${columns} values`);
+        return row.map(value => {
+            if (typeof value !== 'number' && (typeof value !== 'string' || !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(value))) {
+                throw new Error(`Invalid number in row ${index + 1}`);
+            }
+            const number = Number(value);
+            if (!Number.isFinite(number)) throw new Error(`Invalid number in row ${index + 1}`);
+            return number;
+        });
+    });
 
     return matrix;
 }
@@ -333,29 +308,13 @@ export function parseMatrix(input: string): Matrix {
  * Format matrix for display
  */
 export function formatMatrix(matrix: Matrix): string {
-    if (matrix.length === 0) return '(empty matrix)';
-
-    // Find max width per column for alignment
-    const colWidths: number[] = [];
-    for (const row of matrix) {
-        for (let j = 0; j < row.length; j++) {
-            const formatted = formatNumber(row[j]);
-            colWidths[j] = Math.max(colWidths[j] || 0, formatted.length);
-        }
-    }
-
-    return matrix
-        .map(row =>
-            '│ ' + row.map((val, j) => formatNumber(val).padStart(colWidths[j])).join('  ') + ' │'
-        )
-        .join('\n');
+    return matrix.map(row => row.map(formatNumber).join('\t')).join('\n');
 }
 
 function formatNumber(n: number): string {
-    if (Number.isInteger(n)) return n.toString();
-    // Round to 6 decimal places
-    const rounded = Math.round(n * 1000000) / 1000000;
-    return rounded.toString();
+    if (!Number.isFinite(n)) throw new Error('Matrix result exceeds the numeric range');
+    // Keep small nonzero values and suppress incidental floating-point noise.
+    return Number(n.toPrecision(15)).toString();
 }
 
 /**
@@ -365,40 +324,46 @@ export function calculateMatrix(
     matrixAStr: string,
     matrixBStr: string,
     operation: 'add' | 'subtract' | 'multiply' | 'determinant' | 'transpose' | 'inverse' | 'trace' | 'rank'
-): string {
+): ToolResult {
     const A = parseMatrix(matrixAStr);
     const rows = A.length;
     const cols = A[0].length;
 
+    const result = (value: Matrix | number, title: string) => artifactResult(
+        typeof value === 'number' ? formatNumber(value) : formatMatrix(value),
+        title,
+        Array.isArray(value) ? { Dimensions: `${value.length} × ${value[0].length}`, Format: 'Tab-separated values' } : {},
+    );
+
     // Single matrix operations
     switch (operation) {
         case 'transpose':
-            return `📐 Transpose of A (${rows}×${cols} → ${cols}×${rows}):\n\n${formatMatrix(transpose(A))}`;
+            return result(transpose(A), 'Transpose');
 
         case 'determinant':
             if (rows !== cols) {
                 throw new Error(`Determinant requires square matrix (got ${rows}×${cols})`);
             }
             const det = determinant(A);
-            return `🔢 Determinant of ${rows}×${rows} Matrix:\n\ndet(A) = ${formatNumber(det)}`;
+            return result(det, 'Determinant');
 
         case 'trace':
             if (rows !== cols) {
                 throw new Error(`Trace requires square matrix (got ${rows}×${cols})`);
             }
             const tr = trace(A);
-            return `➕ Trace of ${rows}×${rows} Matrix:\n\ntr(A) = ${formatNumber(tr)}`;
+            return result(tr, 'Trace');
 
         case 'inverse':
             if (rows !== cols) {
                 throw new Error(`Inverse requires square matrix (got ${rows}×${cols})`);
             }
             const inv = inverse(A);
-            return `🔄 Inverse of ${rows}×${rows} Matrix:\n\n${formatMatrix(inv)}\n\n✓ A × A⁻¹ = I`;
+            return result(inv, 'Matrix inverse');
 
         case 'rank':
             const r = rank(A);
-            return `📊 Rank of ${rows}×${cols} Matrix:\n\nrank(A) = ${r}`;
+            return result(r, 'Rank');
     }
 
     // Two-matrix operations
@@ -415,19 +380,19 @@ export function calculateMatrix(
             if (rows !== bRows || cols !== bCols) {
                 throw new Error(`Addition requires same dimensions: A(${rows}×${cols}) ≠ B(${bRows}×${bCols})`);
             }
-            return `➕ Matrix Addition (${rows}×${cols}):\n\n${formatMatrix(addMatrices(A, B))}`;
+            return result(addMatrices(A, B), 'Matrix addition');
 
         case 'subtract':
             if (rows !== bRows || cols !== bCols) {
                 throw new Error(`Subtraction requires same dimensions: A(${rows}×${cols}) ≠ B(${bRows}×${bCols})`);
             }
-            return `➖ Matrix Subtraction (${rows}×${cols}):\n\n${formatMatrix(subtractMatrices(A, B))}`;
+            return result(subtractMatrices(A, B), 'Matrix subtraction');
 
         case 'multiply':
             if (cols !== bRows) {
                 throw new Error(`Multiplication requires A cols = B rows: A(${rows}×${cols}) × B(${bRows}×${bCols}) - ${cols} ≠ ${bRows}`);
             }
-            return `✖️ Matrix Multiplication (${rows}×${cols}) × (${bRows}×${bCols}) = (${rows}×${bCols}):\n\n${formatMatrix(multiplyMatrices(A, B))}`;
+            return result(multiplyMatrices(A, B), 'Matrix multiplication');
 
         default:
             throw new Error(`Unknown operation: ${operation}`);
@@ -464,6 +429,11 @@ function multiplyMatrices(A: Matrix, B: Matrix): Matrix {
     return result;
 }
 
+function matrixTolerance(matrix: Matrix): number {
+    const magnitude = matrix.reduce((max, row) => Math.max(max, ...row.map(Math.abs)), 0);
+    return Number.EPSILON * Math.max(matrix.length, matrix[0].length) * magnitude;
+}
+
 function determinant(A: Matrix): number {
     const n = A.length;
 
@@ -472,6 +442,7 @@ function determinant(A: Matrix): number {
 
     // LU decomposition for larger matrices
     let det = 1;
+    const tolerance = matrixTolerance(A);
     const LU = A.map(row => [...row]);
 
     for (let i = 0; i < n; i++) {
@@ -483,7 +454,7 @@ function determinant(A: Matrix): number {
             }
         }
 
-        if (Math.abs(LU[maxRow][i]) < 1e-10) {
+        if (Math.abs(LU[maxRow][i]) <= tolerance) {
             return 0; // Singular matrix
         }
 
@@ -517,11 +488,7 @@ function trace(A: Matrix): number {
 
 function inverse(A: Matrix): Matrix {
     const n = A.length;
-    const det = determinant(A);
-
-    if (Math.abs(det) < 1e-10) {
-        throw new Error('Matrix is singular (determinant ≈ 0), inverse does not exist');
-    }
+    const tolerance = matrixTolerance(A);
 
     // Create augmented matrix [A | I]
     const aug: Matrix = A.map((row, i) => {
@@ -543,6 +510,7 @@ function inverse(A: Matrix): Matrix {
 
         // Scale pivot row
         const scale = aug[i][i];
+        if (Math.abs(scale) <= tolerance) throw new Error('Matrix is singular at the working precision');
         for (let j = 0; j < 2 * n; j++) {
             aug[i][j] /= scale;
         }
@@ -566,19 +534,16 @@ function rank(A: Matrix): number {
     const m = A.length;
     const n = A[0].length;
     const R = A.map(row => [...row]);
+    const tolerance = matrixTolerance(A);
 
     let r = 0;
     for (let col = 0; col < n && r < m; col++) {
         // Find pivot
-        let pivot = -1;
-        for (let row = r; row < m; row++) {
-            if (Math.abs(R[row][col]) > 1e-10) {
-                pivot = row;
-                break;
-            }
+        let pivot = r;
+        for (let row = r + 1; row < m; row++) {
+            if (Math.abs(R[row][col]) > Math.abs(R[pivot][col])) pivot = row;
         }
-
-        if (pivot === -1) continue;
+        if (Math.abs(R[pivot][col]) <= tolerance) continue;
 
         // Swap
         [R[r], R[pivot]] = [R[pivot], R[r]];
@@ -599,90 +564,59 @@ function rank(A: Matrix): number {
 
 // ==================== BOOLEAN ALGEBRA ====================
 
-export function evaluateBoolean(expression: string): string {
-    try {
-        // Normalize operators
-        let expr = expression
-            .replace(/AND|&&/gi, '&')
-            .replace(/OR|\|\|/gi, '|')
-            .replace(/NOT|!/gi, '!')
-            .replace(/XOR/gi, '^');
+export function evaluateBoolean(expression: string): string | ToolResult {
+    const aliases: Record<string, string> = { AND: '&', OR: '|', XOR: '^', NOT: '!', '&&': '&', '||': '|' };
+    const tokens = Array.from(expression.toUpperCase().matchAll(/&&|\|\||[A-Z]+|[^\s]/g), ([token]) => aliases[token] ?? token);
+    const variables = [...new Set(tokens.filter(token => /^[A-Z]$/.test(token)))].sort();
+    if (variables.length > 10) throw new Error('Truth tables are limited to 10 variables');
 
-        // Extract variables (A-Z)
-        const variables = Array.from(new Set(expr.match(/[A-Z]/gi) || [])).sort();
-
-        if (variables.length === 0) {
-            // Direct evaluation
-            return evalBool(expr) ? 'TRUE' : 'FALSE';
+    type Predicate = (values: Record<string, boolean>) => boolean;
+    const precedence: Record<string, number> = { '|': 1, '^': 2, '&': 3 };
+    let cursor = 0;
+    const parse = (minimum: number): Predicate => {
+        const token = tokens[cursor++];
+        let left: Predicate;
+        if (token === '!') {
+            const operand = parse(4);
+            left = values => !operand(values);
+        } else if (token === '(') {
+            left = parse(1);
+            if (tokens[cursor++] !== ')') throw new Error('Expected a closing parenthesis');
+        } else if (['TRUE', 'FALSE', '1', '0'].includes(token)) {
+            left = () => token === 'TRUE' || token === '1';
+        } else if (token && /^[A-Z]$/.test(token)) {
+            left = values => values[token];
+        } else {
+            throw new Error('Expected a variable, constant, or parenthesized expression');
         }
 
-        // Generate Truth Table
-        let output = `Truth Table for: ${expression}\n\n`;
-        output += `| ${variables.join(' | ')} | Result |\n`;
-        output += `| ${variables.map(() => '---').join(' | ')} | ------ |\n`;
-
-        const rows = Math.pow(2, variables.length);
-
-        for (let i = 0; i < rows; i++) {
-            const values: Record<string, boolean> = {};
-            const rowValues: string[] = [];
-
-            // Assign values for this row
-            const binaryString = i.toString(2).padStart(variables.length, '0');
-            for (let j = 0; j < variables.length; j++) {
-                const val = binaryString[j] === '1';
-                values[variables[j]] = val;
-                rowValues.push(val ? '1' : '0');
-            }
-
-            // Evaluate expression with these values
-            let currentExpr = expr;
-            for (const v of variables) {
-                currentExpr = currentExpr.replace(new RegExp(v, 'g'), values[v] ? 'T' : 'F');
-            }
-
-            const result = evalBool(currentExpr);
-            output += `| ${rowValues.join(' | ')} |   ${result ? '1' : '0'}    |\n`;
+        while ((precedence[tokens[cursor]] ?? 0) >= minimum) {
+            const operator = tokens[cursor++];
+            const right = parse(precedence[operator] + 1);
+            const previous = left;
+            left = values => operator === '&' ? previous(values) && right(values)
+                : operator === '|' ? previous(values) || right(values)
+                : previous(values) !== right(values);
         }
+        return left;
+    };
 
-        return output;
-
-    } catch (error) {
-        throw new Error(`Boolean error: ${(error as Error).message}`);
+    const evaluate = parse(1);
+    if (cursor !== tokens.length) throw new Error('Unexpected token in expression');
+    if (!variables.length) return evaluate({}) ? 'TRUE' : 'FALSE';
+    const columns = [...variables, 'Result'];
+    const row = (cells: string[]) => `| ${cells.join(' | ')} |`;
+    const rows: string[][] = [];
+    for (let index = 0; index < 2 ** variables.length; index++) {
+        const bits = index.toString(2).padStart(variables.length, '0').split('');
+        const values = Object.fromEntries(variables.map((variable, position) => [variable, bits[position] === '1']));
+        rows.push([...bits, evaluate(values) ? '1' : '0']);
     }
-}
-
-function evalBool(expr: string): boolean {
-    // Simple recursive parser for boolean logic
-    // T = true, F = false
-    // ! = NOT, & = AND, | = OR, ^ = XOR
-
-    // Handle parentheses
-    while (expr.includes('(')) {
-        expr = expr.replace(/\(([^()]+)\)/g, (_, inner) => evalBool(inner) ? 'T' : 'F');
-    }
-
-    // Handle NOT (!)
-    while (expr.includes('!')) {
-        expr = expr.replace(/!([TF])/g, (_, val) => (val === 'T' ? 'F' : 'T'));
-    }
-
-    // Handle AND (&)
-    while (expr.includes('&')) {
-        expr = expr.replace(/([TF])\s*&\s*([TF])/g, (_, a, b) => (a === 'T' && b === 'T' ? 'T' : 'F'));
-    }
-
-    // Handle XOR (^)
-    while (expr.includes('^')) {
-        expr = expr.replace(/([TF])\s*\^\s*([TF])/g, (_, a, b) => (a !== b ? 'T' : 'F'));
-    }
-
-    // Handle OR (|)
-    while (expr.includes('|')) {
-        expr = expr.replace(/([TF])\s*\|\s*([TF])/g, (_, a, b) => (a === 'T' || b === 'T' ? 'T' : 'F'));
-    }
-
-    return expr.trim() === 'T';
+    return {
+        success: true,
+        output: [row(columns), row(columns.map(() => '---')), ...rows.map(row)].join('\n'),
+        metadata: { table: { title: 'Truth table', columns, rows } satisfies ResultTable },
+    };
 }
 
 function safeBigInt(val: string, name: string): bigint {

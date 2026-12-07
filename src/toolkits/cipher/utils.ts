@@ -249,7 +249,7 @@ export class ClassicalCiphers {
     const remainder = input.length % numCols;
     if (remainder > 0) {
       for (let i = remainder; i < numCols; i++) {
-        colLengths[keyOrder[i]]--;
+        colLengths[i]--;
       }
     }
 
@@ -296,6 +296,7 @@ export class ClassicalCiphers {
 
     const matrix = this.createPlayfairMatrix(key);
     const pairs = this.preparePlayfairText(input);
+    if (!pairs.length) throw new Error('Input must contain at least one letter');
 
     let result = '';
     for (const pair of pairs) {
@@ -308,15 +309,19 @@ export class ClassicalCiphers {
   static playfairDecrypt(input: string, key: string): string {
     if (!key) throw new Error('Key is required for Playfair cipher');
 
+    const ciphertext = input.toUpperCase().replace(/\s/g, '');
+    const pairs = ciphertext.match(/[A-IK-Z]{2}/g);
+    if (!pairs || pairs.length * 2 !== ciphertext.length) {
+      throw new Error('Playfair ciphertext must contain complete letter pairs from the I/J alphabet (use I)');
+    }
     const matrix = this.createPlayfairMatrix(key);
-    const pairs = input.match(/../g) || [];
 
     let result = '';
     for (const pair of pairs) {
       result += this.decryptPlayfairPair(pair, matrix);
     }
 
-    return result.replace(/X/g, ''); // Remove padding
+    return result;
   }
 
   private static createPlayfairMatrix(key: string): string[][] {
@@ -359,15 +364,16 @@ export class ClassicalCiphers {
 
     for (let i = 0; i < cleanText.length; i += 2) {
       let pair = cleanText[i];
+      const filler = pair === 'X' ? 'Q' : 'X';
       if (i + 1 < cleanText.length) {
         if (cleanText[i] === cleanText[i + 1]) {
-          pair += 'X';
+          pair += filler;
           i--; // Process the same character again
         } else {
           pair += cleanText[i + 1];
         }
       } else {
-        pair += 'X'; // Pad with X if odd length
+        pair += filler;
       }
       pairs.push(pair);
     }
@@ -437,29 +443,27 @@ export class ClassicalCiphers {
 
   // Hill Cipher
   static hillEncrypt(input: string, keyMatrix: number[][]): string {
-    const n = keyMatrix.length;
-    if (!keyMatrix.every(row => row.length === n)) {
-      throw new Error('Key matrix must be square');
-    }
-
+    this.matrixInverse(keyMatrix);
     const cleanText = input.toUpperCase().replace(/[^A-Z]/g, '');
+    const remainder = cleanText.length % keyMatrix.length;
+    const padding = remainder ? keyMatrix.length - remainder : 0;
+    return this.applyHillMatrix(cleanText + 'X'.repeat(padding), keyMatrix);
+  }
+
+  private static applyHillMatrix(text: string, matrix: number[][]): string {
+    if (!text) throw new Error('Input must contain at least one letter');
+    const n = matrix.length;
     let result = '';
 
-    // Pad text to multiple of n
-    let paddedText = cleanText;
-    while (paddedText.length % n !== 0) {
-      paddedText += 'X';
-    }
-
-    for (let i = 0; i < paddedText.length; i += n) {
-      const block = paddedText.slice(i, i + n);
+    for (let i = 0; i < text.length; i += n) {
+      const block = text.slice(i, i + n);
       const vector = block.split('').map(char => char.charCodeAt(0) - 65);
 
       // Matrix multiplication
       const resultVector = new Array(n).fill(0);
       for (let j = 0; j < n; j++) {
         for (let k = 0; k < n; k++) {
-          resultVector[j] = (resultVector[j] + keyMatrix[j][k] * vector[k]) % 26;
+          resultVector[j] = ((resultVector[j] + (matrix[j][k] % 26) * vector[k]) % 26 + 26) % 26;
         }
       }
 
@@ -471,18 +475,24 @@ export class ClassicalCiphers {
 
   static hillDecrypt(input: string, keyMatrix: number[][]): string {
     const inverseMatrix = this.matrixInverse(keyMatrix);
-    return this.hillEncrypt(input, inverseMatrix);
+    const text = input.toUpperCase().replace(/[^A-Z]/g, '');
+    if (text.length % keyMatrix.length !== 0) throw new Error('Ciphertext must contain complete matrix blocks');
+    return this.applyHillMatrix(text, inverseMatrix);
   }
 
   private static matrixInverse(matrix: number[][]): number[][] {
-    const det = this.matrixDeterminant(matrix) % 26;
+    if (![2, 3].includes(matrix.length) || !matrix.every(row => row.length === matrix.length && row.every(Number.isSafeInteger))) {
+      throw new Error('The key must be a 2 × 2 or 3 × 3 matrix of integers');
+    }
+    const normalized = matrix.map(row => row.map(value => (value % 26 + 26) % 26));
+    const det = this.matrixDeterminant(normalized) % 26;
     const detInv = this.modInverse(det, 26);
 
     if (detInv === -1) {
       throw new Error('Matrix is not invertible in mod 26');
     }
 
-    const adjugate = this.matrixAdjugate(matrix);
+    const adjugate = this.matrixAdjugate(normalized);
     const inverse = adjugate.map(row =>
       row.map(val => (val * detInv) % 26)
     );
@@ -634,8 +644,11 @@ export class ClassicalCiphers {
       }
     }
 
-    // Extract pairs of digits
-    const pairs = input.match(/[1-5]{2}/g) || [];
+    const groups = input.match(/\d+/g) ?? [];
+    if (!groups.length || groups.some(group => !/^(?:[1-5]{2})+$/.test(group))) {
+      throw new Error('Enter complete Polybius pairs using digits 1 through 5');
+    }
+    const pairs = groups.flatMap(group => group.match(/../g)!);
     let result = '';
 
     for (const pair of pairs) {
@@ -657,7 +670,7 @@ export class ClassicalCiphers {
     for (const char of input) {
       if (/[a-zA-Z]/.test(char)) {
         const code = char.toUpperCase().charCodeAt(0) - 64; // A=1, Z=26
-        parts.push(code.toString());
+        parts.push(delimiter ? String(code) : String(code).padStart(2, '0'));
       } else {
         // Preserve non-letter characters (spaces, punctuation, etc.)
         parts.push(char);
@@ -686,24 +699,21 @@ export class ClassicalCiphers {
   }
 
   static a1z26Decode(input: string, delimiter: string = ' '): string {
-    // Split by the specified delimiter (or auto-detect common delimiters)
-    const effectiveDelim = delimiter || ' ';
-    const parts = input.trim().split(effectiveDelim).filter(s => s.length > 0);
+    const parts = delimiter
+      ? input.split(delimiter === ' ' ? /\s+/ : delimiter)
+      : [input];
     let result = '';
 
     for (const part of parts) {
-      const trimmed = part.trim();
-      if (!trimmed) continue;
-
-      const num = parseInt(trimmed, 10);
-      if (!isNaN(num) && num >= 1 && num <= 26) {
-        result += String.fromCharCode(num + 64); // 1=A, 26=Z
-      } else if (/^[^0-9]+$/.test(trimmed)) {
-        // Non-numeric parts preserved (e.g., spaces, punctuation)
-        result += trimmed;
-      } else {
-        throw new Error(`Invalid A1Z26 value: "${trimmed}" (must be 1-26)`);
-      }
+      result += part.trim().replace(/\d+/g, digits => {
+        if (!delimiter && digits.length % 2) throw new Error('With no delimiter, use two digits per letter');
+        const letters = delimiter ? [digits] : digits.match(/../g)!;
+        return letters.map(token => {
+          const value = Number(token);
+          if (value < 1 || value > 26) throw new Error(`Invalid A1Z26 value: "${token}" (must be 1-26)`);
+          return String.fromCharCode(value + 64);
+        }).join('');
+      });
     }
 
     return result;

@@ -31,16 +31,16 @@ self.onmessage = async (e: MessageEvent<ToolWorkerRequest>) => {
     let output = '';
     switch (op) {
       case 'gzip-compress':
-        output = await Compress.gzipCompress(payload.text);
+        output = await Compress.compressText(payload.text, 'gzip');
         break;
       case 'gzip-decompress':
-        output = await Compress.gzipDecompress(payload.text);
+        output = await Compress.decompressText(payload.text, 'gzip');
         break;
       case 'zlib-deflate':
-        output = await Compress.zlibDeflate(payload.text);
+        output = await Compress.compressText(payload.text, 'deflate');
         break;
       case 'zlib-inflate':
-        output = await Compress.zlibInflate(payload.text);
+        output = await Compress.decompressText(payload.text, 'deflate');
         break;
       case 'json-format':
         output = ParseUtils.formatJson(payload.text, payload.indent ?? 2);

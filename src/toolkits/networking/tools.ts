@@ -1,3 +1,4 @@
+import { artifactResult, reportResult } from '@/core/presentation';
 /**
  * Networking Toolkit - Tool definitions
  * CIDR calculator, IP conversion, URL parsing, validators, and HTTP utilities
@@ -7,7 +8,8 @@
 
 import { Tool } from '@/core/types';
 import { S, N, wrapTool } from '@/core/helpers';
-import { NetworkingUtils } from './utils';
+import { dnsRecordLine, NetworkingUtils, parseMacAddress } from './utils';
+import { formatHttpRequest } from './http-request';
 
 export const networkingTools: Tool[] = [
     // ==================== URL TOOLS (Most Popular) ====================
@@ -27,7 +29,7 @@ export const networkingTools: Tool[] = [
         }, { timeoutMs: 2000, label: 'URL Parse' }),
     },
     {
-        primaryInput: 'protocol', inputKind: 'text',
+        primaryInput: 'hostname', inputKind: 'text',
         execution: 'worker',
         id: 'url-builder',
         name: 'URL Builder',
@@ -37,25 +39,31 @@ export const networkingTools: Tool[] = [
         recipeCompatible: false,
         inputs: [
             { name: 'protocol', type: 'text', label: 'Protocol', defaultValue: 'https', placeholder: 'https' },
-            { name: 'hostname', type: 'text', label: 'Hostname', placeholder: 'example.com', required: true, validation: { pattern: '^[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$', message: 'Invalid hostname format' } },
+            { name: 'hostname', type: 'text', label: 'Hostname', placeholder: 'example.com or [2001:db8::1]', required: true, validation: { maxLength: 253 } },
             { name: 'port', type: 'text', label: 'Port (optional)', placeholder: '8080', validation: { pattern: '^([0-9]{1,4}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$', message: 'Port must be between 0 and 65535' } },
             { name: 'pathname', type: 'text', label: 'Path', placeholder: '/path', validation: { pattern: '^\\/.*', message: 'Path must start with /' } },
             { name: 'params', type: 'textarea', label: 'Query Params (JSON)', placeholder: '{"key": "value"}' },
             { name: 'hash', type: 'text', label: 'Hash', placeholder: '#section' }
         ],
         execute: async (inputs) => wrapTool(() => {
-            let params: Record<string, string> = {};
+            let params: Record<string, string | string[]> = {};
             if (inputs.params) {
+                let parsed: unknown;
                 try {
-                    const parsed = JSON.parse(S(inputs.params));
-                    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-                        params = Object.fromEntries(Object.entries(parsed).map(([k, v]) => [k, String(v)]));
-                    } else {
-                        return 'Query Params must be a JSON object, e.g., {"key": "value"}';
-                    }
+                    parsed = JSON.parse(S(inputs.params));
                 } catch {
-                    return 'Invalid JSON for Query Params. Example: {"key": "value"}';
+                    throw new Error('Query parameters must be valid JSON');
                 }
+                if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Query parameters must be a JSON object');
+                const scalar = (value: unknown) => {
+                    if (!['string', 'boolean', 'number'].includes(typeof value) && value !== null) {
+                        throw new Error('Query values must be scalars or arrays of scalars');
+                    }
+                    return value === null ? '' : String(value);
+                };
+                params = Object.fromEntries(Object.entries(parsed).map(([key, value]) => [
+                    key, Array.isArray(value) ? value.map(scalar) : scalar(value),
+                ]));
             }
             return NetworkingUtils.buildURL({
                 protocol: S(inputs.protocol, 'https'),
@@ -93,8 +101,8 @@ export const networkingTools: Tool[] = [
                 ],
             },
             { name: 'url', type: 'text', label: 'URL', placeholder: 'https://example.com/api/users', required: true, validation: { pattern: '^https?:\\/\\/.+', message: 'Must be a valid URL' } },
-            { name: 'headers', type: 'textarea', label: 'Headers (one per line)', placeholder: 'Content-Type: application/json\nAuthorization: Bearer xxx' },
-            { name: 'body', type: 'textarea', label: 'Request Body', placeholder: '{"key": "value"}' },
+            { name: 'headers', sensitive: true, type: 'textarea', label: 'Headers (one per line)', placeholder: 'Content-Type: application/json\nAuthorization: Bearer xxx' },
+            { name: 'body', sensitive: true, type: 'textarea', label: 'Request Body', placeholder: '{"key": "value"}' },
             {
                 name: 'format',
                 type: 'select',
@@ -109,113 +117,7 @@ export const networkingTools: Tool[] = [
             },
         ],
         execute: async (inputs) => wrapTool(() => {
-            const method = S(inputs.method, 'GET');
-            const urlStr = S(inputs.url);
-            const headersStr = S(inputs.headers);
-            const body = S(inputs.body);
-            const format = S(inputs.format, 'raw');
-
-            if (!urlStr) throw new Error('URL is required');
-
-            let parsedUrl: URL;
-            try {
-                parsedUrl = new URL(urlStr);
-            } catch {
-                throw new Error('Invalid URL format');
-            }
-
-            // Parse headers
-            const headers: Array<[string, string]> = [];
-            if (headersStr) {
-                for (const line of headersStr.split('\n')) {
-                    const colonIdx = line.indexOf(':');
-                    if (colonIdx > 0) {
-                        headers.push([line.substring(0, colonIdx).trim(), line.substring(colonIdx + 1).trim()]);
-                    }
-                }
-            }
-
-            // Build Raw HTTP
-            const buildRaw = () => {
-                let raw = `${method} ${parsedUrl.pathname}${parsedUrl.search} HTTP/1.1\r\n`;
-                raw += `Host: ${parsedUrl.host}\r\n`;
-
-                for (const [key, value] of headers) {
-                    raw += `${key}: ${value}\r\n`;
-                }
-
-                if (body && !headers.some(h => h[0].toLowerCase() === 'content-length')) {
-                    raw += `Content-Length: ${new TextEncoder().encode(body).length}\r\n`;
-                }
-
-                raw += '\r\n';
-                if (body) raw += body;
-
-                return raw;
-            };
-
-            // Build cURL
-            const buildCurl = () => {
-                let curl = `curl -X ${method}`;
-
-                for (const [key, value] of headers) {
-                    curl += ` \\\n  -H '${key}: ${value}'`;
-                }
-
-                if (body) {
-                    curl += ` \\\n  -d '${body.replace(/'/g, "\\'")}'`;
-                }
-
-                curl += ` \\\n  '${urlStr}'`;
-
-                return curl;
-            };
-
-            // Build Fetch
-            const buildFetch = () => {
-                const headersObj: Record<string, string> = {};
-                for (const [key, value] of headers) {
-                    headersObj[key] = value;
-                }
-
-                const options: Record<string, unknown> = {
-                    method,
-                };
-
-                if (Object.keys(headersObj).length > 0) {
-                    options.headers = headersObj;
-                }
-
-                if (body) {
-                    options.body = body;
-                }
-
-                return `fetch('${urlStr}', ${JSON.stringify(options, null, 2)})
-  .then(response => response.json())
-  .then(data => console.log(data))
-  .catch(error => console.error('Error:', error));`;
-            };
-
-            let output = `HTTP Request Builder\n\n`;
-            output += `Method: ${method}\n`;
-            output += `URL: ${urlStr}\n\n`;
-
-            if (format === 'raw' || format === 'all') {
-                output += 'Raw HTTP:\n';
-                output += buildRaw() + '\n\n';
-            }
-
-            if (format === 'curl' || format === 'all') {
-                output += 'cURL:\n';
-                output += buildCurl() + '\n\n';
-            }
-
-            if (format === 'fetch' || format === 'all') {
-                output += 'Fetch API:\n';
-                output += buildFetch() + '\n';
-            }
-
-            return output;
+            return formatHttpRequest(S(inputs.method, 'GET'), S(inputs.url), S(inputs.headers), S(inputs.body), S(inputs.format, 'raw'));
         }, { label: 'HTTP Builder' }),
     },
     // ==================== IP & NETWORK TOOLS ====================
@@ -231,70 +133,53 @@ export const networkingTools: Tool[] = [
             { name: 'text', type: 'text', label: 'IPv6 Address', placeholder: '2001:db8::1 or ::ffff:192.168.1.1', required: true, validation: { pattern: '^[0-9a-fA-F:.]+$', message: 'Invalid IPv6 characters' } },
         ],
         execute: async (inputs) => wrapTool(() => {
-            const input = S(inputs.text).trim();
-
-            // Validate and parse IPv6
-            let expandedGroups: string[] = [];
-            const original = input;
-
-            // Check for IPv4-mapped IPv6
-            const ipv4Match = input.match(/^(.*::ffff:)?(\d+\.\d+\.\d+\.\d+)$/i);
-            let ipv4Mapped = '';
-            if (ipv4Match && ipv4Match[2]) {
-                ipv4Mapped = ipv4Match[2];
+            let input = S(inputs.text).trim();
+            const tail = input.slice(input.lastIndexOf(':') + 1);
+            if (tail.includes('.')) {
+                if (!input.includes(':') || !NetworkingUtils.isValidIPv4(tail)) throw new Error('Invalid IPv4 suffix');
+                const [a, b, c, d] = tail.split('.').map(Number);
+                input = input.slice(0, -tail.length) + `${(a * 256 + b).toString(16)}:${(c * 256 + d).toString(16)}`;
             }
+            const halves = input.split('::');
+            if (halves.length > 2) throw new Error('Only one IPv6 compression marker is allowed');
+            const left = halves[0] ? halves[0].split(':') : [];
+            const right = halves[1] ? halves[1].split(':') : [];
+            const omitted = 8 - left.length - right.length;
+            if (halves.length === 2 ? omitted < 1 : omitted !== 0) throw new Error('Invalid IPv6 group count');
+            const groups = [...left, ...Array(omitted).fill('0'), ...right].map(group => {
+                if (!/^[0-9a-f]{1,4}$/i.test(group)) throw new Error('Invalid IPv6 group');
+                return Number.parseInt(group, 16);
+            });
 
-            // Expand :: notation
-            if (input.includes('::')) {
-                const parts = input.split('::');
-                if (parts.length > 2) throw new Error('Invalid IPv6: Multiple "::" found');
-
-                const left = parts[0] ? parts[0].split(':') : [];
-                const right = parts[1] ? parts[1].split(':') : [];
-                const missing = 8 - left.length - right.length;
-
-                if (missing < 0) throw new Error('Invalid IPv6: Too many groups');
-
-                expandedGroups = [...left, ...Array(missing).fill('0'), ...right];
-            } else {
-                expandedGroups = input.split(':');
+            let bestStart = 0;
+            let bestLength = 1;
+            for (let i = 0; i < groups.length;) {
+                if (groups[i] !== 0) { i++; continue; }
+                const start = i;
+                while (groups[i] === 0) i++;
+                if (i - start > bestLength) { bestStart = start; bestLength = i - start; }
             }
-
-            if (expandedGroups.length !== 8) {
-                throw new Error(`Invalid IPv6: Expected 8 groups, got ${expandedGroups.length}`);
-            }
-
-            // Validate each group
-            for (const group of expandedGroups) {
-                if (!/^[0-9a-fA-F]{1,4}$/.test(group) && group !== '0') {
-                    throw new Error(`Invalid IPv6 group: "${group}"`);
-                }
-            }
-
-            // Expand to full form
-            const expanded = expandedGroups.map(g => g.padStart(4, '0')).join(':').toLowerCase();
-
-            // Compress to short form
-            let compressed = expandedGroups.map(g => g.replace(/^0+/, '') || '0').join(':');
-            // Find longest run of zeros
-            const zeroRuns = compressed.match(/(^|:)(0:)+0(:|$)/g) || [];
-            if (zeroRuns.length > 0) {
-                const longest = zeroRuns.reduce((a, b) => a.length > b.length ? a : b);
-                compressed = compressed.replace(longest, '::');
-                compressed = compressed.replace(/::+/g, '::');
-            }
-
-            // Determine type
-            let addressType = 'Global Unicast';
-            if (expanded.startsWith('fe80')) addressType = 'Link-Local';
-            else if (expanded.startsWith('fc') || expanded.startsWith('fd')) addressType = 'Unique Local';
-            else if (expanded.startsWith('ff')) addressType = 'Multicast';
-            else if (expanded === '0000:0000:0000:0000:0000:0000:0000:0001') addressType = 'Loopback (::1)';
-            else if (expanded === '0000:0000:0000:0000:0000:0000:0000:0000') addressType = 'Unspecified (::)';
-            else if (expanded.startsWith('0000:0000:0000:0000:0000:ffff')) addressType = 'IPv4-Mapped';
-            else if (expanded.startsWith('2001:0db8')) addressType = 'Documentation';
-
-            return `  Valid IPv6 Address\n\nInput:      ${original}\nExpanded:   ${expanded}\nCompressed: ${compressed}\n\nType: ${addressType}\n${ipv4Mapped ? `IPv4: ${ipv4Mapped}` : ''}\nBits: 128`;
+            const words = groups.map(group => group.toString(16));
+            const mapped = groups.slice(0, 5).every(group => group === 0) && groups[5] === 0xffff;
+            const address = mapped ? [groups[6] >> 8, groups[6] & 255, groups[7] >> 8, groups[7] & 255].join('.') : null;
+            const compressed = address ? `::ffff:${address}` : bestLength > 1
+                ? words.slice(0, bestStart).join(':') + '::' + words.slice(bestStart + bestLength).join(':')
+                : words.join(':');
+            const first = groups[0];
+            const type = mapped ? 'IPv4-mapped'
+                : compressed === '::' ? 'Unspecified'
+                : compressed === '::1' ? 'Loopback'
+                : (first & 0xffc0) === 0xfe80 ? 'Link-local'
+                : (first & 0xfe00) === 0xfc00 ? 'Unique local'
+                : (first & 0xff00) === 0xff00 ? 'Multicast'
+                : first === 0x2001 && groups[1] === 0x0db8 ? 'Documentation'
+                : 'Unicast';
+            return reportResult('IPv6 address', {
+                Expanded: words.map(word => word.padStart(4, '0')).join(':'),
+                Compressed: compressed,
+                Type: type,
+                ...(address && { IPv4: address }),
+            });
         }, { timeoutMs: 2000, label: 'IPv6 Validator' }),
     },
     {
@@ -308,7 +193,17 @@ export const networkingTools: Tool[] = [
         inputs: [{ name: 'text', type: 'text', label: 'CIDR', placeholder: '192.168.1.0/24', required: true, validation: { pattern: '^([0-9]{1,3}\\.){3}[0-9]{1,3}\\/([0-9]|[1-2][0-9]|3[0-2])$', message: 'Invalid CIDR format (e.g. 192.168.1.0/24)' } }],
         execute: async (inputs) => wrapTool(() => {
             const info = NetworkingUtils.calculateCIDR(S(inputs.text));
-            return `Network: ${info.network}\nBroadcast: ${info.broadcast}\nSubnet Mask: ${info.subnetMask}\nWildcard Mask: ${info.wildcardMask}\nFirst Host: ${info.firstHost}\nLast Host: ${info.lastHost}\nTotal Hosts: ${info.totalHosts}\nUsable Hosts: ${info.usableHosts}\nCIDR: ${info.cidr}`;
+            return reportResult('IPv4 subnet', {
+                Network: info.network,
+                ...(info.totalHosts > 2 ? { Broadcast: info.broadcast } : { 'Last address': info.broadcast }),
+                'Subnet mask': info.subnetMask,
+                'Wildcard mask': info.wildcardMask,
+                'First host': info.firstHost,
+                'Last host': info.lastHost,
+                'Total addresses': info.totalHosts,
+                'Usable hosts': info.usableHosts,
+                ...(info.totalHosts === 2 ? { Context: 'Point-to-point link' } : {}),
+            });
         }, { timeoutMs: 2000, label: 'CIDR Calc' }),
     },
     {
@@ -323,7 +218,7 @@ export const networkingTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => {
             const ip = S(inputs.text);
             if (!NetworkingUtils.isValidIPv4(ip)) {
-                return 'Enter a valid IPv4 address, e.g., 192.168.1.1';
+                throw new Error('Enter a valid IPv4 address without leading zeros');
             }
             return NetworkingUtils.ipv4ToBinary(ip);
         }, { timeoutMs: 1000, label: 'IP to Binary' }),
@@ -340,7 +235,7 @@ export const networkingTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => {
             const ip = S(inputs.text);
             if (!NetworkingUtils.isValidIPv4(ip)) {
-                return 'Enter a valid IPv4 address, e.g., 192.168.1.1';
+                throw new Error('Enter a valid IPv4 address without leading zeros');
             }
             return NetworkingUtils.ipv4ToDecimal(ip).toString();
         }, { timeoutMs: 1000, label: 'IP to Decimal' }),
@@ -355,14 +250,11 @@ export const networkingTools: Tool[] = [
         keywords: ['mac', 'address', 'vendor', 'oui', 'lookup', 'manufacturer'],
         informational: true,
         inputs: [
-            { name: 'text', type: 'text', label: 'MAC Address', placeholder: '00:1A:2B:3C:4D:5E or 001A2B3C4D5E', required: true, validation: { pattern: '^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})|([0-9A-Fa-f]{12})$', message: 'Invalid MAC address format' } },
+            { name: 'text', type: 'text', label: 'MAC Address', placeholder: '00:1A:2B:3C:4D:5E or 001A2B3C4D5E', required: true, validation: { maxLength: 50 } },
         ],
         execute: async (inputs) => wrapTool(() => {
-            const mac = S(inputs.text).toUpperCase().replace(/[^0-9A-F]/g, '');
-
-            if (mac.length !== 12) {
-                throw new Error('Invalid MAC address. Must be 12 hex characters.');
-            }
+            const mac = parseMacAddress(S(inputs.text));
+            if (mac.length !== 12) throw new Error('Vendor lookup requires a 48-bit MAC address');
 
             // Format MAC address
             const formatted = mac.match(/.{2}/g)?.join(':') || mac;
@@ -416,7 +308,14 @@ export const networkingTools: Tool[] = [
             const isMulticast = (parseInt(mac[1], 16) & 1) === 1;
             const isLocal = (parseInt(mac[1], 16) & 2) === 2;
 
-            return ` MAC Address Lookup\n\nMAC Address: ${formatted}\nOUI: ${oui.match(/.{2}/g)?.join(':') || oui}\n\nVendor: ${vendor}\n\nType: ${isLocal ? 'Locally Administered' : 'Universally Administered'}\nCast: ${isMulticast ? 'Multicast' : 'Unicast'}\n\nBinary: ${mac.split('').map(c => parseInt(c, 16).toString(2).padStart(4, '0')).join(' ')}`;
+            return reportResult('MAC address', {
+                Address: formatted,
+                Prefix: oui.match(/.{2}/g)?.join(':') || oui,
+                Vendor: isLocal ? 'Locally assigned address' : vendor,
+                'Address type': isLocal ? 'Locally administered' : 'Universally administered',
+                Cast: isMulticast ? 'Multicast' : 'Unicast',
+                Binary: mac.split('').map(char => parseInt(char, 16).toString(2).padStart(4, '0')).join(' '),
+            });
         }, { timeoutMs: 2000, label: 'MAC Lookup' }),
     },
     // ==================== MAC ADDRESS CONVERTER ====================
@@ -429,93 +328,31 @@ export const networkingTools: Tool[] = [
         category: 'networking',
         keywords: ['mac', 'address', 'convert', 'eui48', 'eui64', 'hex', 'dot', 'notation', 'bit-reversed', 'integer'],
         inputs: [
-            { name: 'mac', type: 'text', label: 'MAC Address to Convert', placeholder: '00:1A:2B:3C:4D:5E', required: true, validation: { maxLength: 50 } },
+            { name: 'mac', type: 'text', label: 'MAC Address to Convert', placeholder: '00:1A:2B:3C:4D:5E or dec:255', required: true, validation: { maxLength: 50 } },
         ],
         execute: async (inputs) => wrapTool(() => {
-            const rawInput = S(inputs.mac).trim();
-
-            // Parse MAC address from various formats
-            // Remove common separators and normalize
-            let cleaned = rawInput.replace(/[:\-.\s]/g, '').toUpperCase();
-
-            // If input looks like a decimal integer, convert it
-            if (/^\d+$/.test(cleaned) && cleaned.length > 12) {
-                const bigVal = BigInt(cleaned);
-                cleaned = bigVal.toString(16).toUpperCase().padStart(12, '0');
-            }
-
-            // If input looks like a hex string prefixed with 0x
-            if (cleaned.startsWith('0X')) {
-                cleaned = cleaned.slice(2);
-            }
-
-            // Validate: must be 12 hex chars (EUI-48) or 16 hex chars (EUI-64)
-            if (!/^[0-9A-F]{12}$/.test(cleaned) && !/^[0-9A-F]{16}$/.test(cleaned)) {
-                throw new Error('Invalid MAC address. Accepted formats: 00:1A:2B:3C:4D:5E, 00-1A-2B-3C-4D-5E, 001A.2B3C.4D5E, 001A2B3C4D5E, or integer');
-            }
-
-            // If 16 hex chars (EUI-64), extract the EUI-48 portion
-            const isInputEui64 = cleaned.length === 16;
-            const eui48Hex = isInputEui64
-                ? cleaned.slice(0, 6) + cleaned.slice(10, 16) // Remove FF:FE in the middle
-                : cleaned;
-
-            // Helper: format hex bytes with separator
-            const formatBytes = (hex: string, sep: string) => {
-                return hex.match(/.{2}/g)!.join(sep);
+            const hex = parseMacAddress(S(inputs.mac), true);
+            const bytes = (value: string) => value.match(/.{2}/g)!;
+            const toggle = (value: string) => (parseInt(value.slice(0, 2), 16) ^ 2).toString(16).toUpperCase().padStart(2, '0') + value.slice(2);
+            const bitReversed = bytes(hex).map(byte => {
+                return parseInt(parseInt(byte, 16).toString(2).padStart(8, '0').split('').reverse().join(''), 2)
+                    .toString(16).toUpperCase().padStart(2, '0');
+            }).join(':');
+            const fields: Record<string, string> = {
+                Hexadecimal: bytes(hex).join(':'),
+                'Bit-reversed': bitReversed,
+                'Byte string': bytes(hex).join('-'),
+                'Dot notation': hex.match(/.{4}/g)!.join('.').toLowerCase(),
+                Decimal: BigInt('0x' + hex).toString(),
+                'Base-16 integer': '0x' + hex,
             };
-
-            // Helper: Cisco dot notation (groups of 4 hex chars)
-            const dotNotation = (hex: string) => {
-                return hex.match(/.{4}/g)!.join('.').toLowerCase();
-            };
-
-            // Helper: bit-reverse each byte (LSB first, for Token Ring / FDDI)
-            const bitReverse = (hex: string) => {
-                return hex.match(/.{2}/g)!.map(byte => {
-                    const num = parseInt(byte, 16);
-                    let reversed = 0;
-                    for (let i = 0; i < 8; i++) {
-                        reversed = (reversed << 1) | ((num >> i) & 1);
-                    }
-                    return reversed.toString(16).toUpperCase().padStart(2, '0');
-                }).join(':');
-            };
-
-            // Helper: convert hex to BigInt
-            const hexToBigInt = (hex: string) => BigInt('0x' + hex);
-
-            // Build EUI-64 from EUI-48 (insert FF:FE in the middle and toggle U/L bit)
-            const eui48Bytes = eui48Hex.match(/.{2}/g)!;
-            const firstByteToggled = (parseInt(eui48Bytes[0], 16) ^ 0x02).toString(16).toUpperCase().padStart(2, '0');
-            const eui64Hex = firstByteToggled + eui48Bytes[1] + eui48Bytes[2] + 'FFFE' + eui48Bytes[3] + eui48Bytes[4] + eui48Bytes[5];
-
-            // EUI-48 values
-            const eui48Colon = formatBytes(eui48Hex, ':');
-            const eui48BitReversed = bitReverse(eui48Hex);
-            const eui48ByteStr = formatBytes(eui48Hex, '-');
-            const eui48Dot = dotNotation(eui48Hex);
-            const eui48Int = hexToBigInt(eui48Hex).toString();
-            const eui48Base16 = '0x' + eui48Hex;
-
-            // EUI-64 values
-            const eui64Colon = formatBytes(eui64Hex, ':');
-            const eui64BitReversed = bitReverse(eui64Hex);
-            const eui64ByteStr = formatBytes(eui64Hex, '-');
-            const eui64Dot = dotNotation(eui64Hex);
-            const eui64Int = hexToBigInt(eui64Hex).toString();
-            const eui64Base16 = '0x' + eui64Hex;
-
-            // Contained addresses from EUI-64
-            const containedMac48 = eui48Colon;
-            const containedEui48 = eui48Colon;
-            // U/L toggled EUI-48
-            const firstByteULToggled = (parseInt(eui48Bytes[0], 16) ^ 0x02).toString(16).toUpperCase().padStart(2, '0');
-            const containedEui48Toggled = firstByteULToggled + ':' + eui48Bytes.slice(1).join(':');
-
-            let output = `MAC Address Converter\n\nInput: ${rawInput}\n\nEUI-48\nHexadecimal:      ${eui48Colon}\nBit-reversed:     ${eui48BitReversed}\nByte String:      ${eui48ByteStr}\nDot Notation:     ${eui48Dot}\nInteger:          ${eui48Int}\nBase-16 Integer:  ${eui48Base16}\n\nEUI-64\nHexadecimal:              ${eui64Colon}\nBit-reversed:             ${eui64BitReversed}\nByte String:              ${eui64ByteStr}\nDot Notation:             ${eui64Dot}\nInteger:                  ${eui64Int}\nBase-16 Integer:          ${eui64Base16}\nContained MAC-48:         ${containedMac48}\nContained EUI-48:         ${containedEui48}\nContained EUI-48 (U/L):   ${containedEui48Toggled}`;
-
-            return output;
+            if (hex.length === 12) {
+                const modified = toggle(hex);
+                fields['Modified EUI-64'] = bytes(modified.slice(0, 6) + 'FFFE' + modified.slice(6)).join(':');
+            } else if (hex.slice(6, 10) === 'FFFE') {
+                fields['Possible source EUI-48'] = bytes(toggle(hex.slice(0, 6) + hex.slice(10))).join(':');
+            }
+            return reportResult(hex.length === 12 ? '48-bit address' : '64-bit address', fields);
         }, { timeoutMs: 2000, label: 'MAC Converter' }),
     },
     {
@@ -532,7 +369,7 @@ export const networkingTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => {
             const port = N(inputs.port);
 
-            if (port < 0 || port > 65535) {
+            if (!Number.isInteger(port) || port < 0 || port > 65535) {
                 throw new Error('Port must be between 0 and 65535');
             }
 
@@ -552,9 +389,9 @@ export const networkingTools: Tool[] = [
                 143: { name: 'IMAP', proto: 'TCP', desc: 'Internet Message Access Protocol' },
                 161: { name: 'SNMP', proto: 'UDP', desc: 'Simple Network Management Protocol' },
                 194: { name: 'IRC', proto: 'TCP', desc: 'Internet Relay Chat' },
-                443: { name: 'HTTPS', proto: 'TCP', desc: 'HTTP over TLS/SSL' },
+                443: { name: 'HTTPS', proto: 'TCP/UDP', desc: 'HTTPS over TCP or QUIC over UDP' },
                 445: { name: 'SMB', proto: 'TCP', desc: 'Server Message Block' },
-                465: { name: 'SMTPS', proto: 'TCP', desc: 'SMTP over SSL (deprecated)' },
+                465: { name: 'Submissions', proto: 'TCP', desc: 'Mail submission over implicit TLS' },
                 514: { name: 'Syslog', proto: 'UDP', desc: 'System Logging' },
                 587: { name: 'SMTP', proto: 'TCP', desc: 'SMTP submission (with STARTTLS)' },
                 993: { name: 'IMAPS', proto: 'TCP', desc: 'IMAP over SSL' },
@@ -577,11 +414,11 @@ export const networkingTools: Tool[] = [
             else if (port >= 1024 && port <= 49151) range = 'Registered (1024-49151)';
             else range = 'Dynamic/Private (49152-65535)';
 
-            if (info) {
-                return `Port ${port}\n\nService: ${info.name}\nProtocol: ${info.proto}\nDescription: ${info.desc}\n\nRange: ${range}`;
-            } else {
-                return `Port ${port}\n\nService: Unknown/Custom\nProtocol: TCP/UDP\nDescription: No standard service assigned\n\nRange: ${range}`;
-            }
+            return reportResult(`Port ${port}`, {
+                Range: range,
+                ...(info ? { Service: info.name, Protocol: info.proto, Description: info.desc } :
+                    { Service: port === 0 ? 'Reserved' : 'No entry in the built-in port reference' }),
+            });
         }, { timeoutMs: 2000, label: 'Port Lookup' }),
     },
     {
@@ -589,7 +426,7 @@ export const networkingTools: Tool[] = [
         execution: 'worker',
         id: 'dns-record-parser',
         name: 'DNS Record Simulator',
-        description: 'Parse and explain DNS record formats',
+        description: 'Validate record values and format a DNS zone line locally',
         category: 'networking',
         keywords: ['dns', 'record', 'parse', 'a', 'aaaa', 'mx', 'txt', 'cname'],
         informational: true,
@@ -608,12 +445,12 @@ export const networkingTools: Tool[] = [
                 ]
             },
             { name: 'value', type: 'text', label: 'Record Value', placeholder: 'e.g. 192.168.1.1', required: true, validation: { pattern: '^.+$', message: 'Value is required' } },
-            { name: 'domain', type: 'text', label: 'Domain (optional)', placeholder: 'example.com', defaultValue: 'example.com', validation: { pattern: '^([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\\.)+[a-zA-Z]{2,}$', message: 'Invalid domain format' } },
+            { name: 'domain', type: 'text', label: 'Domain (optional)', placeholder: 'example.com', defaultValue: 'example.com', validation: { maxLength: 254 } },
         ],
         execute: async (inputs) => wrapTool(() => {
             const type = S(inputs.type, 'A');
             const value = S(inputs.value).trim();
-            const domain = S(inputs.domain, 'example.com');
+            const domain = S(inputs.domain).trim() || 'example.com';
 
             const explanations: Record<string, { purpose: string; format: string; example: string }> = {
                 'A': { purpose: 'Maps domain to IPv4 address', format: 'IPv4 address', example: '192.168.1.1' },
@@ -627,9 +464,9 @@ export const networkingTools: Tool[] = [
                 'PTR': { purpose: 'Reverse DNS pointer', format: 'Domain name', example: 'server.example.com' },
             };
 
+            const record = dnsRecordLine(domain.trim(), type, value);
             const exp = explanations[type];
-
-            return `DNS Record: ${type}\n\nDomain: ${domain}\nType: ${type}\nValue: ${value}\n\nPurpose: ${exp.purpose}\nFormat: ${exp.format}\n\nZone File Format:\n${domain}.    IN    ${type}    ${value}\n\nExample Value: ${exp.example}`;
+            return artifactResult(record, 'DNS record', { Purpose: exp.purpose, Format: exp.format, Example: exp.example });
         }, { timeoutMs: 2000, label: 'DNS Record' }),
     },
     {
@@ -640,9 +477,9 @@ export const networkingTools: Tool[] = [
         description: 'Validate email address (RFC 5322)',
         category: 'networking',
         keywords: ['email', 'validate', 'check', 'rfc'],
-        inputs: [{ name: 'text', type: 'text', label: 'Email Address', placeholder: 'user@example.com', required: true, validation: { pattern: '^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$', message: 'Invalid email format' } }],
+        inputs: [{ name: 'text', type: 'text', label: 'Email Address', placeholder: 'user@example.com', required: true, validation: { maxLength: 254 } }],
         execute: async (inputs) => wrapTool(() => {
-            const result = NetworkingUtils.validateEmail(S(inputs.text));
+            const result = NetworkingUtils.validateEmail(S(inputs.text).trim());
             return result.valid ? 'Valid email address' : `Invalid: ${result.reason}`;
         }, { timeoutMs: 1000, label: 'Email Validate' }),
     },
@@ -654,7 +491,7 @@ export const networkingTools: Tool[] = [
         description: 'Validate domain name',
         category: 'networking',
         keywords: ['domain', 'validate', 'check', 'dns'],
-        inputs: [{ name: 'text', type: 'text', label: 'Domain Name', placeholder: 'example.com', required: true, validation: { pattern: '^(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\\.)+[a-zA-Z]{2,}$', message: 'Invalid domain format' } }],
+        inputs: [{ name: 'text', type: 'text', label: 'Domain Name', placeholder: 'example.com', required: true, validation: { maxLength: 262 } }],
         execute: async (inputs) => wrapTool(() => {
             const result = NetworkingUtils.validateDomain(S(inputs.text));
             return result.valid ? 'Valid domain name' : `Invalid: ${result.reason}`;
@@ -671,7 +508,7 @@ export const networkingTools: Tool[] = [
         inputs: [{ name: 'text', type: 'textarea', label: 'User-Agent', placeholder: 'Mozilla/5.0...', required: true }],
         execute: async (inputs) => wrapTool(() => {
             const parsed = NetworkingUtils.parseUserAgent(S(inputs.text));
-            return `Browser: ${parsed.browser} ${parsed.version}\nOS: ${parsed.os}\nDevice: ${parsed.device}`;
+            return reportResult('User-agent report', { Browser: parsed.browser, ...(parsed.version ? { Version: parsed.version } : {}), OS: parsed.os, Device: parsed.device });
         }, { timeoutMs: 2000, label: 'UA Parse' }),
     },
     {
@@ -686,7 +523,7 @@ export const networkingTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => {
             const code = N(inputs.code);
             const info = NetworkingUtils.getStatusCodeInfo(code);
-            return `${code} ${info.message}\n\nCategory: ${info.category}\nDescription: ${info.description}`;
+            return reportResult(`${code} ${info.message}`, { Category: info.category, Description: info.description });
         }, { timeoutMs: 1000, label: 'Status Lookup' }),
     },
     {
@@ -698,7 +535,7 @@ export const networkingTools: Tool[] = [
         category: 'networking',
         keywords: ['content', 'type', 'mime', 'extension'],
         informational: true,
-        inputs: [{ name: 'extension', type: 'text', label: 'File Extension', placeholder: 'jpg', required: true, validation: { pattern: '^[a-zA-Z0-9]+$', message: 'Alphanumeric extension only (no dots)' } }],
+        inputs: [{ name: 'extension', type: 'text', label: 'File Extension', placeholder: 'jpg', required: true, validation: { pattern: '^\\.?[a-zA-Z0-9]+$', message: 'Enter an alphanumeric extension with an optional leading dot' } }],
         execute: async (inputs) => wrapTool(() => NetworkingUtils.getContentTypeInfo(S(inputs.extension)), { timeoutMs: 1000, label: 'Content-Type' }),
     },
     {
@@ -713,22 +550,23 @@ export const networkingTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => {
             const ip = S(inputs.text);
             if (!NetworkingUtils.isValidIPv4(ip)) {
-                return 'Enter a valid IPv4 address to check';
+                throw new Error('Enter a valid IPv4 address without leading zeros');
             }
             const isPrivate = NetworkingUtils.isPrivateIP(ip);
-            return isPrivate ? 'Private IP Address' : 'Public IP Address';
+            if (ip.startsWith('127.')) return 'Loopback IPv4 address';
+            return isPrivate ? 'Private IPv4 address (RFC 1918)' : 'Outside the RFC 1918 private ranges';
         }, { timeoutMs: 1000, label: 'IP Check' }),
     },
     {
         execution: 'worker',
         id: 'latency-calculator',
         name: 'Ping/Latency Calculator',
-        description: 'Calculate round-trip time and network latency',
+        description: 'Estimate round-trip latency from one-way signal path length and hop count',
         category: 'networking',
         keywords: ['ping', 'latency', 'rtt', 'delay', 'network', 'ms'],
         informational: true,
         inputs: [
-            { name: 'distance', type: 'number', label: 'Distance (km)', placeholder: '1000', required: true, min: 0, max: 1000000000, validation: { required: true, type: 'number', min: 0, max: 1000000000, pattern: '^[0-9]+(\\.[0-9]+)?$', message: 'Must be a positive number' } },
+            { name: 'distance', type: 'number', label: 'One-way signal path (km)', placeholder: '1000', required: true, min: 0, max: 1000000000, validation: { required: true, type: 'number', min: 0, max: 1000000000, pattern: '^[0-9]+(\\.[0-9]+)?$', message: 'Must be a positive number' } },
             {
                 name: 'medium', type: 'select', label: 'Medium', defaultValue: 'fiber', options: [
                     { label: 'Fiber Optic', value: 'fiber' },
@@ -745,48 +583,18 @@ export const networkingTools: Tool[] = [
             const medium = S(inputs.medium, 'fiber');
             const hops = N(inputs.hops, 10);
 
-            // Speed of light in medium (km/s)
-            const speeds: Record<string, number> = {
-                'fiber': 200000,  // ~2/3 speed of light
-                'copper': 230000, // ~77% speed of light
-                'leo': 300000,    // Near light speed (but add satellite delay)
-                'geo': 300000,    // Near light speed (but add satellite delay)
-                'wireless': 300000, // Radio waves at light speed
-            };
-
-            const addedLatency: Record<string, number> = {
-                'fiber': 0,
-                'copper': 0,
-                'leo': 20,    // LEO satellite constellation delay
-                'geo': 500,   // GEO satellite is ~36,000km up (4x trip)
-                'wireless': 5, // Wireless overhead
-            };
-
-            const speed = speeds[medium];
-            const base = addedLatency[medium];
-
-            // Calculate propagation delay (one way)
-            const propagationMs = (distance / speed) * 1000;
-
-            // Add per-hop processing delay (~0.5-2ms per hop)
-            const hopDelayMs = hops * 1.5;
-
-            // Total one-way
-            const oneWay = propagationMs + base + hopDelayMs;
-
-            // RTT
-            const rtt = oneWay * 2;
-
-            // Quality assessment
-            let quality = '';
-            if (rtt < 20) quality = 'Excellent for gaming';
-            else if (rtt < 50) quality = 'Good for real-time apps';
-            else if (rtt < 100) quality = 'Acceptable for most uses';
-            else if (rtt < 200) quality = 'Noticeable delay';
-            else if (rtt < 500) quality = 'High latency, VoIP issues';
-            else quality = 'Very high latency';
-
-            return `Latency Calculator\n\nInput:\n• Distance: ${distance.toLocaleString()} km\n• Medium: ${medium}\n• Hops: ${hops}\n\nResults:\nPropagation Delay: ${propagationMs.toFixed(2)} ms\nHop Processing: ${hopDelayMs.toFixed(2)} ms\n${base > 0 ? `Medium Overhead: ${base} ms\n` : ''}One-Way Latency: ${oneWay.toFixed(2)} ms\nRound-Trip Time: ${rtt.toFixed(2)} ms\n\nQuality: ${quality}`;
+            const speeds: Record<string, number> = { fiber: 200000, copper: 230000, leo: 299792.458, geo: 299792.458, wireless: 299792.458 };
+            const propagationMs = distance / speeds[medium] * 1000;
+            const processingMs = hops * 1.5;
+            return reportResult('Latency estimate', {
+                'Distance (km)': distance,
+                Medium: medium,
+                'Propagation (ms)': Number(propagationMs.toPrecision(6)),
+                'Processing (ms)': processingMs,
+                'One-way latency (ms)': Number((propagationMs + processingMs).toPrecision(6)),
+                'Round-trip time (ms)': Number((2 * (propagationMs + processingMs)).toPrecision(6)),
+                Assumption: '1.5 ms per hop; excludes queuing and retransmissions',
+            });
         }, { timeoutMs: 2000, label: 'Latency Calc' }),
     },
     {
@@ -830,16 +638,12 @@ export const networkingTools: Tool[] = [
             const bps = value * toBps[from];
             const bpsBytes = bps / 8;
 
-            // Calculate download times for 1GB file
-            const onegb = 8 * 1024 * 1024 * 1024; // bits
-            const downloadSeconds = onegb / bps;
-            const downloadTime = downloadSeconds < 60
-                ? `${downloadSeconds.toFixed(1)} seconds`
-                : downloadSeconds < 3600
-                    ? `${(downloadSeconds / 60).toFixed(1)} minutes`
-                    : `${(downloadSeconds / 3600).toFixed(1)} hours`;
-
-            return `Network Speed Converter\n\nInput: ${value} ${from}\n\nBit Rates:\nbps:  ${bps.toLocaleString()}\nKbps: ${(bps / 1000).toFixed(3)}\nMbps: ${(bps / 1000000).toFixed(3)}\nGbps: ${(bps / 1000000000).toFixed(6)}\n\nByte Rates:\nBps:  ${bpsBytes.toLocaleString()}\nKBps: ${(bpsBytes / 1000).toFixed(3)}\nMBps: ${(bpsBytes / 1000000).toFixed(3)}\nGBps: ${(bpsBytes / 1000000000).toFixed(6)}\n\nTime to download 1 GB: ${downloadTime}`;
+            const digits = (number: number) => Number(number.toPrecision(15));
+            return reportResult('Network speed', {
+                'bit/s': digits(bps), 'kbit/s': digits(bps / 1000), 'Mbit/s': digits(bps / 1e6), 'Gbit/s': digits(bps / 1e9),
+                'B/s': digits(bpsBytes), 'kB/s': digits(bpsBytes / 1000), 'MB/s': digits(bpsBytes / 1e6), 'GB/s': digits(bpsBytes / 1e9),
+                'Ideal 1 GB transfer (seconds)': bps ? digits(8e9 / bps) : 'No transfer at zero throughput',
+            });
         }, { timeoutMs: 2000, label: 'Speed Convert' }),
     },
     {
@@ -853,76 +657,26 @@ export const networkingTools: Tool[] = [
         inputs: [
             { name: 'text', type: 'text', label: 'CIDR Notation', placeholder: '192.168.1.0/24', required: true, validation: { pattern: '^([0-9]{1,3}\\.){3}[0-9]{1,3}\\/([0-9]|[1-2][0-9]|3[0-2])$', message: 'Invalid CIDR format' } },
             { name: 'limit', type: 'number', label: 'Max IPs to Show', defaultValue: 65536, min: 1, max: 1000000, validation: { required: true, type: 'number', min: 1, max: 1000000 } },
-            { name: 'verbose', type: 'checkbox', label: 'Show Header & Summary', defaultValue: false },
+            { name: 'verbose', type: 'checkbox', label: 'Show range summary', defaultValue: false },
         ],
         execute: async (inputs) => wrapTool(() => {
             const cidr = S(inputs.text).trim();
-            const limit = N(inputs.limit, 65536);
-            const verbose = inputs.verbose === true;
-
-            const match = cidr.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\/(\d{1,2})$/);
-            if (!match) {
-                throw new Error('Invalid CIDR format. Use format like 192.168.1.0/24');
-            }
-
-            const octets = [parseInt(match[1]), parseInt(match[2]), parseInt(match[3]), parseInt(match[4])];
-            const prefix = parseInt(match[5]);
-
-            if (octets.some(o => o > 255) || prefix > 32) {
-                throw new Error('Invalid IP address or prefix length');
-            }
-
-            // Calculate network size
-            const hostBits = 32 - prefix;
-            const numHosts = Math.pow(2, hostBits);
-
-            // Convert IP to integer
-            const ipInt = (octets[0] << 24) + (octets[1] << 16) + (octets[2] << 8) + octets[3];
-            const networkMask = ~((1 << hostBits) - 1) >>> 0;
-            const networkAddr = (ipInt & networkMask) >>> 0;
-
-            // Generate IPs
-            const ips: string[] = [];
-            const showCount = Math.min(numHosts, limit);
-
-            for (let i = 0; i < showCount; i++) {
-                const addr = (networkAddr + i) >>> 0;
-                const ip = [
-                    (addr >>> 24) & 255,
-                    (addr >>> 16) & 255,
-                    (addr >>> 8) & 255,
-                    addr & 255
-                ].join('.');
-                ips.push(ip);
-            }
-
-            if (!verbose) {
-                // Simple list output
-                let output = ips.join('\n');
-                if (numHosts > limit) {
-                    output += `\n... ${numHosts - limit} more IPs hidden (limit reached)`;
-                }
-                return output;
-            }
-
-            let output = `CIDR Expansion: ${cidr}\n\n`;
-            output += `Total IPs: ${numHosts.toLocaleString()}\n`;
-            output += `Showing: ${showCount.toLocaleString()}\n\n`;
-            output += 'IP Addresses:\n';
-            output += ips.join('\n');
-
-            if (numHosts > limit) {
-                output += `\n\n... and ${(numHosts - limit).toLocaleString()} more (limit reached)`;
-            }
-
-            return output;
+            const { info, addresses } = NetworkingUtils.listCIDR(cidr, N(inputs.limit, 65536));
+            const output = addresses.join('\n');
+            if (inputs.verbose !== true && addresses.length === info.totalHosts) return output;
+            return artifactResult(output, 'IP address list', {
+                ...(inputs.verbose === true && { CIDR: cidr }),
+                'Total addresses': info.totalHosts,
+                'Addresses included': addresses.length,
+                'Addresses omitted': info.totalHosts - addresses.length,
+            });
         }, { label: 'CIDR Expander' }),
     },
 
     {
         execution: 'worker',
         id: 'tls-version-checker',
-        name: 'SSL/TLS Version Checker',
+        name: 'SSL/TLS Version Reference',
         description: 'Explain TLS versions and their security status',
         category: 'networking',
         keywords: ['ssl', 'tls', 'version', 'security', 'https', 'certificate'],
@@ -948,12 +702,12 @@ export const networkingTools: Tool[] = [
                 'tls10': { name: 'TLS 1.0', year: 1999, status: '  DEPRECATED', security: 'WEAK - BEAST, CRIME vulnerabilities', ciphers: 'Legacy (RC4, 3DES, AES-CBC)', recommendation: 'Avoid - Most browsers dropped support in 2020' },
                 'tls11': { name: 'TLS 1.1', year: 2006, status: '  DEPRECATED', security: 'WEAK - Better than TLS 1.0 but outdated', ciphers: 'Legacy (3DES, AES-CBC)', recommendation: 'Avoid - Dropped by major browsers in 2020' },
                 'tls12': { name: 'TLS 1.2', year: 2008, status: '  SUPPORTED', security: 'SECURE - When configured properly', ciphers: 'Modern (AES-GCM, ChaCha20)', recommendation: 'Acceptable - Use with strong cipher suites only' },
-                'tls13': { name: 'TLS 1.3', year: 2018, status: '  RECOMMENDED', security: 'MOST SECURE - Current standard', ciphers: 'Modern only (AES-GCM, ChaCha20-Poly1305)', recommendation: 'Use this! Faster handshake, perfect forward secrecy' },
+                'tls13': { name: 'TLS 1.3', year: 2018, status: '  RECOMMENDED', security: 'MOST SECURE - Current standard', ciphers: 'Modern only (AES-GCM, ChaCha20-Poly1305)', recommendation: 'Prefer for new deployments' },
             };
 
             const v = versions[version];
 
-            return `${v.name}\n\nReleased: ${v.year}\nStatus: ${v.status}\n\nSecurity: ${v.security}\nCiphers: ${v.ciphers}\n\nRecommendation:\n${v.recommendation}\n\nTip: Always use TLS 1.2+ in production\nTLS 1.3 is ~100-300ms faster than TLS 1.2`;
+            return reportResult(v.name, { Released: v.year, Status: v.status.trim(), Security: v.security, 'Cipher examples': v.ciphers, Recommendation: v.recommendation });
         }, { timeoutMs: 2000, label: 'TLS Version' }),
     },
 ];

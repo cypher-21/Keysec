@@ -1,3 +1,5 @@
+import { parseDecimal } from '@/core/decimal';
+import { artifactResult, reportResult } from '@/core/presentation';
 /**
  * Math Toolkit - Tool definitions
  * Big number calculator, modular arithmetic, RSA validation, matrix operations, boolean algebra
@@ -6,14 +8,32 @@
  */
 
 import { Tool } from '@/core/types';
-import { S, wrapTool } from '@/core/helpers';
+import { N, S, wrapTool } from '@/core/helpers';
 import {
     calculateBigNumber,
     calculateModular,
     validateRSAParams,
     calculateMatrix,
-    evaluateBoolean
+    evaluateBoolean,
+    parseIntegerBase,
 } from './utils';
+import { areaUnits, dataSizeUnits, lengthUnits, speedUnits, timeUnits, volumeUnits, weightUnits, calculatePercentage, convertTemperature, type TemperatureUnit } from '@/toolkits/converters/utils';
+
+const temperatureAliases: Record<string, TemperatureUnit> = { c: 'celsius', f: 'fahrenheit', k: 'kelvin' };
+const unitGroups: [string, Record<string, number>][] = [
+    ['Length', { m: lengthUnits.meter, km: lengthUnits.kilometer, cm: lengthUnits.centimeter, mm: lengthUnits.millimeter, mi: lengthUnits.mile, yd: lengthUnits.yard, ft: lengthUnits.foot, in: lengthUnits.inch }],
+    ['Mass', { kg: weightUnits.kilogram, g: weightUnits.gram, mg: weightUnits.milligram, lb: weightUnits.pound, oz: weightUnits.ounce }],
+    ['Temperature', { c: 1, f: 1, k: 1 }],
+    ['Area', areaUnits],
+    ['Volume', volumeUnits],
+    ['Speed', speedUnits],
+    ['Data', { b: dataSizeUnits.byte, kb: dataSizeUnits.kilobyte, mb: dataSizeUnits.megabyte, gb: dataSizeUnits.gigabyte, tb: dataSizeUnits.terabyte, kib: dataSizeUnits.kibibyte, mib: dataSizeUnits.mebibyte, gib: dataSizeUnits.gibibyte, tib: dataSizeUnits.tebibyte }],
+    ['Time', timeUnits],
+];
+const unitLabels: Record<string, string> = { c: 'Celsius', f: 'Fahrenheit', k: 'Kelvin', b: 'B', kb: 'KB', mb: 'MB', gb: 'GB', tb: 'TB', kib: 'KiB', mib: 'MiB', gib: 'GiB', tib: 'TiB' };
+const unitOptions = unitGroups.flatMap(([group, factors]) => Object.keys(factors).map(value => ({
+    value, label: `${unitLabels[value] ?? value.replaceAll('-', ' ')} (${group})`,
+})));
 
 export const mathTools: Tool[] = [
     {
@@ -82,30 +102,27 @@ export const mathTools: Tool[] = [
         primaryInput: 'p', inputKind: 'text',
         execution: 'worker',
         id: 'rsa-validator',
+        manualByDefault: true,
         name: 'RSA Parameters Validator',
         description: 'Validate RSA parameters (p, q, n, e) for correctness',
         category: 'math',
         keywords: ['rsa', 'crypto', 'cryptography', 'prime', 'validator', 'key'],
         inputs: [
-            { name: 'p', type: 'text', label: 'Prime p', placeholder: 'Enter prime p', required: true, validation: { maxLength: 1000 } },
-            { name: 'q', type: 'text', label: 'Prime q', placeholder: 'Enter prime q', required: true, validation: { maxLength: 1000 } },
+            { name: 'p', type: 'text', sensitive: true, label: 'Prime p', placeholder: 'Enter prime p', required: true, validation: { maxLength: 1000 } },
+            { name: 'q', type: 'text', sensitive: true, label: 'Prime q', placeholder: 'Enter prime q', required: true, validation: { maxLength: 1000 } },
             { name: 'e', type: 'text', label: 'Public Exponent e', defaultValue: '65537', placeholder: 'Usually 65537', validation: { maxLength: 50 } },
         ],
         execute: async (inputs) => wrapTool(() => {
-            const result = validateRSAParams(S(inputs.p), S(inputs.q), S(inputs.e));
-
-            if (!result.valid) {
-                throw new Error(`Validation Failed:\n${result.errors.map(e => '   ' + e).join('\n')}`);
-            }
-
-            return `  RSA Parameters are VALID
-
-• n (Modulus):     ${result.n}
-• φ(n) (Totient):  ${result.phi}
-• d (Private Exp): ${result.d}
-• e (Public Exp):  ${S(inputs.e)}
-
-This key pair is mathematically sound.`;
+            const exponent = S(inputs.e).trim() || '65537';
+            const result = validateRSAParams(S(inputs.p), S(inputs.q), exponent);
+            if (!result.valid) throw new Error(result.errors.join(' '));
+            return reportResult('RSA parameter check', {
+                Result: 'Passed arithmetic and probable-prime checks',
+                Modulus: result.n!,
+                Totient: result.phi!,
+                'Public exponent': exponent,
+                'Private exponent': result.d!,
+            });
         }, { timeoutMs: 5000, label: 'RSA Validator' }),
     },
     {
@@ -162,6 +179,7 @@ This key pair is mathematically sound.`;
         primaryInput: 'text', inputKind: 'text',
         execution: 'worker',
         id: 'boolean-algebra',
+        outputFormat: 'markdown',
         name: 'Boolean Algebra Calculator',
         description: 'Evaluate boolean expressions and generate truth tables',
         category: 'math',
@@ -197,26 +215,28 @@ This key pair is mathematically sound.`;
         ],
         execute: async (inputs) => wrapTool(() => {
             const op = S(inputs.operation, 'whatPercent');
-            const x = parseFloat(S(inputs.x)) || 0;
-            const y = parseFloat(S(inputs.y)) || 0;
+            const x = N(inputs.x, NaN);
+            const y = N(inputs.y, NaN);
 
+            if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error('Enter both numeric values');
+            if ((op === 'whatPercent' && y === 0) || (op === 'change' && x === 0)) throw new Error('This percentage is undefined with a zero denominator');
             let result: number;
             let formula: string;
             let explanation: string;
 
             switch (op) {
                 case 'percentOf':
-                    result = (x / 100) * y;
+                    result = calculatePercentage('of', x, y);
                     formula = `(${x}/100) × ${y}`;
                     explanation = `${x}% of ${y} is ${result}`;
                     break;
                 case 'whatPercent':
-                    result = (x / y) * 100;
+                    result = calculatePercentage('is-what', x, y);
                     formula = `(${x}/${y}) × 100`;
                     explanation = `${x} is ${result.toFixed(2)}% of ${y}`;
                     break;
                 case 'change':
-                    result = ((y - x) / Math.abs(x)) * 100;
+                    result = calculatePercentage('change', x, y);
                     formula = `((${y} - ${x}) / |${x}|) × 100`;
                     explanation = x < y
                         ? `${x} → ${y} is a ${result.toFixed(2)}% increase`
@@ -241,7 +261,10 @@ This key pair is mathematically sound.`;
                     throw new Error('Unknown operation');
             }
 
-            return `Percentage Calculator\n\n${explanation}\n\nFormula: ${formula}\nResult: ${Number.isInteger(result) ? result : result.toFixed(4)}`;
+            return artifactResult(Number(result.toPrecision(15)).toString(), 'Percentage calculation', {
+                Formula: formula,
+                Explanation: explanation,
+            });
         }, { timeoutMs: 2000, label: 'Percentage Calculator' }),
     },
     // ==================== UNIT CONVERTER ====================
@@ -254,112 +277,21 @@ This key pair is mathematically sound.`;
         keywords: ['unit', 'convert', 'length', 'weight', 'temperature', 'meters', 'feet', 'celsius', 'fahrenheit'],
         inputs: [
             { name: 'value', type: 'number', label: 'Value', placeholder: 'Enter value', required: true, min: -1e15, max: 1e15, validation: { required: true, type: 'number', min: -1e15, max: 1e15 } },
-            {
-                name: 'category', type: 'select', label: 'Category', defaultValue: 'length', options: [
-                    { label: 'Length', value: 'length' },
-                    { label: 'Weight/Mass', value: 'weight' },
-                    { label: 'Temperature', value: 'temperature' },
-                    { label: 'Area', value: 'area' },
-                    { label: 'Volume', value: 'volume' },
-                    { label: 'Speed', value: 'speed' },
-                    { label: 'Data Storage', value: 'data' },
-                    { label: 'Time', value: 'time' },
-                ]
-            },
-            {
-                name: 'from', type: 'select', label: 'From', defaultValue: 'm', options: [
-                    // Length
-                    { label: 'Meters (m)', value: 'm' },
-                    { label: 'Kilometers (km)', value: 'km' },
-                    { label: 'Centimeters (cm)', value: 'cm' },
-                    { label: 'Millimeters (mm)', value: 'mm' },
-                    { label: 'Miles (mi)', value: 'mi' },
-                    { label: 'Yards (yd)', value: 'yd' },
-                    { label: 'Feet (ft)', value: 'ft' },
-                    { label: 'Inches (in)', value: 'in' },
-                    // Weight
-                    { label: 'Kilograms (kg)', value: 'kg' },
-                    { label: 'Grams (g)', value: 'g' },
-                    { label: 'Milligrams (mg)', value: 'mg' },
-                    { label: 'Pounds (lb)', value: 'lb' },
-                    { label: 'Ounces (oz)', value: 'oz' },
-                    // Temperature
-                    { label: 'Celsius (°C)', value: 'c' },
-                    { label: 'Fahrenheit (°F)', value: 'f' },
-                    { label: 'Kelvin (K)', value: 'k' },
-                    // Data
-                    { label: 'Bytes (B)', value: 'b' },
-                    { label: 'Kilobytes (KB)', value: 'kb' },
-                    { label: 'Megabytes (MB)', value: 'mb' },
-                    { label: 'Gigabytes (GB)', value: 'gb' },
-                    { label: 'Terabytes (TB)', value: 'tb' },
-                ]
-            },
-            {
-                name: 'to', type: 'select', label: 'To', defaultValue: 'ft', options: [
-                    { label: 'Meters (m)', value: 'm' },
-                    { label: 'Kilometers (km)', value: 'km' },
-                    { label: 'Centimeters (cm)', value: 'cm' },
-                    { label: 'Millimeters (mm)', value: 'mm' },
-                    { label: 'Miles (mi)', value: 'mi' },
-                    { label: 'Yards (yd)', value: 'yd' },
-                    { label: 'Feet (ft)', value: 'ft' },
-                    { label: 'Inches (in)', value: 'in' },
-                    { label: 'Kilograms (kg)', value: 'kg' },
-                    { label: 'Grams (g)', value: 'g' },
-                    { label: 'Milligrams (mg)', value: 'mg' },
-                    { label: 'Pounds (lb)', value: 'lb' },
-                    { label: 'Ounces (oz)', value: 'oz' },
-                    { label: 'Celsius (°C)', value: 'c' },
-                    { label: 'Fahrenheit (°F)', value: 'f' },
-                    { label: 'Kelvin (K)', value: 'k' },
-                    { label: 'Bytes (B)', value: 'b' },
-                    { label: 'Kilobytes (KB)', value: 'kb' },
-                    { label: 'Megabytes (MB)', value: 'mb' },
-                    { label: 'Gigabytes (GB)', value: 'gb' },
-                    { label: 'Terabytes (TB)', value: 'tb' },
-                ]
-            },
+            { name: 'from', type: 'select', label: 'From', defaultValue: 'm', options: unitOptions },
+            { name: 'to', type: 'select', label: 'To', defaultValue: 'ft', options: unitOptions },
         ],
         execute: async (inputs) => wrapTool(() => {
-            const value = parseFloat(S(inputs.value)) || 0;
+            const value = N(inputs.value, NaN);
+            if (!Number.isFinite(value)) throw new Error('Enter a finite number');
             const from = S(inputs.from, 'm');
             const to = S(inputs.to, 'ft');
-
-            // Convert to base unit first, then to target
-            const toBase: Record<string, number | ((v: number) => number)> = {
-                // Length -> meters
-                m: 1, km: 1000, cm: 0.01, mm: 0.001, mi: 1609.344, yd: 0.9144, ft: 0.3048, in: 0.0254,
-                // Weight -> grams
-                kg: 1000, g: 1, mg: 0.001, lb: 453.592, oz: 28.3495,
-                // Data -> bytes
-                b: 1, kb: 1024, mb: 1048576, gb: 1073741824, tb: 1099511627776,
-                // Temperature (special handling)
-                c: (v: number) => v, f: (v: number) => (v - 32) * 5 / 9, k: (v: number) => v - 273.15,
-            };
-
-            const fromBase: Record<string, number | ((v: number) => number)> = {
-                m: 1, km: 0.001, cm: 100, mm: 1000, mi: 1 / 1609.344, yd: 1 / 0.9144, ft: 1 / 0.3048, in: 1 / 0.0254,
-                kg: 0.001, g: 1, mg: 1000, lb: 1 / 453.592, oz: 1 / 28.3495,
-                b: 1, kb: 1 / 1024, mb: 1 / 1048576, gb: 1 / 1073741824, tb: 1 / 1099511627776,
-                c: (v: number) => v, f: (v: number) => v * 9 / 5 + 32, k: (v: number) => v + 273.15,
-            };
-
-            // Check if temperature conversion
-            const tempUnits = ['c', 'f', 'k'];
-            if (tempUnits.includes(from) && tempUnits.includes(to)) {
-                // Convert to Celsius first
-                const celsius = (toBase[from] as (v: number) => number)(value);
-                // Then from Celsius to target
-                const result = (fromBase[to] as (v: number) => number)(celsius);
-                return `Temperature Conversion\n\n${value} ${from.toUpperCase()} = ${result.toFixed(2)} ${to.toUpperCase()}`;
-            }
-
-            // Regular conversion
-            const baseValue = value * (toBase[from] as number);
-            const result = baseValue * (fromBase[to] as number);
-
-            return `Unit Conversion\n\n${value} ${from} = ${result.toFixed(6)} ${to}`;
+            const group = unitGroups.find(([, factors]) => Object.hasOwn(factors, from));
+            if (!group || !Object.hasOwn(group[1], to)) throw new Error('Choose two units from the same category');
+            const [name, factors] = group;
+            const result = name === 'Temperature'
+                ? convertTemperature(value, temperatureAliases[from], temperatureAliases[to])
+                : value * (factors[from] / factors[to]);
+            return artifactResult(Number(result.toPrecision(15)).toString(), 'Unit conversion', { Input: value, From: from, To: to });
         }, { timeoutMs: 2000, label: 'Unit Converter' }),
     },
     // ==================== NUMBER BASE CONVERTER ====================
@@ -384,64 +316,18 @@ This key pair is mathematically sound.`;
             },
         ],
         execute: async (inputs) => wrapTool(() => {
-            let numStr = S(inputs.text).trim();
-            let fromBase = S(inputs.fromBase, '10');
-            let value: bigint;
-
-            // Auto-detect base from prefix
-            if (fromBase === 'auto') {
-                if (numStr.startsWith('0x') || numStr.startsWith('0X')) {
-                    fromBase = '16';
-                    numStr = numStr.slice(2);
-                } else if (numStr.startsWith('0b') || numStr.startsWith('0B')) {
-                    fromBase = '2';
-                    numStr = numStr.slice(2);
-                } else if (numStr.startsWith('0o') || numStr.startsWith('0O')) {
-                    fromBase = '8';
-                    numStr = numStr.slice(2);
-                } else if (/^[0-9]+$/.test(numStr)) {
-                    fromBase = '10';
-                } else if (/^[0-9A-Fa-f]+$/.test(numStr)) {
-                    fromBase = '16';
-                } else {
-                    throw new Error('Could not auto-detect base. Use prefix: 0x (hex), 0b (binary), 0o (octal)');
-                }
-            }
-
-            // Remove prefix if present
-            if (numStr.startsWith('0x') || numStr.startsWith('0X')) numStr = numStr.slice(2);
-            if (numStr.startsWith('0b') || numStr.startsWith('0B')) numStr = numStr.slice(2);
-            if (numStr.startsWith('0o') || numStr.startsWith('0O')) numStr = numStr.slice(2);
-
-            // Parse
-            try {
-                value = BigInt(parseInt(numStr, parseInt(fromBase, 10)));
-            } catch {
-                throw new Error(`Invalid number for base ${fromBase}`);
-            }
-
-            const binary = value.toString(2);
-            const octal = value.toString(8);
-            const decimal = value.toString(10);
-            const hex = value.toString(16).toUpperCase();
-
-            // Format binary with spaces every 4 bits
-            const binaryFormatted = binary.split('').reverse().join('')
-                .match(/.{1,4}/g)?.reverse().map(s => s.split('').reverse().join('')).join(' ') || binary;
-
-            return `Number Base Conversion
-
-Input: ${S(inputs.text)} (Base ${fromBase})
-
-Binary (2):      ${binaryFormatted}
-                 0b${binary}
-Octal (8):       ${octal}
-                 0o${octal}
-Decimal (10):    ${decimal}
-Hexadecimal (16): ${hex}
-                 0x${hex}
-
-Bit length: ${binary.length} bits`;
+            const { base, value } = parseIntegerBase(S(inputs.text), S(inputs.fromBase, '10'));
+            const sign = value < 0n ? '-' : '';
+            const magnitude = value < 0n ? -value : value;
+            const binary = magnitude.toString(2);
+            return reportResult('Number base conversion', {
+                'Input base': base,
+                Binary: sign + '0b' + binary,
+                Octal: sign + '0o' + magnitude.toString(8),
+                Decimal: value.toString(),
+                Hexadecimal: sign + '0x' + magnitude.toString(16).toUpperCase(),
+                'Magnitude bits': magnitude === 0n ? 0 : binary.length,
+            });
         }, { timeoutMs: 2000, label: 'Base Converter' }),
     },
     // ==================== BITWISE CALCULATOR ====================
@@ -469,59 +355,32 @@ Bit length: ${binary.length} bits`;
             { name: 'b', type: 'text', label: 'Value B', placeholder: '0x0F or 15', validation: { maxLength: 100 } },
         ],
         execute: async (inputs) => wrapTool(() => {
-            const parseNum = (s: string): number => {
-                s = s.trim();
-                if (s.startsWith('0x') || s.startsWith('0X')) return parseInt(s.slice(2), 16);
-                if (s.startsWith('0b') || s.startsWith('0B')) return parseInt(s.slice(2), 2);
-                if (s.startsWith('0o') || s.startsWith('0O')) return parseInt(s.slice(2), 8);
-                return parseInt(s, 10);
-            };
-
-            const a = parseNum(S(inputs.a));
-            const b = parseNum(S(inputs.b, '0'));
             const op = S(inputs.operation, 'and');
-
+            const parseWord = (input: string): number => {
+                const { value } = parseIntegerBase(input);
+                if (value < -2147483648n || value > 4294967295n) throw new Error('Operand must fit in 32 bits');
+                return Number(value);
+            };
+            const a = parseWord(S(inputs.a));
+            const b = op === 'not' ? 0 : parseWord(S(inputs.b).trim() || '0');
+            if (['shl', 'shr', 'ushr'].includes(op) && (b < 0 || b > 31)) throw new Error('Shift count must be between 0 and 31');
             let result: number;
-            let symbol: string;
-
             switch (op) {
-                case 'and': result = a & b; symbol = '&'; break;
-                case 'or': result = a | b; symbol = '|'; break;
-                case 'xor': result = a ^ b; symbol = '^'; break;
-                case 'not': result = ~a; symbol = '~'; break;
-                case 'shl': result = a << b; symbol = '<<'; break;
-                case 'shr': result = a >> b; symbol = '>>'; break;
-                case 'ushr': result = a >>> b; symbol = '>>>'; break;
+                case 'and': result = a & b; break;
+                case 'or': result = a | b; break;
+                case 'xor': result = a ^ b; break;
+                case 'not': result = ~a; break;
+                case 'shl': result = a << b; break;
+                case 'shr': result = a >> b; break;
+                case 'ushr': result = a >>> b; break;
                 default: throw new Error('Unknown operation');
             }
-
-            const fmt = (n: number) => ({
-                bin: (n >>> 0).toString(2).padStart(32, '0').replace(/(.{8})/g, '$1 ').trim(),
-                hex: '0x' + (n >>> 0).toString(16).toUpperCase().padStart(8, '0'),
-                dec: n.toString(),
+            return reportResult('32-bit result', {
+                Binary: (result >>> 0).toString(2).padStart(32, '0'),
+                Hexadecimal: '0x' + (result >>> 0).toString(16).toUpperCase().padStart(8, '0'),
+                'Signed decimal': result | 0,
+                'Unsigned decimal': result >>> 0,
             });
-
-            const fmtA = fmt(a);
-            const fmtB = fmt(b);
-            const fmtR = fmt(result);
-
-            let output = `Bitwise Calculator\n\n`;
-
-            if (op === 'not') {
-                output += `    A: ${fmtA.bin}\n`;
-                output += `   ${symbol}A: ${fmtR.bin}\n\n`;
-                output += `A = ${a} (${fmtA.hex})\n`;
-                output += `${symbol}A = ${result} (${fmtR.hex})`;
-            } else {
-                output += `    A: ${fmtA.bin}\n`;
-                output += `    B: ${fmtB.bin}\n`;
-                output += `A${symbol}B: ${fmtR.bin}\n\n`;
-                output += `A = ${a} (${fmtA.hex})\n`;
-                output += `B = ${b} (${fmtB.hex})\n`;
-                output += `A ${symbol} B = ${result} (${fmtR.hex})`;
-            }
-
-            return output;
         }, { timeoutMs: 2000, label: 'Bitwise Calculator' }),
     },
     // ==================== SCIENTIFIC NOTATION ====================
@@ -546,45 +405,25 @@ Bit length: ${binary.length} bits`;
             },
         ],
         execute: async (inputs) => wrapTool(() => {
-            const numStr = S(inputs.text).trim();
-            const precision = parseInt(S(inputs.precision, '6'), 10);
-
-            let num: number;
-            try {
-                num = parseFloat(numStr);
-                if (!isFinite(num)) throw new Error('Not a valid number');
-            } catch {
-                throw new Error('Invalid number format');
-            }
-
+            const num = parseDecimal(S(inputs.text));
+            const precision = Number(S(inputs.precision, '6'));
+            if (![2, 4, 6, 8, 10].includes(precision)) throw new Error('Choose a valid precision');
             const scientific = num.toExponential(precision);
-            const fixed = num.toFixed(Math.min(precision, 20));
-            const engineering = (() => {
-                if (num === 0) return '0e0';
-                const exp = Math.floor(Math.log10(Math.abs(num)));
-                const engExp = Math.floor(exp / 3) * 3;
-                const mantissa = num / Math.pow(10, engExp);
-                return `${mantissa.toFixed(precision)}e${engExp >= 0 ? '+' : ''}${engExp}`;
-            })();
-
-            // Get parts
-            const [mantissa, expPart] = scientific.split('e');
-            const exponent = parseInt(expPart, 10);
-
-            return `Scientific Notation
-
-Input: ${numStr}
-
-Standard Form:     ${fixed}
-Scientific:        ${scientific}
-Engineering:       ${engineering}
-
-Components:
-• Mantissa:   ${mantissa}
-• Exponent:   ${exponent}
-• Meaning:    ${mantissa} × 10^${exponent}
-
-${Math.abs(exponent) >= 6 ? `💡 This is ${exponent >= 0 ? 'a very large' : 'a very small'} number!` : ''}`;
+            const [mantissa, exponent] = scientific.split('e');
+            const originalExponent = Number(num.toExponential().split('e')[1]);
+            let engExp = Math.floor(originalExponent / 3) * 3;
+            let engMantissa = num.times(`1e${-engExp}`);
+            if (engMantissa.round(precision).abs().gte(1000)) {
+                engExp += 3;
+                engMantissa = engMantissa.times('0.001');
+            }
+            return reportResult('Scientific notation', {
+                Standard: num.toFixed(),
+                Scientific: scientific,
+                Engineering: `${engMantissa.toFixed(precision)}e${engExp >= 0 ? '+' : ''}${engExp}`,
+                Mantissa: mantissa,
+                Exponent: Number(exponent),
+            });
         }, { timeoutMs: 2000, label: 'Scientific Notation' }),
     },
 ];

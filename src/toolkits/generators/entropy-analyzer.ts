@@ -60,7 +60,8 @@ function getDisplayChar(char: string): string {
  */
 export function analyzeEntropy(text: string): { output: string; data: EntropyData } {
     const raw = text || '';
-    const length = raw.length;
+    const symbols = Array.from(raw);
+    const length = symbols.length;
     const encoder = new TextEncoder();
     const byteLength = encoder.encode(raw).length;
 
@@ -82,21 +83,7 @@ export function analyzeEntropy(text: string): { output: string; data: EntropyDat
             charTypes: { letters: 0, digits: 0, whitespace: 0, punctuation: 0, other: 0 },
         };
 
-        const emptyText = [
-            'SHANNON ENTROPY & INFORMATION THEORY REPORT',
-            '',
-            'SUMMARY',
-            '  Shannon Entropy:     0.0000 bits/character',
-            '  Theoretical Maximum: 0.0000 bits/character',
-            '  Information Density: 0.0% efficiency',
-            '  Redundancy:          0.0%',
-            '',
-            'ADVISORY',
-            '  No input text provided. Enter text to calculate Shannon entropy and information metrics.',
-            '',
-        ].join('\n');
-
-        return { output: emptyText, data: emptyData };
+        return { output: JSON.stringify(emptyData, null, 2), data: emptyData };
     }
 
     // Tally character frequencies
@@ -107,8 +94,7 @@ export function analyzeEntropy(text: string): { output: string; data: EntropyDat
     let punctuation = 0;
     let other = 0;
 
-    for (let i = 0; i < length; i++) {
-        const char = raw[i];
+    for (const char of symbols) {
         freqMap[char] = (freqMap[char] || 0) + 1;
 
         if (/[a-zA-Z]/.test(char)) letters++;
@@ -133,7 +119,7 @@ export function analyzeEntropy(text: string): { output: string; data: EntropyDat
         allSymbols.push({
             char,
             displayChar: getDisplayChar(char),
-            codePoint: `U+${char.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}`,
+            codePoint: `U+${char.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`,
             count,
             probability: p,
             probabilityPercent: Math.round(p * 1000) / 10,
@@ -192,53 +178,5 @@ export function analyzeEntropy(text: string): { output: string; data: EntropyDat
         charTypes: { letters, digits, whitespace, punctuation, other },
     };
 
-    // Build plain text output (dynamic \n\n dividers)
-    const outputLines: string[] = [];
-    const addSection = (title: string, lines: string[]) => {
-        outputLines.push('');
-        outputLines.push(title);
-        lines.forEach(line => outputLines.push(line));
-    };
-
-    outputLines.push('SHANNON ENTROPY & INFORMATION THEORY REPORT');
-
-    addSection('INFORMATION METRICS', [
-        `  Shannon Entropy H(X):  ${data.shannonEntropy.toFixed(4)} bits/symbol`,
-        `  Max Theoretical H_max: ${data.maxEntropy.toFixed(4)} bits/symbol`,
-        `  Metric Efficiency:     ${data.metricEfficiency.toFixed(1)}% of maximum potential`,
-        `  Redundancy:            ${data.redundancyPercent.toFixed(1)}% compressible redundancy`,
-        `  Total Information:     ${data.totalInformationBits.toLocaleString()} bits`,
-    ]);
-
-    addSection('SHANNON COMPRESSION LOWER BOUND', [
-        `  Raw Input Size:        ${byteLength.toLocaleString()} bytes (${length.toLocaleString()} chars)`,
-        `  Theoretical Min Size:  ${theoreticalMinBytes.toLocaleString()} bytes (${compressionRatio.toFixed(2)}x compression limit)`,
-        `  Potential Reduction:   ${Math.max(0, byteLength - theoreticalMinBytes).toLocaleString()} bytes (${(100 - (theoreticalMinBytes / Math.max(byteLength, 1)) * 100).toFixed(1)}%)`,
-    ]);
-
-    addSection('RANDOMNESS CLASSIFICATION', [
-        `  Classification Tier:   [${data.randomnessTier.toUpperCase()} RANDOMNESS]`,
-        `  Technical Assessment:  ${data.randomnessDescription}`,
-    ]);
-
-    addSection('TOP SYMBOL PROBABILITIES & INFORMATION CONTENT', [
-        `  Rank  Symbol    CodePoint  Count   Prob (%)  Self-Info (bits)`,
-        `  ----  --------  ---------  ------  --------  ----------------`,
-        ...topSymbols.map((s, idx) => {
-            const rank = (idx + 1).toString().padStart(4, ' ');
-            const sym = s.displayChar.padEnd(8, ' ');
-            const cp = s.codePoint.padEnd(9, ' ');
-            const cnt = s.count.toString().padStart(6, ' ');
-            const prob = `${s.probabilityPercent.toFixed(1)}%`.padStart(8, ' ');
-            const info = `${s.informationBits.toFixed(2)} bits`.padStart(16, ' ');
-            return `  ${rank}  ${sym}  ${cp}  ${cnt}  ${prob}  ${info}`;
-        }),
-    ]);
-
-    outputLines.push('');
-
-    return {
-        output: outputLines.join('\n'),
-        data,
-    };
+    return { output: JSON.stringify(data, null, 2), data };
 }

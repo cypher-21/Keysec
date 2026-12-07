@@ -3,9 +3,26 @@
  * All operations are client-side only
  */
 
+import { ParseUtils } from '@/lib/parse';
 import yaml from 'js-yaml';
+import { parse as parseToml } from 'smol-toml';
 import Papa from 'papaparse';
 import { XMLParser, XMLBuilder } from 'fast-xml-parser';
+
+const reservedTypeNames = new Set((
+  'break case catch class const continue debugger default delete do else enum export extends false finally for ' +
+  'function if import in instanceof new null return super switch this throw true try typeof var void while with ' +
+  'implements interface let package private protected public static yield await ' +
+  'any bigint boolean never number object string symbol unknown undefined'
+).split(' '));
+
+function jsonValue(_key: string, value: unknown) {
+  if (typeof value === 'number' && !Number.isFinite(value)) throw new Error('JSON cannot represent a non-finite number');
+  if (typeof value === 'bigint' || (typeof value === 'number' && Number.isInteger(value) && !Number.isSafeInteger(value))) {
+    throw new Error('Integer exceeds the exact conversion range. Quote the value to preserve its digits.');
+  }
+  return value;
+}
 
 export class FormatConverters {
   /**
@@ -13,7 +30,7 @@ export class FormatConverters {
    */
   static jsonToYaml(jsonString: string): string {
     try {
-      const obj = JSON.parse(jsonString);
+      const obj = JSON.parse(jsonString, jsonValue);
       return yaml.dump(obj, { indent: 2, lineWidth: -1 });
     } catch (error) {
       throw new Error(`JSON to YAML conversion failed: ${(error as Error).message}`);
@@ -25,8 +42,12 @@ export class FormatConverters {
    */
   static yamlToJson(yamlString: string, pretty: boolean = true): string {
     try {
-      const obj = yaml.load(yamlString);
-      return JSON.stringify(obj, null, pretty ? 2 : 0);
+      if (yamlString.split(/\r?\n/).every(line => /^\s*(?:#.*)?$/.test(line))) {
+        throw new Error('YAML contains no document value');
+      }
+      const obj = yaml.load(yamlString, { schema: yaml.CORE_SCHEMA });
+      if (obj === undefined) throw new Error('YAML contains no document value');
+      return JSON.stringify(obj, jsonValue, pretty ? 2 : 0);
     } catch (error) {
       throw new Error(`YAML to JSON conversion failed: ${(error as Error).message}`);
     }
@@ -37,7 +58,7 @@ export class FormatConverters {
    */
   static jsonToXml(jsonString: string, rootName: string = 'root'): string {
     try {
-      const obj = JSON.parse(jsonString);
+      const obj = JSON.parse(jsonString, jsonValue);
       const builder = new XMLBuilder({
         format: true,
         ignoreAttributes: false,
@@ -45,11 +66,14 @@ export class FormatConverters {
       });
 
       // Wrap in root element if not already wrapped
-      const wrapped = typeof obj === 'object' && !Array.isArray(obj) && Object.keys(obj).length === 1
-        ? obj
-        : { [rootName]: obj };
+      const keys = obj && typeof obj === 'object' ? Object.keys(obj) : [];
+      const useExistingRoot = rootName === 'root' && keys.length === 1 && !Array.isArray(obj)
+        && !Array.isArray(obj[keys[0]]) && !keys[0].startsWith('@_') && keys[0] !== '#text';
+      const wrapped = useExistingRoot ? obj : { [rootName]: Array.isArray(obj) ? { item: obj } : obj };
 
-      return builder.build(wrapped);
+      const output = builder.build(wrapped);
+      ParseUtils.parseXmlDocument(output);
+      return output;
     } catch (error) {
       throw new Error(`JSON to XML conversion failed: ${(error as Error).message}`);
     }
@@ -58,17 +82,21 @@ export class FormatConverters {
   /**
    * Convert XML to JSON
    */
-  static xmlToJson(xmlString: string, pretty: boolean = true): string {
+  static xmlToJson(xmlString: string, pretty: boolean = true, preserveOrder = false): string {
     try {
       const parser = new XMLParser({
+        preserveOrder,
         ignoreAttributes: false,
         attributeNamePrefix: '@_',
         textNodeName: '#text',
-        parseAttributeValue: true
+        parseAttributeValue: false,
+        parseTagValue: false,
+        trimValues: false
       });
 
+      ParseUtils.parseXmlDocument(xmlString);
       const obj = parser.parse(xmlString);
-      return JSON.stringify(obj, null, pretty ? 2 : 0);
+      return JSON.stringify(obj, jsonValue, pretty ? 2 : 0);
     } catch (error) {
       throw new Error(`XML to JSON conversion failed: ${(error as Error).message}`);
     }
@@ -77,16 +105,17 @@ export class FormatConverters {
   /**
    * Convert CSV to JSON
    */
-  static csvToJson(csvString: string, hasHeader: boolean = true, pretty: boolean = true): string {
+  static csvToJson(csvString: string, hasHeader: boolean = true, pretty: boolean = true, inferTypes = true): string {
     try {
       const result = Papa.parse(csvString, {
         header: hasHeader,
         skipEmptyLines: true,
-        dynamicTyping: true
+        dynamicTyping: inferTypes
       });
 
-      if (result.errors.length > 0) {
-        throw new Error(result.errors[0].message);
+      const error = result.errors.find(issue => issue.code !== 'UndetectableDelimiter');
+      if (error) {
+        throw new Error(error.message);
       }
 
       return JSON.stringify(result.data, null, pretty ? 2 : 0);
@@ -100,7 +129,7 @@ export class FormatConverters {
    */
   static jsonToCsv(jsonString: string, includeHeader: boolean = true): string {
     try {
-      const data = JSON.parse(jsonString);
+      const data = JSON.parse(jsonString, jsonValue);
 
       // Handle single object by wrapping in array
       let arrayData = data;
@@ -112,7 +141,15 @@ export class FormatConverters {
         }
       }
 
-      const csv = Papa.unparse(arrayData, {
+      if (!arrayData.every((row: unknown) => row !== null && typeof row === 'object' && !Array.isArray(row))) {
+        throw new Error('CSV rows must be objects');
+      }
+      const columns = [...new Set<string>(arrayData.flatMap((row: object) => Object.keys(row)))];
+      const rows = arrayData.map((row: Record<string, unknown>) => Object.fromEntries(
+        Object.entries(row).map(([key, value]) => [key, value !== null && typeof value === 'object' ? JSON.stringify(value) : value])
+      ));
+      const csv = Papa.unparse(rows, {
+        columns: columns.length ? columns : undefined,
         header: includeHeader,
         quotes: true
       });
@@ -124,55 +161,11 @@ export class FormatConverters {
   }
 
   /**
-   * Parse TOML (basic implementation)
+   * Parse TOML tables, arrays and root values
    */
   static parseTOML(tomlString: string): string {
     try {
-      const lines = tomlString.split('\n');
-      type BasicValue = string | number | boolean;
-      const result: Record<string, unknown> = {};
-      let currentSection: Record<string, BasicValue> = {};
-      let currentSectionName = '';
-
-      for (let line of lines) {
-        line = line.trim();
-
-        // Skip comments and empty lines
-        if (!line || line.startsWith('#')) continue;
-
-        // Section headers
-        if (line.startsWith('[') && line.endsWith(']')) {
-          currentSectionName = line.slice(1, -1);
-          currentSection = {};
-          (result as Record<string, unknown>)[currentSectionName] = currentSection;
-          continue;
-        }
-
-        // Key-value pairs
-        const eqIndex = line.indexOf('=');
-        if (eqIndex > 0) {
-          const key = line.slice(0, eqIndex).trim();
-          let value: BasicValue | string = line.slice(eqIndex + 1).trim();
-
-          // Remove quotes
-          if ((value.startsWith('"') && value.endsWith('"')) ||
-            (value.startsWith("'") && value.endsWith("'"))) {
-            value = value.slice(1, -1);
-          }
-          // Parse numbers
-          else if (!isNaN(Number(value))) {
-            value = Number(value);
-          }
-          // Parse booleans
-          else if (value === 'true' || value === 'false') {
-            value = value === 'true';
-          }
-
-          currentSection[key] = value;
-        }
-      }
-
-      return JSON.stringify(result, null, 2);
+      return JSON.stringify(parseToml(tomlString, { integersAsBigInt: 'asNeeded' }), jsonValue, 2);
     } catch (error) {
       throw new Error(`TOML parsing failed: ${(error as Error).message}`);
     }
@@ -263,8 +256,7 @@ export class FormatConverters {
    */
   static formatJSON(jsonString: string, pretty: boolean = true, indent: number = 2): string {
     try {
-      const obj = JSON.parse(jsonString);
-      return JSON.stringify(obj, null, pretty ? indent : 0);
+      return ParseUtils.formatJson(jsonString, pretty ? indent : 0);
     } catch (error) {
       throw new Error(`JSON formatting failed: ${(error as Error).message}`);
     }
@@ -275,10 +267,9 @@ export class FormatConverters {
    */
   static validateJSON(jsonString: string): { valid: boolean; error?: string; formatted?: string } {
     try {
-      const obj = JSON.parse(jsonString);
       return {
         valid: true,
-        formatted: JSON.stringify(obj, null, 2)
+        formatted: ParseUtils.formatJson(jsonString)
       };
     } catch (error) {
       return {
@@ -295,30 +286,24 @@ export class FormatConverters {
     try {
       const obj = JSON.parse(jsonString);
 
+      if (!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(interfaceName) || reservedTypeNames.has(interfaceName)) {
+        throw new Error('Enter a valid TypeScript interface name, such as Root');
+      }
+      const member = (key: string) => /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(key) ? key : JSON.stringify(key);
       const getType = (value: unknown): string => {
         if (value === null) return 'null';
         if (Array.isArray(value)) {
-          if (value.length === 0) return 'any[]';
-          return `${getType(value[0])}[]`;
+          const types = [...new Set(value.map(getType))];
+          return types.length ? `Array<${types.join(' | ')}>` : 'unknown[]';
         }
-        if (typeof value === 'object') return interfaceName;
+        if (typeof value === 'object') {
+          return '{ ' + Object.entries(value).map(([key, v]) => `${member(key)}: ${getType(v)};`).join(' ') + ' }';
+        }
         return typeof value;
       };
-
-      const generateInterface = (obj: Record<string, unknown>, name: string): string => {
-        let result = `interface ${name} {\n`;
-
-        for (const [key, value] of Object.entries(obj)) {
-          const type = getType(value);
-          result += `  ${key}: ${type};\n`;
-        }
-
-        result += '}\n';
-        return result;
-      };
-
-      if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
-        return generateInterface(obj as Record<string, unknown>, interfaceName);
+      if (obj && obj !== null && typeof obj === 'object' && !Array.isArray(obj)) {
+        const fields = Object.entries(obj).map(([key, value]) => `  ${member(key)}: ${getType(value)};`);
+        return [`interface ${interfaceName} {`, ...fields, '}', ''].join('\n');
       }
       throw new Error('Input JSON must be an object at the root');
     } catch (error) {
@@ -330,23 +315,13 @@ export class FormatConverters {
    * Escape JSON string
    */
   static escapeJSON(jsonString: string): string {
-    return jsonString
-      .replace(/\\/g, '\\\\')
-      .replace(/"/g, '\\"')
-      .replace(/\n/g, '\\n')
-      .replace(/\r/g, '\\r')
-      .replace(/\t/g, '\\t');
+    return JSON.stringify(jsonString).slice(1, -1);
   }
 
   /**
    * Unescape JSON string
    */
   static unescapeJSON(escapedString: string): string {
-    return escapedString
-      .replace(/\\"/g, '"')
-      .replace(/\\n/g, '\n')
-      .replace(/\\r/g, '\r')
-      .replace(/\\t/g, '\t')
-      .replace(/\\\\/g, '\\');
+    return JSON.parse('"' + escapedString + '"');
   }
 }

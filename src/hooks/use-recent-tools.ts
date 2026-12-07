@@ -35,7 +35,7 @@ export function useRecentTools() {
   }, []);
 
   // Track tool usage - accepts Tool object
-  const addRecentTool = useCallback((tool: Tool) => {
+  const addRecentTool = useCallback((tool: Pick<Tool, 'id'>) => {
     if (!mounted) return;
 
     try {
@@ -62,13 +62,13 @@ export function useRecentTools() {
   }, [mounted]);
 
   // Get recent tools from full tool list
-  const getRecentTools = useCallback((allTools: Tool[]): Tool[] => {
+  const getRecentTools = useCallback(<T extends Pick<Tool, 'id'>>(allTools: T[]): T[] => {
     if (!mounted || recentToolIds.length === 0) return [];
 
     const toolMap = new Map(allTools.map(t => [t.id, t]));
     return recentToolIds
       .map(id => toolMap.get(id))
-      .filter((t): t is Tool => t !== undefined);
+      .filter((t): t is T => t !== undefined);
   }, [mounted, recentToolIds]);
 
   // Clear recent tools

@@ -4,10 +4,10 @@ import React, { useMemo, useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import NProgress from 'nprogress';
-import { Tool } from '@/types';
+import type { DiscoveryCategory, ToolSummary } from '@/core/discovery';
 import { TopNavbar } from '@/components/TopNavbar';
 import { CommandPalette } from '@/components/command-palette';
-import { categories as allCategories, allTools } from '@/core/registry';
+
 import { useRecentTools } from '@/hooks/use-recent-tools';
 import { useFavorites } from '@/hooks/use-favorites';
 import { useKeyboardShortcuts } from '@/hooks/use-keyboard-shortcuts';
@@ -18,7 +18,8 @@ import {
     Shield, BookOpen, X, ArrowRight, Zap, ChevronDown, Wand2, Loader2
 } from 'lucide-react';
 
-export function HomeClient() {
+export function HomeClient({ categories: allCategories }: { categories: DiscoveryCategory[] }) {
+    const allTools = useMemo(() => allCategories.flatMap(category => category.tools), [allCategories]);
     const router = useRouter();
     const searchParams = useSearchParams();
     const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
@@ -60,16 +61,16 @@ export function HomeClient() {
     // All categories with tools
     const filteredCategories = useMemo(() => {
         return allCategories.filter(cat => cat.tools.length > 0);
-    }, []);
+    }, [allCategories]);
 
     // Get recent tools as Tool objects
-    const recentToolsList = useMemo(() => getRecentTools(allTools), [getRecentTools]);
+    const recentToolsList = useMemo(() => getRecentTools(allTools), [getRecentTools, allTools]);
 
     // Get favorite tools as Tool objects
     const favoriteTools = useMemo(() => {
         const favoriteIds = new Set(favorites.map(f => f.toolId));
         return allTools.filter(t => favoriteIds.has(t.id));
-    }, [favorites]);
+    }, [favorites, allTools]);
 
     // Filter categories and tools based on search
     const searchFilteredCategories = useMemo(() => {
@@ -99,7 +100,7 @@ export function HomeClient() {
                 tool.keywords.some(k => k.toLowerCase().includes(query))
             )
             .slice(0, 8); // Show max 8 results
-    }, [searchQuery]);
+    }, [searchQuery, allTools]);
 
     // Handle keyboard navigation in search
     const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -155,7 +156,7 @@ export function HomeClient() {
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
-    const handleToolSelect = (tool: Tool) => {
+    const handleToolSelect = (tool: ToolSummary) => {
         addRecentTool(tool);
         setIsNavigatingTo(tool.id);
         NProgress.start();

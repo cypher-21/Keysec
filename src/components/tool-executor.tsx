@@ -1,11 +1,18 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef, useMemo, Fragment } from 'react';
+import { normalizeHexColor } from '@/toolkits/color/utils';
+import { defensiveGuidance } from '@/toolkits/security/defensive-guidance';
+import { executeTool } from '@/core/execution';
+import { publicInputs } from '@/core/privacy';
+import { defaultInputs } from '@/core/input-validation';
+import type { ResultImage, ResultKeyPair, ResultReport, ResultTable } from '@/core/presentation';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import Image from 'next/image';
 
 import { Copy, CheckCircle, AlertCircle, Play, RotateCcw, Download, Star, Share2, Plus, Minus, LayoutDashboard, FileText as FileTextIcon } from 'lucide-react';
 import { CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { AutoRunSwitch } from '@/components/ui/auto-run-switch';
 import { ResizableSplit } from '@/components/ui/resizable-split';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
@@ -18,8 +25,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useFavorites } from '@/hooks/use-favorites';
 import { useKeyboardShortcuts, toolShortcuts } from '@/hooks/use-keyboard-shortcuts';
 import { validateToolInput } from '@/lib/validation';
-import { generateShareableLink, exportAsMarkdown, copyToClipboardSafely, downloadFile } from '@/lib/export-utils';
-import { TOOL_OUTPUT_SEPARATOR } from '@/lib/constants';
+import { generateShareableLink, shareableSourceField, exportAsMarkdown, copyToClipboardSafely, downloadFile } from '@/lib/export-utils';
 import { TextAnalysisDashboard, TextAnalysisData } from '@/toolkits/text/text-analysis-dashboard';
 import { PasswordStrengthDashboard, PasswordStrengthData } from '@/toolkits/generators/password-strength-dashboard';
 import { UUIDDashboard, UUIDGeneratorData } from '@/toolkits/generators/uuid-dashboard';
@@ -40,8 +46,9 @@ import { BarcodeDashboard } from '@/toolkits/generators/barcode-generator-dashbo
 import { BarcodeGeneratorData } from '@/toolkits/generators/barcode-generator-engine';
 
 
-interface DebouncedColorInputProps {
+interface ColorInputProps {
   id: string;
+  label: string;
   value: string;
   onChange: (val: string) => void;
   onBlur: () => void;
@@ -50,40 +57,27 @@ interface DebouncedColorInputProps {
   disabled?: boolean;
 }
 
-function DebouncedColorInput({ id, value, onChange, onBlur, colorClassName, textClassName, disabled }: DebouncedColorInputProps) {
-  const [localValue, setLocalValue] = useState(value);
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    setLocalValue(value);
-  }, [value]);
-
-  const handleChange = (val: string) => {
-    setLocalValue(val);
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    timeoutRef.current = setTimeout(() => {
-      onChange(val);
-    }, 50);
-  };
-
+function ColorInput({ id, label, value, onChange, onBlur, colorClassName, textClassName, disabled }: ColorInputProps) {
   return (
-    <div className="flex items-center space-x-3">
+    <div className="flex items-center gap-3">
       <input
         type="color"
         id={id}
-        value={localValue}
-        onChange={(e) => handleChange(e.target.value)}
+        aria-label={`${label} picker`}
+        value={normalizeHexColor(value) ?? '#000000'}
+        onChange={(e) => onChange(e.target.value)}
         onBlur={onBlur}
         disabled={disabled}
         className={colorClassName}
       />
       <Input
         type="text"
-        value={localValue.toUpperCase()}
+        aria-label={label}
+        value={value.toUpperCase()}
         onChange={(e) => {
           let val = e.target.value;
           if (val.length > 0 && !val.startsWith('#')) val = '#' + val;
-          handleChange(val);
+          onChange(val);
         }}
         onBlur={onBlur}
         disabled={disabled}
@@ -134,46 +128,55 @@ interface ToolExecutorProps {
 
 export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs, onPrimaryInputChange, onInputsChange }: ToolExecutorProps) {
   const [inputs, setInputs] = useState<Record<string, unknown>>({});
-  const [output, setOutput] = useState<string>('');
+  const [rawOutput, setOutput] = useState<string | Uint8Array | null>(null);
+  const output = useMemo(() => {
+    if (rawOutput === null) return '';
+    if (typeof rawOutput === 'string') return rawOutput;
+    let binary = '';
+    for (let offset = 0; offset < rawOutput.length; offset += 8192) {
+      binary += String.fromCharCode(...rawOutput.subarray(offset, offset + 8192));
+    }
+    return btoa(binary);
+  }, [rawOutput]);
+  const previewOutput = tool.id === 'xss-payload-generator'
+    ? output.replace(/^XSS Payload Generator\n\n---\nBasic Payloads\n\n---\n/, 'XSS Payload Generator\n\nBasic Payloads\n\n')
+    : output;
   const [outputMetadata, setOutputMetadata] = useState<Record<string, unknown> | undefined>();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string>('');
   const [validationErrors, setValidationErrors] = useState<Record<string, string[]>>({});
+  const [fileInputVersion, setFileInputVersion] = useState(0);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [copySuccess, setCopySuccess] = useState(false);
   const [executionTime, setExecutionTime] = useState<number>(0);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const imageAsset = outputMetadata?.image as ResultImage | undefined;
+  const keyPair = outputMetadata?.keyPair as ResultKeyPair | undefined;
+  const report = outputMetadata?.report as ResultReport | undefined;
+  const table = outputMetadata?.table as ResultTable | undefined;
   const [outputViewMode, setOutputViewMode] = useState<'visual' | 'text'>('visual');
-  const latestExecIdRef = useRef(0);
-  const rerunPendingRef = useRef(false);
-  const isLoadingRef = useRef(isLoading);
-  useEffect(() => { isLoadingRef.current = isLoading; }, [isLoading]);
+  const [autoRun, setAutoRun] = useState(() => !tool.manualByDefault);
+  const [showProgress, setShowProgress] = useState(false);
+  const activeRun = useRef<AbortController | null>(null);
+  const autoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const executeSyncRef = useRef<((silent?: boolean) => Promise<void>) | null>(null);
   const validationErrorsRef = useRef<Record<string, string[]>>({});
-
-  // Use the tool's heavy flag to determine if auto-run should be disabled by default
-  // or if we should show a heavy processing overlay
-  const isHeavyTool = tool.heavy ?? false;
-
   const { toast } = useToast();
   const { isFavorite, toggleFavorite, incrementUsage } = useFavorites();
   const isToolFavorite = isFavorite(tool.id);
 
-  // Dynamic overlay text for heavy-like operations
-  const overlayText = useMemo(() => {
-    if (!isHeavyTool) return 'Processing…';
-    const name = (tool?.name || '').toLowerCase();
-    if (name.includes('hash')) return 'Hashing…';
-    if (name.includes('encrypt') || name.includes('cipher')) return 'Encrypting…';
-    if (name.includes('decrypt')) return 'Decrypting…';
-    if (name.includes('jwt')) return 'Signing…';
-    if (name.includes('hmac')) return 'Computing HMAC…';
-    if (name.includes('compress')) return 'Compressing…';
-    if (name.includes('decompress')) return 'Decompressing…';
-    return 'Processing…';
-  }, [tool?.name, isHeavyTool]);
+  const cancelRun = useCallback(() => {
+    if (autoTimer.current !== null) clearTimeout(autoTimer.current);
+    autoTimer.current = null;
+    activeRun.current?.abort();
+    activeRun.current = null;
+  }, []);
 
-
+  useEffect(() => {
+    if (!isLoading) return;
+    const timer = setTimeout(() => setShowProgress(true), 250);
+    return () => clearTimeout(timer);
+  }, [isLoading]);
 
   // Identify the primary input name once per tool
   const primaryInputName = useMemo(() => (tool.inputs.find(i => i.type === 'textarea') || tool.inputs[0])?.name, [tool.inputs]);
@@ -193,10 +196,10 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
         return;
       }
       // Default
-      nextInputs[input.name] = input.defaultValue || '';
+      nextInputs[input.name] = input.defaultValue ?? (input.type === 'checkbox' ? false : input.type === 'file' ? undefined : '');
     });
     setInputs(nextInputs);
-    setOutput('');
+    setOutput(null);
     setError('');
     setTouched({}); // Reset touched state on tool change
 
@@ -228,202 +231,72 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialInput, primaryInputName]);
 
-  // Execute tool function with timeout and better error handling
-  const executeSync = useCallback(async (silent: boolean = false) => {
-    // Check if any required input is empty
-    const hasEmptyRequiredInput = tool.inputs.some(input =>
-      input.required &&
-      (inputs[input.name] === undefined || inputs[input.name] === '' || inputs[input.name] === null)
-    );
-
-    // Block execution when any validation error exists
-    const anyValidationErrors = Object.values(validationErrorsRef.current).some(arr => arr && arr.length > 0);
-
-    if (hasEmptyRequiredInput || anyValidationErrors) {
-      // Mark all fields as touched to show errors ONLY if explicit execution
+  const executeSync = useCallback(async (silent = false) => {
+    if (autoTimer.current !== null) clearTimeout(autoTimer.current);
+    autoTimer.current = null;
+    if (activeRun.current) return;
+    const invalid = tool.inputs.some(field => field.required &&
+      (inputs[field.name] === undefined || inputs[field.name] === '' || inputs[field.name] === null))
+      || Object.values(validationErrorsRef.current).some(errors => errors.length > 0);
+    if (invalid) {
       if (!silent) {
-        const allTouched: Record<string, boolean> = {};
-        tool.inputs.forEach(i => allTouched[i.name] = true);
-        setTouched(allTouched);
-      }
-
-      if (!silent) {
-        setOutput('');
-        setError('Please fix validation errors before executing.');
+        setTouched(Object.fromEntries(tool.inputs.map(field => [field.name, true])));
+        setOutput(null);
+        setError('Please fix validation errors before running.');
       }
       return;
     }
 
+    const controller = new AbortController();
+    activeRun.current = controller;
     setIsLoading(true);
+    setShowProgress(false);
     setError('');
-
-    const startTime = performance.now();
-    const timeoutDuration = 30000; // 30 seconds timeout
-
-    const execId = ++latestExecIdRef.current;
+    const start = performance.now();
     try {
-      // Create a timeout promise
-      const timeoutPromise = new Promise<never>((_, reject) => {
-        setTimeout(() => {
-          reject(new Error('Operation timed out after 30 seconds'));
-        }, timeoutDuration);
-      });
-
-      // Race between tool execution and timeout
-      const result = await Promise.race([
-        tool.execute(inputs),
-        timeoutPromise
-      ]);
-
-      const endTime = performance.now();
-      const executionTime = endTime - startTime;
-
-      if (execId !== latestExecIdRef.current) return; // stale
-      setExecutionTime(executionTime);
-
+      const result = await executeTool(tool, inputs, { signal: controller.signal });
+      if (controller.signal.aborted) return;
+      setExecutionTime(performance.now() - start);
       if (result.success && result.output !== undefined) {
-        const toDisplayString = (out: string | Uint8Array): string => {
-          if (typeof out === 'string') return out;
-          // Encode binary to Base64 for safe text rendering
-          let binary = '';
-          for (let i = 0; i < out.length; i++) binary += String.fromCharCode(out[i]);
-          return btoa(binary);
-        };
-        setOutput(toDisplayString(result.output));
+        setOutput(result.output);
         setOutputMetadata(result.metadata);
-        setError('');
-
-        // Increment usage count for favorites
-        if (isToolFavorite) {
-          incrementUsage(tool.id);
-        }
-
-        // Show success toast for long operations
-        if (!silent && executionTime > 1000) {
-          toast({
-            variant: "success",
-            title: "Operation completed",
-            description: `${tool.name} executed in ${executionTime.toFixed(0)}ms`,
-          });
-        }
+        if (isToolFavorite) incrementUsage(tool.id);
       } else {
-        setOutput('');
-        const errorMessage = result.error || 'Unknown error occurred';
-        setError(errorMessage);
-
-        if (!silent) {
-          toast({
-            variant: "destructive",
-            title: "Execution failed",
-            description: errorMessage,
-          });
-        }
+        setOutput(null);
+        setOutputMetadata(undefined);
+        setError(result.error || 'The tool returned no result.');
       }
-
       if (!silent) onResult?.(result);
-    } catch (err) {
-      if (execId !== latestExecIdRef.current) return; // stale
-      const endTime = performance.now();
-      setExecutionTime(endTime - startTime);
-
-      let errorMessage: string;
-
-      if (err instanceof Error) {
-        if (err.message.includes('timed out')) {
-          errorMessage = 'Operation timed out. Please try with smaller input or check your parameters.';
-        } else if (err.message.includes('Failed to fetch') || err.message.includes('NetworkError')) {
-          errorMessage = 'Network error occurred. Please check your connection and try again.';
-        } else if (err.message.includes('out of memory') || err.message.includes('Maximum call stack')) {
-          errorMessage = 'Operation failed due to insufficient memory. Please try with smaller input.';
-        } else if (err.message.includes('CORS') || err.message.includes('cross-origin')) {
-          errorMessage = 'Cross-origin request blocked. This operation cannot access external resources due to browser security restrictions.';
-        } else if (err.message.includes('AbortError') || err.message.includes('cancelled')) {
-          errorMessage = 'Operation was cancelled.';
-        } else if (err.message.includes('JSON')) {
-          errorMessage = 'Invalid JSON format. Please check your input data structure.';
-        } else {
-          errorMessage = err.message;
-        }
-      } else {
-        errorMessage = 'An unexpected error occurred. Please try again or report this issue.';
-      }
-
-      setError(errorMessage);
-      setOutput('');
-
-      if (!silent) {
-        toast({
-          variant: "destructive",
-          title: "Execution error",
-          description: errorMessage,
-        });
-      }
-
-      if (!silent) {
-        onResult?.({
-          success: false,
-          error: errorMessage,
-        });
-      }
     } finally {
-      if (execId === latestExecIdRef.current) {
+      if (activeRun.current === controller) {
+        activeRun.current = null;
         setIsLoading(false);
-        // If a re-run was requested during execution, run once more with latest inputs
-        if (rerunPendingRef.current) {
-          rerunPendingRef.current = false;
-          // Fire-and-forget silent run to refresh output immediately
-          void executeSync(true);
-        }
+        setShowProgress(false);
       }
     }
-  }, [inputs, tool, onResult, toast, isToolFavorite, incrementUsage]);
-
-  // Keep a stable ref to the latest executeSync without causing re-subscribes
+  }, [inputs, tool, onResult, isToolFavorite, incrementUsage]);
   executeSyncRef.current = executeSync;
 
-  // Auto-execute instantly when inputs change
   useEffect(() => {
-    const hasEmptyRequiredInput = tool.inputs.some(input =>
-      input.required &&
-      (inputs[input.name] === undefined || inputs[input.name] === '' || inputs[input.name] === null)
-    );
-    if (hasEmptyRequiredInput) {
-      // Don't clear output on mount if just required fields are missing, wait for user input
-      // But do clear if user has started typing and made it invalid
-      const anyTouched = Object.keys(touched).length > 0;
-      if (anyTouched) {
-        setOutput('');
-        setError('');
-      }
-      return;
+    setIsLoading(false);
+    setShowProgress(false);
+    setError('');
+    const missing = tool.inputs.some(field => field.required &&
+      (inputs[field.name] === undefined || inputs[field.name] === '' || inputs[field.name] === null));
+    if (missing || Object.values(validationErrorsRef.current).some(errors => errors.length > 0)) {
+      setOutput(null);
+      setOutputMetadata(undefined);
+    } else if (autoRun && Object.values(inputs).some(value => value !== undefined && value !== '' && value !== null)) {
+      autoTimer.current = setTimeout(() => {
+        autoTimer.current = null;
+        void executeSyncRef.current?.(true);
+      }, tool.heavy ? 450 : 160);
     }
-    const hasAtLeastOneNonEmptyInput = tool.inputs.some(
-      input => inputs[input.name] !== undefined &&
-        inputs[input.name] !== '' &&
-        inputs[input.name] !== null
-    );
-    if (!hasAtLeastOneNonEmptyInput) {
-      setOutput('');
-      setError('');
-      return;
-    }
-
-    // Do NOT auto-execute if any client-side validation errors exist
-    const hasValidationErrors = Object.values(validationErrorsRef.current).some(arr => arr && arr.length > 0);
-    if (hasValidationErrors) {
-      setOutput('');
-      return;
-    }
-
-    // If a heavy tool is already running, queue a single re-run
-    if (isHeavyTool && isLoadingRef.current) {
-      rerunPendingRef.current = true;
-      return;
-    }
-    void executeSyncRef.current?.(true);
-  }, [inputs, isHeavyTool, tool.inputs, touched]);
+    return cancelRun;
+  }, [inputs, autoRun, tool, cancelRun]);
 
   const handleInputChange = (name: string, value: unknown) => {
+    cancelRun();
     const newInputs = {
       ...inputs,
       [name]: value,
@@ -466,7 +339,8 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
   };
 
   const handleCopy = async () => {
-    if (!output) {
+    if (keyPair) return;
+    if (rawOutput === null) {
       toast({
         variant: "warning",
         title: "Nothing to copy",
@@ -496,11 +370,19 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
   };
 
   const handleClear = () => {
-    const clearedInputs: Record<string, unknown> = {};
-    tool.inputs.forEach((input) => {
-      clearedInputs[input.name] = input.defaultValue || '';
-    });
+    cancelRun();
+    setOutput(null);
+    setOutputMetadata(undefined);
+    const clearedInputs = defaultInputs(tool);
+    const errors = Object.fromEntries(tool.inputs.map(field => [
+      field.name, validateToolInput(clearedInputs[field.name], getEffectiveValidationRules(field)).errors,
+    ]));
+    validationErrorsRef.current = errors;
+    setValidationErrors(errors);
+    setTouched({});
+    setFileInputVersion(version => version + 1);
     setInputs(clearedInputs);
+    onInputsChange?.(clearedInputs);
 
     toast({
       variant: "info",
@@ -510,7 +392,8 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
   };
 
   const handleDownload = () => {
-    if (!output) {
+    if (keyPair) return;
+    if (rawOutput === null) {
       toast({
         variant: "warning",
         title: "Nothing to download",
@@ -521,21 +404,24 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
 
     try {
       // Check if output is an image (data URL)
-      if (outputMetadata?.isImage && output.startsWith('data:')) {
+      if (imageAsset || (outputMetadata?.isImage && output.startsWith('data:'))) {
         // Download image
         const a = document.createElement('a');
-        a.href = output;
-        a.download = `${tool.name.toLowerCase().replace(/\s+/g, '-')}.png`;
+        a.href = imageAsset?.dataUrl ?? output;
+        const format = output.match(/^data:image\/(png|jpeg|gif|webp);/)?.[1] ?? 'png';
+        a.download = imageAsset?.filename ?? `${tool.id}.${format === 'jpeg' ? 'jpg' : format}`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
       } else {
         // Download text
-        const blob = new Blob([output], { type: 'text/plain' });
+        const blob = typeof rawOutput === 'string'
+          ? new Blob([rawOutput], { type: 'text/plain;charset=utf-8' })
+          : new Blob([new Uint8Array(rawOutput)], { type: 'application/octet-stream' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `${tool.name.toLowerCase().replace(/\s+/g, '-')}-output.txt`;
+        a.download = `${tool.name.toLowerCase().replace(/\s+/g, '-')}-output.${typeof rawOutput === 'string' ? 'txt' : 'bin'}`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -586,6 +472,7 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
             isMixedInputs ? "h-auto min-h-[120px]" : "flex-1 min-h-[120px]"
           )}>
             <Textarea
+              aria-label={inputConfig.label}
               placeholder={inputConfig.placeholder}
               value={value}
               onChange={(e) => {
@@ -612,6 +499,7 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
           </div>
         );
       case 'number': {
+        const step = inputConfig.step ?? 1;
         const minVal = inputConfig.min ?? inputConfig.validation?.min ?? -Infinity;
         const maxVal = inputConfig.max ?? inputConfig.validation?.max ?? Infinity;
         const currentRaw = inputs[inputConfig.name];
@@ -630,11 +518,11 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
                 onClick={() => {
                   if (isAtMin) return;
                   const base = isNaN(currentVal) ? (minVal !== -Infinity ? minVal : 0) : currentVal;
-                  const newVal = Math.min(maxVal, Math.max(minVal, base - 1));
+                  const newVal = Math.min(maxVal, Math.max(minVal, base - step));
                   handleInputChange(inputConfig.name, newVal);
                 }}
                 className={cn(
-                  "flex items-center justify-center h-10 w-10 rounded-md border border-border/60 bg-muted/50 hover:bg-primary/10 hover:border-primary/50 hover:text-primary active:scale-95 transition-all duration-150 shadow-sm",
+                  "flex items-center justify-center h-10 w-10 shrink-0 rounded-md border border-border/60 bg-muted/50 hover:bg-primary/10 hover:border-primary/50 hover:text-primary active:scale-95 transition-all duration-150 shadow-sm",
                   isAtMin && "opacity-30 cursor-not-allowed pointer-events-none hover:bg-muted/50 hover:border-border/60 hover:text-foreground active:scale-100"
                 )}
                 title={isAtMin ? (minVal !== -Infinity ? `Minimum limit reached (${minVal})` : "Decrease") : "Decrease"}
@@ -643,6 +531,8 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
               </button>
               <Input
                 type="number"
+                step={step}
+                aria-label={inputConfig.label}
                 placeholder={inputConfig.placeholder}
                 value={String(rawValue ?? '')}
                 onChange={(e) => {
@@ -665,11 +555,11 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
                 onClick={() => {
                   if (isAtMax) return;
                   const base = isNaN(currentVal) ? (minVal !== -Infinity ? minVal : 0) : currentVal;
-                  const newVal = Math.max(minVal, Math.min(maxVal, base + 1));
+                  const newVal = Math.max(minVal, Math.min(maxVal, base + step));
                   handleInputChange(inputConfig.name, newVal);
                 }}
                 className={cn(
-                  "flex items-center justify-center h-10 w-10 rounded-md border border-border/60 bg-muted/50 hover:bg-primary/10 hover:border-primary/50 hover:text-primary active:scale-95 transition-all duration-150 shadow-sm",
+                  "flex items-center justify-center h-10 w-10 shrink-0 rounded-md border border-border/60 bg-muted/50 hover:bg-primary/10 hover:border-primary/50 hover:text-primary active:scale-95 transition-all duration-150 shadow-sm",
                   isAtMax && "opacity-30 cursor-not-allowed pointer-events-none hover:bg-muted/50 hover:border-border/60 hover:text-foreground active:scale-100"
                 )}
                 title={isAtMax ? (maxVal !== Infinity ? `Maximum limit reached (${maxVal})` : "Increase") : "Increase"}
@@ -691,7 +581,7 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
           <div className="space-y-1">
             <Select
               value={String(rawValue ?? '')}
-              onChange={(value) => handleInputChange(inputConfig.name, value)}
+              onChange={(value) => handleInputChange(inputConfig.name, inputConfig.options?.find(option => String(option.value) === value)?.value ?? value)}
               options={inputConfig.options || []}
               disabled={false}
               aria-invalid={errors.length > 0}
@@ -730,6 +620,7 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
         return (
           <div className="space-y-2">
             <input
+              key={fileInputVersion}
               type="file"
               id={inputConfig.name}
               accept={inputConfig.accept}
@@ -749,24 +640,7 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
                   e.target.value = '';
                   return;
                 }
-                // Read file as ArrayBuffer for binary tools
-                const reader = new FileReader();
-                reader.onload = () => {
-                  handleInputChange(inputConfig.name, {
-                    name: file.name,
-                    size: file.size,
-                    type: file.type,
-                    data: reader.result as ArrayBuffer,
-                  });
-                };
-                reader.onerror = () => {
-                  toast({
-                    variant: "destructive",
-                    title: "File read error",
-                    description: "Failed to read the uploaded file",
-                  });
-                };
-                reader.readAsArrayBuffer(file);
+                handleInputChange(inputConfig.name, file);
               }}
               onBlur={() => setTouched(prev => ({ ...prev, [inputConfig.name]: true }))}
               className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
@@ -797,14 +671,15 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
       case 'color':
         return (
           <div className="space-y-1">
-            <DebouncedColorInput
+            <ColorInput
               id={inputConfig.name}
+              label={inputConfig.label}
               value={String(rawValue ?? inputConfig.defaultValue ?? '#000000')}
               onChange={(val) => handleInputChange(inputConfig.name, val)}
               onBlur={() => setTouched(prev => ({ ...prev, [inputConfig.name]: true }))}
               disabled={false}
               colorClassName="h-10 w-20 p-1 cursor-pointer rounded-md border border-input bg-background overflow-hidden aspect-video outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background"
-              textClassName="flex-1 uppercase font-mono"
+              textClassName="min-w-0 flex-1 uppercase font-mono"
             />
             {errors.length > 0 && tool.category !== 'parsers' && (
               <div className="text-xs text-destructive">
@@ -817,6 +692,8 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
         return (
           <div className="space-y-1">
             <Input
+              type={inputConfig.sensitive ? 'password' : 'text'}
+              aria-label={inputConfig.label}
               placeholder={inputConfig.placeholder}
               value={String(rawValue ?? '')}
               onChange={(e) => handleInputChange(inputConfig.name, e.target.value)}
@@ -873,6 +750,15 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
       scope: 'tool'
     },
   ]);
+
+  const runControls = (
+    <div className="flex items-center gap-2">
+      <AutoRunSwitch checked={autoRun} onChange={setAutoRun} label="Automatically run tool" />
+      {!autoRun && <Button size="sm" onClick={() => void executeSync()} disabled={isLoading} title="Run (Ctrl+Enter)">
+        <Play aria-hidden="true" className="mr-1 h-3.5 w-3.5" />Run
+      </Button>}
+    </div>
+  );
 
   return (
     <div
@@ -937,40 +823,36 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
                 variant="outline"
                 size="sm"
                 onClick={handleClear}
-                disabled={isLoading}
                 className="h-8 w-8 p-0"
                 title="Reset (Ctrl+R)"
               >
                 <RotateCcw className="h-4 w-4" />
               </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => executeSync(false)}
-                disabled={isLoading}
-                className="h-8 px-3.5 text-xs font-medium border-primary/50 hover:border-primary hover:bg-primary/5"
-                title="Execute (Ctrl+Enter)"
-              >
-                <Play className="h-4 w-4 mr-1.5" />
-                <span>Execute</span>
-              </Button>
+              {runControls}
             </div>
           </div>
         </div>
       </div>
 
+      {tool.category === 'security' && defensiveGuidance[tool.id] && (
+        <details className="shrink-0 border-b border-border bg-card px-4 py-2 text-sm">
+          <summary className="cursor-pointer font-medium focus-visible:outline-2 focus-visible:outline-ring">
+            Defensive guidance
+          </summary>
+          <div className="max-w-prose space-y-2 pt-2 text-muted-foreground">
+            <p>{defensiveGuidance[tool.id].control}</p>
+            <p>{defensiveGuidance[tool.id].check}</p>
+            <a href={defensiveGuidance[tool.id].source} target="_blank" rel="noreferrer" className="text-foreground underline underline-offset-2">
+              {defensiveGuidance[tool.id].label}
+            </a>
+          </div>
+        </details>
+      )}
+
       {/* Main Content */}
       <div
-        className="relative flex-1 overflow-hidden flex flex-col min-h-0 animate-fade-in"
+        className="tool-workspace relative flex-1 overflow-hidden flex flex-col min-h-0"
       >
-        {isHeavyTool && isLoading && (
-          <div className="absolute inset-0 z-10 bg-background backdrop-blur-none flex items-center justify-center">
-            <div className="flex flex-col items-center gap-3">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-              <div className="text-sm text-muted-foreground">{overlayText}</div>
-            </div>
-          </div>
-        )}
         <ResizableSplit defaultPercent={50} minPercent={25} maxPercent={75}>
         {/* Input Section */}
         <div
@@ -978,11 +860,11 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
         >
           <CardHeader className="p-0 mb-2">
             <div
-              className="min-h-[36px] flex items-center justify-between"
+              className="min-h-[36px] flex flex-wrap items-center justify-between gap-2"
             >
               <div>
                 <CardTitle className="text-base font-semibold">Input</CardTitle>
-                <CardDescription className="text-xs">
+                <CardDescription className="hidden text-xs sm:block">
                   Enter your data to be processed
                 </CardDescription>
               </div>
@@ -991,38 +873,17 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={handleToggleFavorite}
-                  className={cn(
-                    "transition-all duration-200",
-                    isToolFavorite && "bg-warning/10 border-warning/20"
-                  )}
-                >
-                  <Star className={cn(
-                    "h-4 w-4",
-                    isToolFavorite ? "text-warning fill-current" : "text-muted-foreground"
-                  )} />
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
                   onClick={handleClear}
-                  disabled={isLoading}
+                  aria-label="Reset inputs"
                 >
                   <RotateCcw className="h-4 w-4" />
                 </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => executeSync(false)}
-                  disabled={isLoading}
-                >
-                  <Play className="h-4 w-4" />
-                </Button>
+                {runControls}
               </div>
             </div>
           </CardHeader>
           <CardContent className={cn(
-            "p-0 flex-1 flex flex-col space-y-3 min-h-0",
+            "tool-pane-scroll p-0 flex-1 flex flex-col space-y-3 min-h-0",
             tool.inputs.some(i => i.type !== 'textarea') ? "overflow-y-auto" : "overflow-hidden"
           )}>
             {/* Primary text areas */}
@@ -1047,11 +908,11 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-sm font-semibold">Parameters</CardTitle>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="grid min-w-0 grid-cols-1 gap-3">
                   {tool.inputs.filter(i => i.type !== 'textarea').map((inputConfig) => (
                     <div
                       key={inputConfig.name}
-                      className={`space-y-1.5 ${inputConfig.type !== 'checkbox' ? 'md:col-span-2' : ''}`}
+                      className="min-w-0 space-y-1.5"
                     >
                       {/* Show label for parameter inputs for clarity */}
                       {inputConfig.label && (
@@ -1074,14 +935,15 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
             <div className="min-h-[36px] flex items-center justify-between gap-3 flex-wrap">
               <div className="flex items-center gap-3">
                 <div>
-                  <CardTitle className="text-base font-semibold">Output</CardTitle>
-                  <CardDescription className="text-xs">
-                    Processed result
-                  </CardDescription>
+                  <div className="flex items-center gap-2">
+                    <CardTitle className="text-base font-semibold">Output</CardTitle>
+                    <span role="status" className="w-14 text-xs text-muted-foreground">{showProgress ? 'Running…' : ''}</span>
+                  </div>
+
                 </div>
 
                 {/* Visual vs Plain Text Toggle (when visual dashboard metadata is present) */}
-                {Boolean(outputMetadata?.textAnalysis || outputMetadata?.passwordStrength || outputMetadata?.uuidData || outputMetadata?.entropyData || outputMetadata?.keyData || outputMetadata?.passwordData || outputMetadata?.slugData || outputMetadata?.loremData || outputMetadata?.totpData || outputMetadata?.fakeData || outputMetadata?.cuid2Data || outputMetadata?.snowflakeData || outputMetadata?.apiKeyData || outputMetadata?.qrData || outputMetadata?.barcodeData) && output && (
+                {!report && !imageAsset && Boolean(outputMetadata?.textAnalysis || outputMetadata?.passwordStrength || outputMetadata?.uuidData || outputMetadata?.entropyData || outputMetadata?.keyData || outputMetadata?.passwordData || outputMetadata?.slugData || outputMetadata?.loremData || outputMetadata?.totpData || outputMetadata?.fakeData || outputMetadata?.cuid2Data || outputMetadata?.snowflakeData || outputMetadata?.apiKeyData || outputMetadata?.qrData || outputMetadata?.barcodeData) && output && (
                   <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/80 border border-border/70 text-xs">
                     <button
                       type="button"
@@ -1114,23 +976,26 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
               </div>
 
               <div className="flex items-center gap-1.5 flex-wrap relative">
-                {output && (
+                {!keyPair && rawOutput !== null && (
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={handleDownload}
+                    aria-label="Download"
                     className="h-7 text-xs px-2.5"
                   >
                     <Download className="h-3.5 w-3.5 mr-1" />
                     <span className="hidden sm:inline">Download</span>
                   </Button>
                 )}
-                {output && (
+                {!keyPair && rawOutput !== null && (
                   <div className="relative inline-block">
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => setExportMenuOpen(v => !v)}
+                      aria-label="Export"
+                      aria-expanded={exportMenuOpen}
                       className="h-7 text-xs px-2.5"
                     >
                       <svg className="h-3.5 w-3.5 mr-1" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 19V5m0 0l-5 5m5-5l5 5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -1139,14 +1004,14 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
                     {exportMenuOpen && (
                       <div className="absolute mt-2 right-0 z-50 bg-card text-card-foreground border border-border rounded-lg shadow-xl ring-1 ring-black/5 dark:ring-white/10 text-sm min-w-[140px] py-1 backdrop-blur-none">
                         <button className="block w-full text-left px-4 py-2 hover:bg-accent hover:text-accent-foreground transition-colors rounded-sm" onClick={() => {
-                          const data = { tool, inputs, result: { success: true, output }, executionTime, timestamp: Date.now() };
+                          const data = { tool, inputs, result: { success: true, output: rawOutput ?? undefined }, executionTime, timestamp: Date.now() };
                           const md = exportAsMarkdown(data);
                           downloadFile(md, `${tool.id}-result.md`, 'text/markdown');
                           setExportMenuOpen(false);
                           toast({ variant: 'success', title: 'Exported', description: 'Markdown report downloaded' });
                         }}>Markdown</button>
                         <button className="block w-full text-left px-4 py-2 hover:bg-accent hover:text-accent-foreground transition-colors rounded-sm" onClick={() => {
-                          const payload = { toolId: tool.id, toolName: tool.name, inputs, output, metadata: outputMetadata, executionTime, timestamp: Date.now() };
+                          const payload = { toolId: tool.id, toolName: tool.name, inputs: publicInputs(tool, inputs), output, metadata: outputMetadata, executionTime, timestamp: Date.now() };
                           downloadFile(JSON.stringify(payload, null, 2), `${tool.id}-result.json`, 'application/json');
                           setExportMenuOpen(false);
                           toast({ variant: 'success', title: 'Exported', description: 'JSON downloaded' });
@@ -1171,27 +1036,37 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
                 <Button
                   variant="outline"
                   size="sm"
+                  aria-label="Share"
                   onClick={async () => {
-                    const link = generateShareableLink({
-                      toolId: tool.id,
-                      toolName: tool.name,
-                      inputs,
-                      timestamp: Date.now(),
-                      version: '1',
-                    });
-                    const ok = await copyToClipboardSafely(link);
-                    toast({ variant: ok ? 'success' : 'destructive', title: ok ? 'Link copied' : 'Copy failed', description: ok ? 'Shareable link copied to clipboard' : 'Unable to copy link' });
+                    const field = shareableSourceField(tool);
+                    const source = field && inputs[field.name];
+                    const includeSource = typeof source === 'string' && source.length > 0 &&
+                      window.confirm('Include the input text? Anyone with the link can read it. Include only public text. Cancel copies a settings-only link.');
+                    try {
+                      const link = generateShareableLink({
+                        toolId: tool.id,
+                        toolName: tool.name,
+                        inputs,
+                        timestamp: Date.now(),
+                        version: '1',
+                      }, includeSource);
+                      const ok = await copyToClipboardSafely(link);
+                      toast({ variant: ok ? 'success' : 'destructive', title: ok ? 'Link copied' : 'Copy failed', description: ok ? (includeSource ? 'Link includes the input text' : 'Link includes public settings only') : 'Unable to copy link' });
+                    } catch (error) {
+                      toast({ variant: 'destructive', title: 'Unable to share', description: (error as Error).message });
+                    }
                   }}
                   className="h-7 text-xs px-2.5"
                 >
                   <Share2 className="h-3.5 w-3.5 mr-1" />
                   <span className="hidden sm:inline">Share</span>
                 </Button>
-                <Button
+                {!keyPair && <Button
                   variant="outline"
                   size="sm"
                   onClick={handleCopy}
-                  disabled={!output}
+                  aria-label={rawOutput instanceof Uint8Array ? 'Copy Base64' : 'Copy'}
+                  disabled={rawOutput === null}
                   className="h-7 text-xs px-2.5"
                 >
                   {copySuccess ? (
@@ -1202,23 +1077,19 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
                   ) : (
                     <span className="flex items-center">
                       <Copy className="h-3.5 w-3.5 mr-1" />
-                      <span className="hidden sm:inline">Copy</span>
+                      <span className="hidden sm:inline">{typeof rawOutput === 'string' ? 'Copy' : 'Copy Base64'}</span>
                     </span>
                   )}
-                </Button>
+                </Button>}
               </div>
             </div>
           </CardHeader>
-          <CardContent className="p-0 flex-1 flex flex-col space-y-3 overflow-hidden min-h-0">
+          <CardContent className="tool-pane-scroll p-0 flex-1 flex flex-col space-y-3 overflow-hidden min-h-0">
             <div className="space-y-1.5 flex-1 flex flex-col min-h-0">
-              <div className="text-xs font-medium text-muted-foreground">Result</div>
-              <div className="w-full flex-1 min-h-[120px] rounded-md border border-border bg-muted/40 p-3 flex flex-col overflow-hidden">
-                <div className="h-full overflow-y-auto scrollbar-thin">
-                  {isLoading ? (
-                    <div className="flex items-center justify-center h-32">
-                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-                    </div>
-                  ) : error ? (
+
+              <div className="tool-pane-scroll w-full flex-1 min-h-[120px] rounded-md border border-border bg-muted/40 p-3 flex flex-col overflow-hidden">
+                <div className="tool-pane-scroll h-full overflow-y-auto scrollbar-thin">
+                  {error ? (
                     <div className="flex items-start gap-2 p-3 bg-destructive/10 border border-destructive/20 rounded-md">
                       <AlertCircle className="h-5 w-5 text-destructive mt-0.5 flex-shrink-0" />
                       <div>
@@ -1226,6 +1097,65 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
                         <div className="text-sm text-destructive/80">{error}</div>
                       </div>
                     </div>
+                  ) : rawOutput === null ? (
+                    <p className="text-muted-foreground">No result yet.</p>
+                  ) : output.length === 0 && !report ? (
+                    <p className="text-muted-foreground">The operation returned an empty result.</p>
+                  ) : keyPair ? (
+                    <section className="space-y-4">
+                      <h3 className="font-semibold">{keyPair.title}</h3>
+                      {([
+                        { label: 'Public key', filename: keyPair.publicFilename ?? 'public-key.pem', value: keyPair.publicKey },
+                        { label: 'Private key', filename: 'private-key.pem', value: keyPair.privateKey },
+                      ]).map(({ label, filename, value }) => (
+                        <section key={filename} aria-label={label} className="space-y-2 border border-border bg-card p-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h4 className="font-medium">{label}</h4>
+                            <div className="flex gap-2">
+                              <Button size="sm" variant="outline" aria-label={`Copy ${label.toLowerCase()}`} onClick={async () => {
+                                const ok = await copyToClipboardSafely(value);
+                                toast({ title: ok ? 'Key copied' : 'Unable to copy key', variant: ok ? 'success' : 'destructive' });
+                              }}>Copy</Button>
+                              <Button size="sm" variant="outline" aria-label={`Download ${label.toLowerCase()}`}
+                                onClick={() => downloadFile(value, filename, 'application/x-pem-file')}>Download PEM</Button>
+                            </div>
+                          </div>
+                          {filename === 'private-key.pem' && <p className="text-xs text-muted-foreground">Keep this key private. Share only the public key.</p>}
+                          <pre className="whitespace-pre-wrap break-all bg-background p-2 font-mono text-xs">{value}</pre>
+                        </section>
+                      ))}
+                    </section>
+                  ) : table ? (
+                    <div className="overflow-x-auto">
+                      <table className="w-full border-collapse text-sm">
+                        <caption className="pb-2 text-left font-semibold">{table.title}</caption>
+                        <thead className="bg-muted">
+                          <tr>{table.columns.map(column => <th key={column} scope="col" className="border border-border px-2 py-1">{column}</th>)}</tr>
+                        </thead>
+                        <tbody className="font-mono">
+                          {table.rows.map((row, index) => (
+                            <tr key={index}>{row.map((value, column) => <td key={column} className="border border-border px-2 py-1 text-center">{value}</td>)}</tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : report ? (
+                    <section className="space-y-3">
+                      <h3 className="font-semibold">{report.title}</h3>
+                      {imageAsset && <Image unoptimized src={imageAsset.dataUrl} alt="Processed image" width={512} height={512} className="h-auto max-w-full" />}
+                      {report.showOutput && output.length > 0 && (
+                        <>
+                          {output.length > 100000 && <p className="text-xs text-muted-foreground">Showing the first 100,000 characters. Copy or download for the full result.</p>}
+                          <pre className="whitespace-pre-wrap break-all font-mono text-sm">{output.slice(0, 100000)}</pre>
+                        </>
+                      )}
+                      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+                        {report.fields.map(field => <div className="contents" key={field.label}>
+                          <dt className="text-muted-foreground">{field.label}</dt>
+                          <dd className="min-w-0 break-words">{String(field.value)}</dd>
+                        </div>)}
+                      </dl>
+                    </section>
                   ) : outputMetadata?.textAnalysis && outputViewMode === 'visual' ? (
                     <TextAnalysisDashboard data={outputMetadata.textAnalysis as unknown as TextAnalysisData} />
                   ) : outputMetadata?.passwordStrength && outputViewMode === 'visual' ? (
@@ -1258,13 +1188,13 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
                     <BarcodeDashboard data={outputMetadata.barcodeData as unknown as BarcodeGeneratorData} />
                   ) : (
                     <div
-                      className="whitespace-pre-wrap break-all font-mono text-sm text-foreground animate-fade-in"
+                      className="whitespace-pre-wrap break-all font-mono text-sm text-foreground"
                     >
                       {Boolean(outputMetadata?.isImage) && output.startsWith('data:') ? (
                         <div className="flex flex-col items-center gap-4">
                           <Image
                             src={output}
-                            alt="QR Code"
+                            alt="Decoded image"
                             width={512}
                             height={512}
                             unoptimized
@@ -1278,16 +1208,11 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
                           )}
                         </div>
                       ) : (
-                        output.includes(TOOL_OUTPUT_SEPARATOR) ? (
-                          output.split(TOOL_OUTPUT_SEPARATOR).map((part, i, arr) => (
-                            <Fragment key={i}>
-                              {part}
-                              {i < arr.length - 1 && <hr className="my-4 border-border/40 w-full" />}
-                            </Fragment>
-                          ))
-                        ) : (
-                          output
-                        )
+                        <>
+                          {typeof rawOutput !== 'string' && <p className="text-xs text-muted-foreground">Base64 preview · {rawOutput.byteLength.toLocaleString()} bytes</p>}
+                          {previewOutput.length > 100000 && <p className="text-xs text-muted-foreground">Showing the first 100,000 characters. Copy or download for the full result.</p>}
+                          <pre className="whitespace-pre-wrap break-all">{previewOutput.slice(0, 100000)}</pre>
+                        </>
                       )}
                     </div>
                   )}

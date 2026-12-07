@@ -1,4 +1,4 @@
-import { reportResult, imageResult } from '@/core/presentation';
+import { artifactResult, reportResult, imageResult } from '@/core/presentation';
 /**
  * Image Tools Toolkit - Tool definitions
  * All operations use the browser's Canvas API - 100% client-side
@@ -13,8 +13,9 @@ import {
     transformImage,
     extractColors,
     getImageInfo,
-    toGrayscale,
-    invertColors,
+    applyImageEffect,
+    imageFilename,
+    type ImageFormat,
     formatBytes,
 } from './utils';
 
@@ -39,23 +40,23 @@ export const imageTools: Tool[] = [
                     { label: 'WebP', value: 'webp' },
                 ]
             },
-            { name: 'quality', type: 'number', label: 'Quality (1-100)', defaultValue: 92, min: 1, max: 100, validation: { required: true, type: 'number', min: 1, max: 100 } },
+            { name: 'quality', type: 'number', label: 'Quality (1-100)', placeholder: 'Used for JPEG and WebP', defaultValue: 92, min: 1, max: 100, validation: { required: true, type: 'number', min: 1, max: 100 } },
         ],
         execute: async (inputs) => wrapTool(async () => {
             const file = inputs.file as File;
             if (!file) throw new Error('Please select an image file');
 
-            const format = String(inputs.format || 'png') as 'png' | 'jpeg' | 'webp';
+            const format = String(inputs.format || 'png') as ImageFormat;
             const quality = N(inputs.quality, 92) / 100;
 
             const result = await convertImageFormat(file, format, quality);
 
             return imageResult({
-                success: true,
-                format: format.toUpperCase(),
-                size: formatBytes(result.size),
+                Format: format.toUpperCase(),
+                Dimensions: `${result.width} × ${result.height}`,
+                'File size': formatBytes(result.size),
                 dataUrl: result.dataUrl,
-                downloadName: file.name.replace(/\.[^.]+$/, `.${format === 'jpeg' ? 'jpg' : format}`),
+                downloadName: imageFilename(file.name, format),
             });
         }, { timeoutMs: 30000, label: 'Image Convert' }),
     },
@@ -89,16 +90,15 @@ export const imageTools: Tool[] = [
             const width = N(inputs.width, 800);
             const height = N(inputs.height, 600);
             const maintainAspect = inputs.maintainAspect !== false;
-            const format = String(inputs.format || 'png') as 'png' | 'jpeg' | 'webp';
+            const format = String(inputs.format || 'png') as ImageFormat;
 
             const result = await resizeImage(file, width, height, maintainAspect, format);
 
             return imageResult({
-                success: true,
-                dimensions: `${result.width} × ${result.height}`,
-                size: formatBytes(result.size),
+                Dimensions: `${result.width} × ${result.height}`,
+                'File size': formatBytes(result.size),
                 dataUrl: result.dataUrl,
-                downloadName: file.name.replace(/\.[^.]+$/, `_resized.${format === 'jpeg' ? 'jpg' : format}`),
+                downloadName: imageFilename(file.name, format, `_resized`),
             });
         }, { timeoutMs: 30000, label: 'Image Resize' }),
     },
@@ -108,15 +108,15 @@ export const imageTools: Tool[] = [
         execution: 'main',
         id: 'image-compressor',
         name: 'Image Compressor',
-        description: 'Reduce image file size by adjusting quality',
+        description: 'Re-encode as JPEG with adjustable quality and optional size limits',
         category: 'image',
         keywords: ['image', 'compress', 'reduce', 'size', 'optimize', 'quality'],
         recipeCompatible: false,
         inputs: [
             { name: 'file', type: 'file', label: 'Image File', required: true, accept: 'image/*', maxSize: 20 * 1024 * 1024 },
-            { name: 'quality', type: 'number', label: 'Quality (1-100)', defaultValue: 70, min: 1, max: 100, validation: { required: true, type: 'number', min: 1, max: 100 } },
-            { name: 'maxWidth', type: 'number', label: 'Max Width (optional)', placeholder: 'Leave empty for no limit', min: 100, max: 10000, validation: { type: 'number', min: 100, max: 10000 } },
-            { name: 'maxHeight', type: 'number', label: 'Max Height (optional)', placeholder: 'Leave empty for no limit', min: 100, max: 10000, validation: { type: 'number', min: 100, max: 10000 } },
+            { name: 'quality', type: 'number', label: 'JPEG Quality (1-100)', defaultValue: 70, min: 1, max: 100, validation: { required: true, type: 'number', min: 1, max: 100 } },
+            { name: 'maxWidth', type: 'number', label: 'Max Width (optional)', placeholder: 'Leave empty for no limit', min: 1, max: 10000, validation: { type: 'number', min: 1, max: 10000 } },
+            { name: 'maxHeight', type: 'number', label: 'Max Height (optional)', placeholder: 'Leave empty for no limit', min: 1, max: 10000, validation: { type: 'number', min: 1, max: 10000 } },
         ],
         execute: async (inputs) => wrapTool(async () => {
             const file = inputs.file as File;
@@ -127,15 +127,15 @@ export const imageTools: Tool[] = [
             const maxHeight = inputs.maxHeight ? N(inputs.maxHeight, undefined) : undefined;
 
             const result = await compressImage(file, quality, maxWidth, maxHeight);
-            const savings = ((1 - result.ratio) * 100).toFixed(1);
-
+            const difference = result.size - file.size;
+            const change = Math.abs(difference / file.size * 100).toFixed(1);
             return imageResult({
-                success: true,
-                originalSize: formatBytes(result.originalSize),
-                compressedSize: formatBytes(result.compressedSize),
-                savings: `${savings}% smaller`,
+                'Original size': formatBytes(file.size),
+                'JPEG size': formatBytes(result.size),
+                Dimensions: `${result.width} × ${result.height}`,
+                'Size change': difference === 0 ? 'No byte change' : `${change}% ${difference < 0 ? 'smaller' : 'larger'}`,
                 dataUrl: result.dataUrl,
-                downloadName: file.name.replace(/\.[^.]+$/, '_compressed.jpg'),
+                downloadName: imageFilename(file.name, 'jpeg', '_compressed'),
             });
         }, { timeoutMs: 30000, label: 'Image Compress' }),
     },
@@ -173,16 +173,15 @@ export const imageTools: Tool[] = [
             if (!file) throw new Error('Please select an image file');
 
             const operation = String(inputs.operation || 'rotate-90') as 'flip-horizontal' | 'flip-vertical' | 'rotate-90' | 'rotate-180' | 'rotate-270';
-            const format = String(inputs.format || 'png') as 'png' | 'jpeg' | 'webp';
+            const format = String(inputs.format || 'png') as ImageFormat;
 
             const result = await transformImage(file, operation, format);
 
             return imageResult({
-                success: true,
                 operation: operation.replace('-', ' '),
-                dimensions: `${result.width} × ${result.height}`,
+                Dimensions: `${result.width} × ${result.height}`,
                 dataUrl: result.dataUrl,
-                downloadName: file.name.replace(/\.[^.]+$/, `_${operation}.${format === 'jpeg' ? 'jpg' : format}`),
+                downloadName: imageFilename(file.name, format, `_${operation}`),
             });
         }, { timeoutMs: 30000, label: 'Image Transform' }),
     },
@@ -205,9 +204,10 @@ export const imageTools: Tool[] = [
             if (!file) throw new Error('Please select an image file');
 
             const numColors = N(inputs.numColors, 6);
-            const result = await extractColors(file, numColors);
-
-            return reportResult('Color palette', Object.fromEntries(result.palette.map((color, i) => [`Color ${i + 1}`, `${color.hex} · ${color.rgb}`])));
+            const palette = await extractColors(file, numColors);
+            if (!palette.length) throw new Error('The image has no sufficiently opaque pixels to sample');
+            return artifactResult(palette.map(color => color.hex.toUpperCase()).join('\n'), 'Color palette',
+                Object.fromEntries(palette.map((color, i) => [`Color ${i + 1}`, `${color.hex.toUpperCase()} · ${color.rgb}`])));
         }, { timeoutMs: 30000, label: 'Color Extract' }),
     },
 
@@ -230,7 +230,7 @@ export const imageTools: Tool[] = [
             const info = await getImageInfo(file);
 
             return reportResult('Image information', {
-              'File name': info.name, 'File type': info.type, 'File size': formatBytes(info.size),
+              'File name': info.name, 'Declared file type': info.type || 'Unknown', 'File size': formatBytes(info.size),
               Dimensions: `${info.width} × ${info.height} pixels`, 'Aspect ratio': info.aspectRatio,
               'Total pixels': info.width * info.height,
             });
@@ -260,14 +260,14 @@ export const imageTools: Tool[] = [
             const file = inputs.file as File;
             if (!file) throw new Error('Please select an image file');
 
-            const format = String(inputs.format || 'png') as 'png' | 'jpeg' | 'webp';
-            const result = await toGrayscale(file, format);
+            const format = String(inputs.format || 'png') as ImageFormat;
+            const result = await applyImageEffect(file, 'grayscale', format);
 
             return imageResult({
-                success: true,
                 effect: 'Grayscale',
+                Dimensions: `${result.width} × ${result.height}`,
                 dataUrl: result.dataUrl,
-                downloadName: file.name.replace(/\.[^.]+$/, `_grayscale.${format === 'jpeg' ? 'jpg' : format}`),
+                downloadName: imageFilename(file.name, format, `_grayscale`),
             });
         }, { timeoutMs: 30000, label: 'Grayscale' }),
     },
@@ -295,14 +295,14 @@ export const imageTools: Tool[] = [
             const file = inputs.file as File;
             if (!file) throw new Error('Please select an image file');
 
-            const format = String(inputs.format || 'png') as 'png' | 'jpeg' | 'webp';
-            const result = await invertColors(file, format);
+            const format = String(inputs.format || 'png') as ImageFormat;
+            const result = await applyImageEffect(file, 'invert', format);
 
             return imageResult({
-                success: true,
                 effect: 'Inverted',
+                Dimensions: `${result.width} × ${result.height}`,
                 dataUrl: result.dataUrl,
-                downloadName: file.name.replace(/\.[^.]+$/, `_inverted.${format === 'jpeg' ? 'jpg' : format}`),
+                downloadName: imageFilename(file.name, format, `_inverted`),
             });
         }, { timeoutMs: 30000, label: 'Invert Colors' }),
     },

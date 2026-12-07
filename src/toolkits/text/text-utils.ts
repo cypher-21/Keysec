@@ -1,3 +1,5 @@
+import { graphemes } from './utils';
+import { NetworkingUtils } from '@/toolkits/networking/utils';
 export class TextUtilities {
   // Text Analysis Functions
   static analyzeText(input: string): {
@@ -120,7 +122,7 @@ export class TextUtilities {
 
   // Text Transformation Functions
   static reverseText(input: string): string {
-    return input.split('').reverse().join('');
+    return graphemes(input).reverse().join('');
   }
 
   static reverseWords(input: string): string {
@@ -157,8 +159,9 @@ export class TextUtilities {
 
   // Text Extraction Functions
   static extractEmails(input: string): string[] {
-    const emailRegex = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/g;
-    return input.match(emailRegex) || [];
+    const candidates = input.match(/[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?/g) ?? [];
+    return candidates.filter(address => address.slice(address.lastIndexOf('@') + 1).includes('.') &&
+      NetworkingUtils.validateEmail(address).valid);
   }
 
   static extractUrls(input: string): string[] {
@@ -207,25 +210,28 @@ export class TextUtilities {
 
   // Simple Compression Algorithms
   static runLengthEncode(input: string): string {
-    let result = '';
-    let currentChar = input[0];
-    let count = 1;
-
-    for (let i = 1; i < input.length; i++) {
-      if (input[i] === currentChar) {
-        count++;
-      } else {
-        result += count > 1 ? `${currentChar}${count}` : currentChar;
-        currentChar = input[i];
-        count = 1;
-      }
+    const runs: [string, number][] = [];
+    for (const character of input) {
+      const last = runs.at(-1);
+      if (last && last[0] === character) last[1]++;
+      else runs.push([character, 1]);
     }
-    
-    result += count > 1 ? `${currentChar}${count}` : currentChar;
-    return result;
+    return JSON.stringify({ runs });
   }
 
   static runLengthDecode(input: string): string {
+    if (input.startsWith('{"runs":')) {
+      const { runs } = JSON.parse(input) as { runs: unknown };
+      if (!Array.isArray(runs)) throw new Error('Invalid run-length record');
+      let length = 0;
+      return runs.map(run => {
+        if (!Array.isArray(run) || typeof run[0] !== 'string' || [...run[0]].length !== 1 ||
+            !Number.isSafeInteger(run[1]) || run[1] < 1) throw new Error('Invalid run-length pair');
+        length += run[0].length * run[1];
+        if (length > 32 * 1024 * 1024) throw new Error('Decoded text exceeds 32 MiB');
+        return run[0].repeat(run[1]) as string;
+      }).join('');
+    }
     let result = '';
     let i = 0;
 
@@ -240,6 +246,7 @@ export class TextUtilities {
           i++;
         }
         const count = parseInt(numStr);
+        if (result.length + count > 32 * 1024 * 1024) throw new Error('Decoded text exceeds 32 MiB');
         result += char.repeat(count);
       } else {
         result += char;

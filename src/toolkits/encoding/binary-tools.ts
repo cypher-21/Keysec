@@ -11,7 +11,7 @@ export const binaryTools: Tool[] = [
     execute: async (inputs: Record<string, unknown>) => wrapTool(() => {
       if (!(inputs.text instanceof Uint8Array)) throw new Error('Binary input required');
       if (format === 'hex') return Array.from(inputs.text, b => b.toString(16).padStart(2, '0')).join('');
-      if (format === 'utf8') return new TextDecoder('utf-8', { fatal: true }).decode(inputs.text);
+      if (format === 'utf8') return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(inputs.text);
       let raw = ''; for (const byte of inputs.text) raw += String.fromCharCode(byte);
       return btoa(raw);
     }) })),

@@ -400,6 +400,10 @@ summary {
    Resizable Split Panel — Global reusable layout component
    ═══════════════════════════════════════════════════════════════════ */
 
+.tool-workspace {
+  container-type: inline-size;
+}
+
 .resizable-split-root {
   display: flex;
   flex-direction: row;
@@ -411,6 +415,7 @@ summary {
 .resizable-split-panel {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   min-height: 0;
   overflow: hidden;
 }
@@ -453,18 +458,35 @@ summary {
   height: 48px;
 }
 
-/* Mobile: stack vertically, hide divider */
-@media (max-width: 767px) {
+/* Stacked tools scroll as one surface so headers cannot squeeze out form controls. */
+@container (max-width: 899px) {
   .resizable-split-root {
-    flex-direction: column;
+    display: block;
+    overflow: auto;
   }
 
-  .resizable-split-panel {
-    flex: 1 1 auto !important;
-    width: 100% !important;
+  .resizable-split-panel,
+  .resizable-split-root .tool-pane-scroll {
+    overflow: visible;
   }
 
-  .resizable-divider {
+  .resizable-split-root > .resizable-divider {
+    display: none;
+  }
+}
+
+@media (max-height: 640px) {
+  .resizable-split-root {
+    display: block;
+    overflow: auto;
+  }
+
+  .resizable-split-panel,
+  .resizable-split-root .tool-pane-scroll {
+    overflow: visible;
+  }
+
+  .resizable-split-root > .resizable-divider {
     display: none;
   }
 }

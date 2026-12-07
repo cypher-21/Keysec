@@ -1,122 +1,97 @@
 /**
  * JWT Toolkit - Tool definitions
- * JWT decode/encode/verify tools with RS256, ES256 support
+ * JWT decode/encode/verify tools with RS256, ES256/384/512 support
  * JWK↔PEM conversion
  */
 
 import { Tool } from '@/core/types';
 import { S, wrapTool } from '@/core/helpers';
-import { ParseUtils } from '@/lib/parse';
+import { artifactResult } from '@/core/presentation';
+import {
+    decodeJwtDetailed,
+    extractClaimStatus,
+    isJsonObject,
+    jwkToPem,
+    pemToJwk,
+    verifyEcJwt,
+    verifyRsaJwt,
+} from './utils';
 
-// Helper: Base64URL decode
-const b64urlDecode = (str: string): Uint8Array => {
-    const base64 = str.replace(/-/g, '+').replace(/_/g, '/');
-    const pad = base64.length % 4;
-    const padded = pad ? base64 + '='.repeat(4 - pad) : base64;
-    const binary = atob(padded);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-    return bytes;
-};
+function buildVerifyResult(
+    valid: boolean,
+    alg: string,
+    keyFormat: 'JWK' | 'PEM',
+    keyKindLabel: string,
+    payload: Record<string, unknown>
+) {
+    const now = Math.floor(Date.now() / 1000);
+    const expired = typeof payload.exp === 'number' && Number.isFinite(payload.exp) && payload.exp <= now;
+    const notYet = typeof payload.nbf === 'number' && Number.isFinite(payload.nbf) && payload.nbf > now;
 
-// Helper: UTF-8 encode
-const utf8Encode = (str: string): Uint8Array => new TextEncoder().encode(str);
-
-// Helper: Import JWK as CryptoKey
-const importJWK = async (jwk: JsonWebKey, algorithm: 'RS256' | 'ES256'): Promise<CryptoKey> => {
-    if (algorithm === 'RS256') {
-        return crypto.subtle.importKey(
-            'jwk',
-            jwk,
-            { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
-            true,
-            ['verify']
-        );
-    } else {
-        return crypto.subtle.importKey(
-            'jwk',
-            jwk,
-            { name: 'ECDSA', namedCurve: jwk.crv || 'P-256' },
-            true,
-            ['verify']
-        );
-    }
-};
-
-// Helper: Convert JWK to PEM format
-const jwkToPem = async (jwk: JsonWebKey, isPublic: boolean): Promise<string> => {
-    const isRSA = jwk.kty === 'RSA';
-    const isEC = jwk.kty === 'EC';
-
-    let cryptoKey: CryptoKey;
-
-    if (isRSA) {
-        const algorithm = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' };
-        const keyUsages: KeyUsage[] = isPublic || !jwk.d ? ['verify'] : ['sign'];
-        cryptoKey = await crypto.subtle.importKey('jwk', jwk, algorithm, true, keyUsages);
-    } else if (isEC) {
-        const algorithm = { name: 'ECDSA', namedCurve: jwk.crv || 'P-256' };
-        const keyUsages: KeyUsage[] = isPublic || !jwk.d ? ['verify'] : ['sign'];
-        cryptoKey = await crypto.subtle.importKey('jwk', jwk, algorithm, true, keyUsages);
-    } else {
-        throw new Error(`Unsupported key type: ${jwk.kty}`);
+    if (!valid) {
+        return artifactResult(JSON.stringify({ signatureValid: false }, null, 2), 'Signature invalid', {
+            Verification: 'Signature verification failed — claims are not trusted',
+            Algorithm: alg,
+            'Key Format': keyFormat,
+        });
     }
 
-    const format = isPublic || !jwk.d ? 'spki' : 'pkcs8';
-    const exported = await crypto.subtle.exportKey(format, cryptoKey);
-    const b64 = btoa(String.fromCharCode(...new Uint8Array(exported)));
-    const type = isPublic || !jwk.d ? 'PUBLIC KEY' : 'PRIVATE KEY';
+    const title = expired
+        ? 'Signature valid (expired)'
+        : notYet
+            ? 'Signature valid (not yet active)'
+            : 'Signature valid';
 
-    const lines = b64.match(/.{1,64}/g) || [];
-    return `-----BEGIN ${type}-----\n${lines.join('\n')}\n-----END ${type}-----`;
-};
-
-// Helper: Convert PEM to JWK
-const pemToJwk = async (pem: string): Promise<JsonWebKey> => {
-    const pemLines = pem.trim().split('\n');
-    const isPublic = pemLines[0].includes('PUBLIC');
-    const b64 = pemLines.slice(1, -1).join('');
-    const binary = atob(b64);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-
-    // Try RSA first, then EC
-    const algorithms = [
-        { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
-        { name: 'ECDSA', namedCurve: 'P-256' },
-        { name: 'ECDSA', namedCurve: 'P-384' },
-        { name: 'ECDSA', namedCurve: 'P-521' },
-    ];
-
-    for (const algorithm of algorithms) {
-        try {
-            const format = isPublic ? 'spki' : 'pkcs8';
-            const keyUsages: KeyUsage[] = isPublic ? ['verify'] : ['sign'];
-            const cryptoKey = await crypto.subtle.importKey(format, bytes.buffer, algorithm, true, keyUsages);
-            return await crypto.subtle.exportKey('jwk', cryptoKey);
-        } catch {
-            continue;
+    return artifactResult(
+        JSON.stringify({ signatureValid: true, payload }, null, 2),
+        title,
+        {
+            Verification: `Cryptographic signature verified with supplied ${keyKindLabel} public key`,
+            Algorithm: alg,
+            'Key Format': keyFormat,
+            ...extractClaimStatus(payload, now),
         }
-    }
-
-    throw new Error('Could not parse PEM as RSA or EC key');
-};
+    );
+}
 
 export const jwtTools: Tool[] = [
     {
-        primaryInput: 'text', inputKind: 'text',
+        primaryInput: 'text',
+        inputKind: 'text',
         execution: 'worker',
+        outputFormat: 'code',
+        outputLanguage: 'json',
         id: 'jwt-decode',
         name: 'JWT Decode',
-        description: 'Decode a JWT into header, payload, and signature',
+        description: 'Decode a JWT into header, payload, and signature without verifying the signature',
         category: 'jwt',
         keywords: ['jwt', 'jws', 'decode', 'token'],
         recipeCompatible: true,
-        inputs: [{ name: 'text', type: 'textarea', label: 'JWT', placeholder: 'Paste JWT (header.payload.signature)...', required: true, validation: { maxLength: 10000 } }],
+        inputs: [
+            {
+                name: 'text',
+                type: 'textarea',
+                label: 'JWT',
+                placeholder: 'Paste JWT (header.payload.signature)...',
+                required: true,
+                validation: { maxLength: 50000 },
+            },
+        ],
         execute: async (inputs) => wrapTool(() => {
-            const jwt = S(inputs.text);
-            const { header, payload, signature } = ParseUtils.jwtDecode(jwt);
-            return JSON.stringify({ header, payload, signature }, null, 2);
+            const { header, payload, signature } = decodeJwtDetailed(S(inputs.text));
+            const alg = typeof header.alg === 'string' && header.alg ? header.alg : 'unspecified';
+            const verification = alg === 'none'
+                ? 'Unsecured JWT (alg: none) — no signature'
+                : 'Not verified — Base64URL decode only';
+            return artifactResult(
+                JSON.stringify({ header, payload, signature }, null, 2),
+                'Decoded JWT (signature NOT verified)',
+                {
+                    Verification: verification,
+                    Algorithm: alg,
+                    ...extractClaimStatus(payload),
+                }
+            );
         }, { timeoutMs: 5000, label: 'JWT Decode' }),
     },
     {
@@ -135,17 +110,17 @@ export const jwtTools: Tool[] = [
         execution: 'worker',
         id: 'jwt-interactive',
         name: 'JWT Interactive Editor',
-        description: 'Bidirectional JWT decoder & encoder - edit either JWT or JSON',
+        description: 'Bidirectional JWT decoder, verifier & HS256/384/512 encoder',
         category: 'jwt',
-        keywords: ['jwt', 'decode', 'encode', 'interactive', 'token', 'editor'],
+        keywords: ['jwt', 'decode', 'encode', 'verify', 'interactive', 'token', 'editor'],
         inputs: [],
         execute: async () => ({ success: true, output: '' }),
         customComponent: 'jwt-interactive',
         recipeCompatible: false,
     },
-    // ==================== JWT RS256 VERIFY ====================
     {
-        primaryInput: 'jwt', inputKind: 'text',
+        primaryInput: 'jwt',
+        inputKind: 'text',
         execution: 'worker',
         id: 'jwt-rs256-verify',
         name: 'JWT RS256 Verify',
@@ -154,151 +129,72 @@ export const jwtTools: Tool[] = [
         keywords: ['jwt', 'rs256', 'rsa', 'verify', 'signature', 'public', 'key'],
         recipeCompatible: false,
         inputs: [
-            { name: 'jwt', type: 'textarea', label: 'JWT Token', placeholder: 'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9...', required: true, validation: { maxLength: 50000 } },
-            { name: 'publicKey', type: 'textarea', label: 'Public Key (JWK or PEM)', placeholder: 'Paste RSA public key in JWK or PEM format...', required: true, validation: { maxLength: 10000 } },
+            {
+                name: 'jwt',
+                type: 'textarea',
+                label: 'JWT Token',
+                placeholder: 'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9...',
+                required: true,
+                validation: { maxLength: 50000 },
+            },
+            {
+                name: 'publicKey',
+                type: 'textarea',
+                label: 'Public Key (JWK or PEM)',
+                placeholder: 'Paste RSA public key in JWK or PEM format...',
+                required: true,
+                validation: { maxLength: 10000 },
+            },
         ],
         execute: async (inputs) => wrapTool(async () => {
-            const token = S(inputs.jwt).trim();
-            const keyInput = S(inputs.publicKey).trim();
-
-            const parts = token.split('.');
-            if (parts.length !== 3) throw new Error('Invalid JWT format');
-
-            const [headerB64, payloadB64, signatureB64] = parts;
-            const headerJson = JSON.parse(new TextDecoder().decode(b64urlDecode(headerB64)));
-
-            if (headerJson.alg !== 'RS256') {
-                throw new Error(`Expected RS256 algorithm, but JWT has: ${headerJson.alg}`);
-            }
-
-            // Parse key (JWK or PEM)
-            let jwk: JsonWebKey;
-            if (keyInput.startsWith('{')) {
-                jwk = JSON.parse(keyInput);
-            } else if (keyInput.includes('-----BEGIN')) {
-                jwk = await pemToJwk(keyInput);
-            } else {
-                throw new Error('Key must be in JWK (JSON) or PEM format');
-            }
-
-            const cryptoKey = await importJWK(jwk, 'RS256');
-            const signingInput = `${headerB64}.${payloadB64}`;
-            const signature = b64urlDecode(signatureB64);
-
-            const isValid = await crypto.subtle.verify(
-                { name: 'RSASSA-PKCS1-v1_5' },
-                cryptoKey,
-                signature.buffer as ArrayBuffer,
-                utf8Encode(signingInput).buffer as ArrayBuffer
+            const { valid, alg, keyFormat, payload } = await verifyRsaJwt(
+                S(inputs.jwt),
+                S(inputs.publicKey),
+                ['RS256']
             );
-
-            const payload = JSON.parse(new TextDecoder().decode(b64urlDecode(payloadB64)));
-            const now = Math.floor(Date.now() / 1000);
-
-            let output = isValid ? 'SIGNATURE VALID\n' : 'SIGNATURE INVALID\n';
-            output += '\n';
-
-            if (payload.exp) {
-                const expired = payload.exp < now;
-                output += `Expiration: ${new Date(payload.exp * 1000).toISOString()} ${expired ? 'EXPIRED' : 'Valid'}\n`;
-            }
-            if (payload.iat) {
-                output += `Issued At: ${new Date(payload.iat * 1000).toISOString()}\n`;
-            }
-            if (payload.nbf) {
-                const notYet = payload.nbf > now;
-                output += `Not Before: ${new Date(payload.nbf * 1000).toISOString()} ${notYet ? 'Not yet valid' : 'Valid'}\n`;
-            }
-
-            output += '\nPayload:\n' + JSON.stringify(payload, null, 2);
-
-            return output;
+            return buildVerifyResult(valid, alg, keyFormat, 'RSA', payload);
         }, { timeoutMs: 10000, label: 'JWT RS256 Verify' }),
     },
-    // ==================== JWT ES256 VERIFY ====================
     {
-        primaryInput: 'jwt', inputKind: 'text',
+        primaryInput: 'jwt',
+        inputKind: 'text',
         execution: 'worker',
         id: 'jwt-es256-verify',
         name: 'JWT ES256 Verify',
-        description: 'Verify JWT signature using ECDSA P-256 public key (JWK or PEM)',
+        description: 'Verify JWT signature using ECDSA P-256/384/512 public key (JWK or PEM)',
         category: 'jwt',
-        keywords: ['jwt', 'es256', 'ecdsa', 'verify', 'signature', 'public', 'key'],
+        keywords: ['jwt', 'es256', 'es384', 'es512', 'ecdsa', 'verify', 'signature', 'public', 'key'],
         recipeCompatible: false,
         inputs: [
-            { name: 'jwt', type: 'textarea', label: 'JWT Token', placeholder: 'eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9...', required: true, validation: { maxLength: 50000 } },
-            { name: 'publicKey', type: 'textarea', label: 'Public Key (JWK or PEM)', placeholder: 'Paste ECDSA public key in JWK or PEM format...', required: true, validation: { maxLength: 5000 } },
+            {
+                name: 'jwt',
+                type: 'textarea',
+                label: 'JWT Token',
+                placeholder: 'eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9...',
+                required: true,
+                validation: { maxLength: 50000 },
+            },
+            {
+                name: 'publicKey',
+                type: 'textarea',
+                label: 'Public Key (JWK or PEM)',
+                placeholder: 'Paste ECDSA public key in JWK or PEM format...',
+                required: true,
+                validation: { maxLength: 10000 },
+            },
         ],
         execute: async (inputs) => wrapTool(async () => {
-            const token = S(inputs.jwt).trim();
-            const keyInput = S(inputs.publicKey).trim();
-
-            const parts = token.split('.');
-            if (parts.length !== 3) throw new Error('Invalid JWT format');
-
-            const [headerB64, payloadB64, signatureB64] = parts;
-            const headerJson = JSON.parse(new TextDecoder().decode(b64urlDecode(headerB64)));
-
-            if (!['ES256', 'ES384', 'ES512'].includes(headerJson.alg)) {
-                throw new Error(`Expected ES256/384/512 algorithm, but JWT has: ${headerJson.alg}`);
-            }
-
-            // Parse key (JWK or PEM)
-            let jwk: JsonWebKey;
-            if (keyInput.startsWith('{')) {
-                jwk = JSON.parse(keyInput);
-            } else if (keyInput.includes('-----BEGIN')) {
-                jwk = await pemToJwk(keyInput);
-            } else {
-                throw new Error('Key must be in JWK (JSON) or PEM format');
-            }
-
-            // Import key
-            const namedCurve = jwk.crv || 'P-256';
-            const cryptoKey = await crypto.subtle.importKey(
-                'jwk',
-                jwk,
-                { name: 'ECDSA', namedCurve },
-                true,
-                ['verify']
+            const { valid, alg, keyFormat, payload } = await verifyEcJwt(
+                S(inputs.jwt),
+                S(inputs.publicKey),
+                ['ES256', 'ES384', 'ES512']
             );
-
-            // ECDSA signature format: JWT uses raw R||S format, not DER
-            const signature = b64urlDecode(signatureB64);
-            const signingInput = `${headerB64}.${payloadB64}`;
-
-            // Determine hash algorithm based on alg
-            const hashAlg = headerJson.alg === 'ES384' ? 'SHA-384' : headerJson.alg === 'ES512' ? 'SHA-512' : 'SHA-256';
-
-            const isValid = await crypto.subtle.verify(
-                { name: 'ECDSA', hash: hashAlg },
-                cryptoKey,
-                signature.buffer as ArrayBuffer,
-                utf8Encode(signingInput).buffer as ArrayBuffer
-            );
-
-            const payload = JSON.parse(new TextDecoder().decode(b64urlDecode(payloadB64)));
-            const now = Math.floor(Date.now() / 1000);
-
-            let output = isValid ? '  SIGNATURE VALID\n' : '   SIGNATURE INVALID\n';
-            output += '\n';
-
-            if (payload.exp) {
-                const expired = payload.exp < now;
-                output += `Expiration: ${new Date(payload.exp * 1000).toISOString()} ${expired ? '   EXPIRED' : '  Valid'}\n`;
-            }
-            if (payload.iat) {
-                output += `Issued At: ${new Date(payload.iat * 1000).toISOString()}\n`;
-            }
-
-            output += '\nPayload:\n' + JSON.stringify(payload, null, 2);
-
-            return output;
+            return buildVerifyResult(valid, alg, keyFormat, 'ECDSA', payload);
         }, { timeoutMs: 10000, label: 'JWT ES256 Verify' }),
     },
-    // ==================== JWK TO PEM ====================
     {
-        primaryInput: 'jwk', inputKind: 'text',
+        primaryInput: 'jwk',
+        inputKind: 'text',
         execution: 'worker',
         id: 'jwk-to-pem',
         name: 'JWK to PEM Converter',
@@ -307,60 +203,79 @@ export const jwtTools: Tool[] = [
         keywords: ['jwk', 'pem', 'convert', 'rsa', 'ec', 'key'],
         recipeCompatible: true,
         inputs: [
-            { name: 'jwk', type: 'textarea', label: 'JWK (JSON)', placeholder: '{"kty":"RSA","n":"...","e":"AQAB"}', required: true, validation: { maxLength: 20000 } },
+            {
+                sensitive: true,
+                name: 'jwk',
+                type: 'textarea',
+                label: 'JWK (JSON)',
+                placeholder: '{"kty":"RSA","n":"...","e":"AQAB"}',
+                required: true,
+                validation: { maxLength: 20000 },
+            },
         ],
         execute: async (inputs) => wrapTool(async () => {
             const jwkStr = S(inputs.jwk).trim();
-            const jwk: JsonWebKey = JSON.parse(jwkStr);
-
-            if (!jwk.kty) throw new Error('JWK must have "kty" (key type) field');
+            let parsed: unknown;
+            try {
+                parsed = JSON.parse(jwkStr);
+            } catch (error) {
+                throw new Error(`Invalid JWK JSON: ${(error as Error).message}`);
+            }
+            if (!isJsonObject(parsed)) {
+                throw new Error('JWK must be a JSON object');
+            }
+            const jwk = parsed as JsonWebKey;
+            if (!jwk.kty) {
+                throw new Error('JWK must have a "kty" (key type) field');
+            }
 
             const isPublic = !jwk.d;
             const pem = await jwkToPem(jwk, isPublic);
 
-            let output = `JWK → PEM Conversion\n`;
-            output += '\n';
-            output += `Key Type: ${jwk.kty}\n`;
-            output += `Key Usage: ${isPublic ? 'Public' : 'Private'}\n`;
-            if (jwk.crv) output += `Curve: ${jwk.crv}\n`;
-            if (jwk.alg) output += `Algorithm: ${jwk.alg}\n`;
-            output += '\n' + pem;
+            const fields: Record<string, string> = {
+                'Key Type': jwk.kty,
+                'Key Usage': isPublic ? 'Public' : 'Private',
+            };
+            if (jwk.crv) fields.Curve = jwk.crv;
+            if (jwk.alg) fields.Algorithm = jwk.alg;
 
-            return output;
+            return artifactResult(pem, 'JWK → PEM Conversion', fields);
         }, { timeoutMs: 5000, label: 'JWK to PEM' }),
     },
-    // ==================== PEM TO JWK ====================
     {
-        primaryInput: 'pem', inputKind: 'text',
+        primaryInput: 'pem',
+        inputKind: 'text',
         execution: 'worker',
         id: 'pem-to-jwk',
-        outputFormat: 'code', outputLanguage: 'json',
+        outputFormat: 'code',
+        outputLanguage: 'json',
         name: 'PEM to JWK Converter',
         description: 'Convert PEM key to JSON Web Key (JWK) format',
         category: 'jwt',
         keywords: ['pem', 'jwk', 'convert', 'rsa', 'ec', 'key'],
         recipeCompatible: true,
         inputs: [
-            { name: 'pem', type: 'textarea', label: 'PEM Key', placeholder: '-----BEGIN PUBLIC KEY-----\n...', required: true, validation: { maxLength: 20000 } },
+            {
+                sensitive: true,
+                name: 'pem',
+                type: 'textarea',
+                label: 'PEM Key',
+                placeholder: '-----BEGIN PUBLIC KEY-----\n...',
+                required: true,
+                validation: { maxLength: 20000 },
+            },
         ],
         execute: async (inputs) => wrapTool(async () => {
             const pem = S(inputs.pem).trim();
-
-            if (!pem.includes('-----BEGIN')) {
-                throw new Error('Invalid PEM format. Must start with -----BEGIN');
-            }
-
             const jwk = await pemToJwk(pem);
 
-            let output = `PEM → JWK Conversion\n`;
-            output += '\n';
-            output += `Key Type: ${jwk.kty}\n`;
-            output += `Key Usage: ${jwk.d ? 'Private' : 'Public'}\n`;
-            if (jwk.crv) output += `Curve: ${jwk.crv}\n`;
-            output += '\nJWK:\n' + JSON.stringify(jwk, null, 2);
+            const fields: Record<string, string> = {
+                'Key Type': String(jwk.kty ?? 'Unknown'),
+                'Key Usage': jwk.d ? 'Private' : 'Public',
+            };
+            if (jwk.crv) fields.Curve = jwk.crv;
 
-            return output;
+            return artifactResult(JSON.stringify(jwk, null, 2), 'PEM → JWK Conversion', fields);
         }, { timeoutMs: 5000, label: 'PEM to JWK' }),
     },
 ];
-

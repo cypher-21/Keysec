@@ -13,7 +13,7 @@ See `implementation-plan.md` for acceptance gates and `verification.md` for comp
 - Native Brotli support varies; unsupported browsers receive an error, never a substitute format.
 - Email analysis reports supplied headers; it does not independently verify SPF/DKIM/DMARC or parse all MIME bodies.
 - Sigma checks are structural. YARA assistance is rule generation, not a compiler or scanner.
-- CyberChef import is a small, documented text-only subset.
+- Portable operation arrays can be imported for four text conversions.
 - DOM-dependent image tools run on the main thread; a browser cannot forcibly cancel their synchronous work.
 - CSP retains inline scripts for static Next.js hydration. Local processing is not a zero-knowledge security guarantee.
 - Offline reliability depends on completed downloads, browser storage and online-state reporting. Durable offline use is best served by a local installation.

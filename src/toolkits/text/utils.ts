@@ -3,6 +3,40 @@
  * All operations are client-side only
  */
 
+const graphemeSegmenter = typeof Intl.Segmenter === 'function'
+  ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+  : undefined;
+export function graphemes(text: string): string[] {
+  return graphemeSegmenter ? Array.from(graphemeSegmenter.segment(text), item => item.segment) : [...text];
+}
+
+export function splitLines(text: string) {
+  const delimiter = text.match(/\r\n|\n|\r/)?.[0] ?? '\n';
+  const lines = text.split(/\r\n|\n|\r/);
+  const terminated = /[\r\n]$/.test(text);
+  if (terminated) lines.pop();
+  return {
+    lines,
+    join: (output: string[]) => output.length ? output.join(delimiter) + (terminated ? delimiter : '') : '',
+  };
+}
+
+export function editDistance(left: ArrayLike<string>, right: ArrayLike<string>): number {
+  const [wide, short] = left.length >= right.length ? [left, right] : [right, left];
+  if (!short.length) return wide.length;
+  const row = Uint32Array.from({ length: short.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= wide.length; i++) {
+    let diagonal = row[0];
+    row[0] = i;
+    for (let j = 1; j <= short.length; j++) {
+      const previous = row[j];
+      row[j] = Math.min(previous + 1, row[j - 1] + 1, diagonal + Number(wide[i - 1] !== short[j - 1]));
+      diagonal = previous;
+    }
+  }
+  return row[short.length];
+}
+
 export class StringUtils {
   /**
    * Convert string to camelCase
@@ -160,14 +194,15 @@ export class StringUtils {
    * Reverse lines
    */
   static reverseLines(input: string): string {
-    return input.split('\n').reverse().join('\n');
+    const { lines, join } = splitLines(input);
+    return join(lines.reverse());
   }
 
   /**
    * Remove duplicate lines
    */
   static removeDuplicateLines(input: string, caseSensitive: boolean = true): string {
-    const lines = input.split('\n');
+    const { lines, join } = splitLines(input);
     const seen = new Set<string>();
     const result: string[] = [];
 
@@ -179,17 +214,15 @@ export class StringUtils {
       }
     }
 
-    return result.join('\n');
+    return join(result);
   }
 
   /**
    * Remove empty lines
    */
   static removeEmptyLines(input: string, trimLines: boolean = true): string {
-    const lines = input.split('\n');
-    return lines
-      .filter(line => trimLines ? line.trim().length > 0 : line.length > 0)
-      .join('\n');
+    const { lines, join } = splitLines(input);
+    return join(lines.filter(line => trimLines ? line.trim().length > 0 : line.length > 0));
   }
 
   /**
@@ -246,34 +279,7 @@ export class StringUtils {
    * Calculate Levenshtein distance
    */
   static levenshteinDistance(str1: string, str2: string): number {
-    const len1 = str1.length;
-    const len2 = str2.length;
-    const matrix: number[][] = [];
-
-    if (len1 === 0) return len2;
-    if (len2 === 0) return len1;
-
-    // Initialize matrix
-    for (let i = 0; i <= len1; i++) {
-      matrix[i] = [i];
-    }
-    for (let j = 0; j <= len2; j++) {
-      matrix[0][j] = j;
-    }
-
-    // Fill matrix
-    for (let i = 1; i <= len1; i++) {
-      for (let j = 1; j <= len2; j++) {
-        const cost = str1[i - 1] === str2[j - 1] ? 0 : 1;
-        matrix[i][j] = Math.min(
-          matrix[i - 1][j] + 1,      // deletion
-          matrix[i][j - 1] + 1,      // insertion
-          matrix[i - 1][j - 1] + cost // substitution
-        );
-      }
-    }
-
-    return matrix[len1][len2];
+    return editDistance(str1, str2);
   }
 
   /**
@@ -370,15 +376,13 @@ export class StringUtils {
    * Add line numbers
    */
   static addLineNumbers(input: string, startFrom: number = 1, padding: number = 0): string {
-    const lines = input.split('\n');
+    if (!Number.isInteger(startFrom) || startFrom < 0) throw new Error('Start number must be a non-negative whole number');
+    const { lines, join } = splitLines(input);
     const maxDigits = padding || String(lines.length + startFrom - 1).length;
-
-    return lines
-      .map((line, index) => {
-        const lineNum = (index + startFrom).toString().padStart(maxDigits, ' ');
-        return `${lineNum}  ${line}`;
-      })
-      .join('\n');
+    return join(lines.map((line, index) => {
+      const lineNum = (index + startFrom).toString().padStart(maxDigits, ' ');
+      return `${lineNum}  ${line}`;
+    }));
   }
 
   /**

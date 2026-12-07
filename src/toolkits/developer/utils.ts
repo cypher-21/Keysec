@@ -4,89 +4,45 @@ import Papa from 'papaparse';
  * JSON schema validation, regex explanation, diff viewing, and ULID generation
  */
 
-import { ulid } from 'ulid';
+import { monotonicFactory, ulid } from 'ulid';
 import Ajv from 'ajv';
 import addFormats from 'ajv-formats';
+import { ParseUtils } from '@/lib/parse';
 
-// We'll dynamically import js-beautify to avoid build issues
-// import beautify from 'js-beautify';
-
-// ==================== MINIFICATION ====================
-
-/**
- * Minify JavaScript code (lightweight, regex-based)
- * Note: This is a simplified minifier. For production use, use Terser.
- */
-export function minifyJavaScript(code: string): string {
-  if (!code) return '';
-
-  let minified = code;
-
-  // Remove single-line comments (but preserve URLs)
-  minified = minified.replace(/([^:])\/\/.*$/gm, '$1');
-
-  // Remove multi-line comments
-  minified = minified.replace(/\/\*[\s\S]*?\*\//g, '');
-
-  // Remove unnecessary whitespace
-  minified = minified.replace(/\s+/g, ' ');
-
-  // Remove spaces around operators
-  minified = minified.replace(/\s*([{}();,:<>+\-*/%=&|!])\s*/g, '$1');
-
-  // Remove spaces after keywords
-  minified = minified.replace(/\b(return|var|let|const|if|else|for|while|function)\s+/g, '$1 ');
-
-  return minified.trim();
+export async function minifyJavaScript(code: string): Promise<string> {
+  const { minify } = await import('terser');
+  const result = await minify(code, { compress: false, mangle: false, format: { comments: 'some' } });
+  return result.code ?? '';
 }
 
-/**
- * Minify CSS code
- */
-export function minifyCSS(code: string): string {
-  if (!code) return '';
-
-  let minified = code;
-
-  // Remove comments
-  minified = minified.replace(/\/\*[\s\S]*?\*\//g, '');
-
-  // Remove unnecessary whitespace
-  minified = minified.replace(/\s+/g, ' ');
-
-  // Remove spaces around {}: ; ,
-  minified = minified.replace(/\s*([{}:;,])\s*/g, '$1');
-
-  // Convert #ffffff to #fff
-  minified = minified.replace(/#([0-9a-f])\1([0-9a-f])\2([0-9a-f])\3/gi, '#$1$2$3');
-
-  // Remove last semicolon before }
-  minified = minified.replace(/;}/g, '}');
-
-  // Remove units from 0 values
-  minified = minified.replace(/\b0(px|em|%|rem|vh|vw|pt)/g, '0');
-
-  return minified.trim();
+export async function minifyCSS(code: string): Promise<string> {
+  const { minify } = await import('csso');
+  return minify(code, { restructure: false }).css;
 }
 
-/**
- * Minify HTML code
- */
-export function minifyHTML(code: string): string {
-  if (!code) return '';
-
-  let minified = code;
-
-  // Remove HTML comments
-  minified = minified.replace(/<!--[\s\S]*?-->/g, '');
-
-  // Collapse whitespace between tags (but preserve content)
-  minified = minified.replace(/>\s+</g, '><');
-
-  // Remove leading/trailing whitespace
-  minified = minified.replace(/^\s+|\s+$/gm, '');
-
-  return minified.trim();
+export async function minifyHTML(code: string): Promise<string> {
+  const { parse } = await import('parse5');
+  const document = parse(code, { sourceCodeLocationInfo: true, scriptingEnabled: true });
+  const comments: { startOffset: number; endOffset: number }[] = [];
+  const pending: import('parse5').DefaultTreeAdapterTypes.Node[] = [document];
+  while (pending.length) {
+    const node = pending.pop()!;
+    if ('childNodes' in node) for (const child of node.childNodes) pending.push(child);
+    if ('content' in node && node.tagName === 'template') pending.push(node.content);
+    if (node.nodeName !== '#comment' || !('data' in node) || /\[if\b|\[endif\]/i.test(node.data) || !node.sourceCodeLocation) continue;
+    const { startOffset, endOffset } = node.sourceCodeLocation;
+    // Removing a comment between text tokens can join them into an HTML entity.
+    if ((startOffset === 0 || code[startOffset - 1] === '>') &&
+        (endOffset === code.length || code[endOffset] === '<')) comments.push(node.sourceCodeLocation);
+  }
+  const parts: string[] = [];
+  let offset = 0;
+  for (const comment of comments.sort((a, b) => a.startOffset - b.startOffset)) {
+    parts.push(code.slice(offset, comment.startOffset));
+    offset = comment.endOffset;
+  }
+  parts.push(code.slice(offset));
+  return parts.join('');
 }
 
 // ==================== BEAUTIFICATION ====================
@@ -117,8 +73,11 @@ export async function beautifyCode(
 
     switch (language) {
       case 'javascript':
-      case 'json':
         return beautifyLib.js(code, defaultOptions);
+      case 'json':
+        return options.indentWithTabs
+          ? ParseUtils.formatJson(code, 1).replace(/^ +/gm, spaces => '\t'.repeat(spaces.length))
+          : ParseUtils.formatJson(code, options.indentSize ?? 2);
       case 'html':
         return beautifyLib.html(code, defaultOptions);
       case 'css':
@@ -155,11 +114,8 @@ export function csvToMarkdownTable(
   const headers = hasHeader ? rows[0] : rows[0].map((_, i) => `Column ${i + 1}`);
   const dataRows = hasHeader ? rows.slice(1) : rows;
 
-  return arrayToMarkdownTable(
-    dataRows.map(row => Object.fromEntries(headers.map((h, i) => [h, row[i] || '']))),
-    headers,
-    alignment
-  );
+  if (dataRows.some(row => row.length !== headers.length)) throw new Error('CSV rows must have the same number of columns');
+  return renderMarkdownTable(headers, dataRows, alignment);
 }
 
 /**
@@ -172,12 +128,20 @@ export function arrayToMarkdownTable(
 ): string {
   if (!data || data.length === 0) return '';
 
-  const cols = headers || Object.keys(data[0]);
+  if (data.some(row => !row || typeof row !== 'object' || Array.isArray(row))) {
+    throw new Error('Expected a JSON array of objects');
+  }
+  const cols = headers ?? [...new Set(data.flatMap(Object.keys))];
+  if (cols.length === 0) return '';
+  return renderMarkdownTable(cols, data.map(row => cols.map(col => Object.hasOwn(row, col) ? row[col] : '')), alignment);
+}
+
+function renderMarkdownTable(cols: string[], data: unknown[][], alignment: 'left' | 'center' | 'right'): string {
   const alignChar = alignment === 'center' ? ':---:' : alignment === 'right' ? '---:' : ':---';
 
   // Escape pipe characters in cell content
   const escape = (str: unknown): string =>
-    String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+    (str && typeof str === 'object' ? JSON.stringify(str) : String(str ?? '')).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
 
   // Header row
   let table = '| ' + cols.map(escape).join(' | ') + ' |\n';
@@ -187,7 +151,7 @@ export function arrayToMarkdownTable(
 
   // Data rows
   for (const row of data) {
-    table += '| ' + cols.map(col => escape(row[col])).join(' | ') + ' |\n';
+    table += '| ' + row.map(escape).join(' | ') + ' |\n';
   }
 
   return table;
@@ -213,7 +177,7 @@ export function validateJSONSchema(
     const data = JSON.parse(dataStr);
     const schema = JSON.parse(schemaStr);
 
-    const ajv = new Ajv({ allErrors: true });
+    const ajv = new Ajv({ allErrors: true, ownProperties: true });
     addFormats(ajv);
 
     const validate = ajv.compile(schema);
@@ -424,9 +388,10 @@ export function generateULID(): string {
  * Generate multiple ULIDs
  */
 export function generateULIDs(count: number): string[] {
+  const next = monotonicFactory();
   const result: string[] = [];
   for (let i = 0; i < Math.min(count, 100); i++) {
-    result.push(ulid());
+    result.push(next());
   }
   return result;
 }

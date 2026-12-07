@@ -1,8 +1,7 @@
 /**
  * Core Data Pipeline — Input normalization, format detection, and byte conversion
  *
- * All tools in Keyora should use these utilities to ensure consistent behavior
- * matching CyberChef for equivalent operations.
+ * All tools in Keyora should use these utilities to ensure consistent conversion behavior across tools and recipes.
  */
 
 // ─── Format types ───────────────────────────────────────────────────────────

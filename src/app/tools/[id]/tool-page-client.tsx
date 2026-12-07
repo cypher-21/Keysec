@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { getToolById } from '@/core/registry';
 import { useRecentTools } from '@/hooks/use-recent-tools';
+import { parseShareableLink } from '@/lib/export-utils';
 import { ToolExecutor } from '@/components/tool-executor';
 
 // Lazy-load heavy components only used for specific tools
@@ -27,21 +28,19 @@ export function ToolPageClient({ toolId }: ToolPageClientProps) {
     // Get the tool from registry
     const selectedTool = useMemo(() => getToolById(toolId) || null, [toolId]);
 
-    // Parse shared config from URL query params (?config=<base64>)
+    const [fragment, setFragment] = useState('');
+    useEffect(() => {
+        const readFragment = () => setFragment(window.location.hash.slice(1));
+        readFragment();
+        window.addEventListener('hashchange', readFragment);
+        return () => window.removeEventListener('hashchange', readFragment);
+    }, [toolId]);
+
     const sharedInputs = useMemo(() => {
-        const configEncoded = searchParams.get('config');
-        if (!configEncoded) return undefined;
-        try {
-            const decoded = atob(configEncoded);
-            const parsed = JSON.parse(decoded);
-            if (parsed && typeof parsed === 'object' && parsed.inputs) {
-                return parsed.inputs as Record<string, unknown>;
-            }
-        } catch {
-            // Invalid config, ignore
-        }
-        return undefined;
-    }, [searchParams]);
+        const params = new URLSearchParams(fragment || searchParams.toString());
+        const config = parseShareableLink(params);
+        return config && config.toolId === toolId ? config.inputs : undefined;
+    }, [fragment, searchParams, toolId]);
 
     // Add to recent tools on mount
     useEffect(() => {

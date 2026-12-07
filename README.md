@@ -39,7 +39,7 @@ Offline access is opt-in at `/offline`. The production build generates a release
 - Analysis tools report candidates and observations, not malware verdicts or independently verified email authentication.
 - Sigma assistance checks basic structure only. The YARA helper generates rule text; it does not compile or scan.
 - Recipes preserve binary output as bytes. Use explicit byte conversion operations before a text-only operation.
-- CyberChef JSON import supports a small documented subset with default arguments; unsupported operations/options fail explicitly.
+- Portable JSON imports support four documented text operations with default arguments; unsupported operations/options fail explicitly.
 
 Regression tests cover critical algorithms, malformed inputs, contracts, privacy serialization, worker lifecycle and analysis fixtures. They do not constitute a complete cryptographic audit or exhaustive validation of every tool and option.
 

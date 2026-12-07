@@ -1,0 +1,279 @@
+{
+  "base64-encode": {
+    "inputs": {
+      "text": "éΩ🙂"
+    },
+    "output": "w6nOqfCfmYI="
+  },
+  "base64-decode": {
+    "inputs": {
+      "text": "w6nOqfCfmYI="
+    },
+    "output": "éΩ🙂"
+  },
+  "url-encode": {
+    "inputs": {
+      "text": "éΩ🙂"
+    },
+    "output": "%C3%A9%CE%A9%F0%9F%99%82"
+  },
+  "url-decode": {
+    "inputs": {
+      "text": "%C3%A9%CE%A9%F0%9F%99%82"
+    },
+    "output": "éΩ🙂"
+  },
+  "hex-encode": {
+    "inputs": {
+      "text": "éΩ🙂"
+    },
+    "output": "C3 A9 CE A9 F0 9F 99 82"
+  },
+  "hex-decode": {
+    "inputs": {
+      "text": "C3 A9 CE A9 F0 9F 99 82"
+    },
+    "output": "éΩ🙂"
+  },
+  "binary-encode": {
+    "inputs": {
+      "text": "éΩ🙂"
+    },
+    "output": "11000011 10101001 11001110 10101001 11110000 10011111 10011001 10000010"
+  },
+  "binary-decode": {
+    "inputs": {
+      "text": "11000011 10101001 11001110 10101001 11110000 10011111 10011001 10000010"
+    },
+    "output": "éΩ🙂"
+  },
+  "octal-encode": {
+    "inputs": {
+      "text": "éΩ🙂"
+    },
+    "output": "303 251 316 251 360 237 231 202"
+  },
+  "octal-decode": {
+    "inputs": {
+      "text": "303 251 316 251 360 237 231 202"
+    },
+    "output": "éΩ🙂"
+  },
+  "decimal-encode": {
+    "inputs": {
+      "text": "éΩ🙂"
+    },
+    "output": "195 169 206 169 240 159 153 130"
+  },
+  "decimal-decode": {
+    "inputs": {
+      "text": "195 169 206 169 240 159 153 130"
+    },
+    "output": "éΩ🙂"
+  },
+  "ascii-encode": {
+    "inputs": {
+      "text": "Hi"
+    },
+    "output": "72 105"
+  },
+  "ascii-decode": {
+    "inputs": {
+      "text": "72 105"
+    },
+    "output": "Hi"
+  },
+  "html-encode": {
+    "inputs": {
+      "text": "<&>"
+    },
+    "output": "&lt;&amp;&gt;"
+  },
+  "html-decode": {
+    "inputs": {
+      "text": "&lt;&amp;&gt;"
+    },
+    "output": "<&>"
+  },
+  "morse-code-encode": {
+    "inputs": {
+      "text": "SOS"
+    },
+    "output": "... --- ..."
+  },
+  "morse-code-decode": {
+    "inputs": {
+      "text": "... --- ..."
+    },
+    "output": "SOS"
+  },
+  "base32-encode": {
+    "inputs": {
+      "text": "éΩ🙂"
+    },
+    "output": "YOU45KPQT6MYE==="
+  },
+  "base32-decode": {
+    "inputs": {
+      "text": "YOU45KPQT6MYE==="
+    },
+    "output": "éΩ🙂"
+  },
+  "base85-encode": {
+    "inputs": {
+      "text": "éΩ🙂"
+    },
+    "output": "_l:q\\n=Q,#"
+  },
+  "base85-decode": {
+    "inputs": {
+      "text": "_l:q\\n=Q,#"
+    },
+    "output": "éΩ🙂"
+  },
+  "base36-encode": {
+    "inputs": {
+      "text": "Hi"
+    },
+    "output": "EAX"
+  },
+  "base36-decode": {
+    "inputs": {
+      "text": "EAX"
+    },
+    "output": "Hi"
+  },
+  "base58check-encode": {
+    "inputs": {
+      "text": "Hello world"
+    },
+    "output": "32UWxgjUJd9s6KywDtjJL"
+  },
+  "base58check-decode": {
+    "inputs": {
+      "text": "32UWxgjUJd9s6KywDtjJL"
+    },
+    "output": "Hello world"
+  },
+  "unicode-encode": {
+    "inputs": {
+      "text": "éΩ🙂"
+    },
+    "output": "U+00E9 U+03A9 U+1F642"
+  },
+  "unicode-decode": {
+    "inputs": {
+      "text": "U+00E9 U+03A9 U+1F642"
+    },
+    "output": "éΩ🙂"
+  },
+  "quoted-printable-encode": {
+    "inputs": {
+      "text": "éΩ🙂"
+    },
+    "output": "=C3=A9=CE=A9=F0=9F=99=82"
+  },
+  "quoted-printable-decode": {
+    "inputs": {
+      "text": "=C3=A9=CE=A9=F0=9F=99=82"
+    },
+    "output": "éΩ🙂"
+  },
+  "uuencode": {
+    "inputs": {
+      "text": "éΩ🙂"
+    },
+    "output": "begin 644 data\n(PZG.J?\"?F8(`\n`\nend"
+  },
+  "uudecode": {
+    "inputs": {
+      "text": "begin 644 data\n(PZG.J?\"?F8(`\n`\nend"
+    },
+    "output": "éΩ🙂"
+  },
+  "base-n-encode": {
+    "inputs": {
+      "number": "255"
+    },
+    "output": "FF"
+  },
+  "base-n-decode": {
+    "inputs": {
+      "text": "ff"
+    },
+    "output": "255"
+  },
+  "brainfuck-encode": {
+    "inputs": {
+      "text": "Hi"
+    },
+    "output": ">+++++++[<++++++++++>-]<++.>+++[<++++++++++>-]<+++."
+  },
+  "brainfuck-decode": {
+    "inputs": {
+      "code": "++++++++[>++++++++<-]>+."
+    },
+    "output": "A"
+  },
+  "unicode-normalize": {
+    "inputs": {
+      "text": "é"
+    },
+    "output": "é"
+  },
+  "hex-to-bytes": {
+    "inputs": {
+      "text": "00ff80"
+    },
+    "output": [
+      0,
+      255,
+      128
+    ]
+  },
+  "utf8-to-bytes": {
+    "inputs": {
+      "text": "éΩ🙂"
+    },
+    "output": [
+      195,
+      169,
+      206,
+      169,
+      240,
+      159,
+      153,
+      130
+    ]
+  },
+  "bytes-to-hex": {
+    "inputs": {
+      "text": "00ff80"
+    },
+    "output": "00ff80"
+  },
+  "bytes-to-base64": {
+    "inputs": {
+      "text": "00ff80"
+    },
+    "output": "AP+A"
+  },
+  "bytes-to-utf8": {
+    "inputs": {
+      "text": "c3a9cea9f09f9982"
+    },
+    "output": "éΩ🙂"
+  },
+  "base64-image-viewer": {
+    "inputs": {
+      "text": "iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAFzklEQVR4nNVZW2wUZRT+5p+ZvXW7S7v0JpdSsEVELqZ4CfCgD4KgJl5484GEmIiRSIwvJr7og29oYmJMJJJo1BdjMBoTkahEIRFjQaGmXNKGYltIYbu03cvs3M05u7NpQLqX7rbdk53szuy//5zvP993zvlnpZZYk4s6NoE6N4E6N4E6N6XaE0p0CInfbzfHdeG6ixiALCRYtoNMxoTtuJDyKMhp+i7oU6AqAo7jwl1MAIQk8epOpnQ0NQbw+NoOrFsRQ+uSEIOIT2m4NJrAmaEbuDGZQWNQhSzngCw4AFpZzbAgC4F9Ox7Anu096GyNQBGCQXkAKSJjE0l8e3oIX5wYQFo30eBX+fpcTJpLHSDn01kT9zSH8e7e7Xh0bQeSmgndtKAqMnxKLkeYlgPDsuFTZERCPpwfjuOtz07i8rVJjsZcQFQMgFaVVn5ZLIyPDzyBla0RTExr7BA5PxpPYuRmEuQbjVnZ0sgRmc4YaAr7kUhm8cpHP+HCSALhQOUgKgJA2iRniMdHXtuJ9Z0xdijWGMDASAKHj53HmcFxTKV1Ht8Y9GFj11K8tGMDervbkUhqiIT8GJtIYe/7P/A4EnclGaqiOiCEhFTWxP5dm7B5dUvB+WNnh9mhY2euIKObCPgUzjxEqV/7R7Hvgx/x1cmLaA4H2OnVbVG8/mwvdNOG5KWsWgOQ8tS5b3kz9mzrQSKVRbTBj77Bcbz56UnYjoOmcACyJMF1XY4U/SYa8kGVZbz95e/4+dy/aG4MYCKpYfeWLmzpbmctES1rDkBIQNaw8WTvKkQbfJwKTcvGoaN/cg0godL77WywHKKcxFR575s+3EplOQmQXp5+qAum7RTqRk0BkNjCQRVb1y2DplucVX77ZwznrsSLipHAhvwKhq5P4fjZq6yNTNbEwz0daIkEcyBqCYBCTOmQ0mZnSwS6ZUMIgVMDY0yXUozw0crTbxwX7HR7cwNnMaMCLZQdAct20dYUQiiQq4GabmLw+i2mQikYaAzRbHh8ClMZnReFzpc1h5lm5dKoLAA0OYkyEvRx5fUETRmFRVvSLC5nsWnNQEoz+DMdJPJSo1h2K0GO00pR6Om4PczedTqK+UA/9Zq7mUZz0qJ414lepQAqCoBuSK1ARregyBLSaZ1T3szbT6UN3Erp8Kly0ZvSfERDy3EKY+ka1Y10SuMIkS6ofvh5vjkA8JynVuD5rd1QZMFFZ1VbTsAEglbtwDObkdKooSMaFQGQX11Kpw2BHG1yabkLnW1RBFSZx333xxAGr03Cp85eoWdtJcghWtl3XtyKl3dt5M+qLGDYNjJZqyC4cNDH9aEcI6dSWZMB0OegX4E/X0OiYT++PnUZBw+fYL15XW3FFKLVIucnSaysgZwmPPN6njud9Cjy/+jkPOoChbIm1wrbdaCQuEtISSWJ2BOdd9zNkZlGjpAmyHnK75RpZjNBzuZeTEt3oTf1RCuKWHxa48pdWau2AJt6og1lkCPH+/H5LwPcWrywrRuvPrUZRgWtwrxGgHudgIrTl67j0NE+pLIGt9Iffv83jv91dU4bl3kBQK5RW3BxNMHnAVUpbC0vjExwHVnUFJIkQDcs9N7bzl2nYTksXhIldZxUUxY1hYQkccV+cE0r3nhuC3eulB73796ExzYsR0ozi2ajcq36WYhaBcfB/Z2xQm+0fkWMv6rFY3BRgzmZJlnDKpyTkGtlomYTS7mu1TtQL3VgZj0gQeuWM2svs+gA0MpTx7qmYwk+ObiTgaxqi/LGp9oCrlkEqKBRK/HI2nY+J0C8XawnCjmOy2kTs/xfUA0rsRut7Hl+pZRxZ7TiRe9RyiC/qvCmfb5MSBLfs6SxpUzWf/UmsmZuB1bL/2Td/LttO+gfjueiIFXh6TR1kMuXhvnZZvX+HLqLQ8jdbySeBClHqgYAmoM28TVM53fcj3Zz1RNxXgfzpQK3DBGXnEYrzUS1NoE6N4E6N4E6N7HQDszV/gOQMKbUzrsW9AAAAABJRU5ErkJggg=="
+    },
+    "output": "data:image/png;base64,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",
+    "image": "public/icons/icon-48.png"
+  },
+  "image-to-base64": {
+    "inputs": {},
+    "output": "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",
+    "file": "public/icons/icon-48.png"
+  }
+}

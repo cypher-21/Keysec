@@ -6,16 +6,20 @@ type RGB = { r: number; g: number; b: number };
 type HSL = { h: number; s: number; l: number };
 type HSV = { h: number; s: number; v: number };
 
+export function normalizeHexColor(value: string): string | undefined {
+  const digits = value.replace(/^#/, '');
+  if (/^[0-9a-f]{6}$/i.test(digits)) return '#' + digits;
+  if (/^[0-9a-f]{3}$/i.test(digits)) return '#' + Array.from(digits, digit => digit.repeat(2)).join('');
+}
+
 export class ColorUtils {
   /**
    * Convert HEX to RGB
    */
   static hexToRgb(hex: string): RGB {
-    // Remove # if present
-    hex = hex.replace(/^#/, '');
-
-    // Parse r, g, b values
-    const bigint = parseInt(hex, 16);
+    const normalized = normalizeHexColor(hex);
+    if (!normalized) throw new Error('Enter a 3- or 6-digit hex color');
+    const bigint = parseInt(normalized.slice(1), 16);
     const r = (bigint >> 16) & 255;
     const g = (bigint >> 8) & 255;
     const b = bigint & 255;
@@ -27,10 +31,11 @@ export class ColorUtils {
    * Convert RGB to HEX
    */
   static rgbToHex(r: number, g: number, b: number): string {
-    return '#' + [r, g, b].map(x => {
-      const hex = x.toString(16);
-      return hex.length === 1 ? '0' + hex : hex;
-    }).join('');
+    const channels = [r, g, b];
+    if (channels.some(channel => !Number.isInteger(channel) || channel < 0 || channel > 255)) {
+      throw new Error('RGB channels must be whole numbers between 0 and 255');
+    }
+    return '#' + channels.map(channel => channel.toString(16).padStart(2, '0')).join('');
   }
 
   /**
@@ -185,7 +190,7 @@ export class ColorUtils {
     // Convert to RGB if needed
     let r, g, b;
 
-    if (color.startsWith('#')) {
+    if (normalizeHexColor(color)) {
       const rgb = this.hexToRgb(color);
       r = rgb.r;
       g = rgb.g;
@@ -201,7 +206,7 @@ export class ColorUtils {
     // Convert sRGB to linear RGB
     const toLinear = (c: number) => {
       c /= 255;
-      return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+      return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
     };
 
     const [R, G, B] = [r, g, b].map(toLinear);
@@ -218,7 +223,7 @@ export class ColorUtils {
     const ratio = this.contrastRatio(color1, color2);
 
     return {
-      ratio: Math.round(ratio * 100) / 100, // Round to 2 decimal places
+      ratio,
       aa: ratio >= 4.5,
       aaLarge: ratio >= 3,
       aaa: ratio >= 7,
@@ -238,15 +243,7 @@ export class ColorUtils {
    * @returns Object with contrast ratio and compliance information
    */
   static checkWCAGCompliance(color1: string, color2: string) {
-    const ratio = this.contrastRatio(color1, color2);
-
-    return {
-      ratio: Math.round(ratio * 100) / 100, // Round to 2 decimal places
-      aa: ratio >= 4.5,
-      aaLarge: ratio >= 3,
-      aaa: ratio >= 7,
-      aaaLarge: ratio >= 4.5
-    };
+    return this.checkContrast(color1, color2);
   }
 
   /**
@@ -381,9 +378,11 @@ export class ColorUtils {
    * Generate shades of a color (darker versions)
    */
   static getShades(hex: string, count: number = 5): string[] {
+    const { r, g, b } = this.hexToRgb(hex);
+    const lightness = this.rgbToHsl(r, g, b).l;
     const shades = [];
     for (let i = 0; i < count; i++) {
-      const percent = -((i + 1) * (80 / count));
+      const percent = -(i + 1) * (lightness / (count + 1));
       shades.push(this.adjustLightness(hex, percent));
     }
     return shades;
@@ -393,9 +392,11 @@ export class ColorUtils {
    * Generate tints of a color (lighter versions)
    */
   static getTints(hex: string, count: number = 5): string[] {
+    const { r, g, b } = this.hexToRgb(hex);
+    const lightness = this.rgbToHsl(r, g, b).l;
     const tints = [];
     for (let i = 0; i < count; i++) {
-      const percent = (i + 1) * (80 / count);
+      const percent = (i + 1) * ((100 - lightness) / (count + 1));
       tints.push(this.adjustLightness(hex, percent));
     }
     return tints;

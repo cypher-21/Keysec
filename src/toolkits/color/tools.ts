@@ -7,10 +7,11 @@
 
 import { Tool } from '@/core/types';
 import { S, N, wrapTool } from '@/core/helpers';
-import { ColorUtils } from './utils';
+import { ColorUtils, normalizeHexColor } from './utils';
+import { artifactResult, reportResult } from '@/core/presentation';
 
 const hexPattern = '^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$';
-const hexValidation = { maxLength: 9, pattern: hexPattern, message: 'Invalid HEX color (e.g. #FF5733)' };
+const hexValidation = { maxLength: 7, pattern: hexPattern, message: 'Invalid HEX color (e.g. #FF5733)' };
 
 export const colorTools: Tool[] = [
     // ==================== HEX TO RGB ====================
@@ -65,7 +66,7 @@ export const colorTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => {
             const rgb = ColorUtils.hexToRgb(S(inputs.hex));
             const hsl = ColorUtils.rgbToHsl(rgb.r, rgb.g, rgb.b);
-            return `hsl(${Math.round(hsl.h)}, ${Math.round(hsl.s)}%, ${Math.round(hsl.l)}%)`;
+            return `hsl(${Number(hsl.h.toFixed(2))}, ${Number(hsl.s.toFixed(2))}%, ${Number(hsl.l.toFixed(2))}%)`;
         }, { label: 'HEX to HSL' }),
     },
 
@@ -79,9 +80,9 @@ export const colorTools: Tool[] = [
         keywords: ['hsl', 'hex', 'color', 'convert', 'hue', 'saturation', 'lightness'],
         recipeCompatible: false, // Multiple numeric inputs
         inputs: [
-            { name: 'h', type: 'number', label: 'Hue (0-360)', min: 0, max: 360, defaultValue: 11, required: true, validation: { min: 0, max: 360, type: 'number', required: true } },
-            { name: 's', type: 'number', label: 'Saturation (0-100)', min: 0, max: 100, defaultValue: 100, required: true, validation: { min: 0, max: 100, type: 'number', required: true } },
-            { name: 'l', type: 'number', label: 'Lightness (0-100)', min: 0, max: 100, defaultValue: 60, required: true, validation: { min: 0, max: 100, type: 'number', required: true } },
+            { name: 'h', type: 'number', label: 'Hue (0-360)', step: 0.01, min: 0, max: 360, defaultValue: 11, required: true, validation: { min: 0, max: 360, type: 'number', required: true } },
+            { name: 's', type: 'number', label: 'Saturation (0-100)', step: 0.01, min: 0, max: 100, defaultValue: 100, required: true, validation: { min: 0, max: 100, type: 'number', required: true } },
+            { name: 'l', type: 'number', label: 'Lightness (0-100)', step: 0.01, min: 0, max: 100, defaultValue: 60, required: true, validation: { min: 0, max: 100, type: 'number', required: true } },
         ],
         execute: async (inputs) => wrapTool(() => {
             const rgb = ColorUtils.hslToRgb(N(inputs.h, 0), N(inputs.s, 100), N(inputs.l, 50));
@@ -144,8 +145,19 @@ export const colorTools: Tool[] = [
             { name: 'color2', type: 'color', label: 'Background (HEX)', placeholder: '#FFFFFF', defaultValue: '#FFFFFF', required: true, validation: hexValidation },
         ],
         execute: async (inputs) => wrapTool(() => {
-            const result = ColorUtils.checkWCAGCompliance(S(inputs.color1), S(inputs.color2));
-            return `Contrast Ratio: ${result.ratio}:1\n\nWCAG AA: ${result.aa ? '  PASS' : '   FAIL'}\nWCAG AAA: ${result.aaa ? '  PASS' : '   FAIL'}\nAA Large: ${result.aaLarge ? '  PASS' : '   FAIL'}\nAAA Large: ${result.aaaLarge ? '  PASS' : '   FAIL'}`;
+            const foreground = normalizeHexColor(S(inputs.color1));
+            const background = normalizeHexColor(S(inputs.color2));
+            if (!foreground || !background) {
+                throw new Error(hexValidation.message);
+            }
+            const result = ColorUtils.checkWCAGCompliance(foreground, background);
+            return reportResult('Contrast check', {
+                'Contrast ratio': `${result.ratio}:1`,
+                'AA normal text': result.aa ? 'Pass' : 'Fail',
+                'AA large text': result.aaLarge ? 'Pass' : 'Fail',
+                'AAA normal text': result.aaa ? 'Pass' : 'Fail',
+                'AAA large text': result.aaaLarge ? 'Pass' : 'Fail',
+            });
         }, { label: 'WCAG Contrast' }),
     },
 
@@ -165,8 +177,7 @@ export const colorTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => {
             const original = S(inputs.hex).replace(/^#/, '');
             const adjusted = ColorUtils.adjustLightness('#' + original, N(inputs.percent, 0));
-            const direction = N(inputs.percent, 0) > 0 ? 'Lightened' : 'Darkened';
-            return `Original: #${original.toUpperCase()}\n${direction}: ${adjusted.toUpperCase()}`;
+            return artifactResult(adjusted.toUpperCase(), 'Adjusted color', { 'Original': '#' + original.toUpperCase() });
         }, { label: 'Adjust Lightness' }),
     },
 
@@ -182,14 +193,14 @@ export const colorTools: Tool[] = [
         inputs: [
             { name: 'color1', type: 'color', label: 'Color 1 (HEX)', placeholder: '#FF0000', defaultValue: '#FF0000', required: true, validation: hexValidation },
             { name: 'color2', type: 'color', label: 'Color 2 (HEX)', placeholder: '#0000FF', defaultValue: '#0000FF', required: true, validation: hexValidation },
-            { name: 'ratio', type: 'number', label: 'Blend Ratio (0-100)', defaultValue: 50, min: 0, max: 100, required: true, validation: { min: 0, max: 100, type: 'number', required: true } },
+            { name: 'ratio', type: 'number', label: 'Color 2 weight (%)', defaultValue: 50, min: 0, max: 100, required: true, validation: { min: 0, max: 100, type: 'number', required: true } },
         ],
         execute: async (inputs) => wrapTool(() => {
             const c1 = S(inputs.color1);
             const c2 = S(inputs.color2);
             const ratio = N(inputs.ratio, 50) / 100;
             const blended = ColorUtils.blendColors(c1, c2, ratio);
-            return `Color 1: ${c1}\nColor 2: ${c2}\nRatio: ${N(inputs.ratio, 50)}%\n\nBlended: ${blended.toUpperCase()}`;
+            return artifactResult(blended.toUpperCase(), 'Blended color', { 'Color 1': c1, 'Color 2': c2, 'Color 2 weight': `${N(inputs.ratio, 50)}%` });
         }, { label: 'Color Blend' }),
     },
 
@@ -208,7 +219,7 @@ export const colorTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => {
             const original = S(inputs.hex);
             const complementary = ColorUtils.getComplementary(original);
-            return `Original: ${original}\nComplementary: ${complementary.toUpperCase()}`;
+            return artifactResult(complementary.toUpperCase(), 'Complementary color', { Original: original });
         }, { label: 'Complementary' }),
     },
 
@@ -233,7 +244,8 @@ export const colorTools: Tool[] = [
             },
         ],
         execute: async (inputs) => wrapTool(() => {
-            const hex = S(inputs.hex);
+            const hex = normalizeHexColor(S(inputs.hex));
+            if (!hex) throw new Error(hexValidation.message);
             const mode = S(inputs.mode, 'triadic');
 
             let colors: string[];
@@ -261,15 +273,7 @@ export const colorTools: Tool[] = [
                     title = 'Colors';
             }
 
-            const output: string[] = [];
-            output.push(`${title}`);
-            output.push(`Base: ${hex}`);
-            output.push('');
-            colors.forEach((c, i) => {
-                output.push(`${i + 1}. ${c.toUpperCase()}`);
-            });
-
-            return output.join('\n');
+            return artifactResult(colors.map(color => color.toUpperCase()).join('\n'), title, { Base: hex });
         }, { label: 'Color Palette' }),
     },
 ];

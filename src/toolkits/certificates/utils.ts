@@ -1,3 +1,4 @@
+import { sha256 } from '@noble/hashes/sha2.js';
 /**
  * Certificate utilities for handling X.509 certificates, CSR, and key pairs
  * Real implementations using ASN.1 parsing and Web Crypto API
@@ -290,13 +291,7 @@ export const CertificateUtils = {
      * Calculate SHA-256 fingerprint of certificate
      */
     calculateFingerprint(derBytes: Uint8Array): string {
-        // Simple hash for fingerprint (SHA-256 would require async)
-        // Using a synchronous approach with a simple checksum for display
-        const hash = new Uint8Array(20);
-        for (let i = 0; i < derBytes.length; i++) {
-            hash[i % 20] ^= derBytes[i];
-            hash[(i + 7) % 20] = (hash[(i + 7) % 20] + derBytes[i]) & 0xff;
-        }
+        const hash = sha256(derBytes);
         return Array.from(hash).map(b => b.toString(16).padStart(2, '0').toUpperCase()).join(':');
     },
 
@@ -360,7 +355,7 @@ export const CertificateUtils = {
 
             // Convert to SSH format
             const publicKeySSH = await this.convertToSSHPublicKey(new Uint8Array(publicKeyBuffer), 'rsa');
-            const privateKeyPEM = this.arrayBufferToPEM(privateKeyBuffer, 'RSA PRIVATE KEY');
+            const privateKeyPEM = this.arrayBufferToPEM(privateKeyBuffer, 'PRIVATE KEY');
 
             // Calculate fingerprint
             const fingerprintHash = await this.calculateSSHFingerprint(publicKeySSH);
@@ -387,7 +382,7 @@ export const CertificateUtils = {
             const privateKeyBuffer = await crypto.subtle.exportKey('pkcs8', keyPair.privateKey);
 
             const publicKeySSH = await this.convertToSSHPublicKey(new Uint8Array(publicKeyBuffer), `ecdsa-sha2-nistp${ecKeySize}`);
-            const privateKeyPEM = this.arrayBufferToPEM(privateKeyBuffer, 'EC PRIVATE KEY');
+            const privateKeyPEM = this.arrayBufferToPEM(privateKeyBuffer, 'PRIVATE KEY');
             const fingerprintHash = await this.calculateSSHFingerprint(publicKeySSH);
 
             return {

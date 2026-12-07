@@ -21,11 +21,13 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { SidebarToggle } from '@/components/sidebar-toggle';
+import { useToast } from '@/hooks/use-toast';
 import {
     pagedHexDump,
     inspectByteAtOffset,
     findByteSequence,
     findAsciiSequence,
+    parseHexBytes,
     type ByteInspectorData,
 } from './utils';
 
@@ -43,8 +45,9 @@ interface EditRecord {
 
 export function HexEditorDashboard({
     toolName = 'Hex Editor & Viewer',
-    toolDescription = 'High-performance interactive binary hex viewer and editor with zero-lag chunked rendering',
+    toolDescription = 'View, search, edit, and export binary files',
 }: HexEditorDashboardProps) {
+    const { toast } = useToast();
     // File and binary state
     const [fileName, setFileName] = useState<string>('sample.bin');
     const [fileType, setFileType] = useState<string>('application/octet-stream');
@@ -233,15 +236,11 @@ export function HexEditorDashboard({
         const trimmed = jumpInput.trim();
         if (!trimmed) return;
 
-        let targetOffset = 0;
-        if (trimmed.startsWith('0x') || trimmed.startsWith('0X')) {
-            targetOffset = parseInt(trimmed.slice(2), 16);
-        } else {
-            targetOffset = parseInt(trimmed, 10);
+        const targetOffset = /^(?:0x[0-9a-f]+|[0-9]+)$/i.test(trimmed) ? Number(trimmed) : NaN;
+        if (!Number.isSafeInteger(targetOffset) || targetOffset >= totalBytes) {
+            toast({ title: 'Enter a byte offset within this file', variant: 'destructive' });
+            return;
         }
-
-        if (isNaN(targetOffset) || targetOffset < 0) return;
-        targetOffset = Math.min(targetOffset, totalBytes - 1);
 
         const targetLine = Math.floor(targetOffset / bytesPerRow);
         const targetPage = Math.floor(targetLine / rowsPerPage) + 1;
@@ -249,7 +248,7 @@ export function HexEditorDashboard({
         setCurrentPage(Math.min(targetPage, totalPages));
         setSelectedOffset(targetOffset);
         setJumpInput('');
-    }, [jumpInput, totalBytes, bytesPerRow, rowsPerPage, totalPages]);
+    }, [jumpInput, totalBytes, bytesPerRow, rowsPerPage, totalPages, toast]);
 
     // Search execution
     const handleSearch = useCallback(() => {
@@ -264,14 +263,10 @@ export function HexEditorDashboard({
         if (searchType === 'ascii') {
             matches = findAsciiSequence(buffer, query, false, 200);
         } else {
-            // Hex byte string search (e.g. "4D 5A" or "4D5A")
-            const cleanHex = query.replace(/[^0-9a-fA-F]/g, '');
-            if (cleanHex.length >= 2 && cleanHex.length % 2 === 0) {
-                const pat: number[] = [];
-                for (let i = 0; i < cleanHex.length; i += 2) {
-                    pat.push(parseInt(cleanHex.slice(i, i + 2), 16));
-                }
-                matches = findByteSequence(buffer, pat, 200);
+            try {
+                matches = findByteSequence(buffer, parseHexBytes(query), 200);
+            } catch (error) {
+                toast({ title: (error as Error).message, variant: 'destructive' });
             }
         }
 
@@ -286,7 +281,7 @@ export function HexEditorDashboard({
         } else {
             setCurrentMatchIndex(-1);
         }
-    }, [searchQuery, searchType, buffer, bytesPerRow, rowsPerPage]);
+    }, [searchQuery, searchType, buffer, bytesPerRow, rowsPerPage, toast]);
 
     const navigateMatch = (direction: 'next' | 'prev') => {
         if (searchMatches.length === 0) return;

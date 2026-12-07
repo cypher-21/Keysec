@@ -1,0 +1,192 @@
+{
+  "caesar-cipher": {
+    "inputs": {
+      "text": "Abc XyZ!"
+    },
+    "output": "Def AbC!"
+  },
+  "rot-cipher": {
+    "inputs": {
+      "text": "Abc 123!"
+    },
+    "output": "Nop 123!"
+  },
+  "atbash-cipher": {
+    "inputs": {
+      "text": "Abc XyZ!"
+    },
+    "output": "Zyx CbA!"
+  },
+  "vigenere-encrypt": {
+    "inputs": {
+      "text": "ATTACKATDAWN",
+      "key": "LEMON"
+    },
+    "output": "LXFOPVEFRNHR"
+  },
+  "vigenere-decrypt": {
+    "inputs": {
+      "text": "LXFOPVEFRNHR",
+      "key": "LEMON"
+    },
+    "output": "ATTACKATDAWN"
+  },
+  "rail-fence-encrypt": {
+    "inputs": {
+      "text": "WEAREDISCOVEREDFLEEATONCE"
+    },
+    "output": "WECRLTEERDSOEEFEAOCAIVDEN"
+  },
+  "rail-fence-decrypt": {
+    "inputs": {
+      "text": "WECRLTEERDSOEEFEAOCAIVDEN"
+    },
+    "output": "WEAREDISCOVEREDFLEEATONCE"
+  },
+  "columnar-transposition-encrypt": {
+    "inputs": {
+      "text": "ABCDE",
+      "key": "CAB"
+    },
+    "output": "BECAD"
+  },
+  "columnar-transposition-decrypt": {
+    "inputs": {
+      "text": "BECAD",
+      "key": "CAB"
+    },
+    "output": "ABCDE"
+  },
+  "xor-cipher": {
+    "inputs": {
+      "text": "ABC",
+      "key": "K"
+    },
+    "output": "0a0908"
+  },
+  "playfair-encrypt": {
+    "inputs": {
+      "text": "AB",
+      "key": "KEY"
+    },
+    "output": "BK"
+  },
+  "playfair-decrypt": {
+    "inputs": {
+      "text": "BK",
+      "key": "KEY"
+    },
+    "output": "AB"
+  },
+  "aes-encrypt": {
+    "inputs": {
+      "text": "Cipher fixture Ω",
+      "key": "0123456789abcdef",
+      "iv": "00000000000000000000000000000000"
+    },
+    "output": "f1d3626e36e84a33348db95f7ad7e19ebf3588d23d48aeec321f012fec8ce142"
+  },
+  "aes-decrypt": {
+    "inputs": {
+      "text": "f1d3626e36e84a33348db95f7ad7e19ebf3588d23d48aeec321f012fec8ce142",
+      "key": "0123456789abcdef",
+      "iv": "00000000000000000000000000000000"
+    },
+    "output": "Cipher fixture Ω"
+  },
+  "des-encrypt": {
+    "inputs": {
+      "text": "Cipher fixture Ω",
+      "key": "12345678",
+      "iv": "0000000000000000"
+    },
+    "output": "c55832e78a4b32ddbffb42889de234ef6982afef19d7348c"
+  },
+  "des-decrypt": {
+    "inputs": {
+      "text": "c55832e78a4b32ddbffb42889de234ef6982afef19d7348c",
+      "key": "12345678",
+      "iv": "0000000000000000"
+    },
+    "output": "Cipher fixture Ω"
+  },
+  "rc4-encrypt": {
+    "inputs": {
+      "text": "Plaintext",
+      "key": "4b6579",
+      "keyFormat": "hex"
+    },
+    "output": "u/MW6NlArwrT"
+  },
+  "rc4-decrypt": {
+    "inputs": {
+      "text": "u/MW6NlArwrT",
+      "key": "4b6579",
+      "keyFormat": "hex"
+    },
+    "output": "Plaintext"
+  },
+  "caesar-brute-force": {
+    "inputs": {
+      "text": "D"
+    },
+    "output": "ROT 1: C\nROT 2: B\nROT 3: A\nROT 4: Z\nROT 5: Y\nROT 6: X\nROT 7: W\nROT 8: V\nROT 9: U\nROT10: T\nROT11: S\nROT12: R\nROT13: Q\nROT14: P\nROT15: O\nROT16: N\nROT17: M\nROT18: L\nROT19: K\nROT20: J\nROT21: I\nROT22: H\nROT23: G\nROT24: F\nROT25: E"
+  },
+  "xor-brute-force": {
+    "inputs": {
+      "text": "20",
+      "showTop": 1
+    },
+    "output": "0x00:  "
+  },
+  "frequency-analysis": {
+    "inputs": {
+      "text": "AAAB"
+    },
+    "output": "Letter,Count,Freq%\nA,3,75.0\nB,1,25.0"
+  },
+  "vigenere-analyzer": {
+    "inputs": {
+      "text": "AAAAAAAAAAAAAAAAAAAAAAAA"
+    },
+    "output": "Length,IC,MatchScore\n1,26.000,0\n2,26.000,0\n3,26.000,0\n4,26.000,0\n5,26.000,0\n6,26.000,0\n7,26.000,0\n8,26.000,0"
+  },
+  "polybius-encode": {
+    "inputs": {
+      "text": "HI"
+    },
+    "output": "23 24"
+  },
+  "polybius-decode": {
+    "inputs": {
+      "text": "23 24"
+    },
+    "output": "HI"
+  },
+  "hill-cipher-encrypt": {
+    "inputs": {
+      "text": "HELP",
+      "matrix": "3 3\n2 5"
+    },
+    "output": "HIAT"
+  },
+  "hill-cipher-decrypt": {
+    "inputs": {
+      "text": "HIAT",
+      "matrix": "3 3\n2 5"
+    },
+    "output": "HELP"
+  },
+  "a1z26-encode": {
+    "inputs": {
+      "text": "HELLO"
+    },
+    "output": "8 5 12 12 15"
+  },
+  "a1z26-decode": {
+    "inputs": {
+      "text": "8 5 12 12 15"
+    },
+    "output": "HELLO"
+  }
+}

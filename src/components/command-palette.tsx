@@ -3,29 +3,29 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { Command } from 'cmdk';
 import { Search, Hash, Code, Key, FileText, Zap, Clock, Star, FileCheck, Lock, Layers, Palette, Terminal, Calculator, FileCode, BookOpen, Sparkles, Globe, Package } from 'lucide-react';
-import { Tool, Category } from '@/types';
+import type { DiscoveryCategory, ToolSummary } from '@/core/discovery';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import * as VisuallyHidden from '@radix-ui/react-visually-hidden';
 
 import { fuzzySearchTools } from '@/lib/search-utils';
 
-interface CommandPaletteProps {
+interface CommandPaletteProps<T extends ToolSummary> {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  categories: Category[];
-  onToolSelect: (tool: Tool) => void;
-  recentTools?: Tool[];
-  favoriteTools?: Tool[];
+  categories: DiscoveryCategory<T>[];
+  onToolSelect: (tool: T) => void;
+  recentTools?: T[];
+  favoriteTools?: T[];
 }
 
-export function CommandPalette({
+export function CommandPalette<T extends ToolSummary>({
   open,
   onOpenChange,
   categories,
   onToolSelect,
   recentTools = [],
   favoriteTools = []
-}: CommandPaletteProps) {
+}: CommandPaletteProps<T>) {
   const [search, setSearch] = useState('');
   const allTools = useMemo(() => categories.flatMap(c => c.tools), [categories]);
   const fuzzyResults = useMemo(() => search ? fuzzySearchTools(search, allTools) : [], [search, allTools]);
@@ -85,7 +85,7 @@ export function CommandPalette({
     }
   };
 
-  const handleSelect = useCallback((tool: Tool) => {
+  const handleSelect = useCallback((tool: T) => {
     onToolSelect(tool);
     onOpenChange(false);
   }, [onToolSelect, onOpenChange]);

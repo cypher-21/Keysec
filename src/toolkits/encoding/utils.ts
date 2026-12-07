@@ -5,7 +5,9 @@
  * Migrated from lib/encoding-utils.ts
  */
 
-import { sha256 } from 'hash-wasm';
+import { createBase58check } from '@scure/base';
+import { sha256 } from '@noble/hashes/sha2.js';
+import { decodeUtf8 } from './radix-text';
 
 // ==================== MORSE CODE ====================
 
@@ -81,7 +83,8 @@ export function base36Encode(input: string): string {
         num = (num << BigInt(8)) + BigInt(byte);
     }
 
-    if (num === BigInt(0)) return '0';
+    const leading = bytes.findIndex(byte => byte !== 0);
+    if (leading === -1) return '0'.repeat(bytes.length);
 
     const alphabet = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
     let result = '';
@@ -91,7 +94,7 @@ export function base36Encode(input: string): string {
         num = num / BigInt(36);
     }
 
-    return result;
+    return '0'.repeat(leading) + result;
 }
 
 /**
@@ -117,126 +120,22 @@ export function base36Decode(input: string): string {
         num = num >> BigInt(8);
     }
 
-    return new TextDecoder().decode(new Uint8Array(bytes));
+    const zeroes = input.match(/^0*/)?.[0].length ?? 0;
+    const result = new Uint8Array(zeroes + bytes.length);
+    result.set(bytes, zeroes);
+    return decodeUtf8(result);
 }
 
 // ==================== BASE58CHECK ====================
 
-/**
- * Encode text to Base58Check (with SHA-256 checksum)
- */
-export async function base58CheckEncode(input: string): Promise<string> {
-    if (!input) return '';
+const base58Check = createBase58check(sha256);
 
-    const alphabet = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
-    const bytes = new TextEncoder().encode(input);
-
-    // Calculate checksum (first 4 bytes of double SHA-256)
-    const hash1 = await sha256(bytes);
-    const hash2 = await sha256(new Uint8Array(Buffer.from(hash1, 'hex')));
-    const checksum = hash2.slice(0, 8); // First 4 bytes (8 hex chars)
-
-    // Combine data + checksum
-    const checksumBytes = new Uint8Array(Buffer.from(checksum, 'hex'));
-    const combined = new Uint8Array(bytes.length + checksumBytes.length);
-    combined.set(bytes);
-    combined.set(checksumBytes, bytes.length);
-
-    // Convert to Base58
-    let num = BigInt(0);
-    for (const byte of combined) {
-        num = (num * BigInt(256)) + BigInt(byte);
-    }
-
-    let result = '';
-    while (num > BigInt(0)) {
-        const remainder = num % BigInt(58);
-        result = alphabet[Number(remainder)] + result;
-        num = num / BigInt(58);
-    }
-
-    // Add leading '1's for leading zero bytes
-    for (const byte of combined) {
-        if (byte === 0) {
-            result = '1' + result;
-        } else {
-            break;
-        }
-    }
-
-    return result || '1';
+export function base58CheckEncode(input: string): string {
+    return base58Check.encode(new TextEncoder().encode(input));
 }
 
-/**
- * Decode Base58Check and validate checksum
- */
-export async function base58CheckDecode(input: string): Promise<{ valid: boolean; data: string; error?: string }> {
-    if (!input) {
-        return { valid: false, data: '', error: 'Input cannot be empty' };
-    }
-
-    const alphabet = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
-
-    try {
-        // Convert from Base58 to bytes
-        let num = BigInt(0);
-        for (const char of input) {
-            const index = alphabet.indexOf(char);
-            if (index === -1) {
-                return { valid: false, data: '', error: `Invalid Base58 character: ${char}` };
-            }
-            num = num * BigInt(58) + BigInt(index);
-        }
-
-        // Convert to bytes
-        const bytes: number[] = [];
-        while (num > BigInt(0)) {
-            bytes.unshift(Number(num & BigInt(0xFF)));
-            num = num / BigInt(256);
-        }
-
-        // Add leading zeros for leading '1's
-        for (const char of input) {
-            if (char === '1') {
-                bytes.unshift(0);
-            } else {
-                break;
-            }
-        }
-
-        if (bytes.length < 4) {
-            return { valid: false, data: '', error: 'Input too short to contain checksum' };
-        }
-
-        // Split data and checksum
-        const dataBytes = new Uint8Array(bytes.slice(0, -4));
-        const checksumBytes = bytes.slice(-4);
-
-        // Verify checksum
-        const hash1 = await sha256(dataBytes);
-        const hash2 = await sha256(new Uint8Array(Buffer.from(hash1, 'hex')));
-        const expectedChecksum = hash2.slice(0, 8);
-        const actualChecksum = Buffer.from(checksumBytes).toString('hex');
-
-        if (expectedChecksum !== actualChecksum) {
-            return {
-                valid: false,
-                data: new TextDecoder().decode(dataBytes),
-                error: 'Checksum validation failed'
-            };
-        }
-
-        return {
-            valid: true,
-            data: new TextDecoder().decode(dataBytes)
-        };
-    } catch (error) {
-        return {
-            valid: false,
-            data: '',
-            error: (error as Error).message
-        };
-    }
+export function base58CheckDecode(input: string): string {
+    return decodeUtf8(base58Check.decode(input));
 }
 
 // ==================== BRAINFUCK ====================
@@ -249,7 +148,8 @@ export function brainfuckInterpret(code: string, input: string = ''): string {
     let pointer = 0;
     let codePointer = 0;
     let inputPointer = 0;
-    let output = '';
+    const output: number[] = [];
+    const inputBytes = new TextEncoder().encode(input);
     let operations = 0;
     const maxOperations = 100000; // Safety limit
 
@@ -298,11 +198,11 @@ export function brainfuckInterpret(code: string, input: string = ''): string {
                 memory[pointer] = (memory[pointer] - 1) & 0xFF;
                 break;
             case '.':
-                output += String.fromCharCode(memory[pointer]);
+                output.push(memory[pointer]);
                 break;
             case ',':
-                memory[pointer] = inputPointer < input.length
-                    ? input.charCodeAt(inputPointer++)
+                memory[pointer] = inputPointer < inputBytes.length
+                    ? inputBytes[inputPointer++]
                     : 0;
                 break;
             case '[':
@@ -320,7 +220,7 @@ export function brainfuckInterpret(code: string, input: string = ''): string {
         codePointer++;
     }
 
-    return output;
+    return decodeUtf8(Uint8Array.from(output));
 }
 
 /**
@@ -333,8 +233,7 @@ export function brainfuckEncode(text: string): string {
     const result: string[] = [];
     let currentValue = 0;
 
-    for (const char of text) {
-        const targetValue = char.charCodeAt(0);
+    for (const targetValue of new TextEncoder().encode(text)) {
         const diff = targetValue - currentValue;
 
         if (diff === 0) {

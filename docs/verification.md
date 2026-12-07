@@ -6,7 +6,7 @@
 - Regression suite: 33 tests across six files.
 - Independent crypto comparisons: SHA3-256/512 against Node/OpenSSL; scrypt against Node/OpenSSL with multiple cost settings; Argon2id against the separate noble implementation and a fixed expected result; PBKDF2 against Node using the serialized salt and parameters.
 - Address fixtures: EIP-55, corrupted Base58Check, witness-version checksum mismatches and decoded Solana length.
-- Shared contracts: explicit recipe inputs, unique registry IDs, byte preservation, rejection of implicit binary/text conversion, strict validation, secret-free recipe serialization and bounded CyberChef import.
+- Shared contracts: explicit recipe inputs, unique registry IDs, byte preservation, rejection of implicit binary/text conversion, strict validation, secret-free recipe serialization and bounded portable recipe import.
 - Execution: worker cancellation/deadlines, no silent main-thread fallback, native-file adaptation, timer cleanup, secure randomness failure, and debounce cancellation races.
 - Analysis fixtures: indicators, decoding, exact timestamps, email headers, HAR redaction, Sigma structure and local file triage.
 - Service-worker tests: query/external/non-GET exclusion, cached navigation after network failure, namespaced cache cleanup and manifest download.
@@ -29,6 +29,6 @@ The owned production server was stopped after verification. Later source changes
 
 This is targeted regression coverage, not an exhaustive audit of all 302 tools or every parameter. Cross-browser/mobile layout, every image upload path, recipe UI interactions and Docker execution have not received a complete end-to-end test in this session. CI configuration is present but has not run on a remote host.
 
-Native Brotli support is browser-dependent and fails explicitly when unavailable. DOM-dependent image operations cannot be forcibly interrupted by worker termination. Email authentication is reported from supplied headers, Sigma validation is structural, and YARA assistance does not execute a detection engine. CyberChef import supports only the documented text subset. Browser cache eviction and inaccurate online-state reporting remain offline limitations.
+Native Brotli support is browser-dependent and fails explicitly when unavailable. DOM-dependent image operations cannot be forcibly interrupted by worker termination. Email authentication is reported from supplied headers, Sigma validation is structural, and YARA assistance does not execute a detection engine. Portable operation arrays support only the documented text operations. Browser cache eviction and inaccurate online-state reporting remain offline limitations.
 
 A release should receive representative user testing and broader browser coverage. Publishing and user recruitment were not performed.

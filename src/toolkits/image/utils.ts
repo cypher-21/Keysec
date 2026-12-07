@@ -1,381 +1,204 @@
-/**
- * Image Tools Toolkit - Utility functions
- * All operations use the browser's Canvas API - 100% client-side
- */
+import { formatBytes } from '@/lib/utils';
 
-/**
- * Load an image from a File or base64 string
- */
-export function loadImage(source: File | string): Promise<HTMLImageElement> {
-    return new Promise((resolve, reject) => {
+export { formatBytes };
+export type ImageFormat = 'png' | 'jpeg' | 'webp';
+type Transform = 'flip-horizontal' | 'flip-vertical' | 'rotate-90' | 'rotate-180' | 'rotate-270';
+const maxPixels = 16_000_000;
+
+export async function loadImage(file: File): Promise<HTMLImageElement> {
+    const source = URL.createObjectURL(file);
+    try {
         const img = new Image();
-        img.onload = () => {
-            if (!img.width || !img.height || img.width * img.height > 16_000_000) { reject(new Error('Image must contain 1 to 16 million pixels')); return; }
-            resolve(img);
-        };
-        img.onerror = () => reject(new Error('Failed to load image'));
-
-        if (source instanceof File) {
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                img.src = e.target?.result as string;
-            };
-            reader.onerror = () => reject(new Error('Failed to read file'));
-            reader.readAsDataURL(source);
-        } else {
-            // Assume base64 or URL
-            img.src = source;
+        img.src = source;
+        try {
+            await img.decode();
+        } catch {
+            throw new Error('Unable to decode this image. Choose a supported image file.');
         }
-    });
-}
-
-/**
- * Convert image to specified format
- */
-export async function convertImageFormat(
-    file: File,
-    targetFormat: 'png' | 'jpeg' | 'webp',
-    quality: number = 0.92
-): Promise<{ dataUrl: string; size: number }> {
-    const img = await loadImage(file);
-    const canvas = document.createElement('canvas');
-    canvas.width = img.width;
-    canvas.height = img.height;
-
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Canvas not supported');
-
-    // For JPEG, fill with white background (no transparency)
-    if (targetFormat === 'jpeg') {
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-    }
-
-    ctx.drawImage(img, 0, 0);
-
-    const mimeType = `image/${targetFormat}`;
-    const dataUrl = canvas.toDataURL(mimeType, quality);
-    const size = Math.round((dataUrl.length - `data:${mimeType};base64,`.length) * 0.75);
-
-    return { dataUrl, size };
-}
-
-/**
- * Resize image to specified dimensions
- */
-export async function resizeImage(
-    file: File,
-    width: number,
-    height: number,
-    maintainAspect: boolean = true,
-    format: 'png' | 'jpeg' | 'webp' = 'png',
-    quality: number = 0.92
-): Promise<{ dataUrl: string; width: number; height: number; size: number }> {
-    const img = await loadImage(file);
-
-    let targetWidth = width;
-    let targetHeight = height;
-
-    if (maintainAspect) {
-        const aspectRatio = img.width / img.height;
-        if (width / height > aspectRatio) {
-            targetWidth = Math.round(height * aspectRatio);
-        } else {
-            targetHeight = Math.round(width / aspectRatio);
+        if (!img.naturalWidth || !img.naturalHeight || img.naturalWidth * img.naturalHeight > maxPixels) {
+            throw new Error('Image must contain 1 to 16 million pixels');
         }
+        return img;
+    } finally {
+        URL.revokeObjectURL(source);
     }
-
-    const canvas = document.createElement('canvas');
-    targetWidth = Math.max(1, targetWidth);
-    targetHeight = Math.max(1, targetHeight);
-    if (targetWidth * targetHeight > 16_000_000) throw new Error('Output exceeds the 16 million pixel limit');
-    canvas.width = targetWidth;
-    canvas.height = targetHeight;
-
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Canvas not supported');
-
-    if (format === 'jpeg') {
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-    }
-
-    ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
-
-    const mimeType = `image/${format}`;
-    const dataUrl = canvas.toDataURL(mimeType, quality);
-    const size = Math.round((dataUrl.length - `data:${mimeType};base64,`.length) * 0.75);
-
-    return { dataUrl, width: targetWidth, height: targetHeight, size };
 }
 
-/**
- * Compress image by reducing quality
- */
-export async function compressImage(
-    file: File,
-    quality: number = 0.7,
-    maxWidth?: number,
-    maxHeight?: number
-): Promise<{ dataUrl: string; originalSize: number; compressedSize: number; ratio: number }> {
-    const img = await loadImage(file);
-    const originalSize = file.size;
-
-    let width = img.width;
-    let height = img.height;
-
-    // Optionally resize if dimensions exceed max
-    if (maxWidth && width > maxWidth) {
-        height = Math.round((maxWidth / width) * height);
-        width = maxWidth;
+function makeCanvas(width: number, height: number) {
+    if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1) {
+        throw new Error('Image dimensions must be positive whole pixels');
     }
-    if (maxHeight && height > maxHeight) {
-        width = Math.round((maxHeight / height) * width);
-        height = maxHeight;
-    }
-
+    if (width * height > maxPixels) throw new Error('Output exceeds the 16 million pixel limit');
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
-
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Canvas not supported');
-
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(img, 0, 0, width, height);
-
-    // Always output as JPEG for compression
-    const dataUrl = canvas.toDataURL('image/jpeg', quality);
-    const compressedSize = Math.round((dataUrl.length - 'data:image/jpeg;base64,'.length) * 0.75);
-    const ratio = compressedSize / originalSize;
-
-    return { dataUrl, originalSize, compressedSize, ratio };
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Canvas rendering is unavailable');
+    return { canvas, context };
 }
 
-/**
- * Flip or rotate image
- */
-export async function transformImage(
-    file: File,
-    operation: 'flip-horizontal' | 'flip-vertical' | 'rotate-90' | 'rotate-180' | 'rotate-270',
-    format: 'png' | 'jpeg' | 'webp' = 'png',
-    quality: number = 0.92
-): Promise<{ dataUrl: string; width: number; height: number }> {
-    const img = await loadImage(file);
-
-    const isRotate90or270 = operation === 'rotate-90' || operation === 'rotate-270';
-    const canvas = document.createElement('canvas');
-
-    if (isRotate90or270) {
-        canvas.width = img.height;
-        canvas.height = img.width;
-    } else {
-        canvas.width = img.width;
-        canvas.height = img.height;
-    }
-
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Canvas not supported');
-
+async function encodeImage(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D, format: ImageFormat, quality?: number) {
     if (format === 'jpeg') {
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        context.save();
+        context.globalCompositeOperation = 'destination-over';
+        context.fillStyle = '#FFFFFF';
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.restore();
     }
 
-    ctx.save();
+    const mimeType = `image/${format}`;
+    const blob = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob(result => {
+            if (!result || result.type !== mimeType) {
+                reject(new Error(`This browser could not encode the output as ${format.toUpperCase()}`));
+            } else {
+                resolve(result);
+            }
+        }, mimeType, quality);
+    });
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error('Could not read the encoded image'));
+        reader.readAsDataURL(blob);
+    });
+    return { dataUrl, size: blob.size, width: canvas.width, height: canvas.height };
+}
 
+function drawImage(img: HTMLImageElement, width: number, height: number) {
+    const target = makeCanvas(width, height);
+    target.context.drawImage(img, 0, 0, width, height);
+    return target;
+}
+
+function fittedDimensions(img: HTMLImageElement, maxWidth: number, maxHeight: number, upscale: boolean) {
+    const scale = Math.min(maxWidth / img.naturalWidth, maxHeight / img.naturalHeight, upscale ? Infinity : 1);
+    return {
+        width: Math.max(1, Math.round(img.naturalWidth * scale)),
+        height: Math.max(1, Math.round(img.naturalHeight * scale)),
+    };
+}
+
+function checkBounds(...bounds: (number | undefined)[]) {
+    if (bounds.some(bound => bound !== undefined && (!Number.isInteger(bound) || bound < 1))) {
+        throw new Error('Image dimensions must be positive whole pixels');
+    }
+}
+
+export function imageFilename(name: string, format: ImageFormat, suffix = ''): string {
+    const dot = name.lastIndexOf('.');
+    const stem = dot > 0 ? name.slice(0, dot) : name;
+    return `${stem || 'image'}${suffix}.${format === 'jpeg' ? 'jpg' : format}`;
+}
+
+export async function convertImageFormat(file: File, format: ImageFormat, quality = 0.92) {
+    const img = await loadImage(file);
+    const { canvas, context } = drawImage(img, img.naturalWidth, img.naturalHeight);
+    return encodeImage(canvas, context, format, quality);
+}
+
+export async function resizeImage(file: File, width: number, height: number, maintainAspect = true, format: ImageFormat = 'png') {
+    checkBounds(width, height);
+    const img = await loadImage(file);
+    const dimensions = maintainAspect ? fittedDimensions(img, width, height, true) : { width, height };
+    const { canvas, context } = drawImage(img, dimensions.width, dimensions.height);
+    return encodeImage(canvas, context, format, 0.92);
+}
+
+export async function compressImage(file: File, quality = 0.7, maxWidth?: number, maxHeight?: number) {
+    checkBounds(maxWidth, maxHeight);
+    const img = await loadImage(file);
+    const { width, height } = fittedDimensions(img, maxWidth ?? Infinity, maxHeight ?? Infinity, false);
+    const { canvas, context } = drawImage(img, width, height);
+    return encodeImage(canvas, context, 'jpeg', quality);
+}
+
+export async function transformImage(file: File, operation: Transform, format: ImageFormat = 'png') {
+    const img = await loadImage(file);
+    const swapAxes = operation === 'rotate-90' || operation === 'rotate-270';
+    const { width, height } = { width: img.naturalWidth, height: img.naturalHeight };
+    const { canvas, context } = makeCanvas(swapAxes ? height : width, swapAxes ? width : height);
+    context.save();
     switch (operation) {
         case 'flip-horizontal':
-            ctx.translate(canvas.width, 0);
-            ctx.scale(-1, 1);
+            context.translate(width, 0);
+            context.scale(-1, 1);
             break;
         case 'flip-vertical':
-            ctx.translate(0, canvas.height);
-            ctx.scale(1, -1);
+            context.translate(0, height);
+            context.scale(1, -1);
             break;
         case 'rotate-90':
-            ctx.translate(canvas.width, 0);
-            ctx.rotate(Math.PI / 2);
+            context.translate(height, 0);
+            context.rotate(Math.PI / 2);
             break;
         case 'rotate-180':
-            ctx.translate(canvas.width, canvas.height);
-            ctx.rotate(Math.PI);
+            context.translate(width, height);
+            context.rotate(Math.PI);
             break;
         case 'rotate-270':
-            ctx.translate(0, canvas.height);
-            ctx.rotate(-Math.PI / 2);
+            context.translate(0, width);
+            context.rotate(-Math.PI / 2);
             break;
     }
-
-    ctx.drawImage(img, 0, 0);
-    ctx.restore();
-
-    const mimeType = `image/${format}`;
-    const dataUrl = canvas.toDataURL(mimeType, quality);
-
-    return { dataUrl, width: canvas.width, height: canvas.height };
+    context.drawImage(img, 0, 0);
+    context.restore();
+    return encodeImage(canvas, context, format, 0.92);
 }
 
-/**
- * Extract dominant colors from image
- */
-export async function extractColors(
-    file: File,
-    numColors: number = 5
-): Promise<{ colors: string[]; palette: { hex: string; rgb: string; count: number }[] }> {
-    const img = await loadImage(file);
-
-    // Sample at a smaller size for performance
-    const sampleSize = 100;
-    const canvas = document.createElement('canvas');
-    const scale = Math.min(sampleSize / img.width, sampleSize / img.height, 1);
-    canvas.width = Math.max(1, Math.round(img.width * scale));
-    canvas.height = Math.max(1, Math.round(img.height * scale));
-
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Canvas not supported');
-
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    const pixels = imageData.data;
-
-    // Count colors (quantized to reduce unique colors)
-    const colorCounts: Map<string, number> = new Map();
-    const quantize = (v: number) => Math.min(255, Math.round(v / 32) * 32);
-
-    for (let i = 0; i < pixels.length; i += 4) {
-        const r = quantize(pixels[i]);
-        const g = quantize(pixels[i + 1]);
-        const b = quantize(pixels[i + 2]);
-        const a = pixels[i + 3];
-
-        if (a < 128) continue; // Skip transparent pixels
-
-        const key = `${r},${g},${b}`;
-        colorCounts.set(key, (colorCounts.get(key) || 0) + 1);
+export async function extractColors(file: File, numColors = 5) {
+    if (!Number.isInteger(numColors) || numColors < 2 || numColors > 16) {
+        throw new Error('Choose a whole number of colors from 2 to 16');
     }
-
-    // Sort by count and take top N
-    const sorted = [...colorCounts.entries()]
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, numColors);
-
-    const palette = sorted.map(([rgb, count]) => {
-        const [r, g, b] = rgb.split(',').map(Number);
-        const hex = '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
-        return { hex, rgb: `rgb(${r}, ${g}, ${b})`, count };
+    const img = await loadImage(file);
+    const { width, height } = fittedDimensions(img, 100, 100, false);
+    const { context } = drawImage(img, width, height);
+    const { data } = context.getImageData(0, 0, width, height);
+    const groups = new Map<number, { red: number; green: number; blue: number; count: number }>();
+    for (let index = 0; index < data.length; index += 4) {
+        const [red, green, blue, alpha] = [data[index], data[index + 1], data[index + 2], data[index + 3]];
+        if (alpha < 128) continue;
+        const key = (red >> 5) * 64 + (green >> 5) * 8 + (blue >> 5);
+        const group = groups.get(key) ?? { red: 0, green: 0, blue: 0, count: 0 };
+        group.red += red;
+        group.green += green;
+        group.blue += blue;
+        group.count++;
+        groups.set(key, group);
+    }
+    return [...groups.values()].sort((a, b) => b.count - a.count).slice(0, numColors).map(group => {
+        const channels = [group.red, group.green, group.blue].map(sum => Math.round(sum / group.count));
+        return {
+            hex: '#' + channels.map(channel => channel.toString(16).padStart(2, '0')).join(''),
+            rgb: `rgb(${channels.join(', ')})`,
+        };
     });
-
-    return {
-        colors: palette.map(p => p.hex),
-        palette
-    };
 }
 
-/**
- * Get image information
- */
-export async function getImageInfo(file: File): Promise<{
-    name: string;
-    type: string;
-    size: number;
-    width: number;
-    height: number;
-    aspectRatio: string;
-}> {
+export async function getImageInfo(file: File) {
     const img = await loadImage(file);
-
+    const width = img.naturalWidth;
+    const height = img.naturalHeight;
     const gcd = (a: number, b: number): number => b === 0 ? a : gcd(b, a % b);
-    const divisor = gcd(img.width, img.height);
-    const aspectRatio = `${img.width / divisor}:${img.height / divisor}`;
-
-    return {
-        name: file.name,
-        type: file.type,
-        size: file.size,
-        width: img.width,
-        height: img.height,
-        aspectRatio
-    };
+    const divisor = gcd(width, height);
+    return { name: file.name, type: file.type, size: file.size, width, height, aspectRatio: `${width / divisor}:${height / divisor}` };
 }
 
-/**
- * Convert image to grayscale
- */
-export async function toGrayscale(
-    file: File,
-    format: 'png' | 'jpeg' | 'webp' = 'png',
-    quality: number = 0.92
-): Promise<{ dataUrl: string }> {
+export async function applyImageEffect(file: File, effect: 'grayscale' | 'invert', format: ImageFormat = 'png') {
     const img = await loadImage(file);
-    const canvas = document.createElement('canvas');
-    canvas.width = img.width;
-    canvas.height = img.height;
-
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Canvas not supported');
-
-    ctx.drawImage(img, 0, 0);
-    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const { canvas, context } = drawImage(img, img.naturalWidth, img.naturalHeight);
+    const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
     const pixels = imageData.data;
-
-    for (let i = 0; i < pixels.length; i += 4) {
-        const gray = 0.299 * pixels[i] + 0.587 * pixels[i + 1] + 0.114 * pixels[i + 2];
-        pixels[i] = gray;
-        pixels[i + 1] = gray;
-        pixels[i + 2] = gray;
+    for (let index = 0; index < pixels.length; index += 4) {
+        if (effect === 'grayscale') {
+            const gray = 0.299 * pixels[index] + 0.587 * pixels[index + 1] + 0.114 * pixels[index + 2];
+            pixels[index] = pixels[index + 1] = pixels[index + 2] = gray;
+        } else {
+            pixels[index] = 255 - pixels[index];
+            pixels[index + 1] = 255 - pixels[index + 1];
+            pixels[index + 2] = 255 - pixels[index + 2];
+        }
     }
-
-    ctx.putImageData(imageData, 0, 0);
-
-    const mimeType = `image/${format}`;
-    const dataUrl = canvas.toDataURL(mimeType, quality);
-
-    return { dataUrl };
-}
-
-/**
- * Invert image colors
- */
-export async function invertColors(
-    file: File,
-    format: 'png' | 'jpeg' | 'webp' = 'png',
-    quality: number = 0.92
-): Promise<{ dataUrl: string }> {
-    const img = await loadImage(file);
-    const canvas = document.createElement('canvas');
-    canvas.width = img.width;
-    canvas.height = img.height;
-
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Canvas not supported');
-
-    ctx.drawImage(img, 0, 0);
-    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    const pixels = imageData.data;
-
-    for (let i = 0; i < pixels.length; i += 4) {
-        pixels[i] = 255 - pixels[i];
-        pixels[i + 1] = 255 - pixels[i + 1];
-        pixels[i + 2] = 255 - pixels[i + 2];
-    }
-
-    ctx.putImageData(imageData, 0, 0);
-
-    const mimeType = `image/${format}`;
-    const dataUrl = canvas.toDataURL(mimeType, quality);
-
-    return { dataUrl };
-}
-
-/**
- * Format bytes to human readable
- */
-export function formatBytes(bytes: number): string {
-    if (bytes === 0) return '0 Bytes';
-    const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    context.putImageData(imageData, 0, 0);
+    return encodeImage(canvas, context, format, 0.92);
 }

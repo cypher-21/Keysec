@@ -7,7 +7,8 @@
 
 import { Tool } from '@/core/types';
 import { S, N, wrapTool } from '@/core/helpers';
-import { StringUtils } from './utils';
+import { editDistance, graphemes, splitLines, StringUtils } from './utils';
+import { artifactResult, reportResult } from '@/core/presentation';
 import { TextUtilities } from './text-utils';
 
 export const textTools: Tool[] = [
@@ -38,17 +39,22 @@ export const textTools: Tool[] = [
         ],
         execute: async (inputs) => wrapTool(() => {
             const text = S(inputs.text);
-            const caseType = S(inputs.caseType, 'lower');
-            const words = text.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').toLowerCase().split(/\s+/).filter(Boolean);
+            const caseType = S(inputs.caseType, 'camel');
+            if (caseType === 'upper') return text.toUpperCase();
+            if (caseType === 'lower') return text.toLowerCase();
+            const words = text
+                .replace(/(\p{Lu})(\p{Lu}\p{Ll})/gu, '$1 $2')
+                .replace(/([\p{Ll}\p{N}\p{M}])(\p{Lu})/gu, '$1 $2')
+                .split(/[\s_-]+/u).filter(Boolean).map(word => word.toLowerCase());
+            const capitalize = (word: string) => word.replace(/^./u, character => character.toUpperCase());
             switch (caseType) {
-                case 'camel': return words.map((w, i) => i === 0 ? w : w.charAt(0).toUpperCase() + w.slice(1)).join('');
-                case 'pascal': return words.map(w => w.charAt(0).toUpperCase() + w.slice(1)).join('');
+                case 'camel': return words.map((word, index) => index === 0 ? word : capitalize(word)).join('');
+                case 'pascal': return words.map(capitalize).join('');
                 case 'snake': return words.join('_');
                 case 'kebab': return words.join('-');
                 case 'screaming-snake': return words.join('_').toUpperCase();
-                case 'title': return words.map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
-                case 'upper': return text.toUpperCase();
-                default: return text.toLowerCase();
+                case 'title': return words.map(capitalize).join(' ');
+                default: throw new Error('Choose a supported case');
             }
         }, { label: 'Case Convert' }),
     },
@@ -57,6 +63,7 @@ export const textTools: Tool[] = [
         primaryInput: 'text', inputKind: 'text',
         execution: 'worker',
         id: 'text-analyze',
+        outputLanguage: 'json',
         name: 'Text Analysis',
         description: 'Comprehensive text analysis: statistics, readability, character breakdown, and word frequency',
         category: 'text',
@@ -68,24 +75,24 @@ export const textTools: Tool[] = [
                 if (!text.trim()) throw new Error('Please enter some text to analyze');
 
                 // Basic counts
-                const chars = text.length;
-                const charsNoSpaces = text.replace(/\s/g, '').length;
+                const chars = [...text].length;
+                const charsNoSpaces = [...text.replace(/\s/g, '')].length;
                 
                 // Extract actual words (letters & digits, optionally with apostrophes/hyphens inside, e.g. "what's", "well-known")
                 // Strips isolated punctuation like "." and separates trailing punctuation like "????????????"
-                const rawWords = text.match(/[\p{L}\p{N}]+(?:['’\-][\p{L}\p{N}]+)*/gu) || [];
-                const words = rawWords.map(w => w.toLowerCase());
+                const rawWords = text.match(/[\p{L}\p{N}][\p{L}\p{N}\p{M}]*(?:['’\-][\p{L}\p{N}][\p{L}\p{N}\p{M}]*)*/gu) ?? [];
+                const words = rawWords.map(word => word.normalize('NFC').toLowerCase());
                 const wordCount = words.length;
 
-                const lines = text.split('\n');
+                const { lines } = splitLines(text);
                 const lineCount = lines.length;
                 const nonEmptyLines = lines.filter(l => l.trim().length > 0).length;
-                const paragraphs = text.split(/\n\s*\n/).filter(p => p.trim().length > 0).length;
+                const paragraphs = lines.join('\n').split(/\n\s*\n/).filter(p => p.trim().length > 0).length;
                 const sentences = text.split(/[.!?]+/).map(s => s.trim()).filter(s => s.length > 0 && /[\p{L}\p{N}]/u.test(s)).length;
 
                 // Character breakdown
                 const letters = (text.match(/[\p{L}]/gu) || []).length;
-                const digits = (text.match(/\d/g) || []).length;
+                const digits = (text.match(/\p{Nd}/gu) || []).length;
                 const spaces = (text.match(/\s/g) || []).length;
                 const punctuation = (text.match(/[\p{P}]/gu) || []).length;
                 const special = Math.max(0, charsNoSpaces - letters - digits - punctuation);
@@ -93,12 +100,12 @@ export const textTools: Tool[] = [
                 const lowercase = (text.match(/[\p{Ll}]/gu) || []).length;
 
                 // Word analysis
-                const avgWordLength = wordCount > 0 ? (words.reduce((sum, w) => sum + w.length, 0) / wordCount) : 0;
-                const longestWord = rawWords.reduce((longest, current) => current.length > longest.length ? current : longest, rawWords[0] || '');
-                const shortestWord = rawWords.reduce((shortest, current) => current.length < shortest.length ? current : shortest, rawWords[0] || '');
+                const avgWordLength = wordCount > 0 ? (words.reduce((sum, w) => sum + [...w].length, 0) / wordCount) : 0;
+                const longestWord = rawWords.reduce((longest, current) => [...current].length > [...longest].length ? current : longest, rawWords[0] || '');
+                const shortestWord = rawWords.reduce((shortest, current) => [...current].length < [...shortest].length ? current : shortest, rawWords[0] || '');
 
                 // Word frequency
-                const wordFreq: Record<string, number> = {};
+                const wordFreq: Record<string, number> = Object.create(null);
                 words.forEach(w => {
                     wordFreq[w] = (wordFreq[w] || 0) + 1;
                 });
@@ -106,7 +113,7 @@ export const textTools: Tool[] = [
                 const topWords = Object.entries(wordFreq)
                     .sort((a, b) => b[1] - a[1])
                     .slice(0, 10)
-                    .map(([word, count]) => `${word} (${count})`);
+                    .map(([word, count]) => ({ word, count }));
 
                 // Text Structure & Complexity
                 const avgSentenceLength = sentences > 0 ? wordCount / sentences : 0;
@@ -138,101 +145,16 @@ export const textTools: Tool[] = [
 
                 const complexityLevel = getComplexityLevel(avgWordLength, avgSentenceLength);
 
-                // Build clean text output (uses dynamic \n\n separators)
-                const output: string[] = [];
-
-                const addSection = (title: string, content: string[]) => {
-                    output.push('');
-                    output.push(title);
-                    content.forEach(line => output.push(line));
+                const analysis = {
+                    chars, charsNoSpaces, wordCount, uniqueWords, sentences, paragraphs, lineCount, nonEmptyLines,
+                    readingTimeMin, speakingTimeMin, avgWordLength, avgSentenceLength, avgSyllablesPerWord,
+                    lexicalDiversity, complexityLevel, letters, uppercase, lowercase, digits, spaces, punctuation,
+                    special, longestWord, shortestWord, topWords,
                 };
-
-                // Header without static space padding
-                output.push('TEXT ANALYSIS');
-
-                // Basic Statistics
-                addSection('BASIC STATISTICS', [
-                    `  Characters (with spaces):  ${chars.toLocaleString()}`,
-                    `  Characters (no spaces):    ${charsNoSpaces.toLocaleString()}`,
-                    `  Words:                     ${wordCount.toLocaleString()}`,
-                    `  Unique Words:              ${uniqueWords.toLocaleString()}`,
-                    `  Sentences:                 ${sentences.toLocaleString()}`,
-                    `  Paragraphs:                ${paragraphs.toLocaleString()}`,
-                    `  Lines (total):             ${lineCount.toLocaleString()}`,
-                    `  Lines (non-empty):         ${nonEmptyLines.toLocaleString()}`,
-                ]);
-
-                // Reading & Speaking Time
-                addSection('READING & SPEAKING TIME', [
-                    `  Reading Time (200 wpm):    ${readingTimeMin} min`,
-                    `  Speaking Time (150 wpm):   ${speakingTimeMin} min`,
-                ]);
-
-                // Text Complexity & Density
-                addSection('TEXT COMPLEXITY & DENSITY', [
-                    `  Complexity Rating:    ${complexityLevel}`,
-                    `  Lexical Diversity:    ${lexicalDiversity.toFixed(1)}% unique vocabulary`,
-                    `  Avg Word Length:      ${avgWordLength.toFixed(1)} characters`,
-                    `  Avg Sentence Length:  ${avgSentenceLength.toFixed(1)} words`,
-                    `  Avg Syllables/Word:   ${avgSyllablesPerWord.toFixed(2)}`,
-                ]);
-
-                // Character Breakdown
-                addSection('CHARACTER BREAKDOWN', [
-                    `  Letters:      ${letters.toLocaleString()} (${((letters / chars) * 100).toFixed(1)}%)  [A-Z: ${uppercase}, a-z: ${lowercase}]`,
-                    `  Digits:       ${digits.toLocaleString()} (${((digits / chars) * 100).toFixed(1)}%)`,
-                    `  Spaces:       ${spaces.toLocaleString()} (${((spaces / chars) * 100).toFixed(1)}%)`,
-                    `  Punctuation:  ${punctuation.toLocaleString()} (${((punctuation / chars) * 100).toFixed(1)}%)`,
-                    `  Special:      ${special.toLocaleString()} (${((special / chars) * 100).toFixed(1)}%)`,
-                ]);
-
-                // Word Analysis
-                addSection('WORD ANALYSIS', [
-                    `  Longest Word:   "${longestWord}" (${longestWord.length} chars)`,
-                    `  Shortest Word:  "${shortestWord}" (${shortestWord.length} chars)`,
-                ]);
-
-                // Top Words
-                const topWordsContent = topWords.map((w, i) => `  ${(i + 1).toString().padStart(2)}. ${w}`);
-                addSection('TOP 10 MOST FREQUENT WORDS', topWordsContent);
-
-                output.push('');
-
                 return {
                     success: true,
-                    output: output.join('\n'),
-                    metadata: {
-                        textAnalysis: {
-                            chars,
-                            charsNoSpaces,
-                            wordCount,
-                            uniqueWords,
-                            sentences,
-                            paragraphs,
-                            lineCount,
-                            nonEmptyLines,
-                            readingTimeMin,
-                            speakingTimeMin,
-                            avgWordLength,
-                            avgSentenceLength,
-                            avgSyllablesPerWord,
-                            lexicalDiversity,
-                            complexityLevel,
-                            letters,
-                            uppercase,
-                            lowercase,
-                            digits,
-                            spaces,
-                            punctuation,
-                            special,
-                            longestWord,
-                            shortestWord,
-                            topWords: Object.entries(wordFreq)
-                                .sort((a, b) => b[1] - a[1])
-                                .slice(0, 10)
-                                .map(([word, count]) => ({ word, count })),
-                        }
-                    }
+                    output: JSON.stringify({ characterUnit: 'Unicode code points', ...analysis }, null, 2),
+                    metadata: { textAnalysis: analysis },
                 };
             } catch (error) {
                 return { success: false, error: (error as Error).message };
@@ -263,13 +185,20 @@ export const textTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => {
             const text = S(inputs.text);
             const order = S(inputs.order, 'asc');
-            const lines = text.split('\n');
-            switch (order) {
-                case 'desc': return lines.sort((a, b) => b.localeCompare(a)).join('\n');
-                case 'length': return lines.sort((a, b) => a.length - b.length).join('\n');
-                case 'random': return lines.sort(() => Math.random() - 0.5).join('\n');
-                default: return lines.sort((a, b) => a.localeCompare(b)).join('\n');
+            const { lines, join } = splitLines(text);
+            if (order === 'random') {
+                for (let index = lines.length - 1; index > 0; index--) {
+                    const other = Math.floor(Math.random() * (index + 1));
+                    [lines[index], lines[other]] = [lines[other], lines[index]];
+                }
+                return join(lines);
             }
+            if (order === 'length') {
+                return join(lines.map(line => ({ line, length: [...line].length }))
+                    .sort((left, right) => left.length - right.length).map(item => item.line));
+            }
+            const collator = new Intl.Collator('en');
+            return join(lines.sort((left, right) => order === 'desc' ? collator.compare(right, left) : collator.compare(left, right)));
         }, { timeoutMs: 3000, label: 'Sort Lines' }),
     },
     // ==================== REMOVE DUPLICATES ====================
@@ -299,7 +228,7 @@ export const textTools: Tool[] = [
         keywords: ['remove', 'empty', 'lines', 'blank'],
         inputs: [
             { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Text with empty lines', required: true, validation: { maxLength: 500000 } },
-            { name: 'trimLines', type: 'checkbox', label: 'Trim Whitespace', defaultValue: true }
+            { name: 'trimLines', type: 'checkbox', label: 'Treat whitespace-only lines as empty', defaultValue: true }
         ],
         execute: async (inputs) => wrapTool(() => StringUtils.removeEmptyLines(S(inputs.text), inputs.trimLines !== false), { timeoutMs: 2000, label: 'Remove Empty' }),
     },
@@ -338,7 +267,8 @@ export const textTools: Tool[] = [
             { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to search...', required: true, validation: { maxLength: 100000 } },
             { name: 'pattern', type: 'text', label: 'Pattern', placeholder: 'e.g. \\b[A-Za-z]+\\b or (\\d{3})-(\\d{4})', required: true, validation: { maxLength: 1000 } },
             { name: 'flags', type: 'text', label: 'Flags', placeholder: 'g, i, m, s, u, y', defaultValue: 'gm' },
-            { name: 'replace', type: 'text', label: 'Replace With (optional)', placeholder: 'Use $1, $2 for groups' },
+            { name: 'replace', type: 'text', label: 'Replace With (optional)', placeholder: 'Use $1, $2 for groups', validation: { maxLength: 10000 } },
+            { name: 'replaceMatches', type: 'checkbox', label: 'Replace matches even if replacement is empty', defaultValue: false },
         ],
         execute: async (inputs) => wrapTool(() => {
             const text = S(inputs.text);
@@ -353,21 +283,18 @@ export const textTools: Tool[] = [
                 throw new Error(`Invalid regex: ${(e as Error).message}`);
             }
 
-            // Find all matches
-            const globalRegex = new RegExp(pattern, flags.includes('g') ? flags : flags + 'g');
-            const matches = [...text.matchAll(globalRegex)];
-
-            // If replace pattern provided, return replaced text
-            if (replaceWith && matches.length > 0) {
-                return text.replace(regex, replaceWith);
+            if (inputs.replaceMatches === true || replaceWith) return text.replace(regex, replaceWith);
+            const matches = regex.global ? text.matchAll(regex) : [regex.exec(text)].filter(match => match !== null);
+            const values: string[] = [];
+            const fields: Record<string, string | number> = {};
+            for (const match of matches) {
+                values.push(match[0]);
+                if (values.length <= 10 && match.length > 1) {
+                    fields[`Groups for match ${values.length}`] = JSON.stringify(match.slice(1));
+                }
             }
-
-            // Otherwise return matches
-            if (matches.length === 0) {
-                return '';
-            }
-
-            return matches.map(m => m[0]).join('\n');
+            const output = values.join('\n');
+            return artifactResult(output, 'Regex matches', { Matches: values.length, ...fields });
         }, { timeoutMs: 5000, label: 'Regex Tester' }),
     },
     // ==================== ADD LINE NUMBERS ====================
@@ -423,9 +350,12 @@ export const textTools: Tool[] = [
             { name: 'string2', type: 'textarea', label: 'String 2', placeholder: 'Second string', required: true, validation: { maxLength: 10000 } }
         ],
         execute: async (inputs) => wrapTool(() => {
-            const distance = StringUtils.levenshteinDistance(S(inputs.string1), S(inputs.string2));
-            const similarity = StringUtils.similarity(S(inputs.string1), S(inputs.string2));
-            return `${distance},${similarity.toFixed(2)}`;
+            const left = graphemes(S(inputs.string1).normalize('NFC'));
+            const right = graphemes(S(inputs.string2).normalize('NFC'));
+            const distance = editDistance(left, right);
+            const length = Math.max(left.length, right.length);
+            const similarity = length === 0 ? 100 : (1 - distance / length) * 100;
+            return reportResult('Text comparison', { 'Edit distance': distance, Similarity: `${similarity.toFixed(2)}%`, Unit: 'Grapheme clusters' });
         }, { timeoutMs: 5000, label: 'Levenshtein' }),
     },
     // ==================== RUN LENGTH ENCODE ====================
@@ -433,8 +363,10 @@ export const textTools: Tool[] = [
         primaryInput: 'text', inputKind: 'text',
         execution: 'worker',
         id: 'run-length-encode',
+        outputFormat: 'code',
+        outputLanguage: 'json',
         name: 'Run Length Encode',
-        description: 'Compress text using run-length encoding',
+        description: 'Encode runs of Unicode code points as unambiguous JSON pairs',
         category: 'text',
         keywords: ['compress', 'rle', 'encoding', 'run-length'],
         inputs: [{ name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to compress...', required: true, validation: { maxLength: 100000 } }],
@@ -451,7 +383,7 @@ export const textTools: Tool[] = [
         keywords: ['ctf', 'flag', 'extract', 'capture', 'htb', 'hackthebox', 'thm'],
         inputs: [
             { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Paste text containing flags...', required: true, validation: { maxLength: 200000 } },
-            { name: 'customPattern', type: 'text', label: 'Custom Pattern (optional)', placeholder: 'CUSTOM{...}' },
+            { name: 'customPattern', type: 'text', label: 'Custom flag prefix (optional)', placeholder: 'CUSTOM{...}' },
         ],
         execute: async (inputs) => wrapTool(() => {
             const text = S(inputs.text);
@@ -473,15 +405,11 @@ export const textTools: Tool[] = [
                 /hash\{[^}]+\}/gi,
             ];
 
-            // Add custom pattern if provided
-            if (customPattern) {
-                try {
-                    const prefix = customPattern.replace(/\{.*$/, '');
-                    const customRegex = new RegExp(`${prefix}\\{[^}]+\\}`, 'gi');
-                    patterns.push(customRegex);
-                } catch {
-                    // Invalid pattern, skip
-                }
+            if (customPattern.trim()) {
+                const prefix = customPattern.trim().replace(/\{.*$/, '');
+                if (!prefix) throw new Error('Enter a custom flag prefix');
+                const escaped = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                patterns.push(new RegExp(`${escaped}\\{[^}]+\\}`, 'gi'));
             }
 
             const flags: string[] = [];
@@ -491,8 +419,8 @@ export const textTools: Tool[] = [
                 const matches = text.match(pattern);
                 if (matches) {
                     for (const match of matches) {
-                        if (!seen.has(match.toLowerCase())) {
-                            seen.add(match.toLowerCase());
+                        if (!seen.has(match)) {
+                            seen.add(match);
                             flags.push(match);
                         }
                     }
@@ -500,18 +428,18 @@ export const textTools: Tool[] = [
             }
 
             // Also try to find base64-encoded flags
-            const base64Pattern = /[A-Za-z0-9+/]{20,}={0,2}/g;
+            const base64Pattern = /[A-Za-z0-9+/]{8,}={0,2}/g;
             const base64Matches = text.match(base64Pattern) || [];
             for (const b64 of base64Matches) {
                 try {
-                    const decoded = atob(b64);
+                    const decoded = new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(atob(b64), char => char.charCodeAt(0)));
                     for (const pattern of patterns) {
                         const innerMatches = decoded.match(pattern);
                         if (innerMatches) {
                             for (const match of innerMatches) {
-                                if (!seen.has(match.toLowerCase())) {
-                                    seen.add(match.toLowerCase());
-                                    flags.push(`${match} (from Base64: ${b64.substring(0, 20)}...)`);
+                                if (!seen.has(match)) {
+                                    seen.add(match);
+                                    flags.push(match);
                                 }
                             }
                         }
@@ -540,7 +468,7 @@ export const textTools: Tool[] = [
         inputs: [
             { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to search...', required: true, validation: { maxLength: 500000 } },
             { name: 'find', type: 'text', label: 'Find', placeholder: 'Text or pattern to find', required: true, validation: { maxLength: 1000 } },
-            { name: 'replace', type: 'text', label: 'Replace With', placeholder: 'Replacement (use $1, $2 for groups)', defaultValue: '' },
+            { name: 'replace', type: 'text', label: 'Replace With', placeholder: 'Use $1 or $2 in regex mode', defaultValue: '', validation: { maxLength: 10000 } },
             { name: 'useRegex', type: 'checkbox', label: 'Use Regular Expression', defaultValue: false },
             { name: 'caseSensitive', type: 'checkbox', label: 'Case Sensitive', defaultValue: true },
             { name: 'replaceAll', type: 'checkbox', label: 'Replace All Occurrences', defaultValue: true },
@@ -571,7 +499,7 @@ export const textTools: Tool[] = [
                 searchPattern = new RegExp(escapedPattern, flags);
             }
 
-            const result = text.replace(searchPattern, replaceWith);
+            const result = useRegex ? text.replace(searchPattern, replaceWith) : text.replace(searchPattern, () => replaceWith);
             return result;
         }, { timeoutMs: 5000, label: 'Find & Replace' }),
     },
@@ -580,8 +508,8 @@ export const textTools: Tool[] = [
         primaryInput: 'text', inputKind: 'text',
         execution: 'worker',
         id: 'charset-detect',
-        name: 'Character Set Detection',
-        description: 'Detect character encoding and analyze Unicode properties of text',
+        name: 'Unicode Character Analysis',
+        description: 'Analyze pasted text by Unicode code point and calculate its UTF-8 size',
         category: 'text',
         keywords: ['charset', 'encoding', 'unicode', 'utf8', 'ascii', 'detect', 'characters'],
         inputs: [
@@ -591,113 +519,46 @@ export const textTools: Tool[] = [
             const text = S(inputs.text);
             if (!text) throw new Error('Input text is required');
 
-            // Character analysis
-            let asciiCount = 0;
-            let extendedAsciiCount = 0;
-            let unicodeCount = 0;
-            let controlCharCount = 0;
-            let whitespaceCount = 0;
-
-            // Unicode range detection
-            const ranges: Record<string, number> = {
-                'Basic Latin (ASCII)': 0,
-                'Latin-1 Supplement': 0,
-                'Latin Extended-A': 0,
-                'Latin Extended-B': 0,
-                'Greek and Coptic': 0,
-                'Cyrillic': 0,
-                'Arabic': 0,
-                'Hebrew': 0,
-                'CJK Unified Ideographs': 0,
-                'Hiragana': 0,
-                'Katakana': 0,
-                'Hangul Syllables': 0,
-                'Emoji': 0,
-                'Other': 0,
-            };
-
-            for (const char of text) {
-                const code = char.codePointAt(0) || 0;
-
-                if (code < 32) {
-                    controlCharCount++;
-                } else if (code === 32 || code === 9 || code === 10 || code === 13) {
-                    whitespaceCount++;
-                }
-
-                if (code < 128) {
-                    asciiCount++;
-                    ranges['Basic Latin (ASCII)']++;
-                } else if (code < 256) {
-                    extendedAsciiCount++;
-                    ranges['Latin-1 Supplement']++;
-                } else {
-                    unicodeCount++;
-
-                    // Classify unicode ranges
-                    if (code >= 0x0100 && code <= 0x017F) ranges['Latin Extended-A']++;
-                    else if (code >= 0x0180 && code <= 0x024F) ranges['Latin Extended-B']++;
-                    else if (code >= 0x0370 && code <= 0x03FF) ranges['Greek and Coptic']++;
-                    else if (code >= 0x0400 && code <= 0x04FF) ranges['Cyrillic']++;
-                    else if (code >= 0x0600 && code <= 0x06FF) ranges['Arabic']++;
-                    else if (code >= 0x0590 && code <= 0x05FF) ranges['Hebrew']++;
-                    else if (code >= 0x4E00 && code <= 0x9FFF) ranges['CJK Unified Ideographs']++;
-                    else if (code >= 0x3040 && code <= 0x309F) ranges['Hiragana']++;
-                    else if (code >= 0x30A0 && code <= 0x30FF) ranges['Katakana']++;
-                    else if (code >= 0xAC00 && code <= 0xD7AF) ranges['Hangul Syllables']++;
-                    else if ((code >= 0x1F600 && code <= 0x1F64F) || (code >= 0x1F300 && code <= 0x1F5FF) ||
-                        (code >= 0x1F680 && code <= 0x1F6FF) || (code >= 0x2600 && code <= 0x26FF)) ranges['Emoji']++;
-                    else ranges['Other']++;
+            let ascii = 0;
+            let latin1 = 0;
+            let other = 0;
+            let controls = 0;
+            let whitespace = 0;
+            let pictographs = 0;
+            const blocks = [
+                ['Latin Extended-A', 0x0100, 0x017F], ['Latin Extended-B', 0x0180, 0x024F],
+                ['Greek and Coptic', 0x0370, 0x03FF], ['Cyrillic', 0x0400, 0x04FF],
+                ['Hebrew', 0x0590, 0x05FF], ['Arabic', 0x0600, 0x06FF],
+                ['Hiragana', 0x3040, 0x309F], ['Katakana', 0x30A0, 0x30FF],
+                ['CJK Unified Ideographs', 0x4E00, 0x9FFF], ['Hangul Syllables', 0xAC00, 0xD7AF],
+            ] as const;
+            const blockCounts: Record<string, number> = {};
+            for (const character of text) {
+                const code = character.codePointAt(0)!;
+                if (code < 128) ascii++;
+                else if (code < 256) latin1++;
+                else other++;
+                if (/\p{Cc}/u.test(character)) controls++;
+                if (/\p{White_Space}/u.test(character)) whitespace++;
+                if (/\p{Extended_Pictographic}/u.test(character)) pictographs++;
+                if (code > 255) {
+                    const block = blocks.find(([, first, last]) => code >= first && code <= last);
+                    if (block) blockCounts[block[0]] = (blockCounts[block[0]] ?? 0) + 1;
                 }
             }
-
-            // Determine likely encoding
-            let detectedEncoding = 'ASCII';
-            if (unicodeCount > 0 || extendedAsciiCount > 0) {
-                detectedEncoding = 'UTF-8';
-            }
-
-            // Check for BOM markers in raw text
-            let bomDetected = 'None';
-            if (text.charCodeAt(0) === 0xFEFF) bomDetected = 'UTF-8 BOM';
-            else if (text.charCodeAt(0) === 0xFFFE) bomDetected = 'UTF-16 LE BOM';
-
-            const totalChars = text.length;
-            const output: string[] = [];
-
-            const addSection = (title: string, content: string[]) => {
-                output.push('');
-                output.push(title);
-                content.forEach(line => output.push(line));
-            };
-
-            // Header
-            output.push('CHARACTER SET DETECTION');
-            output.push('');
-            output.push(`  Detected Encoding: ${detectedEncoding}`);
-            output.push(`  BOM Detected: ${bomDetected}`);
-            output.push(`  Total Characters: ${totalChars}`);
-
-            // Character Breakdown
-            addSection('CHARACTER BREAKDOWN', [
-                `  ASCII (0-127): ${asciiCount} (${((asciiCount / totalChars) * 100).toFixed(1)}%)`,
-                `  Extended ASCII (128-255): ${extendedAsciiCount} (${((extendedAsciiCount / totalChars) * 100).toFixed(1)}%)`,
-                `  Unicode (256+): ${unicodeCount} (${((unicodeCount / totalChars) * 100).toFixed(1)}%)`,
-                `  Control Characters: ${controlCharCount}`,
-                `  Whitespace: ${whitespaceCount}`,
-            ]);
-
-            // Unicode Ranges
-            const detectedRanges = Object.entries(ranges)
-                .filter(([, count]) => count > 0)
-                .map(([range, count]) => `  ${range}: ${count}`);
-            if (detectedRanges.length > 0) {
-                addSection('UNICODE RANGES DETECTED', detectedRanges);
-            }
-
-            output.push('');
-
-            return output.join('\n');
+            return reportResult('Unicode character analysis', {
+                'Code points': ascii + latin1 + other,
+                'UTF-16 code units': text.length,
+                'Bytes as UTF-8': new TextEncoder().encode(text).length,
+                ASCII: ascii,
+                'Latin-1 range U+0080–U+00FF': latin1,
+                'Above U+00FF': other,
+                'Control code points': controls,
+                'Whitespace code points': whitespace,
+                'Extended pictographs': pictographs,
+                ...blockCounts,
+                ...(text.startsWith('\uFEFF') ? { 'Leading code point': 'U+FEFF' } : {}),
+            });
         }, { label: 'Charset Detection' }),
     },
 ];

@@ -17,15 +17,15 @@ export class NetworkingUtils {
         usableHosts: number;
         cidr: string;
     } {
-        const [ipStr, prefixStr] = cidr.split('/');
-        const prefix = parseInt(prefixStr, 10);
+        const [ipStr, prefixStr, extra] = cidr.split('/');
+        const prefix = /^\d{1,2}$/.test(prefixStr ?? '') ? Number(prefixStr) : NaN;
 
-        if (!this.isValidIPv4(ipStr) || isNaN(prefix) || prefix < 0 || prefix > 32) {
+        if (extra !== undefined || !this.isValidIPv4(ipStr) || Number.isNaN(prefix) || prefix < 0 || prefix > 32) {
             throw new Error('Invalid CIDR notation');
         }
 
         const ip = this.ipToNumber(ipStr);
-        const mask = (0xFFFFFFFF << (32 - prefix)) >>> 0;
+        const mask = prefix === 0 ? 0 : (0xFFFFFFFF << (32 - prefix)) >>> 0;
         const network = (ip & mask) >>> 0;
         const broadcast = (network | ~mask) >>> 0;
         const wildcardMask = (~mask) >>> 0;
@@ -44,6 +44,13 @@ export class NetworkingUtils {
             usableHosts,
             cidr
         };
+    }
+
+    static listCIDR(cidr: string, limit: number) {
+        const info = this.calculateCIDR(cidr);
+        const first = this.ipToNumber(info.network);
+        const count = Math.min(info.totalHosts, Math.floor(limit));
+        return { info, addresses: Array.from({ length: count }, (_, offset) => this.numberToIp(first + offset)) };
     }
 
     /**
@@ -79,21 +86,8 @@ export class NetworkingUtils {
      * Check if IP is private (RFC 1918)
      */
     static isPrivateIP(ip: string): boolean {
-        const num = this.ipToNumber(ip);
-
-        // 10.0.0.0/8
-        if ((num & 0xFF000000) === 0x0A000000) return true;
-
-        // 172.16.0.0/12
-        if ((num & 0xFFF00000) === 0xAC100000) return true;
-
-        // 192.168.0.0/16
-        if ((num & 0xFFFF0000) === 0xC0A80000) return true;
-
-        // 127.0.0.0/8 (loopback)
-        if ((num & 0xFF000000) === 0x7F000000) return true;
-
-        return false;
+        const [first, second] = ip.split('.').map(Number);
+        return first === 10 || (first === 172 && second >= 16 && second <= 31) || (first === 192 && second === 168);
     }
 
     /**
@@ -106,15 +100,17 @@ export class NetworkingUtils {
         pathname: string;
         search: string;
         hash: string;
-        params: Record<string, string>;
+        params: Record<string, string | string[]>;
     } {
         try {
-            const url = new URL(urlStr);
-            const params: Record<string, string> = {};
-
+            const url = parseHttpUrl(urlStr);
+            const grouped = new Map<string, string[]>();
             url.searchParams.forEach((value, key) => {
-                params[key] = value;
+                const values = grouped.get(key) ?? [];
+                values.push(value);
+                grouped.set(key, values);
             });
+            const params = Object.fromEntries([...grouped].map(([key, values]) => [key, values.length === 1 ? values[0] : values]));
 
             return {
                 protocol: url.protocol.replace(':', ''),
@@ -138,30 +134,25 @@ export class NetworkingUtils {
         hostname: string;
         port?: string;
         pathname?: string;
-        params?: Record<string, string>;
+        params?: Record<string, string | string[]>;
         hash?: string;
     }): string {
-        const protocol = components.protocol || 'https';
-        let url = `${protocol}://${components.hostname}`;
-
-        if (components.port) {
-            url += `:${components.port}`;
+        const protocol = (components.protocol || 'https').toLowerCase().replace(/:$/, '');
+        const host = components.hostname.trim();
+        if (!/^https?$/.test(protocol)) throw new Error('Protocol must be HTTP or HTTPS');
+        if (!host || !/^(?:\[[0-9a-f:.]+\]|[^\s:/?#@%\\]+)$/i.test(host)) throw new Error('Enter a hostname or bracketed IPv6 address');
+        const url = parseHttpUrl(`${protocol}://${host}`);
+        const port = components.port?.trim();
+        if (port) {
+            if (!/^\d{1,5}$/.test(port) || Number(port) > 65535) throw new Error('Port must be between 0 and 65535');
+            url.port = port;
         }
-
-        if (components.pathname) {
-            url += components.pathname.startsWith('/') ? components.pathname : `/${components.pathname}`;
+        if (components.pathname) url.pathname = components.pathname;
+        for (const [key, value] of Object.entries(components.params ?? {})) {
+            for (const item of Array.isArray(value) ? value : [value]) url.searchParams.append(key, item);
         }
-
-        if (components.params && Object.keys(components.params).length > 0) {
-            const searchParams = new URLSearchParams(components.params);
-            url += `?${searchParams.toString()}`;
-        }
-
-        if (components.hash) {
-            url += components.hash.startsWith('#') ? components.hash : `#${components.hash}`;
-        }
-
-        return url;
+        if (components.hash) url.hash = components.hash;
+        return url.href.replace(/\/$/, match => components.pathname || url.search || url.hash ? match : '');
     }
 
     /**
@@ -179,6 +170,11 @@ export class NetworkingUtils {
         }
 
         const [local, domain] = email.split('@');
+
+        if (local.startsWith('.') || local.endsWith('.') || local.includes('..')) {
+            return { valid: false, reason: 'Dots must separate nonempty parts of the local name' };
+        }
+        if (email.length > 254) return { valid: false, reason: 'Address exceeds 254 characters' };
 
         if (local.length > 64) {
             return { valid: false, reason: 'Local part too long (max 64 characters)' };
@@ -200,9 +196,9 @@ export class NetworkingUtils {
         }
 
         // Remove protocol if present
-        const cleanDomain = domain.replace(/^https?:\/\//, '');
+        const cleanDomain = domain.trim().replace(/^https?:\/\//i, '').replace(/\.$/, '');
 
-        const domainRegex = /^(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$/;
+        const domainRegex = /^(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$/;
 
         if (!domainRegex.test(cleanDomain)) {
             return { valid: false, reason: 'Invalid domain format' };
@@ -231,39 +227,29 @@ export class NetworkingUtils {
             device: 'Desktop'
         };
 
-        // Browser detection
-        if (ua.includes('Chrome') && !ua.includes('Edg')) {
-            result.browser = 'Chrome';
-            const match = ua.match(/Chrome\/(\d+\.\d+)/);
-            if (match) result.version = match[1];
-        } else if (ua.includes('Firefox')) {
-            result.browser = 'Firefox';
-            const match = ua.match(/Firefox\/(\d+\.\d+)/);
-            if (match) result.version = match[1];
-        } else if (ua.includes('Safari') && !ua.includes('Chrome')) {
-            result.browser = 'Safari';
-            const match = ua.match(/Version\/(\d+\.\d+)/);
-            if (match) result.version = match[1];
-        } else if (ua.includes('Edg')) {
-            result.browser = 'Edge';
-            const match = ua.match(/Edg\/(\d+\.\d+)/);
-            if (match) result.version = match[1];
+        const browsers = [
+            ['Edge', /(?:EdgA?|EdgiOS|Edge)\/([\d.]+)/],
+            ['Chrome', /(?:Chrome|CriOS)\/([\d.]+)/],
+            ['Firefox', /(?:Firefox|FxiOS)\/([\d.]+)/],
+            ['Safari', /Version\/([\d.]+).*Safari/],
+        ] as const;
+        for (const [browser, pattern] of browsers) {
+            const found = ua.match(pattern);
+            if (found) {
+                result.browser = browser;
+                result.version = found[1];
+                break;
+            }
         }
-
-        // OS detection
-        if (ua.includes('Windows')) {
-            result.os = 'Windows';
-        } else if (ua.includes('Mac OS X')) {
-            result.os = 'macOS';
-        } else if (ua.includes('Linux')) {
-            result.os = 'Linux';
-        } else if (ua.includes('Android')) {
+        if (/Android/.test(ua)) {
             result.os = 'Android';
-            result.device = 'Mobile';
-        } else if (ua.includes('iPhone') || ua.includes('iPad')) {
+            result.device = /Mobile/.test(ua) ? 'Mobile' : 'Tablet';
+        } else if (/iPhone|iPad|iPod/.test(ua)) {
             result.os = 'iOS';
-            result.device = ua.includes('iPad') ? 'Tablet' : 'Mobile';
-        }
+            result.device = /iPad/.test(ua) ? 'Tablet' : 'Mobile';
+        } else if (ua.includes('Windows')) result.os = 'Windows';
+        else if (ua.includes('Mac OS X')) result.os = 'macOS';
+        else if (ua.includes('Linux')) result.os = 'Linux';
 
         return result;
     }
@@ -324,9 +310,9 @@ export class NetworkingUtils {
             415: { message: 'Unsupported Media Type', description: 'The media format of the requested data is not supported by the server' },
             416: { message: 'Range Not Satisfiable', description: 'The range specified by the Range header cannot be fulfilled' },
             417: { message: 'Expectation Failed', description: 'The expectation indicated by the Expect header cannot be met' },
-            418: { message: "I'm a Teapot", description: 'The server refuses to brew coffee because it is a teapot (April Fools joke, RFC 2324)' },
+            418: { message: 'Unused', description: 'Historically used for the April Fools teapot response' },
             421: { message: 'Misdirected Request', description: 'The request was directed at a server that cannot produce a response' },
-            422: { message: 'Unprocessable Entity', description: 'The request was well-formed but contains semantic errors (WebDAV)' },
+            422: { message: 'Unprocessable Content', description: 'The server understands the content type and syntax but cannot process the instructions' },
             423: { message: 'Locked', description: 'The resource that is being accessed is locked (WebDAV)' },
             424: { message: 'Failed Dependency', description: 'The request failed due to failure of a previous request (WebDAV)' },
             425: { message: 'Too Early', description: 'The server is unwilling to risk processing a request that might be replayed' },
@@ -350,7 +336,7 @@ export class NetworkingUtils {
             511: { message: 'Network Authentication Required', description: 'The client needs to authenticate to gain network access' },
         };
 
-        const info = statusCodes[code] || { message: 'Unknown', description: 'This status code is not part of the HTTP standard specification' };
+        const info = statusCodes[code] || { message: 'Unknown', description: 'No entry in the built-in status reference' };
 
         let category = 'Unknown';
         if (code >= 100 && code < 200) category = 'Informational';
@@ -373,7 +359,7 @@ export class NetworkingUtils {
         const mimeTypes: Record<string, string> = {
             'html': 'text/html',
             'css': 'text/css',
-            'js': 'application/javascript',
+            'js': 'text/javascript',
             'json': 'application/json',
             'xml': 'application/xml',
             'txt': 'text/plain',
@@ -391,7 +377,7 @@ export class NetworkingUtils {
         };
 
         const cleanExt = extension.toLowerCase().replace(/^\./, '');
-        return mimeTypes[cleanExt] || 'application/octet-stream';
+        return Object.hasOwn(mimeTypes, cleanExt) ? mimeTypes[cleanExt] : 'application/octet-stream';
     }
 
     // Helper methods
@@ -408,4 +394,72 @@ export class NetworkingUtils {
             num & 255
         ].join('.');
     }
+}
+
+
+export function parseHttpUrl(source: string): URL {
+    try {
+        const value = source.trim();
+        if (!/^https?:\/\//i.test(value) || /[\u0000-\u0020\u007f]/.test(value)) throw new Error();
+        return new URL(value);
+    } catch {
+        throw new Error('Enter a valid HTTP or HTTPS URL');
+    }
+}
+
+export function parseMacAddress(input: string, allowInteger = false): string {
+    const address = input.trim().toUpperCase();
+    let hex = address;
+    if (/^(?:[0-9A-F]{2}:){5}(?:[0-9A-F]{2}:){0,2}[0-9A-F]{2}$/.test(address) ||
+        /^(?:[0-9A-F]{2}-){5}(?:[0-9A-F]{2}-){0,2}[0-9A-F]{2}$/.test(address) ||
+        /^(?:[0-9A-F]{4}\.){2,3}[0-9A-F]{4}$/.test(address)) {
+        hex = address.replace(/[:.-]/g, '');
+    } else if (address.startsWith('0X')) {
+        hex = address.slice(2);
+    } else if (allowInteger && (/^DEC:\d+$/.test(address) || (/^\d+$/.test(address) && ![12, 16].includes(address.length)))) {
+        const integer = BigInt(address.replace(/^DEC:/, ''));
+        hex = integer.toString(16).toUpperCase().padStart(integer <= 0xFFFFFFFFFFFFn ? 12 : 16, '0');
+    }
+    if (!/^(?:[0-9A-F]{12}|[0-9A-F]{16})$/.test(hex)) throw new Error('Enter a valid 48-bit or 64-bit MAC address');
+    return hex;
+}
+
+function isDnsName(input: string): boolean {
+    const name = input.replace(/\.$/, '');
+    return name.length > 0 && name.length <= 253 &&
+        name.split('.').every(label => /^[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?$/i.test(label));
+}
+
+export function dnsRecordLine(owner: string, type: string, input: string): string {
+    if (!isDnsName(owner)) throw new Error('Enter a valid DNS owner name');
+    if (!input || /[\x00-\x1f\x7f]/.test(input)) throw new Error('Enter a single-line DNS record value');
+    const parts = input.split(/\s+/);
+    const unsigned = (part: string, max: number) => /^\d+$/.test(part) && Number(part) <= max;
+    let value = input;
+    let valid: boolean;
+    switch (type) {
+        case 'A': valid = NetworkingUtils.isValidIPv4(input); break;
+        case 'AAAA':
+            valid = /^[0-9a-f:.]+$/i.test(input) && input.includes(':') && URL.canParse(`http://[${input}]`);
+            break;
+        case 'CNAME':
+        case 'NS':
+        case 'PTR': valid = isDnsName(input); break;
+        case 'MX': valid = parts.length === 2 && unsigned(parts[0], 65535) && (isDnsName(parts[1]) || parts[1] === '.'); break;
+        case 'SRV': valid = parts.length === 4 && parts.slice(0, 3).every(part => unsigned(part, 65535)) && (isDnsName(parts[3]) || parts[3] === '.'); break;
+        case 'SOA': valid = parts.length === 7 && parts.slice(0, 2).every(isDnsName) && parts.slice(2).every(part => unsigned(part, 4294967295)); break;
+        case 'TXT':
+            value = /^"(?:[^"\\]|\\.)*"$/.test(input) ? input : `"${input.replace(/[\\"]/g, '\\$&')}"`;
+            valid = new TextEncoder().encode(value.slice(1, -1)).length <= 255;
+            break;
+        default: valid = false;
+    }
+    if (!valid) throw new Error(`Invalid value for a ${type} record`);
+    const targetIndex = ['CNAME', 'NS', 'PTR'].includes(type) ? 0 : type === 'MX' ? 1 : type === 'SRV' ? 3 : -1;
+    if (targetIndex >= 0 || type === 'SOA') {
+        const indices = type === 'SOA' ? [0, 1] : [targetIndex];
+        for (const index of indices) if (!parts[index].endsWith('.')) parts[index] += '.';
+        value = parts.join(' ');
+    }
+    return `${owner.replace(/\.$/, '')}.	IN	${type}	${value}`;
 }

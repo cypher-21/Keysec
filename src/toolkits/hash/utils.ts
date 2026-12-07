@@ -78,7 +78,7 @@ export class HashFunctions {
     return await import('hash-wasm');
   }
 
-  static async md4(input: string): Promise<string> {
+  static async md4(input: string | Uint8Array): Promise<string> {
     const { md4 } = await this.hw();
     return await md4(input);
   }
@@ -105,6 +105,7 @@ export class HashFunctions {
 
   // BLAKE3 - fast, secure, modern hash
   static async blake3(input: string, outputBits: number = 256): Promise<string> {
+    if (!Number.isInteger(outputBits) || outputBits % 8 || outputBits < 32 || outputBits > 512) throw new Error('Choose a multiple of 8 bits between 32 and 512');
     const { blake3 } = await this.hw();
     return await blake3(input, outputBits);
   }
@@ -117,6 +118,7 @@ export class HashFunctions {
 
   // xxHash - extremely fast non-cryptographic hash
   static async xxhash32(input: string, seed: number = 0): Promise<string> {
+    if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error('Seed must be an unsigned 32-bit integer');
     const { xxhash32 } = await this.hw();
     return await xxhash32(input, seed);
   }

@@ -1,118 +1,72 @@
+import { DOMParser, XMLSerializer, type Element as XmlElement } from '@xmldom/xmldom';
+import { decodeJwtDetailed, isJsonObject, signJwtHmac, utf8Encode } from '@/toolkits/jwt/utils';
 export class ParseUtils {
-  static formatJson(input: string, indent: number = 2): string {
-    const obj = JSON.parse(input);
-    return JSON.stringify(obj, null, indent);
+  static formatJson(input: string, indent = 2): string {
+    // Validate the grammar, then change whitespace without rebuilding numbers, keys or escapes.
+    JSON.parse(input);
+    const tokens = input.match(/"(?:\\[\s\S]|[^"\\])*"|[{}\[\],:]|[^\s{}\[\],:"]+/g)!;
+    if (!indent) return tokens.join('');
+    const parts: string[] = [];
+    let depth = 0;
+    let length = 0;
+    for (let index = 0; index < tokens.length; index++) {
+      const token = tokens[index];
+      const previous = tokens[index - 1];
+      const closes = token === '}' || token === ']';
+      if (closes) depth--;
+      const opensBefore = previous === '[' || previous === '{';
+      const newline = previous === ',' || (closes ? !opensBefore : opensBefore);
+      const spaces = newline ? depth * indent : 0;
+      length += token.length + (newline ? spaces + 1 : previous === ':' ? 1 : 0);
+      if (length > 32 * 1024 * 1024) throw new Error('Formatted JSON exceeds the 32 MiB limit');
+      if (newline) parts.push('\n', ' '.repeat(spaces));
+      else if (previous === ':') parts.push(' ');
+      parts.push(token);
+      if (token === '{' || token === '[') depth++;
+    }
+    return parts.join('');
   }
 
   static minifyJson(input: string): string {
-    const obj = JSON.parse(input);
-    return JSON.stringify(obj);
+    return this.formatJson(input, 0);
+  }
+
+  static parseXmlDocument(input: string) {
+    return new DOMParser({ onError: (_level, message) => { throw new Error(message); } })
+      .parseFromString(input, 'application/xml');
   }
 
   static formatXml(input: string): string {
-    // Basic pretty-print using DOMParser and XMLSerializer if available
-    if (typeof DOMParser !== 'undefined' && typeof XMLSerializer !== 'undefined') {
-      try {
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(input, 'application/xml');
-        const serializer = new XMLSerializer();
-        const xmlStr = serializer.serializeToString(doc);
-        // Simple indentation by inserting newlines between tags
-        const formatted = xmlStr
-          .replace(/>(\s*)</g, '>$1\n<')
-          .split('\n')
-          .map((line) => line.trim())
-          .filter(Boolean);
-        let indent = 0;
-        const result: string[] = [];
-        for (const line of formatted) {
-          if (line.match(/^<\//)) indent = Math.max(indent - 1, 0);
-          result.push('  '.repeat(indent) + line);
-          if (line.match(/^<[^!?/][^>]*[^/]>/)) indent++;
+    const document = this.parseXmlDocument(input);
+    let size = input.length;
+    const whitespace = (depth: number) => {
+      size += 1 + depth * 2;
+      if (size > 32 * 1024 * 1024) throw new Error('Formatted XML exceeds the 32 MiB limit');
+      return document.createTextNode('\n' + '  '.repeat(depth));
+    };
+    const indent = (element: XmlElement, depth: number) => {
+      if (element.getAttribute('xml:space') === 'preserve') return;
+      const children = Array.from(element.childNodes);
+      if (!children.some(node => node.nodeType === 1) || children.some(node =>
+        node.nodeType === 4 || (node.nodeType === 3 && /[^ \t\r\n]/.test(node.nodeValue ?? '')))) return;
+      for (const node of children) {
+        if (node.nodeType === 3) {
+          element.removeChild(node);
+          continue;
         }
-        return result.join('\n');
-      } catch {
-        // Fallback to basic formatting if browser XML processing fails
-        return this.basicXmlFormat(input);
+        element.insertBefore(whitespace(depth + 1), node);
+        if (node.nodeType === 1) indent(node as XmlElement, depth + 1);
       }
-    }
-    // Fallback for Node.js environment or when DOMParser is not available
-    return this.basicXmlFormat(input);
-  }
-
-  private static basicXmlFormat(input: string): string {
-    // Simple XML formatting for environments without full XML parsing support
-    try {
-      // Remove whitespace between tags
-      const formatted = input.replace(/>(\s*)</g, '>\n<');
-
-      // Add indentation
-      const lines = formatted.split('\n');
-      let indent = 0;
-      const result: string[] = [];
-
-      for (const line of lines) {
-        const trimmedLine = line.trim();
-        if (!trimmedLine) continue;
-
-        // Decrease indent for closing tags
-        if (trimmedLine.startsWith('</')) {
-          indent = Math.max(indent - 1, 0);
-        }
-
-        // Add indented line
-        result.push('  '.repeat(indent) + trimmedLine);
-
-        // Increase indent for opening tags (not self-closing)
-        if (trimmedLine.startsWith('<') &&
-          !trimmedLine.startsWith('</') &&
-          !trimmedLine.endsWith('/>') &&
-          !trimmedLine.startsWith('<?') &&
-          !trimmedLine.startsWith('<!')) {
-          indent++;
-        }
-      }
-
-      return result.join('\n');
-    } catch {
-      // If all else fails, return the original XML
-      return input;
-    }
+      element.appendChild(whitespace(depth));
+    };
+    if (!document.documentElement) throw new Error('Missing XML root element');
+    indent(document.documentElement, 0);
+    return new XMLSerializer().serializeToString(document);
   }
 
   static jwtDecode(token: string): { header: Record<string, unknown>; payload: Record<string, unknown>; signature: string } {
-    // Remove whitespace/newlines from the entire token first
-    const cleanToken = token.replace(/\s+/g, '');
-    const parts = cleanToken.split('.');
-
-    // Allow forgiving split if user pasted with spaces/newlines but kept structure
-    if (parts.length !== 3) throw new Error('Invalid JWT: expected 3 parts (header.payload.signature)');
-
-    const [h, p, s] = parts;
-
-    const decodeB64Url = (b64url: string) => {
-      // Robust base64url decoding
-      const input = b64url.replace(/-/g, '+').replace(/_/g, '/');
-      const pad = input.length % 4;
-      const padded = pad ? input + '='.repeat(4 - pad) : input;
-
-      try {
-        const bin = atob(padded);
-        const bytes = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        return new TextDecoder().decode(bytes);
-      } catch (e) {
-        throw new Error(`Failed to decode Base64 string: ${(e as Error).message}`);
-      }
-    };
-
-    try {
-      const header = JSON.parse(decodeB64Url(h));
-      const payload = JSON.parse(decodeB64Url(p));
-      return { header, payload, signature: s };
-    } catch (e) {
-      throw new Error(`Invalid JWT structure: ${(e as Error).message}`);
-    }
+    const { header, payload, signature } = decodeJwtDetailed(token);
+    return { header, payload, signature };
   }
 
   static regexTest(input: string, pattern: string, flags: string = ''): { matches: string[]; groups: unknown[] } {
@@ -141,42 +95,20 @@ export class ParseUtils {
     return { matches, groups };
   }
 
-  // Encode to base64url (no padding)
-  private static toBase64Url(bytes: Uint8Array): string {
-    let binary = '';
-    for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-    const b64 = btoa(binary);
-    return b64.replace(/=+$/g, '').replace(/\+/g, '-').replace(/\//g, '_');
-  }
-
-  private static utf8Encode(str: string): Uint8Array {
-    return new TextEncoder().encode(str);
-  }
-
   // Minimal JWT HS256 encoder (header + payload as JSON -> token)
-  static async jwtEncodeHS256(payloadJson: string, secret: string, header: Record<string, unknown> = { alg: 'HS256', typ: 'JWT' }): Promise<string> {
-    // parse payload JSON
+  static async jwtEncodeHS256(
+    payloadJson: string,
+    secret: string | Uint8Array,
+    header: Record<string, unknown> = { alg: 'HS256', typ: 'JWT' }
+  ): Promise<string> {
     const payload = JSON.parse(payloadJson);
-    const headerStr = JSON.stringify(header);
-    const payloadStr = JSON.stringify(payload);
-
-    const headerB64 = this.toBase64Url(this.utf8Encode(headerStr));
-    const payloadB64 = this.toBase64Url(this.utf8Encode(payloadStr));
-    const signingInput = `${headerB64}.${payloadB64}`;
-
-    // HMAC-SHA-256 using Web Crypto API
-    const keyData = this.utf8Encode(secret);
-    const cryptoKey = await crypto.subtle.importKey(
-      'raw',
-      keyData.buffer as ArrayBuffer,
-      { name: 'HMAC', hash: { name: 'SHA-256' } },
-      false,
-      ['sign']
-    );
-    const sig = new Uint8Array(
-      await crypto.subtle.sign('HMAC', cryptoKey, this.utf8Encode(signingInput).buffer as ArrayBuffer)
-    );
-    const sigB64 = this.toBase64Url(sig);
-    return `${signingInput}.${sigB64}`;
+    if (!isJsonObject(header)) {
+      throw new Error('JWT header must be a JSON object');
+    }
+    if (!isJsonObject(payload)) {
+      throw new Error('JWT payload must be a JSON object');
+    }
+    const secretBytes = typeof secret === 'string' ? utf8Encode(secret) : secret;
+    return signJwtHmac(header, payload, secretBytes, 'HS256');
   }
 }

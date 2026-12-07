@@ -5,18 +5,18 @@ import Link from 'next/link';
 import { Home, Moon, Sun, HelpCircle, Clock, Star, BookOpen, ChevronDown } from 'lucide-react';
 import { useTheme } from '@/components/theme-provider';
 import { HelpDialog } from '@/components/help-dialog';
-import { Tool } from '@/types';
+import type { ToolSummary } from '@/core/discovery';
 import { cn } from '@/lib/utils';
 
-interface TopNavbarProps {
+interface TopNavbarProps<T extends ToolSummary> {
     onHome?: () => void;
     showHome?: boolean;
-    recentTools: Tool[];
-    favoriteTools: Tool[];
-    onToolSelect: (tool: Tool) => void;
+    recentTools: T[];
+    favoriteTools: T[];
+    onToolSelect: (tool: T) => void;
 }
 
-export function TopNavbar({ onHome, showHome = false, recentTools, favoriteTools, onToolSelect }: TopNavbarProps) {
+export function TopNavbar<T extends ToolSummary>({ onHome, showHome = false, recentTools, favoriteTools, onToolSelect }: TopNavbarProps<T>) {
     const { theme, setTheme, mounted } = useTheme();
     const [recentOpen, setRecentOpen] = useState(false);
     const [favoritesOpen, setFavoritesOpen] = useState(false);

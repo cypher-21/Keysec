@@ -26,7 +26,7 @@ Keyora-main/
 │   ├── toolkits.md                   # 288-tool catalog across 20 registered categories (+1 placeholder)
 │   ├── security.md                   # Threat model, CSP headers, crypto audit
 │   ├── recipes.md                    # Recipe Engine & pipeline compatibility
-│   └── roadmap.md                    # Health audit, CyberChef comparison, feature roadmap
+│   └── roadmap.md                    # Health audit and feature roadmap
 │
 ├── src/
 │   ├── app/                          # Next.js App Router routes & layouts
@@ -149,4 +149,4 @@ For complete technical specifications:
 - [docs/toolkits.md](docs/toolkits.md) — Exhaustive inventory of all 288 tools and 20 categories
 - [docs/security.md](docs/security.md) — Zero-knowledge threat model, CSP headers, and cryptographic audit
 - [docs/recipes.md](docs/recipes.md) — Recipe builder pipeline engine and compatibility contract
-- [docs/roadmap.md](docs/roadmap.md) — Codebase health audit, CyberChef gap analysis, and future roadmap
+- [docs/roadmap.md](docs/roadmap.md) — Codebase health audit and future roadmap

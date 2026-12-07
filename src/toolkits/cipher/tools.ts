@@ -1,21 +1,43 @@
+import { artifactResult } from '@/core/presentation';
 /**
  * Cipher Toolkit - Tool definitions
  * Classical ciphers (Caesar, ROT13, Atbash, Vigenère, etc.) and Modern ciphers (AES, DES, RC4)
  */
 
 import { Tool } from '@/core/types';
-import { S, N, wrapTool, delimiterOptions } from '@/core/helpers';
+import { S, N, wrapTool, delimiterOptions, parseDelimiter } from '@/core/helpers';
 import { ClassicalCiphers } from './utils';
 import { ModernCiphers } from './modern-ciphers';
 
-/** Local hex decode helper to maintain toolkit self-containment */
-function hexDecode(hex: string, delimiter: string = ' '): string {
-    if (!hex) return '';
-    const cleanHex = delimiter === 'none' ? hex : hex.split(delimiter).join('');
-    const bytes = cleanHex.match(/.{1,2}/g) || [];
-    return bytes.map(byte => String.fromCharCode(parseInt(byte, 16))).join('');
+function strictHex(input: string, delimiter = ''): string {
+    const separator = parseDelimiter(delimiter);
+    const compact = (separator ? input.split(separator).join('') : input)
+        .replace(/(?:0x|\\x)/gi, '').replace(/\s/g, '');
+    if (!/^(?:[a-f0-9]{2})+$/i.test(compact)) throw new Error('Expected complete hexadecimal bytes');
+    return compact;
 }
 
+function keyBytes(value: string, format: string, delimiter: string): Uint8Array {
+    if (format === 'text') return new TextEncoder().encode(value);
+    if (format === 'base64') return Uint8Array.from(atob(value), char => char.charCodeAt(0));
+    if (format === 'hex') return Uint8Array.from(strictHex(value, delimiter).match(/../g)!, byte => Number.parseInt(byte, 16));
+    const tokens = format === 'binary' ? value.trim().split(/\s+/) : value.trim().split(delimiter && delimiter !== ' ' ? delimiter : /[,\s]+/);
+    return Uint8Array.from(tokens, token => {
+        const clean = token.trim();
+        if (format === 'binary' ? !/^[01]{8}$/.test(clean) : !/^\d{1,3}$/.test(clean) || Number(clean) > 255) {
+            throw new Error('Expected a byte for each key value');
+        }
+        return Number.parseInt(clean, format === 'binary' ? 2 : 10);
+    });
+}
+
+function parseHillMatrix(value: string): number[][] {
+    return value.trim().split(/\r?\n/).filter(line => line.trim()).map(line =>
+        line.trim().split(/[\s,]+/).map(token => {
+            if (!/^[+-]?\d+$/.test(token) || !Number.isSafeInteger(Number(token))) throw new Error('Matrix entries must be integers');
+            return Number(token);
+        }));
+}
 
 export const cipherTools: Tool[] = [
     // Classical Ciphers
@@ -204,10 +226,13 @@ export const cipherTools: Tool[] = [
         execution: 'worker',
         id: 'xor-cipher',
         name: 'XOR Cipher',
-        description: 'Encrypt/decrypt using XOR stream cipher with multiple key formats',
+        description: 'Apply repeating-key XOR to local data. Encode text to hex or decode hex to UTF-8.',
         category: 'cipher',
         keywords: ['xor', 'stream', 'cipher', 'key', 'hex', 'binary', 'base64'],
         inputs: [
+            { name: 'direction', type: 'select', label: 'Operation', defaultValue: 'encode', options: [
+                { label: 'Text to hex', value: 'encode' }, { label: 'Hex to UTF-8', value: 'decode' },
+            ] },
             { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to encrypt/decrypt...', required: true, validation: { maxLength: 50000 } },
             { sensitive: true, name: 'key', type: 'text', label: 'Key', placeholder: 'Enter XOR key...', required: true, validation: { maxLength: 256 } },
             {
@@ -226,36 +251,16 @@ export const cipherTools: Tool[] = [
             { name: 'keyDelimiter', type: 'select', label: 'Key Delimiter (hex/decimal)', defaultValue: ' ', options: delimiterOptions },
         ],
         execute: async (inputs) => wrapTool(() => {
-            let key = S(inputs.key);
-            const format = S(inputs.keyFormat);
-            const delimiter = S(inputs.keyDelimiter, ' ');
-
-            switch (format) {
-                case 'hex':
-                    key = hexDecode(key, delimiter);
-                    break;
-                case 'decimal': {
-                    // Parse comma or delimiter-separated decimal bytes
-                    const delim = delimiter === 'none' ? ',' : delimiter;
-                    const bytes = key.split(delim === ',' ? /[,\s]+/ : delim).map(s => parseInt(s.trim(), 10));
-                    if (bytes.some(isNaN)) throw new Error('Invalid decimal byte values');
-                    key = String.fromCharCode(...bytes);
-                    break;
-                }
-                case 'binary': {
-                    // Parse space-separated binary bytes (8-bit each)
-                    const binBytes = key.split(/\s+/).filter(s => s.length > 0).map(s => parseInt(s, 2));
-                    if (binBytes.some(isNaN)) throw new Error('Invalid binary byte values');
-                    key = String.fromCharCode(...binBytes);
-                    break;
-                }
-                case 'base64':
-                    key = atob(key);
-                    break;
-                // 'text' is default - use key as-is
-            }
-
-            return ClassicalCiphers.xorCipher(S(inputs.text), key);
+            const key = keyBytes(S(inputs.key), S(inputs.keyFormat, 'text'), parseDelimiter(S(inputs.keyDelimiter, ' ')));
+            if (!key.length) throw new Error('Enter a key');
+            const decode = inputs.direction === 'decode';
+            const input = S(inputs.text);
+            const bytes = decode
+                ? Uint8Array.from(strictHex(input).match(/../g)!, byte => Number.parseInt(byte, 16))
+                : new TextEncoder().encode(input);
+            const output = bytes.map((byte, index) => byte ^ key[index % key.length]);
+            return decode ? new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(output)
+                : Array.from(output, byte => byte.toString(16).padStart(2, '0')).join('');
         }, { label: 'XOR Cipher' }),
     },
     {
@@ -277,7 +282,7 @@ export const cipherTools: Tool[] = [
         execution: 'worker',
         id: 'playfair-decrypt',
         name: 'Playfair Decrypt',
-        description: 'Decrypt using Playfair cipher',
+        description: 'Decrypt Playfair letter pairs, including any filler letters present in the plaintext.',
         category: 'cipher',
         keywords: ['playfair', 'decrypt', 'digraph', 'matrix'],
         inputs: [
@@ -291,6 +296,7 @@ export const cipherTools: Tool[] = [
         primaryInput: 'text', inputKind: 'text',
         execution: 'worker',
         id: 'aes-encrypt',
+        manualByDefault: true,
         name: 'AES Encrypt',
         description: 'Encrypt using AES (Advanced Encryption Standard)',
         category: 'cipher',
@@ -306,7 +312,7 @@ export const cipherTools: Tool[] = [
             { name: 'keyFormat', type: 'select', label: 'Key Format', defaultValue: 'utf8', options: [{ label: 'Text', value: 'utf8' }, { label: 'Hex', value: 'hex' }] },
             { name: 'iv', type: 'text', label: 'IV (leave empty for auto)', placeholder: 'Initialization vector (hex)...' },
             { name: 'ivFormat', type: 'select', label: 'IV Format', defaultValue: 'hex', options: [{ label: 'Hex', value: 'hex' }, { label: 'UTF-8', value: 'utf8' }] },
-            { name: 'outputFormat', type: 'select', label: 'Output Format', defaultValue: 'hex', options: [{ label: 'Hex', value: 'hex' }, { label: 'Base64', value: 'base64' }, { label: 'Raw', value: 'raw' }] },
+            { name: 'outputFormat', type: 'select', label: 'Output Format', defaultValue: 'hex', options: [{ label: 'Hex', value: 'hex' }, { label: 'Base64', value: 'base64' }, { label: 'Base64 (legacy)', value: 'raw' }] },
             { name: 'padding', type: 'select', label: 'Padding', defaultValue: 'Pkcs7', options: [
                 { label: 'PKCS#7', value: 'Pkcs7' }, { label: 'No Padding', value: 'NoPadding' }, { label: 'Zero Padding', value: 'ZeroPadding' },
             ] },
@@ -361,6 +367,7 @@ export const cipherTools: Tool[] = [
         primaryInput: 'text', inputKind: 'text',
         execution: 'worker',
         id: 'des-encrypt',
+        manualByDefault: true,
         name: 'DES Encrypt',
         description: 'Encrypt using DES (Data Encryption Standard)',
         category: 'cipher',
@@ -411,22 +418,22 @@ export const cipherTools: Tool[] = [
         primaryInput: 'text', inputKind: 'text',
         execution: 'worker',
         id: 'rc4-encrypt',
+        manualByDefault: true,
         name: 'RC4 Encrypt',
-        description: 'Encrypt using RC4 stream cipher',
+        description: 'RC4 encryption for legacy compatibility. Avoid for new data.',
         category: 'cipher',
         keywords: ['rc4', 'encrypt', 'stream', 'cipher'],
         inputs: [
             { name: 'text', type: 'textarea', label: 'Plain Text', placeholder: 'Enter text to encrypt...', required: true, validation: { maxLength: 50000 } },
             { sensitive: true, name: 'key', type: 'text', label: 'Key', placeholder: 'Enter encryption key...', required: true, validation: { maxLength: 256 } },
-            { name: 'keyFormat', type: 'select', label: 'Key Format', defaultValue: 'utf8', options: [{ label: 'Text', value: 'utf8' }, { label: 'Hex', value: 'hex' }] },
+            { name: 'keyFormat', type: 'select', label: 'Key Format', defaultValue: 'utf8', options: [{ label: 'Legacy passphrase', value: 'utf8' }, { label: 'Raw hex key', value: 'hex' }, { label: 'Raw UTF-8 key', value: 'raw-utf8' }] },
             { name: 'keyDelimiter', type: 'select', label: 'Key Delimiter (if hex)', defaultValue: ' ', options: delimiterOptions },
         ],
         execute: async (inputs) => wrapTool(() => {
-            let key = S(inputs.key);
-            if (S(inputs.keyFormat) === 'hex') {
-                key = hexDecode(key, S(inputs.keyDelimiter, ' '));
-            }
-            return ModernCiphers.rc4Encrypt(S(inputs.text), key);
+            const raw = S(inputs.keyFormat, 'utf8');
+            const format = raw === 'hex' ? 'hex' : raw === 'raw-utf8' ? 'raw-utf8' : 'passphrase';
+            const key = format === 'hex' ? strictHex(S(inputs.key), S(inputs.keyDelimiter, ' ')) : S(inputs.key);
+            return ModernCiphers.rc4Encrypt(S(inputs.text), key, format);
         }, { label: 'RC4 Encrypt' }),
     },
     {
@@ -434,21 +441,20 @@ export const cipherTools: Tool[] = [
         execution: 'worker',
         id: 'rc4-decrypt',
         name: 'RC4 Decrypt',
-        description: 'Decrypt using RC4 stream cipher',
+        description: 'Decode legacy RC4 ciphertext from Base64.',
         category: 'cipher',
         keywords: ['rc4', 'decrypt', 'stream', 'cipher'],
         inputs: [
             { name: 'text', type: 'textarea', label: 'Cipher Text', placeholder: 'Enter text to decrypt...', required: true, validation: { maxLength: 100000 } },
             { sensitive: true, name: 'key', type: 'text', label: 'Key', placeholder: 'Enter decryption key...', required: true, validation: { maxLength: 256 } },
-            { name: 'keyFormat', type: 'select', label: 'Key Format', defaultValue: 'utf8', options: [{ label: 'Text', value: 'utf8' }, { label: 'Hex', value: 'hex' }] },
+            { name: 'keyFormat', type: 'select', label: 'Key Format', defaultValue: 'utf8', options: [{ label: 'Legacy passphrase', value: 'utf8' }, { label: 'Raw hex key', value: 'hex' }, { label: 'Raw UTF-8 key', value: 'raw-utf8' }] },
             { name: 'keyDelimiter', type: 'select', label: 'Key Delimiter (if hex)', defaultValue: ' ', options: delimiterOptions },
         ],
         execute: async (inputs) => wrapTool(() => {
-            let key = S(inputs.key);
-            if (S(inputs.keyFormat) === 'hex') {
-                key = hexDecode(key, S(inputs.keyDelimiter, ' '));
-            }
-            return ModernCiphers.rc4Decrypt(S(inputs.text), key);
+            const raw = S(inputs.keyFormat, 'utf8');
+            const format = raw === 'hex' ? 'hex' : raw === 'raw-utf8' ? 'raw-utf8' : 'passphrase';
+            const key = format === 'hex' ? strictHex(S(inputs.key), S(inputs.keyDelimiter, ' ')) : S(inputs.key);
+            return ModernCiphers.rc4Decrypt(S(inputs.text), key, format);
         }, { label: 'RC4 Decrypt' }),
     },
     // ==================== CTF / CRYPTO ANALYSIS ====================
@@ -553,9 +559,6 @@ export const cipherTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => {
             const text = S(inputs.text).toUpperCase();
 
-            // English letter frequencies (approximate)
-
-
             // Count letters
             const counts: Record<string, number> = {};
             let totalLetters = 0;
@@ -568,7 +571,7 @@ export const cipherTools: Tool[] = [
             }
 
             if (totalLetters === 0) {
-                return 'No letters found in input';
+                throw new Error('Input must contain at least one letter');
             }
 
             // Calculate frequencies and sort
@@ -581,14 +584,13 @@ export const cipherTools: Tool[] = [
                 .sort((a, b) => b.freq - a.freq);
 
             const outputLines: string[] = [];
-            outputLines.push(`Total: ${totalLetters}`);
             outputLines.push('Letter,Count,Freq%');
 
             for (const f of freqs) {
                 outputLines.push(`${f.char},${f.count},${f.freq.toFixed(1)}`);
             }
 
-            return outputLines.join('\n');
+            return artifactResult(outputLines.join('\n'), 'Letter frequencies', { 'Letters counted': totalLetters });
         }, { label: 'Frequency Analysis' }),
     },
     {
@@ -596,9 +598,9 @@ export const cipherTools: Tool[] = [
         execution: 'worker',
         id: 'vigenere-analyzer',
         name: 'Vigenère Key Length Analyzer',
-        description: 'Find probable key length using Kasiski examination and Index of Coincidence',
+        description: 'Compare candidate lengths using the index of coincidence',
         category: 'cipher',
-        keywords: ['vigenere', 'kasiski', 'key', 'length', 'ic', 'coincidence', 'ctf'],
+        keywords: ['vigenere', 'key', 'length', 'ic', 'coincidence', 'ctf'],
         inputs: [
             { name: 'text', type: 'textarea', label: 'Ciphertext', placeholder: 'Enter Vigenère ciphertext...', required: true, validation: { maxLength: 50000 } },
             { name: 'maxKeyLen', type: 'number', label: 'Max Key Length to Test', defaultValue: 20, min: 2, max: 50, validation: { min: 2, max: 50, type: 'number' } },
@@ -634,7 +636,7 @@ export const cipherTools: Tool[] = [
                     }
 
                     const n = subtext.length;
-                    const ic = sum / (n * (n - 1) / 26);
+                    const ic = (sum * 26) / (n * (n - 1));
                     icValues.push(ic);
                 }
 
@@ -656,19 +658,22 @@ export const cipherTools: Tool[] = [
                 results.push({ keyLen, ic });
             }
 
-            // Sort by IC (higher is better, closer to ~1.73 for English)
+            // Rank by distance from the expected scaled index for English text.
             results.sort((a, b) => Math.abs(1.73 - a.ic) - Math.abs(1.73 - b.ic));
 
             const outputLines: string[] = [];
-            outputLines.push('Length,IC,Confidence%');
+            outputLines.push('Length,IC,MatchScore');
 
             for (let i = 0; i < Math.min(10, results.length); i++) {
                 const r = results[i];
-                const confidence = Math.max(0, Math.min(100, 100 - Math.abs(1.73 - r.ic) * 50));
-                outputLines.push(`${r.keyLen},${r.ic.toFixed(3)},${confidence.toFixed(0)}`);
+                const matchScore = Math.max(0, 100 - Math.abs(1.73 - r.ic) * 50);
+                outputLines.push(`${r.keyLen},${r.ic.toFixed(3)},${matchScore.toFixed(0)}`);
             }
 
-            return outputLines.join('\n');
+            return artifactResult(outputLines.join('\n'), 'Candidate key lengths', {
+                'Letters counted': text.length,
+                'Match score': 'A score from 0 to 100 based on proximity to the expected index for English.',
+            });
         }, { label: 'Vigenère Analyzer' }),
     },
     // ==================== POLYBIUS SQUARE CIPHER ====================
@@ -713,33 +718,8 @@ export const cipherTools: Tool[] = [
             { name: 'text', type: 'textarea', label: 'Plain Text', placeholder: 'Enter text to encrypt (A-Z only)...', required: true, validation: { maxLength: 50000 } },
             { name: 'matrix', type: 'textarea', label: 'Key Matrix', placeholder: 'Enter matrix rows separated by newlines.\nExample 2x2:\n3 2\n5 7\n\nExample 3x3:\n6 24 1\n13 16 10\n20 17 15', required: true },
         ],
-        execute: async (inputs) => wrapTool(() => {
-            const text = S(inputs.text);
-            const matrixStr = S(inputs.matrix);
-
-            // Parse matrix from string
-            const parseMatrix = (str: string): number[][] => {
-                const lines = str.trim().split('\n').filter(l => l.trim());
-                return lines.map(line =>
-                    line.trim().split(/[\s,]+/).map(n => parseInt(n, 10))
-                );
-            };
-
-            const matrix = parseMatrix(matrixStr);
-
-            // Validate matrix
-            if (matrix.length === 0) {
-                throw new Error('Matrix cannot be empty');
-            }
-            if (!matrix.every(row => row.length === matrix.length)) {
-                throw new Error('Matrix must be square (e.g., 2x2 or 3x3)');
-            }
-            if (matrix.some(row => row.some(n => isNaN(n)))) {
-                throw new Error('Matrix must contain only numbers');
-            }
-
-            return ClassicalCiphers.hillEncrypt(text, matrix);
-        }, { label: 'Hill Cipher Encrypt' }),
+        execute: async (inputs) => wrapTool(() =>
+            ClassicalCiphers.hillEncrypt(S(inputs.text), parseHillMatrix(S(inputs.matrix)))),
     },
     {
         primaryInput: 'text', inputKind: 'text',
@@ -753,33 +733,8 @@ export const cipherTools: Tool[] = [
             { name: 'text', type: 'textarea', label: 'Cipher Text', placeholder: 'Enter text to decrypt (A-Z only)...', required: true, validation: { maxLength: 50000 } },
             { name: 'matrix', type: 'textarea', label: 'Key Matrix', placeholder: 'Enter the SAME matrix used for encryption.\nExample 2x2:\n3 2\n5 7', required: true },
         ],
-        execute: async (inputs) => wrapTool(() => {
-            const text = S(inputs.text);
-            const matrixStr = S(inputs.matrix);
-
-            // Parse matrix from string
-            const parseMatrix = (str: string): number[][] => {
-                const lines = str.trim().split('\n').filter(l => l.trim());
-                return lines.map(line =>
-                    line.trim().split(/[\s,]+/).map(n => parseInt(n, 10))
-                );
-            };
-
-            const matrix = parseMatrix(matrixStr);
-
-            // Validate matrix
-            if (matrix.length === 0) {
-                throw new Error('Matrix cannot be empty');
-            }
-            if (!matrix.every(row => row.length === matrix.length)) {
-                throw new Error('Matrix must be square (e.g., 2x2 or 3x3)');
-            }
-            if (matrix.some(row => row.some(n => isNaN(n)))) {
-                throw new Error('Matrix must contain only numbers');
-            }
-
-            return ClassicalCiphers.hillDecrypt(text, matrix);
-        }, { label: 'Hill Cipher Decrypt' }),
+        execute: async (inputs) => wrapTool(() =>
+            ClassicalCiphers.hillDecrypt(S(inputs.text), parseHillMatrix(S(inputs.matrix)))),
     },
     // ==================== A1Z26 CIPHER ====================
     {
@@ -790,7 +745,7 @@ export const cipherTools: Tool[] = [
         description: 'Encode text using A1Z26 cipher (A=1, B=2, ..., Z=26)',
         category: 'cipher',
         keywords: ['a1z26', 'a1', 'z26', 'encode', 'alphabet', 'number', 'cipher', 'letter', 'position'],
-        example: 'Type HELLO to get 8 5 12 12 15',
+        example: 'HELLO gives 8 5 12 12 15 with spaces or 0805121215 with no delimiter.',
         inputs: [
             { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to encode (e.g., HELLO)...', required: true, validation: { maxLength: 50000 } },
             { name: 'delimiter', type: 'select', label: 'Delimiter', defaultValue: ' ', options: delimiterOptions },
@@ -805,7 +760,7 @@ export const cipherTools: Tool[] = [
         description: 'Decode A1Z26 cipher (1=A, 2=B, ..., 26=Z) back to text',
         category: 'cipher',
         keywords: ['a1z26', 'a1', 'z26', 'decode', 'alphabet', 'number', 'cipher', 'letter', 'position'],
-        example: 'Paste 8 5 12 12 15 to get HELLO',
+        example: 'Paste 8 5 12 12 15 with spaces or 0805121215 with no delimiter.',
         inputs: [
             { name: 'text', type: 'textarea', label: 'A1Z26 Encoded', placeholder: 'Enter numbers (e.g., 8 5 12 12 15)...', required: true, validation: { maxLength: 100000 } },
             { name: 'delimiter', type: 'select', label: 'Delimiter', defaultValue: ' ', options: delimiterOptions },

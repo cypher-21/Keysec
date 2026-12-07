@@ -1,0 +1,182 @@
+{
+  "md5": {
+    "inputs": {
+      "text": "éo🙂"
+    },
+    "output": "a2a3f8ce4cfa062105ff18a703755f4d"
+  },
+  "sha1": {
+    "inputs": {
+      "text": "éo🙂"
+    },
+    "output": "fd547daa8bc36202ad82103a31b0a67ae8fc3f16"
+  },
+  "sha256": {
+    "inputs": {
+      "text": "éo🙂"
+    },
+    "output": "954bad4565f736321434154449114b73173ca29047ac520a0b3d1cf7dc9454ac"
+  },
+  "sha512": {
+    "inputs": {
+      "text": "éo🙂"
+    },
+    "output": "4fd22b09abf812496ac2a14d6c48a086bf1180c9448405bd9370fc26851345f11abdddf931b2bbae328b784cc187e8fb33c8f40c87efe5b74f066bb449342759"
+  },
+  "sha224": {
+    "inputs": {
+      "text": "éo🙂"
+    },
+    "output": "5e9ba679f021dc4ff9267336e8b8f301b4abe99ea96275484e132237"
+  },
+  "sha384": {
+    "inputs": {
+      "text": "éo🙂"
+    },
+    "output": "916f65b983a56cd2b9804ef525e8a1def45221066d8b0b108b6ab658099662b8d3a7d2663d67273b9d1df3363bfa1af8"
+  },
+  "sha3": {
+    "inputs": {
+      "text": "éo🙂"
+    },
+    "output": "84cdad2a3d21d89114d05549fd6899ea21874dc3b85cd7a52566434ff777206eccd625ce76d1f41f21fda8fe7030b169426520e0552734a53dec924f76aeb066"
+  },
+  "sha3-256": {
+    "inputs": {
+      "text": "éo🙂"
+    },
+    "output": "f863da38e02e6e6e4eff017547e7d1f035b4139ffd962f1abd2f5c21b4b82ea2"
+  },
+  "ripemd160": {
+    "inputs": {
+      "text": "éo🙂"
+    },
+    "output": "95b69386344bc1cef04d76458dc9ea87517675f8"
+  },
+  "sm3": {
+    "inputs": {
+      "text": "éo🙂"
+    },
+    "output": "05ba4b63ab667b060fb4b1b5cafc7dc206f7eb83191c5aba2a4a4b07c32df7af"
+  },
+  "blake2b": {
+    "inputs": {
+      "text": "éo🙂"
+    },
+    "output": "eb2ab5e762d3ca7a36d6602bd77ae9866394ab982e6cbd506a1e63b54db94e815e64865f4ca49f5f23f436a4cf3e17e86a88c448cd00bd4e3a9357ee00ffda03"
+  },
+  "blake2s": {
+    "inputs": {
+      "text": "éo🙂"
+    },
+    "output": "92166eefe243ba7dbcaec90451d86a955fd45d205a2f7d576f1d725e1689bc50"
+  },
+  "shake128": {
+    "inputs": {
+      "text": "Ω",
+      "bits": 88
+    },
+    "output": "03cc7d6852f4c5a8f3e799"
+  },
+  "shake256": {
+    "inputs": {
+      "text": "Ω",
+      "bits": 136
+    },
+    "output": "7f18c94edc2fd3eb62676a9f0000260fc7"
+  },
+  "hmac-sha256": {
+    "inputs": {
+      "text": "Hi Ω",
+      "key": "fixture🔑"
+    },
+    "output": "06d2aa28fa78733c2f5b2591d471728c62d600a766822dd6e718582ecf400a2e"
+  },
+  "hmac-md5": {
+    "inputs": {
+      "text": "Hi Ω",
+      "key": "fixture🔑"
+    },
+    "output": "dba5277688479ef41a8a1e10ee6f5f35"
+  },
+  "crc32": {
+    "inputs": {
+      "text": "Ω🙂"
+    },
+    "output": "340b19b5"
+  },
+  "ntlm-hash": {
+    "inputs": {
+      "text": "é🙂"
+    },
+    "output": "C7E8C7D70FB0F0C4E521124F89332A31"
+  },
+  "md4": {
+    "inputs": {
+      "text": "abc"
+    },
+    "output": "a448017aaf21d8525fc10ae87aa6729d"
+  },
+  "whirlpool": {
+    "inputs": {
+      "text": "abc"
+    },
+    "output": "4e2448a4c6f486bb16b6562c73b4020bf3043e3a731bce721ae1b303d97e6d4c7181eebdb6c57e277d0e34957114cbd6c797fc9d95d8b582d225292076d4eef5"
+  },
+  "keccak-256": {
+    "inputs": {
+      "text": "abc"
+    },
+    "output": "4e03657aea45a94fc7d47ba826c8d667c0d1e6e33a64a036ec44f58fa12d6c45"
+  },
+  "blake3": {
+    "inputs": {
+      "text": "abc",
+      "bits": 296
+    },
+    "output": "6437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d851fb250ae73"
+  },
+  "adler32": {
+    "inputs": {
+      "text": "abc"
+    },
+    "output": "024d0127"
+  },
+  "crc16": {
+    "inputs": {
+      "text": "123456789"
+    },
+    "output": "29b1"
+  },
+  "xxhash32": {
+    "inputs": {
+      "text": "abc"
+    },
+    "output": "32d153ff"
+  },
+  "xxhash64": {
+    "inputs": {
+      "text": "abc"
+    },
+    "output": "44bc2cf5ad770999"
+  },
+  "xxhash128": {
+    "inputs": {
+      "text": "abc"
+    },
+    "output": "06b05ab6733a618578af5f94892f3950"
+  },
+  "hash-verify": {
+    "inputs": {
+      "text": "abc",
+      "hash": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    },
+    "output": "VALID"
+  },
+  "hash-identifier": {
+    "inputs": {
+      "text": "900150983cd24fb0d6963f7d28e17f72"
+    },
+    "output": "Possible hash formats\n\nMD5: 128-bit (16 bytes)\nMD4: 128-bit (legacy)\nNTLM: Windows NT hash\nNote: These are format clues. A hash string alone does not confirm the algorithm."
+  }
+}

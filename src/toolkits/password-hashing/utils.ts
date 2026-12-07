@@ -4,6 +4,7 @@
  */
 
 import bcrypt from 'bcryptjs';
+import { scryptAsync } from '@noble/hashes/scrypt.js';
 
 export class PasswordHash {
   /**
@@ -90,8 +91,8 @@ export class PasswordHash {
   static async scrypt(password: string, salt: string, N = 16384, r = 8, p = 1, keyLength = 32): Promise<string> {
     if (!Number.isSafeInteger(N) || N < 2 || (N & (N - 1)) !== 0 || N > 131072) throw new Error('scrypt N must be a power of two between 2 and 131072');
     if (![r, p, keyLength].every(Number.isSafeInteger) || r < 1 || r > 16 || p < 1 || p > 4 || keyLength < 16 || keyLength > 128 || 128 * N * r > 128 * 1024 * 1024) throw new Error('scrypt parameters exceed the 128 MiB memory limit');
-    const { scrypt } = await import('hash-wasm');
-    return scrypt({ password, salt, costFactor: N, blockSize: r, parallelism: p, hashLength: keyLength, outputType: 'hex' });
+    const key = await scryptAsync(password, salt, { N, r, p, dkLen: keyLength });
+    return Array.from(key, byte => byte.toString(16).padStart(2, '0')).join('');
   }
 
   static async argon2(password: string, salt: string, iterations = 3, memory = 4096, parallelism = 1, keyLength = 32, variant: 'argon2i' | 'argon2d' | 'argon2id' = 'argon2id'): Promise<string> {

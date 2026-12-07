@@ -3,8 +3,8 @@
 /**
  * ResizableSplit — A lightweight, reusable resizable split panel.
  *
- * On desktop (≥ md): renders two children side by side with a draggable divider.
- * On mobile (< md): stacks children vertically (no divider).
+ * When the workspace is wide enough: renders two children side by side with a draggable divider.
+ * In a narrow workspace: stacks children vertically (no divider).
  *
  * Usage:
  *   <ResizableSplit defaultPercent={50} minPercent={25} maxPercent={75}>
@@ -68,6 +68,7 @@ export function ResizableSplit({
     window.addEventListener('mousemove', handleMouseMove);
     window.addEventListener('mouseup', handleMouseUp);
     return () => {
+      handleMouseUp();
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseup', handleMouseUp);
     };
@@ -78,12 +79,27 @@ export function ResizableSplit({
   return (
     <div ref={containerRef} className={`resizable-split-root ${className}`}>
       {/* First panel */}
-      <div className="resizable-split-panel resizable-split-first" style={{ flex: `0 0 ${splitPercent}%` }}>
+      <div className="resizable-split-panel resizable-split-first" style={{ flex: `0 0 clamp(18rem, ${splitPercent}%, calc(100% - 18.5rem))` }}>
         {first}
       </div>
 
       {/* Draggable divider — hidden on mobile */}
-      <div className="resizable-divider" onMouseDown={handleMouseDown}>
+      <div
+        className="resizable-divider"
+        role="separator"
+        aria-label="Resize input and output"
+        aria-orientation="vertical"
+        aria-valuemin={minPercent}
+        aria-valuemax={maxPercent}
+        aria-valuenow={Math.round(splitPercent)}
+        tabIndex={0}
+        onMouseDown={handleMouseDown}
+        onKeyDown={event => {
+          if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+          event.preventDefault();
+          setSplitPercent(current => Math.min(maxPercent, Math.max(minPercent, current + (event.key === 'ArrowLeft' ? -5 : 5))));
+        }}
+      >
         <div className="resizable-divider-handle" />
       </div>
 

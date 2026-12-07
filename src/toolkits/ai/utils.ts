@@ -1,3 +1,7 @@
+import { decode, encode } from '@toon-format/toon';
+import { parseDecimal } from '@/core/decimal';
+import { NetworkingUtils } from '@/toolkits/networking/utils';
+
 /**
  * AI Toolkit - Utility functions
  * Token counting, model pricing, TOON format, prompt cleaning, log analysis, and YARA rules
@@ -345,131 +349,62 @@ export function estimateCost(tokens: number, modelId: string): {
 
 // ==================== TOON FORMAT ====================
 
-/**
- * Convert JSON to TOON (Token-Oriented Object Notation) format
- * Reduces token usage by 30-60% for LLM prompts
- */
+const numberLimit = 'Number exceeds the lossless numeric range of this TOON codec. Represent it as a string.';
+
+function checkNumericLiteral(literal: string) {
+    const value = Number(literal);
+    if (!Number.isFinite(value) || (Number.isInteger(value) && !Number.isSafeInteger(value)) ||
+        !parseDecimal(literal).eq(String(value))) throw new Error(numberLimit);
+}
+
 export function jsonToTOON(jsonStr: string): string {
-    try {
-        const obj = JSON.parse(jsonStr);
-        return objectToTOON(obj);
-    } catch (error) {
-        throw new Error(`Invalid JSON: ${(error as Error).message}`);
+    const data: unknown = JSON.parse(jsonStr);
+    // Compare numeric lexemes before encoding so JSON.parse cannot quietly round them.
+    const tokens = /"(?:\\[\s\S]|[^"\\])*"|-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi;
+    for (const token of jsonStr.matchAll(tokens)) {
+        const literal = token[0];
+        if (literal.startsWith('"')) continue;
+        checkNumericLiteral(literal);
     }
+    return encode(data) || '# Empty object';
 }
 
-function objectToTOON(obj: unknown, indent: string = ''): string {
-    if (Array.isArray(obj)) {
-        return arrayToTOON(obj, indent);
-    } else if (obj && typeof obj === 'object') {
-        const entries = Object.entries(obj);
-        let result = '';
-        for (const [key, value] of entries) {
-            if (Array.isArray(value) && value.length > 0 && typeof value[0] === 'object') {
-                // Array of objects - use table format
-                result += `${indent}${key}[${value.length}]\n`;
-                result += objectToTOON(value, indent);
-            } else {
-                result += `${indent}${key}:${valueToTOON(value)}\n`;
-            }
-        }
-        return result;
-    }
-    return String(obj);
-}
-
-function arrayToTOON(arr: unknown[], indent: string = ''): string {
-    if (arr.length === 0) return '';
-
-    if (arr.every(item => item && typeof item === 'object' && !Array.isArray(item))) {
-        const firstObj = arr[0] as Record<string, unknown>;
-        const keys = Object.keys(firstObj);
-        let result = `${indent}{${keys.join(',')}}:\n`;
-        for (const item of arr) {
-            const obj = item as Record<string, unknown>;
-            const values = keys.map(k => valueToTOON(obj[k]));
-            result += `${indent}${values.join(',')}\n`;
-        }
-        return result;
-    }
-
-    return arr.map(item => `${indent}- ${valueToTOON(item)}`).join('\n') + '\n';
-}
-
-function valueToTOON(val: unknown): string {
-    if (val === null) return 'null';
-    if (val === undefined) return '';
-    if (typeof val === 'string') {
-        if (val.includes(',') || val.includes('\n')) {
-            return `"${val.replace(/"/g, '\\"')}"`;
-        }
-        return val;
-    }
-    return String(val);
-}
-
-/**
- * Convert TOON format back to JSON
- */
-export function toonToJSON(toonStr: string): string {
-    const lines = toonStr.split('\n').filter(l => l.trim().length > 0);
-    const result: Record<string, unknown> = {};
-
-    let i = 0;
-    while (i < lines.length) {
-        const line = lines[i].trim();
-
-        // Check for table header: key[N] followed by {field1,field2}:
-        const tableMatch = line.match(/^(\w+)\[\d+\]$/);
-        if (tableMatch && i + 1 < lines.length) {
-            const name = tableMatch[1];
-            i++;
-            const headerLine = lines[i].trim();
-            const headerMatch = headerLine.match(/^\{([^}]+)\}:$/);
-            if (!headerMatch) { i++; continue; }
-
-            const fields = headerMatch[1].split(',').map(f => f.trim());
-            const arr: Record<string, unknown>[] = [];
-            i++;
-
-            while (i < lines.length && !lines[i].includes(':') && lines[i].includes(',')) {
-                const dataLine = lines[i].trim();
-                i++;
-                const values = dataLine.split(',').map(v => parseTOONValue(v.trim()));
-                const obj: Record<string, unknown> = {};
-                fields.forEach((field, idx) => {
-                    obj[field] = values[idx];
-                });
-                arr.push(obj);
-            }
-
-            result[name] = arr;
+function normalizeLegacyTables(source: string): string {
+    const lines = source.split(/\r?\n/);
+    const result: string[] = [];
+    for (let i = 0; i < lines.length; i++) {
+        const table = /^([a-zA-Z0-9_]+)\[(\d+)\]$/.exec(lines[i].trim());
+        const fields = lines[i + 1]?.trim();
+        if (!table || !fields || !/^\{[^}]+\}:$/.test(fields)) {
+            result.push(lines[i]);
             continue;
         }
-
-        // Check for key: value pair
-        const kvMatch = line.match(/^(\w+):(.*)$/);
-        if (kvMatch) {
-            const [, key, value] = kvMatch;
-            result[key] = parseTOONValue(value.trim());
-            i++;
-            continue;
-        }
-
+        const count = Number(table[2]);
+        if (count > lines.length - i - 2) throw new Error('Legacy TOON table is missing rows');
+        result.push(`${table[1]}[${count}]${fields}`);
         i++;
+        for (let row = 0; row < count; row++) result.push('  ' + lines[++i].trim());
     }
-
-    return JSON.stringify(result, null, 2);
+    return result.join('\n');
 }
 
-function parseTOONValue(value: string): unknown {
-    if (value === 'null') return null;
-    if (value === 'undefined') return undefined;
-    if (value === 'true') return true;
-    if (value === 'false') return false;
-    if (/^-?\d+$/.test(value)) return parseInt(value, 10);
-    if (/^-?\d+\.\d+$/.test(value)) return parseFloat(value);
-    return value.replace(/^"(.*)"$/, '$1').replace(/\\,/g, ',');
+export function toonToJSON(toonStr: string): string {
+    const normalized = normalizeLegacyTables(toonStr);
+    const data = decode(normalized, { strict: true });
+    const tokenPattern = /"(?:\\[\s\S]|[^"\\])*"|[^",:|\t\r\n]+/g;
+    for (const line of normalized.split(/\r?\n/)) {
+        if (line.trimStart().startsWith('#')) continue;
+        for (const [token] of line.matchAll(tokenPattern)) {
+            const literal = token.trim().replace(/^-\s+/, '');
+            if (/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(literal)) checkNumericLiteral(literal);
+        }
+    }
+    return JSON.stringify(data, (_key, value: unknown) => {
+        if (typeof value === 'number' && (!Number.isFinite(value) || (Number.isInteger(value) && !Number.isSafeInteger(value)))) {
+            throw new Error(numberLimit);
+        }
+        return value;
+    }, 2);
 }
 
 // ==================== PROMPT CLEANING ====================
@@ -480,59 +415,54 @@ export function cleanPrompt(text: string, options: {
 } = {}): string {
     const { preserveCodeBlocks = true, maxLineLength = 0 } = options;
 
-    let cleaned = text.replace(/\r\n/g, '\n');
-    cleaned = cleaned.split('\n').map(line => line.trimEnd()).join('\n');
-
-    if (preserveCodeBlocks) {
-        const parts: string[] = [];
-        const codeBlockRegex = /```[\s\S]*?```/g;
-        let lastIndex = 0;
-        let match;
-
-        while ((match = codeBlockRegex.exec(cleaned)) !== null) {
-            const textBefore = cleaned.slice(lastIndex, match.index);
-            parts.push(cleanTextSection(textBefore));
-            parts.push(match[0]);
-            lastIndex = codeBlockRegex.lastIndex;
+    const lines = text.match(/[^\r\n]+(?:\r\n|\n|\r)?|\r\n|\n|\r/g) ?? [];
+    const output: { text: string; protected: boolean }[] = [];
+    let fence = '';
+    let blanks = 0;
+    for (const line of lines) {
+        const content = line.replace(/[\r\n]+$/, '');
+        const ending = line.slice(content.length);
+        const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(content);
+        if (preserveCodeBlocks && fence) {
+            output.push({ text: line, protected: true });
+            if (marker && marker[1][0] === fence[0] && marker[1].length >= fence.length && !marker[2].trim()) fence = '';
+        } else if (preserveCodeBlocks && marker) {
+            fence = marker[1];
+            output.push({ text: line, protected: true });
+            blanks = 0;
+        } else if (preserveCodeBlocks && (/^(?: {4,}|\t)/.test(content) || /`/.test(content))) {
+            // Keep indented code and lines containing inline code intact.
+            output.push({ text: line, protected: true });
+            blanks = 0;
+        } else if (!content.trim()) {
+            if (output.length && blanks++ === 0) output.push({ text: ending, protected: false });
+        } else {
+            const indent = content.match(/^[ \t]*/)?.[0] ?? '';
+            let cleaned = indent + content.slice(indent.length).trimEnd().replace(/ {2,}/g, ' ');
+            if (maxLineLength > 0) cleaned = wrapPromptLine(cleaned, maxLineLength);
+            output.push({ text: cleaned + ending, protected: false });
+            blanks = 0;
         }
-
-        parts.push(cleanTextSection(cleaned.slice(lastIndex)));
-        cleaned = parts.join('');
-    } else {
-        cleaned = cleanTextSection(cleaned);
     }
-
-    cleaned = cleaned.replace(/\n{3,}/g, '\n\n').trim();
-
-    if (maxLineLength > 0) {
-        cleaned = wrapLines(cleaned, maxLineLength);
-    }
-
-    return cleaned;
+    while (output.length && !output.at(-1)!.protected && !output.at(-1)!.text.trim()) output.pop();
+    const last = output.at(-1);
+    if (last && !last.protected) last.text = last.text.replace(/[\r\n]+$/, '');
+    return output.map(line => line.text).join('');
 }
 
-function cleanTextSection(text: string): string {
-    return text.replace(/ {2,}/g, ' ');
-}
-
-function wrapLines(text: string, maxLength: number): string {
-    return text.split('\n').map(line => {
-        if (line.length <= maxLength) return line;
-        const words = line.split(' ');
-        const wrapped: string[] = [];
-        let current = '';
-
-        for (const word of words) {
-            if ((current + ' ' + word).length <= maxLength) {
-                current += (current ? ' ' : '') + word;
-            } else {
-                if (current) wrapped.push(current);
-                current = word;
-            }
+function wrapPromptLine(line: string, maxLength: number): string {
+    const parts: string[] = [];
+    let current = '';
+    for (const word of line.split(' ')) {
+        if (current && current.length + word.length + 1 > maxLength) {
+            parts.push(current);
+            current = word;
+        } else {
+            current += (current ? ' ' : '') + word;
         }
-        if (current) wrapped.push(current);
-        return wrapped.join('\n');
-    }).join('\n');
+    }
+    if (current) parts.push(current);
+    return parts.join('\n');
 }
 
 // ==================== LOG ANALYSIS ====================
@@ -541,12 +471,15 @@ export interface LogPattern {
     name: string;
     regex: RegExp;
     description: string;
+    capture?: number;
+    validate?: (value: string) => boolean;
 }
 
 export const LOG_PATTERNS: Record<string, LogPattern> = {
     ipv4: {
         name: 'IPv4 Address',
-        regex: /\b(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\b/g,
+        regex: /(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?!\d|\.\d)/g,
+        validate: value => NetworkingUtils.isValidIPv4(value),
         description: 'IPv4 addresses',
     },
     timestamp: {
@@ -556,8 +489,9 @@ export const LOG_PATTERNS: Record<string, LogPattern> = {
     },
     httpStatus: {
         name: 'HTTP Status Code',
-        regex: /\b[1-5]\d{2}\b/g,
-        description: 'HTTP status codes (100-599)',
+        regex: /(?:\bHTTP\/\d(?:\.\d)?["']?\s+|["']?\b(?:http[_-]?)?status(?:[_-]?code)?["']?\s*[:=]\s*["']?)([1-5]\d{2})(?!\d)/gi,
+        capture: 1,
+        description: 'HTTP status codes identified by a protocol version or status field',
     },
     url: {
         name: 'URL',
@@ -566,7 +500,8 @@ export const LOG_PATTERNS: Record<string, LogPattern> = {
     },
     email: {
         name: 'Email',
-        regex: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/g,
+        regex: /[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?/gi,
+        validate: value => value.slice(value.lastIndexOf('@') + 1).includes('.') && NetworkingUtils.validateEmail(value).valid,
         description: 'Email addresses',
     },
     errorKeyword: {
@@ -581,7 +516,8 @@ export function analyzeLog(
     patterns: LogPattern[] | string = 'all'
 ): {
     pattern: string;
-    matches: Array<{ match: string; line: number; context: string }>;
+    matches: Array<{ match: string; line: number }>;
+    omittedMatches: number;
     count: number;
 }[] {
     const selectedPatterns = patterns === 'all'
@@ -590,31 +526,20 @@ export function analyzeLog(
             ? patterns
             : [LOG_PATTERNS[patterns]].filter(Boolean);
 
-    const lines = logText.split('\n');
-    const results = selectedPatterns.map(pattern => {
-        const matches: Array<{ match: string; line: number; context: string }> = [];
-
-        lines.forEach((line, lineIndex) => {
-            const regex = new RegExp(pattern.regex.source, pattern.regex.flags);
-            let match;
-
-            while ((match = regex.exec(line)) !== null) {
-                matches.push({
-                    match: match[0],
-                    line: lineIndex + 1,
-                    context: line,
-                });
+    const lines = logText.split(/\r\n|\n|\r/);
+    return selectedPatterns.map(pattern => {
+        const matches: Array<{ match: string; line: number }> = [];
+        let count = 0;
+        for (const [index, line] of lines.entries()) {
+            for (const entry of line.matchAll(pattern.regex)) {
+                const value = entry[pattern.capture ?? 0];
+                if (!value || (pattern.validate && !pattern.validate(value))) continue;
+                count++;
+                if (matches.length < 1000) matches.push({ match: value, line: index + 1 });
             }
-        });
-
-        return {
-            pattern: pattern.name,
-            matches,
-            count: matches.length,
-        };
-    });
-
-    return results.filter(r => r.count > 0);
+        }
+        return { pattern: pattern.name, count, matches, omittedMatches: count - matches.length };
+    }).filter(result => result.count > 0);
 }
 
 // ==================== YARA RULES ====================
@@ -638,9 +563,11 @@ export function generateYARARule(options: YARARuleOptions): string {
         condition = 'any of them',
     } = options;
 
-    if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(ruleName)) {
-        throw new Error('Invalid rule name. Must start with letter/underscore and contain only alphanumeric/underscore characters.');
+    const reserved = new Set('all and any ascii at base64 base64wide condition contains defined endswith entrypoint false filesize for fullword global icontains iendswith iequals import in include int16 int16be int32 int32be int8 int8be istartswith matches meta nocase none not of or private rule startswith strings them true uint16 uint16be uint32 uint32be uint8 uint8be wide xor'.split(' '));
+    if (!/^[a-zA-Z_][a-zA-Z0-9_]{0,127}$/.test(ruleName) || reserved.has(ruleName)) {
+        throw new Error('Enter a non-reserved YARA identifier of up to 128 characters');
     }
+    if (!condition.trim() || /[\r\n\x00]/.test(condition)) throw new Error('Enter a single-line YARA condition');
 
     let rule = `rule ${ruleName} {\n`;
     rule += '    meta:\n';
@@ -648,7 +575,6 @@ export function generateYARARule(options: YARARuleOptions): string {
         rule += `        description = "${escapeString(description)}"\n`;
     }
     rule += `        author = "${escapeString(author)}"\n`;
-    rule += `        date = "${new Date().toISOString().split('T')[0]}"\n`;
 
     if (stringPatterns.length > 0 || hexPatterns.length > 0) {
         rule += '\n    strings:\n';
@@ -656,8 +582,12 @@ export function generateYARARule(options: YARARuleOptions): string {
             rule += `        $str${idx + 1} = "${escapeString(pattern)}"\n`;
         });
         hexPatterns.forEach((pattern, idx) => {
-            const cleanHex = pattern.replace(/[^0-9a-fA-F?]/g, '');
-            rule += `        $hex${idx + 1} = { ${cleanHex.match(/.{1,2}/g)?.join(' ') || cleanHex} }\n`;
+            const value = pattern.trim().replace(/^\{(.*)\}$/, '$1').trim();
+            const tokens = /\s/.test(value) ? value.split(/\s+/) : value.match(/.{1,2}/g) ?? [];
+            if (!tokens.length || tokens.some(token => !/^[0-9a-f?]{2}$/i.test(token))) {
+                throw new Error(`Hex pattern ${idx + 1} must contain whole hex bytes or nibble wildcards`);
+            }
+            rule += `        $hex${idx + 1} = { ${tokens.join(' ').toUpperCase()} }\n`;
         });
     }
 
@@ -674,5 +604,6 @@ function escapeString(str: string): string {
         .replace(/"/g, '\\"')
         .replace(/\n/g, '\\n')
         .replace(/\r/g, '\\r')
-        .replace(/\t/g, '\\t');
+        .replace(/\t/g, '\\t')
+        .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, char => '\\x' + char.charCodeAt(0).toString(16).padStart(2, '0'));
 }

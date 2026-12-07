@@ -6,6 +6,7 @@
  * Migrated from lib/tools-developer.ts
  */
 
+import { artifactResult, reportResult } from '@/core/presentation';
 import { Tool } from '@/core/types';
 import { S, N, wrapTool } from '@/core/helpers';
 import {
@@ -43,7 +44,7 @@ export const developerTools: Tool[] = [
         id: 'code-minifier',
         outputFormat: 'code',
         name: 'HTML/CSS/JS Minifier',
-        description: 'Minify code to reduce file size (lightweight, regex-based)',
+        description: 'Minify JavaScript and CSS, or remove HTML comments without rewriting content',
         category: 'developer',
         keywords: ['minify', 'compress', 'javascript', 'css', 'html', 'reduce', 'size'],
         inputs: [
@@ -68,41 +69,20 @@ export const developerTools: Tool[] = [
             },
         ],
         execute: async (inputs) => {
-            return wrapTool(() => {
+            return wrapTool(async () => {
                 const code = S(inputs.code);
+                if (!code.trim()) throw new Error('Enter code to minify');
                 const language = S(inputs.language, 'javascript');
-
-                let minified = '';
-                switch (language) {
-                    case 'javascript':
-                        minified = minifyJavaScript(code);
-                        break;
-                    case 'css':
-                        minified = minifyCSS(code);
-                        break;
-                    case 'html':
-                        minified = minifyHTML(code);
-                        break;
-                    default:
-                        throw new Error(`Unsupported language: ${language}`);
-                }
-
+                const minifiers = { javascript: minifyJavaScript, css: minifyCSS, html: minifyHTML };
+                if (!Object.hasOwn(minifiers, language)) throw new Error('Unsupported language');
+                const minified = await minifiers[language as keyof typeof minifiers](code);
                 const originalSize = new Blob([code]).size;
                 const minifiedSize = new Blob([minified]).size;
-                const reduction = ((originalSize - minifiedSize) / originalSize * 100).toFixed(1);
-
-                return `Minified Code:
-
-${minified}
-
- Size Statistics:
-
-• Original:  ${originalSize.toLocaleString()} bytes
-• Minified:  ${minifiedSize.toLocaleString()} bytes
-• Reduction: ${reduction}%
-
- Note: This is a lightweight minifier for quick results.
-   For production use, consider Terser (JS) or CleanCSS (CSS).`;
+                return artifactResult(minified, 'Minification', {
+                    'Original bytes': originalSize,
+                    'Result bytes': minifiedSize,
+                    'Size reduction': `${((1 - minifiedSize / originalSize) * 100).toFixed(1)}%`,
+                });
             }, {
                 timeoutMs: 5000,
                 label: 'Minify Code',
@@ -285,26 +265,12 @@ ${minified}
 
                 const result = validateJSONSchema(data, schema);
 
-                if (result.valid) {
-                    return `  VALID JSON
-
-The JSON data conforms to the provided schema.`;
-                } else {
-                    let output = `   INVALID JSON
-
-The JSON data does NOT conform to the schema.
-
-Validation Errors:
-`;
-
-                    for (const error of result.errors || []) {
-                        output += `\n• Path: ${error.path}\n`;
-                        output += `  Message: ${error.message}\n`;
-                        output += `  Keyword: ${error.keyword}\n`;
-                    }
-
-                    return output;
-                }
+                return reportResult('JSON Schema validation', {
+                    Result: result.valid ? 'Valid' : 'Invalid',
+                    ...Object.fromEntries((result.errors ?? []).map((error, index) => [
+                        `Error ${index + 1}`, `${error.path}: ${error.message} (${error.keyword})`,
+                    ])),
+                });
             }, {
                 timeoutMs: 5000,
                 label: 'Validate JSON',
@@ -349,41 +315,20 @@ Validation Errors:
                 const flags = S(inputs.flags);
                 const testString = S(inputs.testString);
 
+                const regex = new RegExp(pattern, flags);
                 const explanation = explainRegex(pattern, flags);
-
-                let output = explanation;
-
-                if (testString) {
-                    output += '\n\n';
-                    output += 'Test Results:\n';
-                    output += '\n';
-
-                    try {
-                        const regex = new RegExp(pattern, flags);
-                        const matches = testString.matchAll(regex);
-                        const matchArray = Array.from(matches);
-
-                        if (matchArray.length > 0) {
-                            output += `Found ${matchArray.length} match(es):\n\n`;
-                            for (let i = 0; i < Math.min(matchArray.length, 10); i++) {
-                                const match = matchArray[i];
-                                output += `Match ${i + 1}: "${match[0]}"\n`;
-                                if (match.length > 1) {
-                                    output += `  Groups: ${match.slice(1).join(', ')}\n`;
-                                }
-                            }
-                            if (matchArray.length > 10) {
-                                output += `\n... and ${matchArray.length - 10} more matches`;
-                            }
-                        } else {
-                            output += 'No matches found.';
-                        }
-                    } catch (error) {
-                        output += `Error testing regex: ${(error as Error).message}`;
+                if (!testString) return explanation;
+                const matches = regex.global ? testString.matchAll(regex) : [regex.exec(testString)].filter(match => match !== null);
+                const examples: string[] = [];
+                let count = 0;
+                for (const match of matches) {
+                    count++;
+                    if (count <= 10) {
+                        const groups = match.length > 1 ? ` (groups: ${JSON.stringify(match.slice(1))})` : '';
+                        examples.push(`Match ${count}: ${JSON.stringify(match[0])}${groups}`);
                     }
                 }
-
-                return output;
+                return [explanation.trimEnd(), `Matches: ${count}`, ...examples].join('\n');
             }, {
                 timeoutMs: 5000,
                 label: 'Explain Regex',
@@ -395,6 +340,7 @@ Validation Errors:
     {
         execution: 'worker',
         id: 'ulid-generator',
+        manualByDefault: true,
         name: 'ULID Generator',
         description: 'Generate ULIDs (Universally Unique Lexicographically Sortable IDs)',
         category: 'generators',
@@ -419,31 +365,14 @@ Validation Errors:
         ],
         execute: async (inputs) => {
             return wrapTool(() => {
-                // STRICT: Enforce count limits (1-100) to prevent crashes
-                const rawCount = N(inputs.count, 1);
-                const count = Math.max(1, Math.min(100, rawCount));
-                const showTimestamp = Boolean(inputs.showTimestamp);
-
+                const count = N(inputs.count, 1);
+                if (!Number.isInteger(count) || count < 1 || count > 100) throw new Error('Enter a whole count from 1 to 100');
                 const ulids = generateULIDs(count);
-
-                let output = `Generated ${count} ULID${count > 1 ? 's' : ''}:
-
-${ulids.join('\n')}`;
-
-                if (showTimestamp && count > 0) {
-                    const timestamp = extractULIDTimestamp(ulids[0]);
-                    output += `\n\nTimestamp (first ULID):
-• Unix Timestamp: ${timestamp.timestamp}
-• Date/Time:      ${timestamp.date}`;
-                }
-
-                if (count > 1) {
-                    output += `\n\n✓ ULIDs are lexicographically sortable (already in order)
-✓ First 10 characters encode timestamp (millisecond precision)
-✓ Last 16 characters are cryptographically random`;
-                }
-
-                return output;
+                const timestamp = extractULIDTimestamp(ulids[0]);
+                return artifactResult(ulids.join('\n'), 'Generated ULIDs', {
+                    Count: count,
+                    ...(inputs.showTimestamp !== false ? { 'First ULID timestamp': timestamp.date, 'Unix milliseconds': timestamp.timestamp } : {}),
+                });
             }, {
                 timeoutMs: 3000,
                 label: 'Generate ULID',
@@ -463,18 +392,18 @@ ${ulids.join('\n')}`;
         execute: async (inputs) => {
             return wrapTool(() => {
                 const ini = S(inputs.ini);
-                const result: Record<string, Record<string, string>> = {};
+                const result: Record<string, Record<string, string>> = Object.create(null);
                 let currentSection = '';
                 for (const line of ini.split('\n')) {
                     const trimmed = line.trim();
                     if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
                         currentSection = trimmed.slice(1, -1);
-                        result[currentSection] = {};
+                        result[currentSection] ??= Object.create(null);
                     } else if (trimmed && !trimmed.startsWith('#') && !trimmed.startsWith(';')) {
                         const [key, ...value] = trimmed.split('=');
                         if (key) {
                             const section = currentSection || '__root__';
-                            if (!result[section]) result[section] = {};
+                            result[section] ??= Object.create(null);
                             result[section][key.trim()] = value.join('=').trim();
                         }
                     }
@@ -492,17 +421,17 @@ ${ulids.join('\n')}`;
         description: 'Parse .env file to JSON',
         category: 'developer',
         keywords: ['env', 'parse', 'json', 'environment', 'dotenv'],
-        inputs: [{ name: 'env', type: 'textarea', label: '.env File', placeholder: 'KEY=value\nAPI_KEY=secret', required: true, validation: { maxLength: 50000 } }],
+        inputs: [{ sensitive: true, name: 'env', type: 'textarea', label: '.env File', placeholder: 'KEY=value\nAPI_KEY=secret', required: true, validation: { maxLength: 50000 } }],
         execute: async (inputs) => {
             return wrapTool(() => {
                 const env = S(inputs.env);
-                const result: Record<string, string> = {};
+                const result: Record<string, string> = Object.create(null);
                 for (const line of env.split('\n')) {
                     const trimmed = line.trim();
                     if (trimmed && !trimmed.startsWith('#')) {
                         const eqIndex = trimmed.indexOf('=');
                         if (eqIndex > 0) {
-                            const key = trimmed.slice(0, eqIndex).trim();
+                            const key = trimmed.slice(0, eqIndex).trim().replace(/^export\s+/, '');
                             let value = trimmed.slice(eqIndex + 1).trim();
                             if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
                                 value = value.slice(1, -1);
@@ -519,6 +448,7 @@ ${ulids.join('\n')}`;
     {
         execution: 'worker',
         id: 'user-agent-randomizer',
+        manualByDefault: true,
         name: 'User-Agent Randomizer',
         description: 'Generate random or browser-specific User-Agent strings',
         category: 'developer',
@@ -603,14 +533,15 @@ ${ulids.join('\n')}`;
                 date = new Date();
                 timestamp = date.getTime();
                 usedUnit = 'milliseconds';
-            } else if (mode === 'toDate' || (mode === 'auto' && /^\d+$/.test(input))) {
+            } else if (mode === 'toDate' || (mode === 'auto' && /^[+-]?\d+$/.test(input))) {
                 // Parse timestamp
-                let ts = parseInt(input, 10);
+                if (!/^[+-]?\d+$/.test(input)) throw new Error('Enter a whole Unix timestamp');
+                let ts = Number(input);
 
                 // Auto-detect unit
                 if (unit === 'auto') {
                     // If > 10 digits, assume milliseconds
-                    usedUnit = input.length > 10 ? 'milliseconds' : 'seconds';
+                    usedUnit = input.replace(/^[+-]/, '').length > 10 ? 'milliseconds' : 'seconds';
                 } else {
                     usedUnit = unit;
                 }
@@ -634,27 +565,15 @@ ${ulids.join('\n')}`;
             const timestampSec = Math.floor(timestamp / 1000);
             const timestampMs = timestamp;
 
-            const output = `
-
-Date/Time:
-• Local:     ${date.toLocaleString()}
-• UTC:       ${date.toUTCString()}
-• ISO 8601:  ${date.toISOString()}
-
-Timestamps:
-• Seconds:      ${timestampSec}
-• Milliseconds: ${timestampMs}
-
-Details:
-• Year:    ${date.getFullYear()}
-• Month:   ${date.getMonth() + 1} (${date.toLocaleString('en', { month: 'long' })})
-• Day:     ${date.getDate()} (${date.toLocaleString('en', { weekday: 'long' })})
-• Hour:    ${date.getHours()}:${String(date.getMinutes()).padStart(2, '0')}:${String(date.getSeconds()).padStart(2, '0')}
-
-Relative:
-• From now: ${getRelativeTime(date)}`;
-
-            return output;
+            if (!Number.isFinite(date.getTime())) throw new Error('Timestamp is outside the supported date range');
+            return reportResult('Unix timestamp', {
+                'ISO 8601': date.toISOString(),
+                Local: date.toLocaleString(),
+                UTC: date.toUTCString(),
+                Seconds: timestampSec,
+                Milliseconds: timestampMs,
+                'Relative time': getRelativeTime(date),
+            });
 
             function getRelativeTime(d: Date): string {
                 const now = Date.now();
@@ -700,6 +619,15 @@ Relative:
                 validation: { maxLength: 200000 }
             },
             {
+                name: 'dialect', type: 'select', label: 'SQL Dialect', defaultValue: 'sql',
+                options: [
+                    { label: 'Standard SQL', value: 'sql' },
+                    { label: 'PostgreSQL', value: 'postgresql' },
+                    { label: 'MySQL', value: 'mysql' },
+                    { label: 'SQLite', value: 'sqlite' },
+                ],
+            },
+            {
                 name: 'indent',
                 type: 'select',
                 label: 'Indentation',
@@ -717,93 +645,19 @@ Relative:
                 defaultValue: true
             },
         ],
-        execute: async (inputs) => wrapTool(() => {
-            const sql = S(inputs.sql);
-            const indentValue = S(inputs.indent, '2');
-            const uppercase = inputs.uppercase !== false;
-            const indent = indentValue === 'tab' ? '\t' : ' '.repeat(parseInt(indentValue));
-
-            // SQL keywords that should start a new line
-            const newLineKeywords = [
-                'SELECT', 'FROM', 'WHERE', 'AND', 'OR', 'ORDER BY', 'GROUP BY',
-                'HAVING', 'LIMIT', 'OFFSET', 'UNION', 'INTERSECT', 'EXCEPT',
-                'LEFT JOIN', 'RIGHT JOIN', 'INNER JOIN', 'OUTER JOIN', 'FULL JOIN',
-                'CROSS JOIN', 'NATURAL JOIN', 'JOIN', 'ON', 'SET', 'VALUES',
-                'INSERT INTO', 'UPDATE', 'DELETE FROM', 'CREATE TABLE', 'ALTER TABLE',
-                'DROP TABLE', 'CREATE INDEX', 'DROP INDEX', 'CASE', 'WHEN', 'THEN', 'ELSE', 'END'
-            ];
-
-            // Subquery keywords that increase indent
-            const indentKeywords = ['SELECT', 'FROM', 'WHERE', 'SET', 'VALUES'];
-            // Keywords that close indent
-            const dedentKeywords = ['FROM', 'WHERE', 'ORDER BY', 'GROUP BY', 'HAVING', 'LIMIT'];
-
-            let formatted = sql
-                // Normalize whitespace
-                .replace(/\s+/g, ' ')
-                .trim();
-
-            // Add newlines before main keywords
-            for (const keyword of newLineKeywords) {
-                const regex = new RegExp(`\\b(${keyword})\\b`, 'gi');
-                formatted = formatted.replace(regex, '\n$1');
+        execute: async (inputs) => wrapTool(async () => {
+            const { format } = await import('sql-formatter');
+            const indent = S(inputs.indent, '2');
+            const language = S(inputs.dialect, 'sql');
+            if (language !== 'sql' && language !== 'postgresql' && language !== 'mysql' && language !== 'sqlite') {
+                throw new Error('Choose a supported SQL dialect');
             }
-
-            // Handle parentheses for subqueries
-            formatted = formatted.replace(/\(/g, '(\n');
-            formatted = formatted.replace(/\)/g, '\n)');
-
-            // Split into lines and process
-            const lines = formatted.split('\n').map(line => line.trim()).filter(line => line);
-            const result: string[] = [];
-            let indentLevel = 0;
-
-            for (let i = 0; i < lines.length; i++) {
-                let line = lines[i];
-
-                // Check for dedent
-                if (line === ')' || dedentKeywords.some(k => line.toUpperCase().startsWith(k))) {
-                    indentLevel = Math.max(0, indentLevel - 1);
-                }
-
-                // Handle opening parens
-                if (line === '(') {
-                    result.push(indent.repeat(indentLevel) + line);
-                    indentLevel++;
-                    continue;
-                }
-
-                // Format keywords
-                if (uppercase) {
-                    for (const keyword of newLineKeywords) {
-                        const regex = new RegExp(`\\b(${keyword})\\b`, 'gi');
-                        line = line.replace(regex, keyword.toUpperCase());
-                    }
-                }
-
-                // Add indented line
-                result.push(indent.repeat(indentLevel) + line);
-
-                // Check for indent after this line
-                if (indentKeywords.some(k => line.toUpperCase().startsWith(k))) {
-                    indentLevel++;
-                }
-            }
-
-            // Clean up result
-            let output = result.join('\n')
-                // Remove empty lines
-                .replace(/\n\s*\n/g, '\n')
-                // Clean up parentheses
-                .replace(/\(\n\s*\n/g, '(\n')
-                .replace(/\n\s*\n\)/g, '\n)')
-                // Trim
-                .trim();
-
-            // Add commas on same line as preceding content
-            output = output.replace(/\n\s*,/g, ',');
-
-            return `${output}`;
+            return format(S(inputs.sql), {
+                language,
+                useTabs: indent === 'tab',
+                tabWidth: indent === '4' ? 4 : 2,
+                keywordCase: inputs.uppercase === false ? 'preserve' : 'upper',
+            });
         }, { timeoutMs: 5000, label: 'SQL Format' }),
     },
 ];

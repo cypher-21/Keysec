@@ -4,11 +4,13 @@
  */
 
 export interface Tool {
+  /** Operation requires deliberate submission by default. */
+  manualByDefault?: boolean;
   outputFormat?: 'text' | 'markdown' | 'code';
   outputLanguage?: 'json' | 'xml' | 'yaml' | 'javascript' | 'css';
   /** Explicit pipeline target. Omit for standalone/reference tools. */
   primaryInput?: string;
-  inputKind?: 'text' | 'bytes';
+  inputKind?: 'text' | 'bytes' | 'text-or-bytes';
   /** DOM-dependent tools must explicitly select the main thread. */
   execution?: 'worker' | 'main';
   id: string;
@@ -44,6 +46,7 @@ export interface ToolInput {
   options?: { label: string; value: string | number }[];
   min?: number;
   max?: number;
+  step?: number;
   defaultValue?: string | number | boolean;
   accept?: string;
   maxSize?: number;

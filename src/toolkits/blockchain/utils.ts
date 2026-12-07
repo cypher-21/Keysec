@@ -14,10 +14,10 @@ export const BlockchainUtils = {
   validateEthereumAddress(address: string): { valid: boolean; checksummed?: boolean; error?: string } {
     if (!/^0x[\da-f]{40}$/i.test(address)) return { valid: false, error: 'Invalid Ethereum address format' };
     const body = address.slice(2);
-    const expected = ethereumChecksum(address);
+    const expected = ethereumChecksum(address).slice(2);
     const mixed = body !== body.toLowerCase() && body !== body.toUpperCase();
-    if (mixed && address !== expected) return { valid: false, error: 'Invalid EIP-55 checksum' };
-    return { valid: true, checksummed: address === expected };
+    if (mixed && body !== expected) return { valid: false, error: 'Invalid EIP-55 checksum' };
+    return { valid: true, checksummed: body === expected };
   },
   validateBitcoinAddress(address: string): { valid: boolean; type?: string; error?: string } {
     try {
@@ -33,7 +33,7 @@ export const BlockchainUtils = {
       if (decoded.prefix !== 'bc') throw new Error('Only Bitcoin mainnet addresses are supported');
       const version = decoded.words[0];
       const program = bech32.fromWords(decoded.words.slice(1));
-      if (version > 16 || program.length < 2 || program.length > 40) throw new Error('Invalid witness program');
+      if (version === undefined || version > 16 || program.length < 2 || program.length > 40) throw new Error('Invalid witness program');
       if (version === 0 && (encoding !== 'bech32' || ![20, 32].includes(program.length))) throw new Error('Invalid witness v0 address');
       if (version !== 0 && encoding !== 'bech32m') throw new Error('Witness v1+ requires Bech32m');
       return { valid: true, type: version === 0 ? 'SegWit v0' : version === 1 && program.length === 32 ? 'Taproot' : `Witness v${version}` };
@@ -42,8 +42,8 @@ export const BlockchainUtils = {
   validateSolanaAddress(address: string): boolean {
     try { return base58.decode(address).length === 32; } catch { return false; }
   },
-  async generateBIP39Mnemonic(wordCount: 12 | 15 | 18 | 24 = 12): Promise<string> {
-    if (![12, 15, 18, 24].includes(wordCount)) throw new Error('Unsupported mnemonic word count');
+  async generateBIP39Mnemonic(wordCount: 12 | 15 | 18 | 21 | 24 = 12): Promise<string> {
+    if (![12, 15, 18, 21, 24].includes(wordCount)) throw new Error('Unsupported mnemonic word count');
     const { wordlist } = await import('@scure/bip39/wordlists/english.js');
     return generateMnemonic(wordlist, wordCount / 3 * 32);
   },

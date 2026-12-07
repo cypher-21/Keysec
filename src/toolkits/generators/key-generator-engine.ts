@@ -1,3 +1,4 @@
+import { randomBytes, randomString } from '@/lib/secure-random';
 /**
  * Cryptographically Secure Key & Token Generation Engine
  * Generates true CSPRNG keys, calculates cryptographic entropy,
@@ -95,17 +96,12 @@ export function generateCryptographicKey(options: {
     const rawLength = Math.max(8, Math.min(256, options.length ?? 32));
     const format = (options.format || 'hex').toLowerCase() as 'hex' | 'base64' | 'alphanumeric';
 
-    // Generate CSPRNG bytes
-    const bytes = new Uint8Array(rawLength);
-    crypto.getRandomValues(bytes);
-
+    const alphanumKey = format === 'alphanumeric'
+        ? randomString(rawLength, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789') : '';
+    const bytes = alphanumKey ? new TextEncoder().encode(alphanumKey) : randomBytes(rawLength);
     const hexKey = toHex(bytes);
     const base64Key = toBase64(bytes);
     const base64UrlKey = toBase64Url(bytes);
-
-    // Alphanumeric mapping (62 characters: a-z, A-Z, 0-9)
-    const alphanumChars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-    const alphanumKey = Array.from(bytes, b => alphanumChars[b % alphanumChars.length]).join('');
 
     // Determine primary key representation based on requested format
     let primaryKey: string;
@@ -182,48 +178,5 @@ export function generateCryptographicKey(options: {
         formats,
     };
 
-    // Build plain text output (dynamic \n\n dividers)
-    const outputLines: string[] = [];
-    const addSection = (title: string, lines: string[]) => {
-        outputLines.push('');
-        outputLines.push(title);
-        lines.forEach(line => outputLines.push(line));
-    };
-
-    outputLines.push('CRYPTOGRAPHIC KEY GENERATION REPORT');
-
-    addSection('GENERATED SECRET KEY', [
-        `  Format:      ${format.toUpperCase()}`,
-        `  Secret Key:  ${primaryKey}`,
-    ]);
-
-    addSection('CRYPTOGRAPHIC SPECIFICATIONS', [
-        `  Entropy:     ${entropyBits} bits of CSPRNG randomness`,
-        `  Byte Length: ${rawLength} bytes (${rawLength * 8} bits)`,
-        `  Char Length: ${primaryKey.length} characters`,
-        `  Tier:        [${securityTier.toUpperCase()}]`,
-        `  Standard:    ${securityTierDescription}`,
-        `  Entropy Pool: Web Cryptography CSPRNG (${observedEntropyBitsPerByte.toFixed(2)} bits/byte observed)`,
-    ]);
-
-    addSection('MULTI-FORMAT EXPORT MATRIX', [
-        `  Hex:        ${hexKey}`,
-        `  Base64:     ${base64Key}`,
-        `  Base64URL:  ${base64UrlKey}`,
-        `  Env Var:    SECRET_KEY="${primaryKey}"`,
-    ]);
-
-    addSection('CODE INTEGRATION SNIPPETS', [
-        `  TypeScript: ${snippets.typescript}`,
-        `  Python:     ${snippets.python}`,
-        `  Go:         ${snippets.go}`,
-        `  Rust:       ${snippets.rust}`,
-    ]);
-
-    outputLines.push('');
-
-    return {
-        output: outputLines.join('\n'),
-        data,
-    };
+  return { output: data.key, data };
 }

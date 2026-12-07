@@ -65,7 +65,7 @@ function RecipesPageContent() {
 
   // Handle shared recipe from URL parameter
   useEffect(() => {
-    const encodedRecipe = searchParams.get('r');
+    const encodedRecipe = new URLSearchParams(window.location.hash.slice(1)).get('r') ?? searchParams.get('r');
     if (encodedRecipe) {
       try {
         const engine = RecipeEngine.getInstance();
@@ -164,16 +164,8 @@ function RecipesPageContent() {
       if (!file) return;
 
       try {
-        const text = await file.text();
-        const imported = JSON.parse(text) as Recipe;
-
-        // Validate basic recipe structure
-        if (!imported.name || !imported.operations || !Array.isArray(imported.operations)) {
-          throw new Error('Invalid recipe format');
-        }
-
-        // Rehydrate tool references from registry
-        const rehydrated = engine.rehydrateRecipe(imported);
+        if (file.size > 560_000) throw new Error('Recipe file exceeds size limit');
+        const rehydrated = engine.importRecipe(await file.text());
 
         // Check if recipe already exists
         const existingIndex = savedRecipes.findIndex(r => r.id === rehydrated.id);

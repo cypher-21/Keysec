@@ -293,6 +293,7 @@ export async function generateBarcodeWithAnalysis(
   const lightColor = options.lightColor || '#ffffff';
 
   let binaryModules = '';
+  if (![darkColor, lightColor].every(color => /^#[a-f0-9]{6}$/i.test(color))) throw new Error('Choose six-digit hex colors');
   let displayText = rawInput;
   let symbologyName = '';
   let standard = '';
@@ -381,15 +382,16 @@ export async function generateBarcodeWithAnalysis(
     symbologyName = 'EAN-13 (GTIN-13)';
     standard = 'ISO/IEC 15420';
 
-    const cleanDigits = rawInput.replace(/\D/g, '');
-    if (cleanDigits.length < 12) {
-      throw new Error('EAN-13 requires at least 12 digits (or 13 digits with check digit)');
+    const cleanDigits = rawInput;
+    if (!/^\d{12,13}$/.test(cleanDigits)) {
+      throw new Error('EAN-13 requires 12 digits (or 13 digits with check digit)');
     }
 
     const base12 = cleanDigits.substring(0, 12);
     const mod10Result = calculateEanMod10(base12);
     const computedCheck = String(mod10Result.checkDigit);
     const suppliedCheck = cleanDigits.length >= 13 ? cleanDigits[12] : '';
+    if (suppliedCheck && suppliedCheck !== computedCheck) throw new Error('Incorrect barcode check digit');
     const full13 = base12 + computedCheck;
     displayText = full13;
 
@@ -446,15 +448,16 @@ export async function generateBarcodeWithAnalysis(
     symbologyName = 'UPC-A (Universal Product Code)';
     standard = 'ISO/IEC 15420 / GS1';
 
-    const cleanDigits = rawInput.replace(/\D/g, '');
-    if (cleanDigits.length < 11) {
-      throw new Error('UPC-A requires at least 11 digits (or 12 digits with check digit)');
+    const cleanDigits = rawInput;
+    if (!/^\d{11,12}$/.test(cleanDigits)) {
+      throw new Error('UPC-A requires 11 digits (or 12 digits with check digit)');
     }
 
     const base11 = cleanDigits.substring(0, 11);
     const mod10Result = calculateUpcMod10(base11);
     const computedCheck = String(mod10Result.checkDigit);
     const suppliedCheck = cleanDigits.length >= 12 ? cleanDigits[11] : '';
+    if (suppliedCheck && suppliedCheck !== computedCheck) throw new Error('Incorrect barcode check digit');
     const full12 = base11 + computedCheck;
     displayText = full12;
 
@@ -558,15 +561,16 @@ export async function generateBarcodeWithAnalysis(
     symbologyName = 'ITF-14 (Interleaved 2 of 5)';
     standard = 'GS1 Shipping Container / ISO/IEC 16390';
 
-    const cleanDigits = rawInput.replace(/\D/g, '');
-    if (cleanDigits.length < 13) {
-      throw new Error('ITF-14 requires at least 13 digits (or 14 digits with check digit)');
+    const cleanDigits = rawInput;
+    if (!/^\d{13,14}$/.test(cleanDigits)) {
+      throw new Error('ITF-14 requires 13 digits (or 14 digits with check digit)');
     }
 
     const base13 = cleanDigits.substring(0, 13);
     const mod10Result = calculateItfMod10(base13);
     const computedCheck = String(mod10Result.checkDigit);
     const suppliedCheck = cleanDigits.length >= 14 ? cleanDigits[13] : '';
+    if (suppliedCheck && suppliedCheck !== computedCheck) throw new Error('Incorrect barcode check digit');
     const full14 = base13 + computedCheck;
     displayText = full14;
 
@@ -659,7 +663,7 @@ export async function generateBarcodeWithAnalysis(
   }
 
   if (showText) {
-    svg += `<text x="${totalWidthPx / 2}" y="${barHeight + 16}" text-anchor="middle" font-family="monospace" font-size="14" font-weight="600" fill="${darkColor}" letter-spacing="2">${displayText}</text>`;
+    svg += `<text x="${totalWidthPx / 2}" y="${barHeight + 16}" text-anchor="middle" font-family="monospace" font-size="14" font-weight="600" fill="${darkColor}" letter-spacing="2">${displayText.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</text>`;
   }
   svg += '</svg>';
 
@@ -686,49 +690,5 @@ export async function generateBarcodeWithAnalysis(
     executionTimeMs,
   };
 
-  // Structured Plain Text Output with Keyora \n\n dividers
-  const output = [
-    `BARCODE SYMBOLOGY REPORT\n` +
-      `Symbology: ${symbologyName} (${standard})\n` +
-      `Payload: ${rawInput}\n` +
-      `Human-Readable Text: ${displayText}\n` +
-      `Execution Time: ${executionTimeMs} ms`,
-
-    `CHECK DIGIT MATHEMATICAL AUDIT\n` +
-      `Algorithm: ${checkAnalysis.algorithm}\n` +
-      `Formula: ${checkAnalysis.formula}\n` +
-      `Computed Check Digit: ${checkAnalysis.computed}\n` +
-      `Supplied Check Digit: ${checkAnalysis.supplied || 'None (Auto-computed)'}\n` +
-      `Validation Status: ${checkAnalysis.isValid ? 'VALID' : 'MISMATCH WARNING'}\n` +
-      `Calculation Steps:\n  ` +
-      checkAnalysis.stepByStep.join('\n  '),
-
-    `DIMENSIONAL & MODULE METRICS\n` +
-      `Total Barcode Modules: ${modules.totalCount} modules (excluding quiet zones)\n` +
-      `Dark Bars: ${modules.darkCount} (${modules.darkRatio}%)\n` +
-      `Light Spaces: ${modules.lightCount} (${(100 - modules.darkRatio).toFixed(1)}%)\n` +
-      `Quiet Zone Margins: ${modules.quietZone} modules left/right\n` +
-      `Rendered Dimensions: ${modules.widthPx} x ${modules.heightPx} px (Module Width: ${barWidth}px)`,
-
-    `SYMBOLOGY STRUCTURAL BREAKDOWN\n` +
-      `Start Guard: ${structure.startGuard}\n` +
-      `Left Data Chunk: ${structure.leftData}\n` +
-      (structure.centerGuard ? `Center Divider: ${structure.centerGuard}\n` : '') +
-      (structure.rightData ? `Right Data Chunk: ${structure.rightData}\n` : '') +
-      `Check Character: ${structure.checkCharacter}\n` +
-      `Stop Guard: ${structure.stopGuard}`,
-
-    `SCAN-READY TERMINAL 1D BARCODE ART (UTF-8)\n` +
-      `[Monospace Font Preview]\n\n` +
-      terminalArt,
-
-    `EXPORT ASSETS\n` +
-      `SVG Vector Code: ${svg.length.toLocaleString()} bytes\n` +
-      `Data URL URI: ${dataUrl.substring(0, 60)}...`,
-  ].join('\n\n');
-
-  return {
-    data,
-    output,
-  };
+  return { output: data.svgMarkup, data };
 }

@@ -12,7 +12,7 @@ import { Tool } from '@/types';
 import { ToolsLayoutProvider, useToolsLayout } from './tools-layout-context';
 import { AnimatePresence, motion } from 'framer-motion';
 
-const CommandPalette = dynamic(() => import('@/components/command-palette').then(m => ({ default: m.CommandPalette })));
+const CommandPalette = dynamic(() => import('@/components/command-palette').then(m => ({ default: m.CommandPalette<Tool> })));
 
 function ToolsLayoutInner({ children }: { children: React.ReactNode }) {
     const router = useRouter();

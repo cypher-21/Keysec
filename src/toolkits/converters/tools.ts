@@ -3,8 +3,10 @@
  * Temperature, length, weight, data size, time, speed, area, volume, roman numerals, percentage, scientific notation
  */
 
+import { parseDecimal } from '@/core/decimal';
+import { artifactResult } from '@/core/presentation';
 import { Tool } from '@/core/types';
-import { N, wrapTool } from '@/core/helpers';
+import { N, S, wrapTool } from '@/core/helpers';
 import {
     convertTemperature, temperatureUnits,
     convertLength, lengthUnits,
@@ -16,19 +18,32 @@ import {
     convertVolume, volumeUnits,
     decimalToRoman, romanToDecimal,
     calculatePercentage,
-    toScientificNotation, fromScientificNotation,
 } from './utils';
 
-// Helper to create select options from unit objects
-const makeOptions = (units: Record<string, number> | readonly string[]) => {
-    if (Array.isArray(units)) {
-        return units.map(u => ({ label: u.charAt(0).toUpperCase() + u.slice(1), value: u }));
-    }
-    return Object.keys(units).map(k => ({
-        label: k.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '),
-        value: k
-    }));
+const unitLabels: Record<string, string> = {
+    'gallon-us': 'US gallon', 'gallon-uk': 'Imperial gallon',
+    quart: 'US liquid quart', pint: 'US liquid pint', cup: 'US customary cup',
+    'fluid-ounce': 'US fluid ounce', tablespoon: 'US tablespoon', teaspoon: 'US teaspoon',
+    month: 'Month (average)', year: 'Year (average)',
+    kilobyte: 'Kilobyte (KB)', megabyte: 'Megabyte (MB)', gigabyte: 'Gigabyte (GB)', terabyte: 'Terabyte (TB)',
+    kibibyte: 'Kibibyte (KiB)', mebibyte: 'Mebibyte (MiB)', gibibyte: 'Gibibyte (GiB)', tebibyte: 'Tebibyte (TiB)',
 };
+function unitLabel(unit: string): string {
+    return unitLabels[unit] ?? unit.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+}
+function makeOptions(units: Record<string, number> | readonly string[]) {
+    const keys: readonly string[] = Array.isArray(units) ? units : Object.keys(units);
+    return keys.map(value => ({ label: unitLabel(value), value }));
+}
+function displayNumber(value: number): string {
+    if (!Number.isFinite(value)) throw new Error('Result is outside the numeric range');
+    return Number(value.toPrecision(15)).toString();
+}
+function conversionResult(value: number, from: string, to: string, result: number) {
+    return artifactResult(from === to ? String(value) : displayNumber(result), 'Conversion', {
+        Input: value, From: unitLabel(from), To: unitLabel(to),
+    });
+}
 
 export const convertersTools: Tool[] = [
     // ==================== TEMPERATURE ====================
@@ -46,11 +61,12 @@ export const convertersTools: Tool[] = [
             { name: 'to', type: 'select', label: 'To', defaultValue: 'fahrenheit', options: makeOptions(temperatureUnits) },
         ],
         execute: async (inputs) => wrapTool(() => {
-            const value = N(inputs.value, 0);
-            const from = String(inputs.from || 'celsius') as typeof temperatureUnits[number];
-            const to = String(inputs.to || 'fahrenheit') as typeof temperatureUnits[number];
+            const value = N(inputs.value, NaN);
+            if (!Number.isFinite(value)) throw new Error('Enter a finite number');
+            const from = S(inputs.from, 'celsius') as typeof temperatureUnits[number];
+            const to = S(inputs.to, 'fahrenheit') as typeof temperatureUnits[number];
             const result = convertTemperature(value, from, to);
-            return `${value} ${from} = ${result.toFixed(4)} ${to}`;
+            return conversionResult(value, from, to, result);
         }, { label: 'Temperature' }),
     },
 
@@ -69,11 +85,12 @@ export const convertersTools: Tool[] = [
             { name: 'to', type: 'select', label: 'To', defaultValue: 'foot', options: makeOptions(lengthUnits) },
         ],
         execute: async (inputs) => wrapTool(() => {
-            const value = N(inputs.value, 0);
-            const from = String(inputs.from || 'meter') as keyof typeof lengthUnits;
-            const to = String(inputs.to || 'foot') as keyof typeof lengthUnits;
+            const value = N(inputs.value, NaN);
+            if (!Number.isFinite(value)) throw new Error('Enter a finite number');
+            const from = S(inputs.from, 'meter') as keyof typeof lengthUnits;
+            const to = S(inputs.to, 'foot') as keyof typeof lengthUnits;
             const result = convertLength(value, from, to);
-            return `${value} ${from} = ${result.toFixed(6)} ${to}`;
+            return conversionResult(value, from, to, result);
         }, { label: 'Length' }),
     },
 
@@ -92,11 +109,12 @@ export const convertersTools: Tool[] = [
             { name: 'to', type: 'select', label: 'To', defaultValue: 'pound', options: makeOptions(weightUnits) },
         ],
         execute: async (inputs) => wrapTool(() => {
-            const value = N(inputs.value, 0);
-            const from = String(inputs.from || 'kilogram') as keyof typeof weightUnits;
-            const to = String(inputs.to || 'pound') as keyof typeof weightUnits;
+            const value = N(inputs.value, NaN);
+            if (!Number.isFinite(value)) throw new Error('Enter a finite number');
+            const from = S(inputs.from, 'kilogram') as keyof typeof weightUnits;
+            const to = S(inputs.to, 'pound') as keyof typeof weightUnits;
             const result = convertWeight(value, from, to);
-            return `${value} ${from} = ${result.toFixed(6)} ${to}`;
+            return conversionResult(value, from, to, result);
         }, { label: 'Weight' }),
     },
 
@@ -105,7 +123,7 @@ export const convertersTools: Tool[] = [
         execution: 'worker',
         id: 'data-size-converter',
         name: 'Data Size Converter',
-        description: 'Convert between bytes, KB, MB, GB, TB, and bits',
+        description: 'Convert bits and bytes across decimal and binary size units',
         category: 'converters',
         keywords: ['data', 'size', 'byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte', 'bit', 'convert', 'storage'],
         recipeCompatible: false,
@@ -115,11 +133,12 @@ export const convertersTools: Tool[] = [
             { name: 'to', type: 'select', label: 'To', defaultValue: 'gigabyte', options: makeOptions(dataSizeUnits) },
         ],
         execute: async (inputs) => wrapTool(() => {
-            const value = N(inputs.value, 0);
-            const from = String(inputs.from || 'megabyte') as keyof typeof dataSizeUnits;
-            const to = String(inputs.to || 'gigabyte') as keyof typeof dataSizeUnits;
+            const value = N(inputs.value, NaN);
+            if (!Number.isFinite(value)) throw new Error('Enter a finite number');
+            const from = S(inputs.from, 'megabyte') as keyof typeof dataSizeUnits;
+            const to = S(inputs.to, 'gigabyte') as keyof typeof dataSizeUnits;
             const result = convertDataSize(value, from, to);
-            return `${value} ${from} = ${result.toFixed(6)} ${to}`;
+            return conversionResult(value, from, to, result);
         }, { label: 'Data Size' }),
     },
 
@@ -138,11 +157,12 @@ export const convertersTools: Tool[] = [
             { name: 'to', type: 'select', label: 'To', defaultValue: 'hour', options: makeOptions(timeUnits) },
         ],
         execute: async (inputs) => wrapTool(() => {
-            const value = N(inputs.value, 0);
-            const from = String(inputs.from || 'minute') as keyof typeof timeUnits;
-            const to = String(inputs.to || 'hour') as keyof typeof timeUnits;
+            const value = N(inputs.value, NaN);
+            if (!Number.isFinite(value)) throw new Error('Enter a finite number');
+            const from = S(inputs.from, 'minute') as keyof typeof timeUnits;
+            const to = S(inputs.to, 'hour') as keyof typeof timeUnits;
             const result = convertTime(value, from, to);
-            return `${value} ${from} = ${result.toFixed(6)} ${to}`;
+            return conversionResult(value, from, to, result);
         }, { label: 'Time' }),
     },
 
@@ -161,11 +181,12 @@ export const convertersTools: Tool[] = [
             { name: 'to', type: 'select', label: 'To', defaultValue: 'mile-per-hour', options: makeOptions(speedUnits) },
         ],
         execute: async (inputs) => wrapTool(() => {
-            const value = N(inputs.value, 0);
-            const from = String(inputs.from || 'kilometer-per-hour') as keyof typeof speedUnits;
-            const to = String(inputs.to || 'mile-per-hour') as keyof typeof speedUnits;
+            const value = N(inputs.value, NaN);
+            if (!Number.isFinite(value)) throw new Error('Enter a finite number');
+            const from = S(inputs.from, 'kilometer-per-hour') as keyof typeof speedUnits;
+            const to = S(inputs.to, 'mile-per-hour') as keyof typeof speedUnits;
             const result = convertSpeed(value, from, to);
-            return `${value} ${from.replace(/-/g, ' ')} = ${result.toFixed(6)} ${to.replace(/-/g, ' ')}`;
+            return conversionResult(value, from, to, result);
         }, { label: 'Speed' }),
     },
 
@@ -184,11 +205,12 @@ export const convertersTools: Tool[] = [
             { name: 'to', type: 'select', label: 'To', defaultValue: 'square-foot', options: makeOptions(areaUnits) },
         ],
         execute: async (inputs) => wrapTool(() => {
-            const value = N(inputs.value, 0);
-            const from = String(inputs.from || 'square-meter') as keyof typeof areaUnits;
-            const to = String(inputs.to || 'square-foot') as keyof typeof areaUnits;
+            const value = N(inputs.value, NaN);
+            if (!Number.isFinite(value)) throw new Error('Enter a finite number');
+            const from = S(inputs.from, 'square-meter') as keyof typeof areaUnits;
+            const to = S(inputs.to, 'square-foot') as keyof typeof areaUnits;
             const result = convertArea(value, from, to);
-            return `${value} ${from.replace(/-/g, ' ')} = ${result.toFixed(6)} ${to.replace(/-/g, ' ')}`;
+            return conversionResult(value, from, to, result);
         }, { label: 'Area' }),
     },
 
@@ -207,11 +229,12 @@ export const convertersTools: Tool[] = [
             { name: 'to', type: 'select', label: 'To', defaultValue: 'gallon-us', options: makeOptions(volumeUnits) },
         ],
         execute: async (inputs) => wrapTool(() => {
-            const value = N(inputs.value, 0);
-            const from = String(inputs.from || 'liter') as keyof typeof volumeUnits;
-            const to = String(inputs.to || 'gallon-us') as keyof typeof volumeUnits;
+            const value = N(inputs.value, NaN);
+            if (!Number.isFinite(value)) throw new Error('Enter a finite number');
+            const from = S(inputs.from, 'liter') as keyof typeof volumeUnits;
+            const to = S(inputs.to, 'gallon-us') as keyof typeof volumeUnits;
             const result = convertVolume(value, from, to);
-            return `${value} ${from.replace(/-/g, ' ')} = ${result.toFixed(6)} ${to.replace(/-/g, ' ')}`;
+            return conversionResult(value, from, to, result);
         }, { label: 'Volume' }),
     },
 
@@ -236,26 +259,14 @@ export const convertersTools: Tool[] = [
             },
         ],
         execute: async (inputs) => wrapTool(() => {
-            const value = String(inputs.value || '').trim();
-            const mode = String(inputs.mode || 'auto');
-
-            if (!value) throw new Error('Please enter a value');
-
-            // Auto-detect: if all digits, convert to roman; if letters, convert to decimal
-            let actualMode = mode;
-            if (mode === 'auto') {
-                actualMode = /^\d+$/.test(value) ? 'to-roman' : 'to-decimal';
+            const value = S(inputs.value).trim();
+            const mode = S(inputs.mode, 'auto');
+            const decimalInput = /^[0-9]+$/.test(value);
+            if (mode === 'to-roman' || (mode === 'auto' && decimalInput)) {
+                if (!decimalInput) throw new Error('Enter a whole decimal number between 1 and 3999');
+                return decimalToRoman(Number(value));
             }
-
-            if (actualMode === 'to-roman') {
-                const num = parseInt(value, 10);
-                if (isNaN(num)) throw new Error('Invalid number');
-                const roman = decimalToRoman(num);
-                return `${num} = ${roman}`;
-            } else {
-                const decimal = romanToDecimal(value);
-                return `${value.toUpperCase()} = ${decimal}`;
-            }
+            return String(romanToDecimal(value));
         }, { label: 'Roman Numerals' }),
     },
 
@@ -280,22 +291,13 @@ export const convertersTools: Tool[] = [
             { name: 'value2', type: 'number', label: 'Y', placeholder: '200', required: true, min: -1e15, max: 1e15, validation: { min: -1e15, max: 1e15, type: 'number', required: true } },
         ],
         execute: async (inputs) => wrapTool(() => {
-            const mode = String(inputs.mode || 'of') as 'of' | 'is-what' | 'change';
-            const value1 = N(inputs.value1, 0);
-            const value2 = N(inputs.value2, 0);
-            const result = calculatePercentage(mode, value1, value2);
-
-            switch (mode) {
-                case 'of':
-                    return `${value1}% of ${value2} = ${result.toFixed(4)}`;
-                case 'is-what':
-                    return `${value1} is ${result.toFixed(4)}% of ${value2}`;
-                case 'change':
-                    const direction = result >= 0 ? 'increase' : 'decrease';
-                    return `${Math.abs(result).toFixed(4)}% ${direction} from ${value1} to ${value2}`;
-                default:
-                    return String(result);
-            }
+            const mode = S(inputs.mode, 'of') as 'of' | 'is-what' | 'change';
+            const x = N(inputs.value1, NaN);
+            const y = N(inputs.value2, NaN);
+            const result = calculatePercentage(mode, x, y);
+            return artifactResult(displayNumber(result), 'Percentage calculation', {
+                X: x, Y: y, 'Result unit': mode === 'of' ? 'Number' : 'Percent',
+            });
         }, { label: 'Percentage' }),
     },
 
@@ -310,7 +312,7 @@ export const convertersTools: Tool[] = [
         keywords: ['scientific', 'notation', 'exponent', 'convert', 'number', 'e'],
         recipeCompatible: true, // Single text input with auto-detect
         inputs: [
-            { name: 'value', type: 'text', label: 'Value', placeholder: '1500000 or 1.5e6', required: true, validation: { maxLength: 100, pattern: '^[+-]?\\d*\\.?\\d+(?:[eE][+-]?\\d+)?$', message: 'Must be a valid decimal or scientific number' } },
+            { name: 'value', type: 'text', label: 'Value', placeholder: '1500000 or 1.5e6', required: true, validation: { maxLength: 100, pattern: '^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?$', message: 'Must be a valid decimal or scientific number' } },
             {
                 name: 'mode', type: 'select', label: 'Mode', defaultValue: 'auto', options: [
                     { label: 'Auto Detect', value: 'auto' },
@@ -318,32 +320,18 @@ export const convertersTools: Tool[] = [
                     { label: 'To Standard', value: 'to-standard' },
                 ]
             },
-            { name: 'precision', type: 'number', label: 'Precision', defaultValue: 6, min: 1, max: 15, validation: { min: 1, max: 15, type: 'number' } },
+            { name: 'precision', type: 'number', label: 'Significant digits', defaultValue: 6, min: 1, max: 15, validation: { min: 1, max: 15, type: 'number' } },
         ],
         execute: async (inputs) => wrapTool(() => {
-            const value = String(inputs.value || '').trim();
-            const mode = String(inputs.mode || 'auto');
+            const text = S(inputs.value).trim();
+            const mode = S(inputs.mode, 'auto');
+            const number = parseDecimal(text);
+            if (mode === 'to-standard' || (mode === 'auto' && /e/i.test(text))) return number.toFixed();
             const precision = N(inputs.precision, 6);
-
-            if (!value) throw new Error('Please enter a value');
-
-            // Auto-detect: if contains 'e' or 'E', convert to standard; otherwise to scientific
-            let actualMode = mode;
-            if (mode === 'auto') {
-                actualMode = /[eE]/.test(value) ? 'to-standard' : 'to-scientific';
+            if (!Number.isInteger(precision) || precision < 1 || precision > 15) {
+                throw new Error('Significant digits must be a whole number from 1 to 15');
             }
-
-            if (actualMode === 'to-scientific') {
-                const num = parseFloat(value);
-                if (isNaN(num)) throw new Error('Invalid number');
-                const scientific = toScientificNotation(num, precision);
-                return `${value} = ${scientific}`;
-            } else {
-                const num = fromScientificNotation(value);
-                // Format with enough precision to show the full number
-                const formatted = num.toLocaleString('en-US', { maximumFractionDigits: 20, useGrouping: false });
-                return `${value} = ${formatted}`;
-            }
+            return number.toExponential(precision - 1);
         }, { label: 'Scientific Notation' }),
     },
 ];

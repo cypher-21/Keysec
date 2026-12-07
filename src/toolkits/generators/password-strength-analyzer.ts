@@ -44,26 +44,7 @@ export function analyzePasswordStrength(password: string): { output: string; dat
             suggestions: ['Enter a password to inspect complexity, entropy, and crack resistance.'],
         };
 
-        const emptyText = [
-            'PASSWORD STRENGTH AUDIT',
-            '',
-            'SUMMARY',
-            '  Score:        0/100',
-            '  Grade:        Very Weak',
-            '  Entropy:      0.0 bits',
-            '  Pool Size:    0 characters',
-            '  Length:       0 characters',
-            '',
-            'ADVISORY & RECOMMENDATIONS',
-            '  WARNING:    No password entered.',
-            '  SUGGESTION: Enter a password to inspect complexity, entropy, and crack resistance.',
-            '',
-        ].join('\n');
-
-        return {
-            output: emptyText,
-            data: emptyData,
-        };
+        return { output: JSON.stringify(emptyData, null, 2), data: emptyData };
     }
 
     const lowercaseCount = (pwd.match(/[a-z]/g) || []).length;
@@ -294,51 +275,5 @@ export function analyzePasswordStrength(password: string): { output: string; dat
         suggestions,
     };
 
-    // Build clean text output (dynamic \n\n separators)
-    const lowerPct = ((lowercaseCount / Math.max(length, 1)) * 100).toFixed(1);
-    const upperPct = ((uppercaseCount / Math.max(length, 1)) * 100).toFixed(1);
-    const digitPct = ((digitCount / Math.max(length, 1)) * 100).toFixed(1);
-    const symbolPct = ((symbolCount / Math.max(length, 1)) * 100).toFixed(1);
-
-    const outputLines: string[] = [];
-    const addSection = (title: string, lines: string[]) => {
-        outputLines.push('');
-        outputLines.push(title);
-        lines.forEach(line => outputLines.push(line));
-    };
-
-    outputLines.push('PASSWORD STRENGTH AUDIT');
-
-    addSection('SUMMARY', [
-        `  Score:        ${score}/100`,
-        `  Grade:        ${grade}`,
-        `  Entropy:      ${entropyBits.toFixed(1)} bits`,
-        `  Pool Size:    ${poolSize} characters`,
-        `  Length:       ${length} characters`,
-    ]);
-
-    addSection('ESTIMATED CRACK TIMES', crackTimes.map(c => `  ${(c.scenario + ':').padEnd(28)} ${c.timeDisplay} (${c.rate})`));
-
-    addSection('CHARACTER COMPOSITION', [
-        `  Lowercase (a-z):  ${lowercaseCount} (${lowerPct}%)`,
-        `  Uppercase (A-Z):  ${uppercaseCount} (${upperPct}%)`,
-        `  Digits (0-9):     ${digitCount} (${digitPct}%)`,
-        `  Symbols:          ${symbolCount} (${symbolPct}%)`,
-    ]);
-
-    addSection('SECURITY CRITERIA AUDIT', criteria.map(c => `  [${c.met ? 'PASS' : 'FAIL'}] ${c.label} - ${c.description}`));
-
-    if (warnings.length > 0 || suggestions.length > 0) {
-        const adviceLines: string[] = [];
-        warnings.forEach(w => adviceLines.push(`  WARNING:    ${w}`));
-        suggestions.forEach(s => adviceLines.push(`  SUGGESTION: ${s}`));
-        addSection('ADVISORY & RECOMMENDATIONS', adviceLines);
-    }
-
-    outputLines.push('');
-
-    return {
-        output: outputLines.join('\n'),
-        data,
-    };
+    return { output: JSON.stringify(data, null, 2), data };
 }

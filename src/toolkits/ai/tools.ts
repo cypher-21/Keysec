@@ -1,3 +1,4 @@
+import { artifactResult } from '@/core/presentation';
 /**
  * AI Toolkit - Tool definitions
  * Modern token counting, TOON format, prompt cleaning, log analysis, YARA rules
@@ -15,8 +16,6 @@ import {
     generateYARARule,
 } from './utils';
 
-const SEPARATOR = '────────────────────────────────────────────────────────────';
-
 export const aiTools: Tool[] = [
 
     // ==================== TOON TO JSON ====================
@@ -24,6 +23,8 @@ export const aiTools: Tool[] = [
         primaryInput: 'toon', inputKind: 'text',
         execution: 'worker',
         id: 'toon-to-json',
+        outputFormat: 'code',
+        outputLanguage: 'json',
         name: 'TOON → JSON',
         description: 'Convert Token-Oriented Object Notation to JSON',
         category: 'ai',
@@ -34,7 +35,7 @@ export const aiTools: Tool[] = [
                 name: 'toon',
                 type: 'textarea',
                 label: 'TOON Input',
-                placeholder: `Example TOON format:\nusers[2]\n{id,name,email}:\n1,Alice,alice@example.com\n2,Bob,bob@example.com`,
+                placeholder: `users[2]{id,name,email}:\n  1,Alice,alice@example.com\n  2,Bob,bob@example.com`,
                 required: true,
                 validation: { maxLength: 200000 }
             },
@@ -43,7 +44,7 @@ export const aiTools: Tool[] = [
             return wrapTool(() => {
                 const toon = S(inputs.toon);
                 const json = toonToJSON(toon);
-                return `Converted TOON to JSON:\n\n${json}`;
+                return json;
             }, {
                 timeoutMs: 3000,
                 label: 'TOON to JSON',
@@ -57,7 +58,7 @@ export const aiTools: Tool[] = [
         execution: 'worker',
         id: 'json-to-toon',
         name: 'JSON → TOON',
-        description: 'Convert JSON to TOON format (30-60% token savings for LLMs)',
+        description: 'Convert JSON to Token-Oriented Object Notation and compare token counts',
         category: 'ai',
         keywords: ['json', 'toon', 'convert', 'compact', 'llm', 'token', 'optimize'],
         recipeCompatible: true,
@@ -78,11 +79,13 @@ export const aiTools: Tool[] = [
 
                 const jsonTokens = await countTokensForModel(jsonStr, 'gpt-4o');
                 const toonTokens = await countTokensForModel(toon, 'gpt-4o');
-                const savings = jsonTokens > 0
-                    ? (((jsonTokens - toonTokens) / jsonTokens) * 100).toFixed(1)
-                    : '0.0';
+                const change = jsonTokens ? (toonTokens - jsonTokens) / jsonTokens * 100 : 0;
 
-                return `TOON FORMAT OUTPUT\n${SEPARATOR}\n\n${toon}\n\n${SEPARATOR}\nToken Savings\n${SEPARATOR}\n• JSON:    ${jsonTokens.toLocaleString()} tokens\n• TOON:    ${toonTokens.toLocaleString()} tokens\n• Savings: ${savings}% reduction\n\n${SEPARATOR}\nUse TOON format in LLM prompts to save context space and reduce API costs.`;
+                return artifactResult(toon, 'TOON', {
+                    'JSON tokens (estimate)': jsonTokens,
+                    'TOON tokens (estimate)': toonTokens,
+                    'Token change': change === 0 ? 'No change' : `${Math.abs(change).toFixed(1)}% ${change < 0 ? 'fewer' : 'more'}`,
+                });
             }, {
                 timeoutMs: 5000,
                 label: 'JSON to TOON',
@@ -119,16 +122,20 @@ export const aiTools: Tool[] = [
         execute: async (inputs) => {
             return wrapTool(async () => {
                 const prompt = S(inputs.prompt);
-                const preserveCodeBlocks = Boolean(inputs.preserveCodeBlocks);
+                const preserveCodeBlocks = inputs.preserveCodeBlocks !== false;
 
                 const originalTokens = await countTokensForModel(prompt, 'gpt-4o');
                 const cleaned = cleanPrompt(prompt, { preserveCodeBlocks });
                 const cleanedTokens = await countTokensForModel(cleaned, 'gpt-4o');
 
-                const charSavings = prompt.length - cleaned.length;
+                const charSavings = [...prompt].length - [...cleaned].length;
                 const tokenSavings = originalTokens - cleanedTokens;
 
-                return `CLEANED PROMPT\n${SEPARATOR}\n\n${cleaned}\n\n${SEPARATOR}\nCleaning Statistics\n${SEPARATOR}\n• Original: ${prompt.length} chars, ${originalTokens} tokens\n• Cleaned:  ${cleaned.length} chars, ${cleanedTokens} tokens\n• Removed:  ${charSavings} chars, ${tokenSavings} tokens\n\n${SEPARATOR}\n${preserveCodeBlocks ? 'Code blocks preserved' : 'Code blocks not preserved'}`;
+                return artifactResult(cleaned, 'Cleaned prompt', {
+                    'Characters removed': charSavings,
+                    'Tokens removed (estimate)': tokenSavings,
+                    'Preserve code blocks': preserveCodeBlocks,
+                });
             }, {
                 timeoutMs: 5000,
                 label: 'Prompt Clean',
@@ -141,6 +148,8 @@ export const aiTools: Tool[] = [
         primaryInput: 'log', inputKind: 'text',
         execution: 'worker',
         id: 'log-analyzer',
+        outputFormat: 'code',
+        outputLanguage: 'json',
         name: 'Log Analyzer',
         description: 'Analyze logs using regex patterns (extract IPs, timestamps, errors, URLs)',
         category: 'ai',
@@ -178,24 +187,10 @@ export const aiTools: Tool[] = [
 
                 const results = analyzeLog(log, patternType === 'all' ? 'all' : [LOG_PATTERNS[patternType]]);
 
-                if (results.length === 0) {
-                    return 'No matches found for the selected patterns.';
-                }
-
-                let output = `Log Analysis Results\n\n`;
-                for (let i = 0; i < results.length; i++) {
-                    const result = results[i];
-                    output += `${result.pattern} (${result.count} matches):\n`;
-                    if (result.matches.length > 0) {
-                        for (const match of result.matches) {
-                            output += `  Line ${match.line}: ${match.match}\n`;
-                        }
-                    }
-                    if (i < results.length - 1) {
-                        output += '\n\n';
-                    }
-                }
-                return output.trim() + '\n';
+                return artifactResult(JSON.stringify(results, null, 2), 'Log analysis', {
+                    Matches: results.reduce((sum, result) => sum + result.count, 0),
+                    'Omitted matches': results.reduce((sum, result) => sum + result.omittedMatches, 0),
+                });
             }, {
                 timeoutMs: 8000,
                 label: 'Log Analysis',
@@ -208,8 +203,9 @@ export const aiTools: Tool[] = [
         primaryInput: 'ruleName', inputKind: 'text',
         execution: 'worker',
         id: 'yara-helper',
+        outputFormat: 'code',
         name: 'YARA Rule Helper',
-        description: 'Generate YARA rules for malware scanning and pattern matching',
+        description: 'Draft YARA detection rules from strings, hex bytes, and a condition',
         category: 'ai',
         keywords: ['yara', 'rule', 'malware', 'scan', 'pattern', 'security', 'detection'],
         recipeCompatible: false,
@@ -220,7 +216,7 @@ export const aiTools: Tool[] = [
                 label: 'Rule Name',
                 placeholder: 'MalwareDetector',
                 required: true,
-                validation: { required: true, type: 'string', pattern: '^[a-zA-Z_][a-zA-Z0-9_]*$' }
+                validation: { maxLength: 128, required: true, type: 'string', pattern: '^[a-zA-Z_][a-zA-Z0-9_]*$' }
             },
             {
                 name: 'description',
@@ -247,7 +243,7 @@ export const aiTools: Tool[] = [
                 name: 'hexPatterns',
                 type: 'textarea',
                 label: 'Hex Patterns (one per line)',
-                placeholder: '4D5A90000300000004\nFF154C',
+                placeholder: '4D 5A ?? 00\nFF154C',
                 validation: { maxLength: 50000 }
             },
             {
@@ -291,7 +287,7 @@ export const aiTools: Tool[] = [
                     condition,
                 });
 
-                return `GENERATED YARA RULE\n${SEPARATOR}\n\n${rule}\n\n${SEPARATOR}\nUsage Instructions:\nSave this rule to a .yar file and run:\n  yara rule.yar target_file\n  yara -r rule.yar target_directory`;
+                return rule;
             }, {
                 timeoutMs: 3000,
                 label: 'YARA Generate',

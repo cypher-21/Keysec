@@ -1,5 +1,5 @@
 import { encryptChaCha } from '@/toolkits/certificates/chacha';
-import { generateKeyPairSync, sign, publicEncrypt, constants } from 'node:crypto';
+import { createHash, generateKeyPairSync, sign, publicEncrypt, constants } from 'node:crypto';
 import { rootCertificates } from 'node:tls';
 import bcrypt from 'bcryptjs';
 import CryptoJS from 'crypto-js';
@@ -21,6 +21,7 @@ export function fullFixture(tool:Tool):Record<string,unknown> {
   if(id==='base64-image-viewer') inputs.text='data:image/png;base64,'+tinyPNG;
   if(id==='vigenere-analyzer') inputs.text='LXFOPVEFRNHRLXFOPVEFRNHRLXFOPVEFRNHR';
   if(id==='rc4-decrypt') inputs.text=CryptoJS.RC4.encrypt(message,'KEY').toString();
+  if(id==='totp-generator') inputs.secret='JBSWY3DPEHPK3PXP';
   if(id==='lz-decompress') inputs.text=Compress.lzCompress(message);
   if(id==='bcrypt-verify') Object.assign(inputs,{password:message,hash:bcrypt.hashSync(message,4)});
   if(id==='wei-converter') inputs.value='1000000000';
@@ -34,14 +35,15 @@ export function fullFixture(tool:Tool):Record<string,unknown> {
   if(id==='jwt-rs256-verify') Object.assign(inputs,{jwt:jwt('RS256',rsa.privateKey),publicKey:rsa.publicKey});
   if(id==='jwt-es256-verify') Object.assign(inputs,{jwt:jwt('ES256',ec.privateKey),publicKey:ec.publicKey});
   if(id==='pe-parser') {const b=Buffer.alloc(512); b.write('MZ'); b.writeUInt32LE(128,60); b.write('PE\0\0',128,'binary'); b.writeUInt16LE(0x14c,132); b.writeUInt16LE(0x10b,152); inputs.file=new File([b],'fixture.exe');}
-  if(id==='elf-parser') {const b=Buffer.alloc(128); b.set([0x7f,69,76,70,2,1,1]); b.writeUInt16LE(2,16); b.writeUInt16LE(62,18); b.writeUInt32LE(1,20); inputs.file=new File([b],'fixture.elf');}
+  if(id==='elf-parser') {const b=Buffer.alloc(128); b.set([0x7f,69,76,70,2,1,1]); b.writeUInt16LE(2,16); b.writeUInt16LE(62,18); b.writeUInt32LE(1,20); b.writeUInt16LE(64,52); inputs.file=new File([b],'fixture.elf');}
   if(id==='macho-parser') {const b=Buffer.alloc(64); b.writeUInt32LE(0xfeedfacf,0); b.writeUInt32LE(0x01000007,4); b.writeUInt32LE(2,12); inputs.file=new File([b],'fixture.macho');}
   return cipherFixture(tool.id, inputs);
 }
 export async function keyFixture(tool:Tool) {
   const inputs=fullFixture(tool);
   if(tool.id==='chacha20-decrypt') { inputs.key='ab'.repeat(32); inputs.ciphertext=await encryptChaCha(message, String(inputs.key)); }
-  if(tool.id==='jwk-to-pem') { const key=await crypto.subtle.importKey('spki',Buffer.from(pemBody(rsa.publicKey),'base64'),{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},true,['verify']); inputs.jwk=JSON.stringify(await crypto.subtle.exportKey('jwk',key)); }
+   if(tool.id==='file-signature-lookup') inputs.hexInput='89 50 4E 47 0D 0A 1A 0A';
+ if(tool.id==='jwk-to-pem') { const key=await crypto.subtle.importKey('spki',Buffer.from(pemBody(rsa.publicKey),'base64'),{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},true,['verify']); inputs.jwk=JSON.stringify(await crypto.subtle.exportKey('jwk',key)); }
   return inputs;
 }
 
@@ -55,10 +57,40 @@ export function cipherFixture(id:string, inputs:Record<string,unknown>) {
  const options={mode:config.mode,padding:config.padding,iv,keyFormat:config.keyFormat,ivFormat:config.ivFormat,outputFormat:config.inputFormat==='base64'?'base64':'hex'} as EncryptionOptions;
  return {...config,text:id.endsWith('decrypt')?(aes?ModernCiphers.aesEncrypt(raw,key,options):ModernCiphers.desEncrypt(raw,key,options)):raw};
 }
-export function optionFixture(id:string, inputs:Record<string,unknown>):Record<string,unknown> {
+export function optionFixture(id:string, inputs:Record<string,unknown>, changedField?:string):Record<string,unknown> {
  const result=cipherFixture(id,inputs);
- if(id==='xor-cipher') result.key=result.keyFormat==='decimal'?'75 69 89':result.keyFormat==='binary'?'01001011 01000101 01011001':result.keyFormat==='hex'?'4b 45 59':'KEY';
- if(id==='rc4-decrypt' && result.keyFormat==='hex') result.key='4b 45 59';
+ if (id==='dns-record-parser') {
+  const records:Record<string,string> = {
+   A:'192.0.2.1', AAAA:'2001:db8::1', CNAME:'www.example.com', MX:'10 mail.example.com',
+   TXT:'hello', NS:'ns.example.com', SOA:'ns.example.com admin.example.com 1 3600 600 604800 86400',
+   SRV:'10 5 443 service.example.com', PTR:'host.example.com',
+  };
+  result.value=records[String(result.type)];
+ }
+ if (id==='unit-converter' && changedField==='from') result.to=result.from;
+ if (id==='unit-converter' && changedField==='to') result.from=result.to;
+ if (['code-minifier', 'code-beautifier'].includes(id)) {
+  if (result.language === 'json') result.code = '{"name":"Alice"}';
+  if (result.language === 'css') result.code = 'p { color: red; }';
+  if (result.language === 'html') result.code = '<p>Hello</p><!-- Note -->';
+ }
+ if (id === 'hash-verify') result.hash=createHash(String(result.algorithm)).update(String(result.text)).digest('hex');
+ const codeTokens:Record<string,string[]>={'hex-decode':['48','69'],'binary-decode':['01001000','01101001'],'ascii-decode':['72','105'],'decimal-decode':['72','105'],'octal-decode':['110','151']};
+ if(codeTokens[id]) {
+   const delimiter=String(result.delimiter ?? ' ').replace('\\n','\n').replace('\\r','\r');
+   result.text=delimiter ? codeTokens[id].join(delimiter) : codeTokens[id].map(token => ['hex-decode','binary-decode'].includes(id) ? token : token.padStart(3,'0')).join('');
+ }
+ if(id==='a1z26-decode') {
+   const delimiter=String(result.delimiter ?? ' ');
+   result.text=delimiter ? ['8','9'].join(delimiter) : '0809';
+ }
+ if(id==='xor-cipher' && result.direction==='decode') result.text='080015';
+ if(id==='xor-cipher') result.key=result.keyFormat==='decimal'?'75 69 89':result.keyFormat==='binary'?'01001011 01000101 01011001':result.keyFormat==='hex'?'4b 45 59':result.keyFormat==='base64'?'S0VZ':'KEY';
+ if(['rc4-encrypt','rc4-decrypt'].includes(id) && result.keyFormat==='hex') result.key='4b 45 59';
+ if(id==='xor-cipher' && result.keyFormat==='decimal'){
+   const separator=String(result.keyDelimiter || ' ').replace('\\n','\n').replace('\\r','\r');
+   result.key=['75','69','89'].join(separator);
+ }
  if(id==='barcode-generator' && ['ean13','upca','itf14'].includes(String(result.symbology))) result.data=result.symbology==='ean13'?'400638133393':result.symbology==='upca'?'03600029145':'1234567890123';
  if(['ecdsa-sign','ecdsa-verify','ecdh-derive'].includes(id)) {
   const curve=String(result.curve);const keys=generateKeyPairSync('ec',{namedCurve:curve==='P-384'?'secp384r1':curve==='P-521'?'secp521r1':'prime256v1',publicKeyEncoding:{type:'spki',format:'pem'},privateKeyEncoding:{type:'pkcs8',format:'pem'}});

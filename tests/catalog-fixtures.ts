@@ -3,7 +3,7 @@ import type { Tool } from '@/core/types';
 import { defaultInputs } from '@/core/input-validation';
 
 const text: Record<string,string> = {
-  'hash-identifier':'900150983cd24fb0d6963f7d28e17f72', 'base64-decode':'SGVsbG8=', 'url-decode':'Hello%20world', 'hex-decode':'48 65 6c 6c 6f', 'html-decode':'&lt;test&gt;', 'binary-decode':'01001000 01101001', 'ascii-decode':'72 105', 'decimal-decode':'72 105','octal-decode':'110 151','morse-code-decode':'.... ..', 'base32-decode':'JBUQ====','base85-decode':'87cURDZ','base36-decode':'1y2p0ij32e8e7','base58check-decode':'3vQB7B6MrGQZaxCuFg4oh', 'base-n-decode':'ff', 'brainfuck-decode':'++++++++[>++++++++<-]>+.', 'unicode-decode':'U+0048 U+0069', 'uudecode':'begin 644 test\n#0V%T\n`\nend','quoted-printable-decode':'hello=20world',
+  'hash-identifier':'900150983cd24fb0d6963f7d28e17f72', 'base64-decode':'SGVsbG8=', 'url-decode':'Hello%20world', 'hex-decode':'48 65 6c 6c 6f', 'html-decode':'&lt;test&gt;', 'binary-decode':'01001000 01101001', 'ascii-decode':'72 105', 'decimal-decode':'72 105','octal-decode':'110 151','morse-code-decode':'.... ..', 'base32-decode':'JBUQ====','base85-decode':'87cURDZ','base36-decode':'EAX','base58check-decode':'3vQB7B6MrGQZaxCuFg4oh', 'base-n-decode':'ff', 'brainfuck-decode':'++++++++[>++++++++<-]>+.', 'unicode-decode':'U+0048 U+0069', 'uudecode':'begin 644 test\n#0V%T\n`\nend','quoted-printable-decode':'hello=20world',
   'hex-to-bytes':'4869','bytes-to-hex':'4869','bytes-to-base64':'4869','bytes-to-utf8':'4869',
   'polybius-decode':'23 24','a1z26-decode':'8 9','xor-brute-force':'48656c6c6f','playfair-decrypt':'BMODZBXDNABEKUDMUIXMMOUVIF',
   'jwt-decode':'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.c2ln',

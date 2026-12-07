@@ -2,11 +2,12 @@
  * Advanced search utilities with fuzzy matching and format detection
  */
 
-import { Tool } from '@/types';
+import type { ToolSummary } from '@/core/discovery';
+import type { Tool } from '@/types';
 import { StringUtils } from '@/toolkits/text/utils';
 
-export interface FuzzySearchResult {
-  tool: Tool;
+export interface FuzzySearchResult<T extends ToolSummary = Tool> {
+  tool: T;
   score: number;
   matchType: 'exact' | 'fuzzy' | 'keyword' | 'format';
   matchedTerms: string[];
@@ -85,13 +86,13 @@ function parseFormatQuery(query: string): { from?: string; to?: string; action?:
 /**
  * Advanced search with fuzzy matching and format detection
  */
-export function fuzzySearchTools(query: string, tools: Tool[]): FuzzySearchResult[] {
+export function fuzzySearchTools<T extends ToolSummary>(query: string, tools: T[]): FuzzySearchResult<T>[] {
   if (!query || !query.trim()) {
     return [];
   }
 
   const queryLower = query.toLowerCase().trim();
-  const results: FuzzySearchResult[] = [];
+  const results: FuzzySearchResult<T>[] = [];
 
   // Parse format query
   const formatQuery = parseFormatQuery(query);

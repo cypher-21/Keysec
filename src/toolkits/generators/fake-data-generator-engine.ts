@@ -610,32 +610,8 @@ export function generateFakeDataWithAnalysis(options: FakeDataGeneratorOptions =
   // Calculate payload size
   const payloadSizeKb = Math.round((new Blob([jsonOutput]).size / 1024) * 10) / 10;
 
-  // Format clean plain-text report with dynamic \n\n dividers
-  const lines: string[] = [];
-  lines.push('SYNTHETIC DATASET REPORT');
-  lines.push('');
-  lines.push('SUMMARY');
-  lines.push(`  Data Mode:       ${type.toUpperCase()}`);
-  lines.push(`  Record Count:    ${count}`);
-  lines.push(`  Payload Size:    ${payloadSizeKb} KB`);
-  lines.push(`  Generated At:    ${new Date().toISOString()}`);
-  lines.push('\n\n');
-
-  lines.push('DATA RECORDS');
-  rawList.forEach((item, idx) => {
-    lines.push(`  [${String(idx + 1).padStart(2, '0')}]  ${item}`);
-  });
-  lines.push('\n\n');
-
-  lines.push('EXPORT FORMATS AVAILABLE');
-  lines.push('  JSON Array:      Formatted multi-attribute JSON');
-  lines.push('  RFC 4180 CSV:    Standard comma-separated table');
-  lines.push('  SQL DDL/INSERT:  Standard SQL schema and insert queries');
-
-  const textOutput = lines.join('\n');
-
   return {
-    output: textOutput,
+    output: jsonOutput,
     data: {
       type,
       count,

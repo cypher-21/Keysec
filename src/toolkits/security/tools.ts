@@ -17,6 +17,7 @@ export const securityTools: Tool[] = [
     {
         primaryInput: 'payload', inputKind: 'text',
         execution: 'worker',
+        manualByDefault: true,
         id: 'xss-payload-generator',
         name: 'XSS Payload Generator',
         description: 'Generate XSS test payloads with various encodings (for authorized testing)',
@@ -147,6 +148,7 @@ export const securityTools: Tool[] = [
     // =================SQL INJECTION=================
     {
         execution: 'worker',
+        manualByDefault: true,
         id: 'sqli-cheatsheet',
         name: 'SQL Injection Cheatsheet',
         description: 'Common SQLi payloads organized by database type (for authorized testing)',
@@ -292,6 +294,7 @@ export const securityTools: Tool[] = [
     {
         primaryInput: 'ip', inputKind: 'text',
         execution: 'worker',
+        manualByDefault: true,
         id: 'reverse-shell-generator',
         name: 'Reverse Shell Generator',
         description: 'Generate reverse shell commands for various languages (for authorized testing)',
@@ -423,6 +426,7 @@ export const securityTools: Tool[] = [
     // =================SSRF URL GENERATOR=================
     {
         execution: 'worker',
+        manualByDefault: true,
         id: 'ssrf-url-generator',
         name: 'SSRF URL Generator',
         description: 'Generate SSRF test URLs including localhost bypasses and cloud metadata (for authorized testing)',
@@ -524,6 +528,7 @@ export const securityTools: Tool[] = [
     {
         primaryInput: 'text', inputKind: 'text',
         execution: 'worker',
+        manualByDefault: true,
         id: 'unicode-confusables',
         name: 'Unicode Confusables',
         description: 'Generate lookalike Unicode characters for homograph attacks (for awareness/testing)',
@@ -603,6 +608,7 @@ export const securityTools: Tool[] = [
     {
         primaryInput: 'command', inputKind: 'text',
         execution: 'worker',
+        manualByDefault: true,
         id: 'command-injection-cheatsheet',
         name: 'Command Injection Cheatsheet',
         description: 'OS command injection payloads for Linux/Windows (for authorized testing)',
@@ -685,6 +691,7 @@ export const securityTools: Tool[] = [
     // =================LFI / PATH TRAVERSAL=================
     {
         execution: 'worker',
+        manualByDefault: true,
         id: 'lfi-path-traversal',
         name: 'LFI/Path Traversal Cheatsheet',
         description: 'Local File Inclusion and path traversal payloads (for authorized testing)',
@@ -830,6 +837,7 @@ export const securityTools: Tool[] = [
     {
         primaryInput: 'file', inputKind: 'text',
         execution: 'worker',
+        manualByDefault: true,
         id: 'xxe-payload-generator',
         name: 'XXE Payload Generator',
         description: 'XML External Entity injection payloads (for authorized testing)',
@@ -905,10 +913,12 @@ export const securityTools: Tool[] = [
     // =================SSTI PAYLOADS=================
     {
         execution: 'worker',
+        manualByDefault: true,
         id: 'ssti-payload-generator',
         name: 'SSTI Payload Generator',
         description: 'Server-Side Template Injection payloads (for authorized testing)',
         category: 'security',
+        recipeCompatible: false,
         keywords: ['ssti', 'template', 'injection', 'jinja', 'twig', 'freemarker'],
         inputs: [
             {
@@ -1045,10 +1055,12 @@ export const securityTools: Tool[] = [
     {
         primaryInput: 'target', inputKind: 'text',
         execution: 'worker',
+        manualByDefault: true,
         id: 'open-redirect-cheatsheet',
         name: 'Open Redirect Cheatsheet',
         description: 'URL redirect bypass payloads (for authorized testing)',
         category: 'security',
+        recipeCompatible: false,
         keywords: ['redirect', 'open', 'url', 'bypass', 'ssrf'],
         informational: true,
         inputs: [
@@ -1081,10 +1093,12 @@ export const securityTools: Tool[] = [
     // =================CRLF INJECTION=================
     {
         execution: 'worker',
+        manualByDefault: true,
         id: 'crlf-injection-cheatsheet',
         name: 'CRLF Injection Cheatsheet',
         description: 'Carriage Return Line Feed injection payloads (for authorized testing)',
         category: 'security',
+        recipeCompatible: false,
         keywords: ['crlf', 'header', 'injection', 'http', 'response', 'splitting'],
         informational: true,
         inputs: [
@@ -1194,10 +1208,12 @@ export const securityTools: Tool[] = [
     // =================IDOR CHEATSHEET=================
     {
         execution: 'worker',
+        manualByDefault: true,
         id: 'idor-cheatsheet',
         name: 'IDOR/Access Control Cheatsheet',
         description: 'IDOR and broken access control test patterns (for authorized testing)',
         category: 'security',
+        recipeCompatible: false,
         keywords: ['idor', 'access', 'control', 'bac', 'authorization', 'id', 'uuid'],
         informational: true,
         inputs: [

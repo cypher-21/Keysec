@@ -145,11 +145,7 @@ export function generateLoremIpsumWithAnalysis(rawOptions: LoremIpsumOptions): L
   const startWithLorem = rawOptions.startWithLorem !== false;
   const format = rawOptions.format || 'plain';
 
-  let count = 3;
-  if (unit === 'paragraphs') count = Math.max(1, Math.min(20, Math.round(rawCount || 3)));
-  else if (unit === 'sentences') count = Math.max(1, Math.min(50, Math.round(rawCount || 5)));
-  else if (unit === 'words') count = Math.max(5, Math.min(1000, Math.round(rawCount || 50)));
-  else if (unit === 'bytes') count = Math.max(50, Math.min(5000, Math.round(rawCount || 500)));
+  const count = Math.max(1, Math.min(1000, Math.round(rawCount || 3)));
 
   let generatedParagraphs: string[] = [];
 
@@ -203,7 +199,7 @@ export function generateLoremIpsumWithAnalysis(rawOptions: LoremIpsumOptions): L
     }
     // Slice exactly to target bytes
     const trimmed = fullText.slice(0, count);
-    generatedParagraphs = trimmed.split('\n\n').filter(Boolean);
+    generatedParagraphs = trimmed.split('\n\n');
   }
 
   const plainText = generatedParagraphs.join('\n\n');
@@ -257,32 +253,5 @@ export function generateLoremIpsumWithAnalysis(rawOptions: LoremIpsumOptions): L
     formats,
   };
 
-  // Generate plain-text output with dynamic \n\n dividers (STRICTLY ZERO EMOJIS)
-  const sections: string[] = [];
-
-  sections.push(`GENERATED LOREM IPSUM (${totalParagraphs} PARAGRAPH${totalParagraphs > 1 ? 'S' : ''})\n${plainText}`);
-
-  sections.push(
-    `TYPOGRAPHY & CONTENT METRICS\n` +
-    `  Total Words:        ${totalWords} words\n` +
-    `  Characters (all):   ${charactersWithSpaces} chars\n` +
-    `  Characters (no sp): ${charactersWithoutSpaces} chars\n` +
-    `  Paragraphs:         ${totalParagraphs}\n` +
-    `  Sentences:          ${totalSentences}`
-  );
-
-  sections.push(
-    `READING & CADENCE ESTIMATES\n` +
-    `  Reading Time:       ${metrics.readingTimeString} (at 200 WPM)\n` +
-    `  Speaking Time:      ${metrics.speakingTimeString} (at 130 WPM)\n` +
-    `  Avg Sentence:       ${avgSentenceLength} words/sentence\n` +
-    `  Avg Word Length:    ${avgWordLength} characters`
-  );
-
-  const output = sections.join('\n\n');
-
-  return {
-    output,
-    data,
-  };
+  return { output: data.text, data };
 }

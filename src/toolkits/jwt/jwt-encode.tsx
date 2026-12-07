@@ -8,8 +8,15 @@ import { Copy, CheckCircle, Star } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useToast } from '@/hooks/use-toast';
 import { copyToClipboard, cn } from '@/lib/utils';
-import { ParseUtils } from '@/lib/parse';
 import { useFavorites } from '@/hooks/use-favorites';
+import {
+  decodeSecretBytes,
+  encodeBase64Url,
+  isJsonObject,
+  signJwtHmac,
+  utf8Encode,
+  type SecretEncodingFormat,
+} from './utils';
 
 interface JWTEncodeProps {
   toolId: string;
@@ -17,18 +24,22 @@ interface JWTEncodeProps {
   toolDescription: string;
 }
 
+const DEFAULT_HEADER = '{\n  "alg": "HS256",\n  "typ": "JWT"\n}';
+const DEFAULT_PAYLOAD = '{\n  "sub": "1234567890",\n  "name": "John Doe",\n  "admin": true,\n  "iat": 1516239022\n}';
+
 export function JWTEncode({ toolId, toolName, toolDescription }: JWTEncodeProps) {
-  const [header, setHeader] = useState('{\n  "alg": "HS256",\n  "typ": "JWT"\n}');
-  const [payload, setPayload] = useState('{\n  "sub": "1234567890",\n  "name": "John Doe",\n  "admin": true,\n  "iat": 1516239022\n}');
+  const [header, setHeader] = useState(DEFAULT_HEADER);
+  const [payload, setPayload] = useState(DEFAULT_PAYLOAD);
   const [secret, setSecret] = useState('');
   const [encodedJWT, setEncodedJWT] = useState('');
-  const [encodingFormat, setEncodingFormat] = useState('UTF-8');
+  const [encodingFormat, setEncodingFormat] = useState<SecretEncodingFormat>('UTF-8');
 
   const [headerValid, setHeaderValid] = useState(true);
   const [headerError, setHeaderError] = useState('');
   const [payloadValid, setPayloadValid] = useState(true);
   const [payloadError, setPayloadError] = useState('');
   const [secretValid, setSecretValid] = useState(false);
+  const [secretError, setSecretError] = useState('');
 
   const [copySuccess, setCopySuccess] = useState(false);
 
@@ -36,62 +47,109 @@ export function JWTEncode({ toolId, toolName, toolDescription }: JWTEncodeProps)
   const { isFavorite, toggleFavorite } = useFavorites();
   const isToolFavorite = isFavorite(toolId);
 
-  const validateJSON = useCallback((jsonString: string): { valid: boolean; error: string } => {
+  const validateHeader = useCallback((jsonString: string): { valid: boolean; error: string; parsed?: Record<string, unknown> } => {
     if (!jsonString || jsonString.trim() === '') {
       return { valid: false, error: 'Cannot be empty' };
     }
     try {
-      JSON.parse(jsonString);
-      return { valid: true, error: '' };
+      const parsed: unknown = JSON.parse(jsonString);
+      if (!isJsonObject(parsed)) {
+        return { valid: false, error: 'Header must be a JSON object' };
+      }
+      if (parsed.alg !== 'HS256') {
+        return { valid: false, error: 'Header "alg" must be "HS256" for this encoder' };
+      }
+      return { valid: true, error: '', parsed };
     } catch (error) {
       return { valid: false, error: (error as Error).message };
     }
   }, []);
 
-  const encodeJWT = useCallback(async () => {
-    const headerValidation = validateJSON(header);
-    const payloadValidation = validateJSON(payload);
-
-    setHeaderValid(headerValidation.valid);
-    setHeaderError(headerValidation.error);
-    setPayloadValid(payloadValidation.valid);
-    setPayloadError(payloadValidation.error);
-    setSecretValid(secret.trim().length > 0);
-
-    if (!headerValidation.valid || !payloadValidation.valid) {
-      setEncodedJWT('');
-      return;
+  const validatePayload = useCallback((jsonString: string): { valid: boolean; error: string; parsed?: Record<string, unknown> } => {
+    if (!jsonString || jsonString.trim() === '') {
+      return { valid: false, error: 'Cannot be empty' };
     }
-
-    if (!secret || secret.trim() === '') {
-      try {
-        const headerObj = JSON.parse(header);
-        const payloadObj = JSON.parse(payload);
-        const headerB64 = btoa(JSON.stringify(headerObj)).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
-        const payloadB64 = btoa(JSON.stringify(payloadObj)).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
-        setEncodedJWT(`${headerB64}.${payloadB64}.[signature-requires-secret]`);
-      } catch {
-        setEncodedJWT('');
-      }
-      return;
-    }
-
     try {
-      const token = await ParseUtils.jwtEncodeHS256(payload, secret, JSON.parse(header));
-      setEncodedJWT(token);
-    } catch (err) {
-      toast({ variant: "destructive", title: "Encoding failed", description: (err as Error).message });
-      setEncodedJWT('');
+      const parsed: unknown = JSON.parse(jsonString);
+      if (!isJsonObject(parsed)) {
+        return { valid: false, error: 'Payload must be a JSON object' };
+      }
+      return { valid: true, error: '', parsed };
+    } catch (error) {
+      return { valid: false, error: (error as Error).message };
     }
-  }, [header, payload, secret, validateJSON, toast]);
+  }, []);
 
   useEffect(() => {
-    void encodeJWT();
-  }, [header, payload, secret, encodeJWT]);
+    let cancelled = false;
+
+    const run = async () => {
+      setEncodedJWT('');
+      setSecretValid(false);
+      setSecretError('');
+      const headerValidation = validateHeader(header);
+      const payloadValidation = validatePayload(payload);
+
+      setHeaderValid(headerValidation.valid);
+      setHeaderError(headerValidation.error);
+      setPayloadValid(payloadValidation.valid);
+      setPayloadError(payloadValidation.error);
+
+      if (!headerValidation.valid || !payloadValidation.valid || !headerValidation.parsed || !payloadValidation.parsed) {
+        setEncodedJWT('');
+        return;
+      }
+
+      if (!secret) {
+        setSecretValid(false);
+        setSecretError('');
+        const headerB64 = encodeBase64Url(utf8Encode(JSON.stringify(headerValidation.parsed)));
+        const payloadB64 = encodeBase64Url(utf8Encode(JSON.stringify(payloadValidation.parsed)));
+        setEncodedJWT(`${headerB64}.${payloadB64}.[signature-requires-secret]`);
+        return;
+      }
+
+      let secretBytes: Uint8Array;
+      try {
+        secretBytes = decodeSecretBytes(secret, encodingFormat);
+      } catch (err) {
+        setSecretValid(false);
+        setSecretError((err as Error).message);
+        setEncodedJWT('');
+        return;
+      }
+
+      try {
+        const token = await signJwtHmac(headerValidation.parsed, payloadValidation.parsed, secretBytes, 'HS256');
+        if (cancelled) return;
+        setSecretValid(true);
+        setSecretError('');
+        setEncodedJWT(token);
+      } catch (err) {
+        if (cancelled) return;
+        setSecretValid(false);
+        setSecretError((err as Error).message);
+        setEncodedJWT('');
+      }
+    };
+
+    void run();
+    return () => {
+      cancelled = true;
+    };
+  }, [header, payload, secret, encodingFormat, validateHeader, validatePayload]);
+
+  const isUnsignedPreview = !encodedJWT || encodedJWT.includes('[signature-requires-secret]');
 
   const handleCopyJWT = async () => {
-    if (!encodedJWT || encodedJWT.includes('[signature-requires-secret]')) {
-      toast({ variant: "warning", title: "Cannot copy", description: encodedJWT.includes('[signature-requires-secret]') ? "Please provide a secret to generate a valid JWT" : "No JWT token available" });
+    if (isUnsignedPreview) {
+      toast({
+        variant: "warning",
+        title: "Cannot copy",
+        description: encodedJWT.includes('[signature-requires-secret]')
+          ? "Please provide a secret to generate a signed JWT"
+          : "No JWT token available",
+      });
       return;
     }
     try {
@@ -110,10 +168,13 @@ export function JWTEncode({ toolId, toolName, toolDescription }: JWTEncodeProps)
   };
 
   const clearAll = () => {
-    setHeader('{\n  "alg": "HS256",\n  "typ": "JWT"\n}');
+    setHeader(DEFAULT_HEADER);
     setPayload('');
     setSecret('');
+    setEncodingFormat('UTF-8');
     setEncodedJWT('');
+    setSecretError('');
+    setSecretValid(false);
   };
 
   return (
@@ -124,7 +185,7 @@ export function JWTEncode({ toolId, toolName, toolDescription }: JWTEncodeProps)
         <h2 className="text-lg font-semibold truncate">{toolName}</h2>
         <div className="ml-auto flex items-center gap-2">
           <Button variant="ghost" size="sm" onClick={clearAll} className="h-8 px-2 text-xs">Clear All</Button>
-          <Button variant="ghost" size="sm" onClick={handleToggleFavorite} className={cn("h-8 w-8 p-0", isToolFavorite && "text-warning")}>
+          <Button variant="ghost" size="sm" onClick={handleToggleFavorite} aria-label={isToolFavorite ? "Remove from favorites" : "Add to favorites"} className={cn("h-8 w-8 p-0", isToolFavorite && "text-warning")}>
             <Star className={cn("h-4 w-4", isToolFavorite && "fill-current")} />
           </Button>
         </div>
@@ -154,15 +215,17 @@ export function JWTEncode({ toolId, toolName, toolDescription }: JWTEncodeProps)
         <div className="border rounded-lg overflow-hidden bg-card">
           <div className="bg-muted/50 px-4 py-2 flex items-center justify-between border-b">
             <h3 className="text-sm font-mono font-semibold uppercase">HEADER: ALGORITHM & TOKEN TYPE</h3>
-            <Button variant="ghost" size="sm" onClick={() => setHeader('{\n  "alg": "HS256",\n  "typ": "JWT"\n}')} className="h-7 px-2">CLEAR</Button>
+            <Button variant="ghost" size="sm" onClick={() => setHeader(DEFAULT_HEADER)} className="h-7 px-2">RESET</Button>
           </div>
           <div className="p-4 space-y-2">
             <div className={cn("text-xs font-medium px-2 py-1 rounded bg-muted/50", headerValid ? "text-emerald-600 dark:text-emerald-400" : "text-destructive")}>
-              {headerValid ? "Valid Header" : `Invalid Header: ${headerError}`}
+              {headerValid ? "Valid Header (HS256)" : `Invalid Header: ${headerError}`}
             </div>
             <Textarea
+              aria-label="JWT Header JSON"
               value={header}
               onChange={(e) => setHeader(e.target.value)}
+              spellCheck={false}
               className="w-full h-24 resize-none bg-muted/40 font-mono text-sm overflow-y-auto"
               placeholder='{"alg": "HS256", "typ": "JWT"}'
             />
@@ -180,8 +243,10 @@ export function JWTEncode({ toolId, toolName, toolDescription }: JWTEncodeProps)
               {payloadValid ? "Valid Payload" : `Invalid Payload: ${payloadError}`}
             </div>
             <Textarea
+              aria-label="JWT Payload JSON"
               value={payload}
               onChange={(e) => setPayload(e.target.value)}
+              spellCheck={false}
               className="w-full h-64 resize-none bg-muted/40 font-mono text-sm overflow-y-auto"
               placeholder='{"sub": "1234567890", "name": "John Doe"}'
             />
@@ -195,18 +260,41 @@ export function JWTEncode({ toolId, toolName, toolDescription }: JWTEncodeProps)
             <Button variant="ghost" size="sm" onClick={() => setSecret('')} className="h-7 px-2">CLEAR</Button>
           </div>
           <div className="p-4 space-y-3">
-            <div className={cn("text-xs font-medium px-2 py-1 rounded bg-muted/50", headerValid ? "text-emerald-600 dark:text-emerald-400" : "text-destructive")}>
-              {secretValid ? "Valid Secret" : "No Secret Provided (JWT Will Be Unsigned)"}
+            <div
+              role="status"
+              aria-live="polite"
+              className={cn(
+                "text-xs font-medium px-2 py-1 rounded bg-muted/50",
+                secretError
+                  ? "text-destructive"
+                  : secretValid
+                    ? "text-emerald-600 dark:text-emerald-400"
+                    : "text-amber-600 dark:text-amber-400"
+              )}
+            >
+              {secretError
+                ? `Invalid Secret (${encodingFormat}): ${secretError}`
+                : secretValid
+                  ? `Signed with HS256 (${encodingFormat} secret)`
+                  : "No secret provided — preview is UNSIGNED (not a signed JWT)"}
             </div>
             <Textarea
+              aria-label="Signing Secret"
               value={secret}
               onChange={(e) => setSecret(e.target.value)}
+              spellCheck={false}
+              autoComplete="off"
               className="w-full h-20 resize-none bg-muted/40 font-mono text-sm overflow-y-auto"
               placeholder="Enter your secret key..."
             />
             <div className="flex items-center justify-between pt-2">
-              <label className="text-sm text-muted-foreground">Encoding Format:</label>
-              <select value={encodingFormat} onChange={(e) => setEncodingFormat(e.target.value)} className="bg-muted border border-border rounded px-3 py-1 text-sm">
+              <label htmlFor="jwt-encode-format" className="text-sm text-muted-foreground">Secret Encoding:</label>
+              <select
+                id="jwt-encode-format"
+                value={encodingFormat}
+                onChange={(e) => setEncodingFormat(e.target.value as SecretEncodingFormat)}
+                className="bg-muted border border-border rounded px-3 py-1 text-sm"
+              >
                 <option value="UTF-8">UTF-8</option>
                 <option value="ASCII">ASCII</option>
                 <option value="Base64">Base64</option>
@@ -219,8 +307,17 @@ export function JWTEncode({ toolId, toolName, toolDescription }: JWTEncodeProps)
         {encodedJWT && (
           <div className="border rounded-lg overflow-hidden bg-card">
             <div className="bg-muted/50 px-4 py-2 flex items-center justify-between border-b">
-              <h3 className="text-sm font-mono font-semibold uppercase">ENCODED JWT</h3>
-              <Button variant="ghost" size="sm" onClick={handleCopyJWT} className="h-7 px-2">
+              <h3 className="text-sm font-mono font-semibold uppercase">
+                {isUnsignedPreview ? 'UNSIGNED JWT PREVIEW' : 'SIGNED JWT (HS256)'}
+              </h3>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleCopyJWT}
+                disabled={isUnsignedPreview}
+                aria-label="Copy encoded JWT"
+                className="h-7 px-2"
+              >
                 <AnimatePresence mode="wait">
                   {copySuccess ? (
                     <motion.div key="success" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} className="flex items-center gap-1">

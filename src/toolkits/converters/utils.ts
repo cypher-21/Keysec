@@ -49,9 +49,9 @@ export const weightUnits = {
     'gram': 0.001,
     'milligram': 0.000001,
     'metric-ton': 1000,
-    'pound': 0.453592,
-    'ounce': 0.0283495,
-    'stone': 6.35029,
+    'pound': 0.45359237,
+    'ounce': 0.45359237 / 16,
+    'stone': 14 * 0.45359237,
 } as const;
 
 export function convertWeight(value: number, from: keyof typeof weightUnits, to: keyof typeof weightUnits): number {
@@ -63,13 +63,14 @@ export function convertWeight(value: number, from: keyof typeof weightUnits, to:
 export const dataSizeUnits = {
     'bit': 1,
     'byte': 8,
-    'kilobyte': 8 * 1024,
-    'megabyte': 8 * 1024 * 1024,
-    'gigabyte': 8 * 1024 * 1024 * 1024,
-    'terabyte': 8 * 1024 * 1024 * 1024 * 1024,
+    'kilobyte': 8 * 1000 ** 1,
+    'megabyte': 8 * 1000 ** 2,
+    'gigabyte': 8 * 1000 ** 3,
+    'terabyte': 8 * 1000 ** 4,
     'kibibyte': 8 * 1024,
     'mebibyte': 8 * 1024 * 1024,
-    'gibibyte': 8 * 1024 * 1024 * 1024,
+    'gibibyte': 8 * 1024 ** 3,
+    'tebibyte': 8 * 1024 ** 4,
 } as const;
 
 export function convertDataSize(value: number, from: keyof typeof dataSizeUnits, to: keyof typeof dataSizeUnits): number {
@@ -97,9 +98,9 @@ export function convertTime(value: number, from: keyof typeof timeUnits, to: key
 // ==================== SPEED ====================
 export const speedUnits = {
     'meter-per-second': 1,
-    'kilometer-per-hour': 0.277778,
+    'kilometer-per-hour': 1000 / 3600,
     'mile-per-hour': 0.44704,
-    'knot': 0.514444,
+    'knot': 1852 / 3600,
     'foot-per-second': 0.3048,
 } as const;
 
@@ -114,10 +115,10 @@ export const areaUnits = {
     'square-kilometer': 1000000,
     'square-centimeter': 0.0001,
     'hectare': 10000,
-    'acre': 4046.86,
-    'square-foot': 0.092903,
-    'square-yard': 0.836127,
-    'square-mile': 2589988.11,
+    'acre': 43560 * 0.3048 ** 2,
+    'square-foot': 0.3048 ** 2,
+    'square-yard': 0.9144 ** 2,
+    'square-mile': 1609.344 ** 2,
 } as const;
 
 export function convertArea(value: number, from: keyof typeof areaUnits, to: keyof typeof areaUnits): number {
@@ -126,18 +127,20 @@ export function convertArea(value: number, from: keyof typeof areaUnits, to: key
 }
 
 // ==================== VOLUME ====================
+const usGallonLiters = 3.785411784;
+
 export const volumeUnits = {
     'liter': 1,
     'milliliter': 0.001,
     'cubic-meter': 1000,
-    'gallon-us': 3.78541,
+    'gallon-us': usGallonLiters,
     'gallon-uk': 4.54609,
-    'quart': 0.946353,
-    'pint': 0.473176,
-    'cup': 0.236588,
-    'fluid-ounce': 0.0295735,
-    'tablespoon': 0.0147868,
-    'teaspoon': 0.00492892,
+    'quart': usGallonLiters / 4,
+    'pint': usGallonLiters / 8,
+    'cup': usGallonLiters / 16,
+    'fluid-ounce': usGallonLiters / 128,
+    'tablespoon': usGallonLiters / 256,
+    'teaspoon': usGallonLiters / 768,
 } as const;
 
 export function convertVolume(value: number, from: keyof typeof volumeUnits, to: keyof typeof volumeUnits): number {
@@ -184,6 +187,9 @@ export function romanToDecimal(roman: string): number {
             result += current;
         }
     }
+    if (result < 1 || result > 3999 || decimalToRoman(result) !== upper) {
+        throw new Error('Enter a canonical Roman numeral between I and MMMCMXCIX');
+    }
     return result;
 }
 
@@ -201,20 +207,4 @@ export function calculatePercentage(mode: 'of' | 'is-what' | 'change', value1: n
         default:
             throw new Error('Invalid mode');
     }
-}
-
-// ==================== SCIENTIFIC NOTATION ====================
-export function toScientificNotation(value: number, precision: number = 6): string {
-    if (value === 0) return '0';
-    const exp = Math.floor(Math.log10(Math.abs(value)));
-    const mantissa = value / Math.pow(10, exp);
-    return `${mantissa.toPrecision(precision)}e${exp >= 0 ? '+' : ''}${exp}`;
-}
-
-export function fromScientificNotation(notation: string): number {
-    const result = parseFloat(notation);
-    if (isNaN(result)) {
-        throw new Error('Invalid scientific notation');
-    }
-    return result;
 }

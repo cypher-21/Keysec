@@ -1,0 +1,29 @@
+[
+  {
+    "task": "Decode Base64 as text and preserve blank lines",
+    "input": "SGVhZGVyCgrOqQo=",
+    "expected": "Header\n\nΩ\n"
+  },
+  {
+    "task": "Interpret hex as bytes and export unchanged",
+    "input": "00ff8041",
+    "expectedFileHex": "00ff8041"
+  },
+  {
+    "task": "Hash a Base64-wrapped gzip file as original binary",
+    "input": "H4sIAAAAAAAACmP43+AIALwChKUEAAAA",
+    "expectedSha256": "3507b01e644277ad3cd10dadd6e33cb801151e62e3cb899a67409ef701d6079c"
+  },
+  {
+    "task": "Reject invalid UTF-8 then recover with a corrected input",
+    "input": "ff",
+    "expected": "decoding error",
+    "correctedInput": "c3a9",
+    "expectedAfterCorrection": "é"
+  },
+  {
+    "task": "Share and reopen a hex-to-UTF-8-to-SHA256 recipe",
+    "input": "616263",
+    "expectedSha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+  }
+]

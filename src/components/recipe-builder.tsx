@@ -40,6 +40,7 @@ import {
 } from '@/components/ui/dialog';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { AutoRunSwitch } from '@/components/ui/auto-run-switch';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select } from '@/components/ui/select';
@@ -56,7 +57,7 @@ import { useKeyboardShortcuts } from '@/hooks/use-keyboard-shortcuts';
 import Link from 'next/link';
 
 // Lazy-load CommandPalette since it's only shown on Ctrl+K
-const CommandPalette = dynamic(() => import('@/components/command-palette').then(m => ({ default: m.CommandPalette })));
+const CommandPalette = dynamic(() => import('@/components/command-palette').then(m => ({ default: m.CommandPalette<Tool> })));
 
 
 interface RecipeBuilderProps {
@@ -81,6 +82,8 @@ export function RecipeBuilder({
   );
   const [input, setInput] = useState<string>(initialInput || '');
   const [output, setOutput] = useState<string>('');
+  const manualRun = useRef<AbortController | null>(null);
+  useEffect(() => () => manualRun.current?.abort(), []);
   const [isExecuting, setIsExecuting] = useState(false);
   const [currentExecution, setCurrentExecution] = useState<RecipeExecution | null>(null);
   const [autoBake, setAutoBake] = useState(true);
@@ -367,6 +370,7 @@ export function RecipeBuilder({
 
   const debouncedExec = useDebouncedAsync(async (signal: AbortSignal) => {
     const execution = await recipeEngine.executeRecipe(recipe, input, autoBake, signal);
+    if (signal.aborted) return execution;
     setCurrentExecution(execution);
     if (execution.success) {
       setOutput(execution.output || '');
@@ -377,6 +381,7 @@ export function RecipeBuilder({
   }, { delay: 100 });
 
   useEffect(() => {
+    manualRun.current?.abort();
     if (autoBake && input.trim() && recipe.operations.length > 0) {
       debouncedExec.run().catch(() => { });
     } else {
@@ -386,7 +391,7 @@ export function RecipeBuilder({
   }, [input, recipe, autoBake]);
 
   const validateOperation = (operation: RecipeOperation): boolean => {
-    const requiredInputs = operation.tool.inputs.filter(input => input.required && input.name !== 'text');
+    const requiredInputs = operation.tool.inputs.filter(input => input.required && input.name !== operation.tool.primaryInput);
     return requiredInputs.every(input =>
       operation.inputs[input.name] !== undefined &&
       operation.inputs[input.name] !== ''
@@ -409,9 +414,15 @@ export function RecipeBuilder({
     }
 
     debouncedExec.cancel();
+    manualRun.current?.abort();
+    const controller = new AbortController();
+    manualRun.current = controller;
+    setOutput('');
+    setCurrentExecution(null);
     setIsExecuting(true);
     try {
-      const execution = await recipeEngine.executeRecipe(recipe, input, autoBake);
+      const execution = await recipeEngine.executeRecipe(recipe, input, autoBake, controller.signal);
+      if (controller.signal.aborted) return;
       setCurrentExecution(execution);
       if (execution.success) {
         setOutput(execution.output || '');
@@ -423,7 +434,10 @@ export function RecipeBuilder({
     } catch (error) {
       toast({ variant: "destructive", title: "Execution error", description: error instanceof Error ? error.message : String(error) });
     } finally {
-      setIsExecuting(false);
+      if (manualRun.current === controller) {
+        manualRun.current = null;
+        setIsExecuting(false);
+      }
     }
   };
 
@@ -666,23 +680,9 @@ export function RecipeBuilder({
                     <span className="hidden sm:inline">Recipes</span>
                   </Button>
                 )}
-                <div className="flex items-center gap-2 px-2 py-1 rounded-lg border border-border/60 bg-muted/30 flex-shrink-0">
-                  <span className="text-xs font-medium">Auto</span>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-label="Automatically run recipe"
-                    aria-checked={autoBake}
-                    onClick={() => setAutoBakeMode(!autoBake)}
-                    className={cn("relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 transition-colors",
-                      autoBake ? "border-primary bg-primary" : "border-input bg-muted")}
-                  >
-                    <span aria-hidden="true" className={cn("absolute left-0.5 size-4 rounded-full motion-safe:transition-transform",
-                      autoBake ? "translate-x-5 bg-primary-foreground" : "translate-x-0 bg-muted-foreground")} />
-                  </button>
-                </div>
+                <AutoRunSwitch checked={autoBake} onChange={setAutoBakeMode} label="Automatically run recipe" />
                 <Button variant="outline" size="sm" onClick={saveRecipe} title="Save" className="border-border/60 flex-shrink-0"><Save className="h-4 w-4" /></Button>
-                <Button variant="outline" size="sm" onClick={exportRecipe} title="Export" className="border-border/60 flex-shrink-0"><Download className="h-4 w-4" /></Button>
+                <Button variant="outline" size="sm" onClick={exportRecipe} title="Export recipe" aria-label="Export recipe" className="border-border/60 flex-shrink-0"><Download className="h-4 w-4" /></Button>
                 <Button variant="outline" size="sm" onClick={async () => {
                   try {
                     const shareUrl = recipeEngine.generateShareUrl(recipe, input);
@@ -773,6 +773,7 @@ export function RecipeBuilder({
                 </div>
               </CardHeader>
               <CardContent className="flex-1 p-0 overflow-hidden">
+                {currentExecution?.error && <p role="alert" className="px-3 py-2 text-sm text-destructive">{currentExecution.error}</p>}
                 {output.trim().startsWith('data:image/') ? (
                   <div className="flex-1 overflow-auto p-3 flex items-center justify-center bg-muted/20">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1079,8 +1080,8 @@ export function RecipeBuilder({
                       <span className="text-xs">Clear All</span>
                     </Button>
                   )}
-                  <Button variant={isExecuting ? "default" : "outline"} size="sm" onClick={executeRecipe} disabled={isExecuting || recipe.operations.length === 0} className={cn("gap-1.5 h-7 text-xs", isExecuting && "animate-pulse")}>
-                    {isExecuting ? (<><Loader className="h-3 w-3 animate-spin" />Running</>) : (<><Play className="h-3 w-3" />Run</>)}
+                  <Button variant={isExecuting ? "default" : "outline"} size="sm" onClick={isExecuting ? () => manualRun.current?.abort() : executeRecipe} disabled={recipe.operations.length === 0} className={cn("gap-1.5 h-7 text-xs", isExecuting && "animate-pulse")}>
+                    {isExecuting ? (<><Loader className="h-3 w-3 animate-spin" />Cancel</>) : (<><Play className="h-3 w-3" />Run</>)}
                   </Button>
                 </div>
               </div>
@@ -1171,9 +1172,9 @@ export function RecipeBuilder({
                             <Button variant="ghost" size="sm" onClick={() => removeOperation(operation.id)} className="h-7 w-7 p-0 text-destructive hover:text-destructive" title="Delete"><Trash2 className="h-4 w-4" /></Button>
                           </div>
                         </div>
-                        {operation.tool.inputs.filter(inp => inp.name !== 'text').length > 0 && (
+                        {operation.tool.inputs.filter(inp => inp.name !== operation.tool.primaryInput).length > 0 && (
                           <div className="mt-2 space-y-1.5 border-t border-border/30 pt-2">
-                            {operation.tool.inputs.filter(inp => inp.name !== 'text').map(inp => (
+                            {operation.tool.inputs.filter(inp => inp.name !== operation.tool.primaryInput).map(inp => (
                               <div key={inp.name}>
                                 <label className="text-xs font-medium text-muted-foreground">{inp.label}</label>
                                 {inp.type === 'textarea' ? (
@@ -1181,7 +1182,7 @@ export function RecipeBuilder({
                                 ) : inp.type === 'select' ? (
                                   <Select
                                     value={String(operation.inputs[inp.name] ?? inp.defaultValue ?? '')}
-                                    onChange={(value) => updateOperationInput(operation.id, inp.name, value)}
+                                    onChange={(value) => updateOperationInput(operation.id, inp.name, inp.options?.find(option => String(option.value) === value)?.value ?? value)}
                                     options={inp.options || []}
                                     className="text-xs"
                                   />
@@ -1356,6 +1357,7 @@ export function RecipeBuilder({
                 </div>
               </CardHeader>
               <CardContent className="flex-1 p-0 overflow-hidden flex flex-col">
+                {currentExecution?.error && <p role="alert" className="px-3 py-2 text-sm text-destructive">{currentExecution.error}</p>}
                 {output.trim().startsWith('data:image/') ? (
                   <div className="flex-1 overflow-auto p-4 flex items-center justify-center bg-muted/20 min-h-0">
                     {/* eslint-disable-next-line @next/next/no-img-element */}

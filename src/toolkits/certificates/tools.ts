@@ -1,3 +1,4 @@
+import { keyPairResult, reportResult } from '@/core/presentation';
 import { encryptChaCha, decryptChaCha } from './chacha';
 /**
  * Certificates Toolkit - Tool definitions
@@ -14,6 +15,8 @@ export const certificatesTools: Tool[] = [
     {
         execution: 'worker',
         id: 'rsa-keygen',
+        manualByDefault: true,
+        heavy: true,
         name: 'RSA Key Generator',
         description: 'Generate RSA public/private key pair',
         category: 'certificates',
@@ -32,7 +35,11 @@ export const certificatesTools: Tool[] = [
             const keyPair = await PublicKeyCrypto.generateRSAKeyPair(N(inputs.keySize, 2048));
             const publicPEM = PublicKeyCrypto.formatToPEM(keyPair.publicKey, 'PUBLIC');
             const privatePEM = PublicKeyCrypto.formatToPEM(keyPair.privateKey, 'PRIVATE');
-            return `=== RSA ${N(inputs.keySize, 2048)}-bit Key Pair ===\n\nPUBLIC KEY:\n${publicPEM}\n\nPRIVATE KEY:\n${privatePEM}\n\n⚠️ Keep your private key secure!`;
+            return keyPairResult({
+                title: `RSA ${N(inputs.keySize, 2048)}-bit key pair`,
+                publicKey: publicPEM,
+                privateKey: privatePEM,
+            });
         }, { label: 'RSA Keygen' }),
     },
     {
@@ -107,12 +114,13 @@ export const certificatesTools: Tool[] = [
             const pkStr = S(inputs.publicKey);
             const publicKey = pkStr.includes('BEGIN') ? PublicKeyCrypto.parsePEM(pkStr) : pkStr;
             const isValid = await PublicKeyCrypto.rsaVerify(S(inputs.message), S(inputs.signature), publicKey);
-            return isValid ? '  Signature is VALID' : '   Signature is INVALID';
+            return isValid ? 'VALID' : 'INVALID';
         }, { label: 'RSA Verify' }),
     },
     {
         execution: 'worker',
         id: 'ecdsa-keygen',
+        manualByDefault: true,
         name: 'ECDSA Key Generator',
         description: 'Generate ECDSA public/private key pair',
         category: 'certificates',
@@ -132,7 +140,7 @@ export const certificatesTools: Tool[] = [
             const keyPair = await PublicKeyCrypto.generateECDSAKeyPair(curve);
             const publicPEM = PublicKeyCrypto.formatToPEM(keyPair.publicKey, 'PUBLIC');
             const privatePEM = PublicKeyCrypto.formatToPEM(keyPair.privateKey, 'PRIVATE');
-            return `=== ECDSA ${curve} Key Pair ===\n\nPUBLIC KEY:\n${publicPEM}\n\nPRIVATE KEY:\n${privatePEM}`;
+            return keyPairResult({ title: `ECDSA ${curve} key pair`, publicKey: publicPEM, privateKey: privatePEM });
         }, { label: 'ECDSA Keygen' }),
     },
     {
@@ -149,21 +157,23 @@ export const certificatesTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => {
             const parsed = CertificateUtils.parseCertificate(S(inputs.certificate));
             const formatDN = (dn: Record<string, string>) => Object.entries(dn).map(([k, v]) => `${k}=${v}`).join(', ') || 'N/A';
-            return `=== X.509 Certificate ===\n\n` +
-                `Version: ${parsed.version}\n` +
-                `Serial Number: ${parsed.serialNumber}\n\n` +
-                `Subject: ${formatDN(parsed.subject)}\n` +
-                `Issuer: ${formatDN(parsed.issuer)}\n\n` +
-                `Valid From: ${parsed.validFrom}\n` +
-                `Valid To: ${parsed.validTo}\n\n` +
-                `Signature Algorithm: ${parsed.signatureAlgorithm}\n` +
-                `Public Key Algorithm: ${parsed.publicKeyAlgorithm}\n\n` +
-                `Fingerprint (SHA-256): ${parsed.fingerprint}`;
+            return reportResult('X.509 certificate', {
+                Version: parsed.version,
+                'Serial number': parsed.serialNumber,
+                Subject: formatDN(parsed.subject),
+                Issuer: formatDN(parsed.issuer),
+                'Valid from': parsed.validFrom,
+                'Valid to': parsed.validTo,
+                'Signature algorithm': parsed.signatureAlgorithm,
+                'Public key algorithm': parsed.publicKeyAlgorithm,
+                'SHA-256 fingerprint': parsed.fingerprint,
+            });
         }, { label: 'X.509 Parser' }),
     },
     {
         execution: 'worker',
         id: 'ssh-keygen',
+        manualByDefault: true,
         name: 'SSH Key Generator',
         description: 'Generate real SSH key pairs (RSA or ECDSA)',
         category: 'certificates',
@@ -187,11 +197,12 @@ export const certificatesTools: Tool[] = [
         execute: async (inputs) => wrapTool(async () => {
             const keyType = S(inputs.keyType, 'rsa');
             const result = await CertificateUtils.generateSSHKey(keyType, N(inputs.keySize, 2048));
-            return `=== SSH ${result.type.toUpperCase()} Key Pair ===\n\n` +
-                `PUBLIC KEY (add to ~/.ssh/authorized_keys):\n${result.publicKey}\n\n` +
-                `PRIVATE KEY (save as ~/.ssh/id_${result.type}):\n${result.privateKey}\n\n` +
-                `Fingerprint: ${result.fingerprint}\n\n` +
-                `⚠️ Keep your private key secure and never share it!`;
+            return keyPairResult({
+                title: `SSH key pair / ${result.fingerprint}`,
+                publicKey: result.publicKey,
+                privateKey: result.privateKey,
+                publicFilename: 'ssh-key.pub',
+            });
         }, { label: 'SSH Keygen' }),
     },
     {
@@ -234,12 +245,13 @@ export const certificatesTools: Tool[] = [
             const publicKey = pkStr.includes('BEGIN') ? PublicKeyCrypto.parsePEM(pkStr) : pkStr;
             const curve = (S(inputs.curve, 'P-256') as 'P-256' | 'P-384' | 'P-521');
             const isValid = await PublicKeyCrypto.ecdsaVerify(S(inputs.message), S(inputs.signature), publicKey, curve);
-            return isValid ? '  Signature is VALID' : '   Signature is INVALID';
+            return isValid ? 'VALID' : 'INVALID';
         }, { label: 'ECDSA Verify' }),
     },
     {
         execution: 'worker',
         id: 'ecdh-keygen',
+        manualByDefault: true,
         name: 'ECDH Key Generator',
         description: 'Generate ECDH key pair for Diffie-Hellman exchange',
         category: 'certificates',
@@ -253,7 +265,7 @@ export const certificatesTools: Tool[] = [
             const keyPair = await PublicKeyCrypto.generateECDHKeyPair(curve);
             const publicPEM = PublicKeyCrypto.formatToPEM(keyPair.publicKey, 'PUBLIC');
             const privatePEM = PublicKeyCrypto.formatToPEM(keyPair.privateKey, 'PRIVATE');
-            return `=== ECDH ${curve} Key Pair ===\n\nPUBLIC KEY:\n${publicPEM}\n\nPRIVATE KEY:\n${privatePEM}`;
+            return keyPairResult({ title: `ECDH ${curve} key pair`, publicKey: publicPEM, privateKey: privatePEM });
         }, { label: 'ECDH Keygen' }),
     },
     {
@@ -276,7 +288,7 @@ export const certificatesTools: Tool[] = [
             const publicKey = pkStr.includes('BEGIN') ? PublicKeyCrypto.parsePEM(pkStr) : pkStr;
             const curve = (S(inputs.curve, 'P-256') as 'P-256' | 'P-384' | 'P-521');
             const sharedSecret = await PublicKeyCrypto.ecdhDeriveSecret(privateKey, publicKey, curve);
-            return `Shared Secret (Hex):\n${sharedSecret}\n\n  Both parties will derive the same secret!`;
+            return sharedSecret;
         }, { label: 'ECDH Derive' }),
     },
 
@@ -284,6 +296,7 @@ export const certificatesTools: Tool[] = [
     {
         execution: 'worker',
         id: 'ed25519-keygen',
+        manualByDefault: true,
         name: 'Ed25519 Key Generator',
         description: 'Generate Ed25519 key pair (modern, fast, secure)',
         category: 'certificates',
@@ -299,39 +312,14 @@ export const certificatesTools: Tool[] = [
             );
 
             // Export keys
-            const publicKeyRaw = await crypto.subtle.exportKey('raw', keyPair.publicKey);
-            const privateKeyPkcs8 = await crypto.subtle.exportKey('pkcs8', keyPair.privateKey);
-            const publicKeySpki = await crypto.subtle.exportKey('spki', keyPair.publicKey);
-
-            // Convert to Base64
             const toBase64 = (buf: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(buf)));
-            const toHex = (buf: ArrayBuffer) => Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-
-            // Format as PEM
-            const formatPEM = (b64: string, type: string) => {
-                const lines = b64.match(/.{1,64}/g) || [];
-                return `-----BEGIN ${type}-----\n${lines.join('\n')}\n-----END ${type}-----`;
-            };
-
-            const publicPEM = formatPEM(toBase64(publicKeySpki), 'PUBLIC KEY');
-            const privatePEM = formatPEM(toBase64(privateKeyPkcs8), 'PRIVATE KEY');
-
-            return `=== Ed25519 Key Pair ===
-
-PUBLIC KEY (32 bytes):
-${publicPEM}
-
-Raw (Hex): ${toHex(publicKeyRaw)}
-
-PRIVATE KEY:
-${privatePEM}
-
-⚠️ Keep your private key secure!
-
-💡 Ed25519 advantages:
-• Fast signature generation
-• Small key sizes (32 bytes)
-• High security (128-bit equivalent)`;
+            const privateKey = await crypto.subtle.exportKey('pkcs8', keyPair.privateKey);
+            const publicKey = await crypto.subtle.exportKey('spki', keyPair.publicKey);
+            return keyPairResult({
+                title: 'Ed25519 key pair',
+                publicKey: PublicKeyCrypto.formatToPEM(toBase64(publicKey), 'PUBLIC'),
+                privateKey: PublicKeyCrypto.formatToPEM(toBase64(privateKey), 'PRIVATE'),
+            });
         }, { label: 'Ed25519 Keygen' }),
     },
 
@@ -452,9 +440,7 @@ ${privatePEM}
                 encoder.encode(message).buffer as ArrayBuffer
             );
 
-            return isValid
-                ? '  Signature is VALID\n\nThe message was signed by the holder of this private key.'
-                : '   Signature is INVALID\n\nThe signature does not match the message and public key.';
+            return isValid ? 'VALID' : 'INVALID';
         }, { label: 'Ed25519 Verify' }),
     },
 

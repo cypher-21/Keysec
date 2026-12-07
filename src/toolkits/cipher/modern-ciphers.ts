@@ -23,7 +23,7 @@ function getCryptoMode(mode: string) {
   }
 }
 
-function getCryptoPadding(padding: string) {
+function getCryptoPadding(padding: string, blockSize = 16) {
   switch (padding) {
     case 'NoPadding':  return CryptoJS.pad.NoPadding;
     case 'ZeroPadding': return CryptoJS.pad.ZeroPadding;
@@ -35,7 +35,7 @@ function getCryptoPadding(padding: string) {
       unpad(data: {sigBytes:number; words:number[]}) {
         const byte=(i:number)=>(data.words[i >>> 2] >>> (24-(i%4)*8)) & 255;
         const count=byte(data.sigBytes-1);
-        if(count<1 || count>16 || count>data.sigBytes) throw new Error('Invalid padding: wrong key, IV or corrupted ciphertext');
+        if(count<1 || count>blockSize || count>data.sigBytes) throw new Error('Invalid padding: wrong key, IV or corrupted ciphertext');
         for(let i=data.sigBytes-count;i<data.sigBytes;i++) if(byte(i)!==count) throw new Error('Invalid padding: wrong key, IV or corrupted ciphertext');
         data.sigBytes-=count;
       }
@@ -45,7 +45,7 @@ function getCryptoPadding(padding: string) {
 
 /**
  * Parse a key string into a CryptoJS WordArray.
- * CyberChef treats hex keys as raw bytes — we do the same.
+ * Hex keys represent raw bytes.
  */
 function parseKey(key: string, format: 'hex' | 'utf8' = 'utf8') {
   if (format === 'hex') {
@@ -79,6 +79,13 @@ function parseIV(iv: string, format: 'hex' | 'utf8' = 'hex') {
  * Parse ciphertext into a CryptoJS CipherParams object.
  * Supports hex, base64, or raw input.
  */
+function decodeBase64(input: string) {
+  const clean = input.replace(/\s/g, '');
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(clean)) throw new Error('Invalid Base64 ciphertext');
+  // atob is stricter than CryptoJS about invalid padding and incomplete groups.
+  return CryptoJS.enc.Latin1.parse(atob(clean));
+}
+
 function parseCiphertext(input: string, format: 'hex' | 'base64' | 'raw' = 'raw') {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let ciphertextWA: any;
@@ -94,9 +101,7 @@ function parseCiphertext(input: string, format: 'hex' | 'base64' | 'raw' = 'raw'
       break;
     }
     case 'base64': {
-      const clean = input.replace(/[\s\r\n]+/g, '');
-      if (!/^[A-Za-z0-9+/]+={0,2}$/.test(clean) || clean.length % 4 === 1) throw new Error('Invalid Base64 ciphertext');
-      ciphertextWA = CryptoJS.enc.Base64.parse(clean);
+      ciphertextWA = decodeBase64(input);
       break;
     }
     case 'raw':
@@ -107,10 +112,7 @@ function parseCiphertext(input: string, format: 'hex' | 'base64' | 'raw' = 'raw'
       if (/^[0-9a-fA-F]+$/.test(hexClean) && hexClean.length % 2 === 0 && hexClean.length >= 2) {
         ciphertextWA = CryptoJS.enc.Hex.parse(hexClean);
       } else {
-        // Assume base64
-        const b64 = trimmed.replace(/[\s\r\n]+/g, '');
-        if (!/^[A-Za-z0-9+/]+={0,2}$/.test(b64) || b64.length % 4 === 1) throw new Error('Invalid Base64 ciphertext');
-        ciphertextWA = CryptoJS.enc.Base64.parse(b64);
+        ciphertextWA = decodeBase64(trimmed);
       }
       break;
     }
@@ -218,10 +220,9 @@ export class ModernCiphers {
           // Legacy support: try iv:ciphertext format
           const parts = ciphertext.split(':');
           if (parts.length === 2) {
-            config.iv = CryptoJS.enc.Hex.parse(parts[0]);
+            config.iv = parseIV(parts[0]);
             ciphertext = parts[1];
           } else {
-            // Default to zero IV if none provided
             throw new Error('An IV is required unless included as iv:ciphertext');
           }
         }
@@ -260,7 +261,7 @@ export class ModernCiphers {
       } = options;
 
       const cryptoMode = getCryptoMode(mode);
-      const cryptoPadding = getCryptoPadding(padding);
+      const cryptoPadding = getCryptoPadding(padding, 8);
       const keyWA = parseKey(key, keyFormat);
       if (keyWA.sigBytes !== 8) throw new Error('DES keys must contain 8 bytes');
 
@@ -308,7 +309,7 @@ export class ModernCiphers {
       } = options;
 
       const cryptoMode = getCryptoMode(mode);
-      const cryptoPadding = getCryptoPadding(padding);
+      const cryptoPadding = getCryptoPadding(padding, 8);
       const keyWA = parseKey(key, keyFormat);
       if (keyWA.sigBytes !== 8) throw new Error('DES keys must contain 8 bytes');
 
@@ -324,7 +325,7 @@ export class ModernCiphers {
         } else {
           const parts = ciphertext.split(':');
           if (parts.length === 2) {
-            config.iv = CryptoJS.enc.Hex.parse(parts[0]);
+            config.iv = parseIV(parts[0]);
             ciphertext = parts[1];
           } else {
             throw new Error('An IV is required unless included as iv:ciphertext');
@@ -447,19 +448,32 @@ export class ModernCiphers {
 
   // ─── RC4 ────────────────────────────────────────────────────────────────
 
-  static rc4Encrypt(plaintext: string, key: string): string {
+  static rc4Encrypt(plaintext: string, key: string, format: 'passphrase' | 'hex' | 'raw-utf8' = 'passphrase'): string {
     try {
-      const encrypted = CryptoJS.RC4.encrypt(plaintext, key);
+      if (format === 'passphrase') return CryptoJS.RC4.encrypt(plaintext, key).toString();
+      const rawKey = parseKey(key, format === 'hex' ? 'hex' : 'utf8');
+      if (rawKey.sigBytes < 1 || rawKey.sigBytes > 256) throw new Error('RC4 keys must contain 1 to 256 bytes');
+      const encrypted = CryptoJS.RC4.encrypt(plaintext, rawKey);
       return encrypted.toString();
     } catch (error) {
       throw new Error(`RC4 encryption failed: ${(error as Error).message}`);
     }
   }
 
-  static rc4Decrypt(ciphertext: string, key: string): string {
+  static rc4Decrypt(ciphertext: string, key: string, format: 'passphrase' | 'hex' | 'raw-utf8' = 'passphrase'): string {
     try {
-      const decrypted = CryptoJS.RC4.decrypt(ciphertext, key);
-      return decrypted.toString(CryptoJS.enc.Utf8);
+      const bytes = decodeBase64(ciphertext);
+      const salted = bytes.toString(CryptoJS.enc.Latin1).startsWith('Salted__');
+      const rawKey = format === 'passphrase' ? undefined : parseKey(key, format === 'hex' ? 'hex' : 'utf8');
+      if (rawKey && (rawKey.sigBytes < 1 || rawKey.sigBytes > 256)) throw new Error('RC4 keys must contain 1 to 256 bytes');
+      // Older KeySec files used the decoded hex as a passphrase rather than raw key bytes.
+      if (salted) {
+        if (bytes.sigBytes <= 16) throw new Error('Truncated salted RC4 ciphertext');
+        const passphrase = format === 'hex' ? rawKey!.toString(CryptoJS.enc.Latin1) : key;
+        return CryptoJS.RC4.decrypt(ciphertext.replace(/\s/g, ''), passphrase).toString(CryptoJS.enc.Utf8);
+      }
+      if (!rawKey) throw new Error('Choose a raw key format for unsalted RC4 ciphertext');
+      return CryptoJS.RC4.decrypt(CryptoJS.lib.CipherParams.create({ ciphertext: bytes }), rawKey).toString(CryptoJS.enc.Utf8);
     } catch (error) {
       throw new Error(`RC4 decryption failed: ${(error as Error).message}`);
     }

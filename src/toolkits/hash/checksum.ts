@@ -24,8 +24,7 @@ export class Checksum {
         }
         if (!this.table) this.table = this.makeTable();
         let crc = 0 ^ -1;
-        for (let i = 0; i < input.length; i++) {
-            const byte = input.charCodeAt(i) & 0xFF;
+        for (const byte of new TextEncoder().encode(input)) {
             crc = (crc >>> 8) ^ (this.table[(crc ^ byte) & 0xFF] as number);
         }
         crc = (crc ^ -1) >>> 0;

@@ -343,45 +343,8 @@ export function generateSnowflakeWithAnalysis(options: SnowflakeGeneratorOptions
   const primaryItem = items[0];
   const snippets = generateSnippets(epochMs, datacenterId, workerId);
 
-  // Format clean plain-text report with dynamic \n\n dividers
-  const lines: string[] = [];
-  lines.push('SNOWFLAKE 64-BIT DISTRIBUTED ID REPORT');
-  lines.push('');
-  lines.push('SUMMARY');
-  lines.push(`  Primary ID:          ${primaryItem.id}`);
-  lines.push(`  Epoch Standard:      ${epochName} (${epochMs.toString()} ms)`);
-  lines.push(`  Datacenter ID:       ${datacenterId} (5 bits, 0–31)`);
-  lines.push(`  Worker ID:           ${workerId} (5 bits, 0–31)`);
-  lines.push(`  Extracted UTC Time:  ${primaryItem.decomposition.extractedDateIso}`);
-  lines.push(`  Sequence Position:   #${primaryItem.decomposition.extractedSequence} (12 bits, 0–4095)`);
-  lines.push('\n\n');
-
-  lines.push('64-BIT BINARY DECOMPOSITION');
-  lines.push(`  Binary (64b):        ${primaryItem.decomposition.binary64}`);
-  lines.push(`  Sign Bit [63]:       ${primaryItem.decomposition.signBit} (Unused positive sign)`);
-  lines.push(`  Timestamp [62..22]:  ${primaryItem.decomposition.timestampBits} (${primaryItem.decomposition.elapsedMs} ms elapsed)`);
-  lines.push(`  Datacenter [21..17]: ${primaryItem.decomposition.datacenterBits} (Node cluster)`);
-  lines.push(`  Worker [16..12]:     ${primaryItem.decomposition.workerBits} (Machine node)`);
-  lines.push(`  Sequence [11..0]:    ${primaryItem.decomposition.sequenceBits} (Monotonic sequence)`);
-  lines.push('\n\n');
-
-  if (count > 1) {
-    lines.push(`GENERATED BATCH (${count} TOTAL)`);
-    ids.forEach((id, idx) => {
-      lines.push(`  [${String(idx + 1).padStart(2, '0')}]  ${id}`);
-    });
-    lines.push('\n\n');
-  }
-
-  lines.push('DISTRIBUTED CAPACITY');
-  lines.push('  Max Nodes:           1,024 distributed workers (32 DC x 32 Workers)');
-  lines.push('  Peak Throughput:     4,096 IDs per millisecond per worker (4.19M/sec)');
-  lines.push('  Clock Lifespan:      69.7 years from epoch');
-
-  const textOutput = lines.join('\n');
-
   return {
-    output: textOutput,
+    output: ids.join('\n'),
     data: {
       primaryId: primaryItem.id,
       ids,

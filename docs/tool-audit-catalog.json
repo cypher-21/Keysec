@@ -281,7 +281,8 @@
     "inputs": [
       {
         "name": "text",
-        "type": "textarea",
+        "type": "text",
+        "sensitive": true,
         "label": "Password",
         "placeholder": "Enter password to hash...",
         "required": true,
@@ -555,7 +556,8 @@
       {
         "name": "bits",
         "type": "number",
-        "label": "Output bits",
+        "step": 8,
+        "label": "Output bits (multiple of 8)",
         "defaultValue": 256,
         "min": 8,
         "max": 4096,
@@ -591,7 +593,8 @@
       {
         "name": "bits",
         "type": "number",
-        "label": "Output bits",
+        "step": 8,
+        "label": "Output bits (multiple of 8)",
         "defaultValue": 512,
         "min": 8,
         "max": 8192,
@@ -675,7 +678,8 @@
       {
         "name": "bits",
         "type": "number",
-        "label": "Output bits",
+        "step": 8,
+        "label": "Output bits (multiple of 8)",
         "defaultValue": 256,
         "min": 32,
         "max": 512,
@@ -843,6 +847,38 @@
         "validation": {
           "maxLength": 150000
         }
+      },
+      {
+        "name": "layout",
+        "type": "select",
+        "label": "Input Layout",
+        "defaultValue": "single",
+        "options": [
+          {
+            "label": "One value (line wrapping allowed)",
+            "value": "single"
+          },
+          {
+            "label": "Whitespace-separated values",
+            "value": "segments"
+          }
+        ]
+      },
+      {
+        "name": "outputMode",
+        "type": "select",
+        "label": "Output",
+        "defaultValue": "text",
+        "options": [
+          {
+            "label": "UTF-8 text",
+            "value": "text"
+          },
+          {
+            "label": "Raw bytes",
+            "value": "bytes"
+          }
+        ]
       }
     ],
     "verification": {
@@ -2909,6 +2945,22 @@
     "execution": "worker",
     "inputs": [
       {
+        "name": "direction",
+        "type": "select",
+        "label": "Operation",
+        "defaultValue": "encode",
+        "options": [
+          {
+            "label": "Text to hex",
+            "value": "encode"
+          },
+          {
+            "label": "Hex to UTF-8",
+            "value": "decode"
+          }
+        ]
+      },
+      {
         "name": "text",
         "type": "textarea",
         "label": "Input Text",
@@ -3195,7 +3247,7 @@
             "value": "base64"
           },
           {
-            "label": "Raw",
+            "label": "Base64 (legacy)",
             "value": "raw"
           }
         ]
@@ -3585,12 +3637,16 @@
         "defaultValue": "utf8",
         "options": [
           {
-            "label": "Text",
+            "label": "Legacy passphrase",
             "value": "utf8"
           },
           {
-            "label": "Hex",
+            "label": "Raw hex key",
             "value": "hex"
+          },
+          {
+            "label": "Raw UTF-8 key",
+            "value": "raw-utf8"
           }
         ]
       },
@@ -3684,12 +3740,16 @@
         "defaultValue": "utf8",
         "options": [
           {
-            "label": "Text",
+            "label": "Legacy passphrase",
             "value": "utf8"
           },
           {
-            "label": "Hex",
+            "label": "Raw hex key",
             "value": "hex"
+          },
+          {
+            "label": "Raw UTF-8 key",
+            "value": "raw-utf8"
           }
         ]
       },
@@ -4010,7 +4070,7 @@
     "category": "cipher",
     "name": "A1Z26 Encode",
     "execution": "worker",
-    "example": "Type HELLO to get 8 5 12 12 15",
+    "example": "HELLO gives 8 5 12 12 15 with spaces or 0805121215 with no delimiter.",
     "inputs": [
       {
         "name": "text",
@@ -4083,7 +4143,7 @@
     "category": "cipher",
     "name": "A1Z26 Decode",
     "execution": "worker",
-    "example": "Paste 8 5 12 12 15 to get HELLO",
+    "example": "Paste 8 5 12 12 15 with spaces or 0805121215 with no delimiter.",
     "inputs": [
       {
         "name": "text",
@@ -4190,6 +4250,22 @@
         "validation": {
           "maxLength": 15000000
         }
+      },
+      {
+        "name": "outputMode",
+        "type": "select",
+        "label": "Output",
+        "defaultValue": "text",
+        "options": [
+          {
+            "label": "UTF-8 text",
+            "value": "text"
+          },
+          {
+            "label": "Raw bytes",
+            "value": "bytes"
+          }
+        ]
       }
     ],
     "verification": {
@@ -4238,6 +4314,22 @@
         "validation": {
           "maxLength": 15000000
         }
+      },
+      {
+        "name": "outputMode",
+        "type": "select",
+        "label": "Output",
+        "defaultValue": "text",
+        "options": [
+          {
+            "label": "UTF-8 text",
+            "value": "text"
+          },
+          {
+            "label": "Raw bytes",
+            "value": "bytes"
+          }
+        ]
       }
     ],
     "verification": {
@@ -4334,6 +4426,22 @@
         "validation": {
           "maxLength": 15000000
         }
+      },
+      {
+        "name": "outputMode",
+        "type": "select",
+        "label": "Output",
+        "defaultValue": "text",
+        "options": [
+          {
+            "label": "UTF-8 text",
+            "value": "text"
+          },
+          {
+            "label": "Raw bytes",
+            "value": "bytes"
+          }
+        ]
       }
     ],
     "verification": {
@@ -4382,6 +4490,22 @@
         "validation": {
           "maxLength": 15000000
         }
+      },
+      {
+        "name": "outputMode",
+        "type": "select",
+        "label": "Output",
+        "defaultValue": "text",
+        "options": [
+          {
+            "label": "UTF-8 text",
+            "value": "text"
+          },
+          {
+            "label": "Raw bytes",
+            "value": "bytes"
+          }
+        ]
       }
     ],
     "verification": {
@@ -4404,7 +4528,7 @@
         "placeholder": "Paste JWT (header.payload.signature)...",
         "required": true,
         "validation": {
-          "maxLength": 10000
+          "maxLength": 50000
         }
       }
     ],
@@ -4500,7 +4624,7 @@
         "placeholder": "Paste ECDSA public key in JWK or PEM format...",
         "required": true,
         "validation": {
-          "maxLength": 5000
+          "maxLength": 10000
         }
       }
     ],
@@ -4518,6 +4642,7 @@
     "execution": "worker",
     "inputs": [
       {
+        "sensitive": true,
         "name": "jwk",
         "type": "textarea",
         "label": "JWK (JSON)",
@@ -4542,6 +4667,7 @@
     "execution": "worker",
     "inputs": [
       {
+        "sensitive": true,
         "name": "pem",
         "type": "textarea",
         "label": "PEM Key",
@@ -4661,6 +4787,12 @@
         }
       },
       {
+        "name": "ordered",
+        "type": "checkbox",
+        "label": "Preserve node order",
+        "defaultValue": false
+      },
+      {
         "name": "pretty",
         "type": "checkbox",
         "label": "Pretty Print",
@@ -4724,6 +4856,12 @@
         "name": "hasHeader",
         "type": "checkbox",
         "label": "First Row is Header",
+        "defaultValue": true
+      },
+      {
+        "name": "inferTypes",
+        "type": "checkbox",
+        "label": "Infer numbers, booleans and dates",
         "defaultValue": true
       },
       {
@@ -5929,7 +6067,8 @@
     "inputs": [
       {
         "name": "text",
-        "type": "textarea",
+        "type": "text",
+        "sensitive": true,
         "label": "Password",
         "placeholder": "Enter password to hash...",
         "required": true,
@@ -5969,7 +6108,7 @@
       {
         "sensitive": true,
         "name": "password",
-        "type": "textarea",
+        "type": "text",
         "label": "Password",
         "placeholder": "Enter password...",
         "required": true,
@@ -6003,7 +6142,8 @@
     "inputs": [
       {
         "name": "text",
-        "type": "textarea",
+        "type": "text",
+        "sensitive": true,
         "label": "Password",
         "placeholder": "Enter password...",
         "required": true,
@@ -6088,7 +6228,8 @@
     "inputs": [
       {
         "name": "text",
-        "type": "textarea",
+        "type": "text",
+        "sensitive": true,
         "label": "Password",
         "placeholder": "Enter password to hash...",
         "required": true,
@@ -6122,7 +6263,7 @@
       {
         "name": "memory",
         "type": "number",
-        "label": "Memory Cost (KB)",
+        "label": "Memory Cost (KiB)",
         "defaultValue": 4096,
         "min": 1024,
         "max": 65536,
@@ -6163,7 +6304,8 @@
     "inputs": [
       {
         "name": "text",
-        "type": "textarea",
+        "type": "text",
+        "sensitive": true,
         "label": "Password",
         "placeholder": "Enter password...",
         "required": true,
@@ -6903,9 +7045,7 @@
         "placeholder": "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
         "required": true,
         "validation": {
-          "maxLength": 100,
-          "pattern": "^[13][a-km-zA-HJ-NP-Z1-9]{25,34}$|^bc1[ac-hj-np-z02-9]{11,71}$",
-          "message": "Invalid Bitcoin address format"
+          "maxLength": 90
         }
       }
     ],
@@ -6930,7 +7070,7 @@
         "required": true,
         "validation": {
           "maxLength": 42,
-          "pattern": "^0x[0-9a-fA-F]{40}$",
+          "pattern": "^0[xX][0-9a-fA-F]{40}$",
           "message": "Must be a 40-character hex Ethereum address with 0x prefix"
         }
       }
@@ -6947,7 +7087,7 @@
     "category": "blockchain",
     "name": "BIP39 Mnemonic Generator",
     "execution": "worker",
-    "example": "Generate a secure 12, 15, 18, or 24-word mnemonic seed phrase for cryptocurrency wallets.",
+    "example": "Generate a secure 12, 15, 18, 21, or 24-word mnemonic seed phrase for cryptocurrency wallets.",
     "inputs": [
       {
         "name": "wordCount",
@@ -6966,6 +7106,10 @@
           {
             "label": "18 words",
             "value": 18
+          },
+          {
+            "label": "21 words",
+            "value": 21
           },
           {
             "label": "24 words",
@@ -7021,8 +7165,8 @@
         "required": true,
         "validation": {
           "maxLength": 100,
-          "pattern": "^[0-9.]+$",
-          "message": "Must be a valid number"
+          "pattern": "^(?:[0-9]+(?:[.][0-9]*)?|[.][0-9]+)$",
+          "message": "Enter a non-negative decimal amount"
         }
       },
       {
@@ -7122,9 +7266,9 @@
       {
         "sensitive": true,
         "name": "mnemonic",
-        "type": "textarea",
+        "type": "text",
         "label": "Mnemonic Phrase",
-        "placeholder": "Enter your 12, 15, 18, or 24 word phrase...",
+        "placeholder": "Enter your 12, 15, 18, 21, or 24 word phrase...",
         "required": true,
         "validation": {
           "maxLength": 500
@@ -7152,8 +7296,8 @@
         "required": true,
         "validation": {
           "maxLength": 42,
-          "pattern": "^0x[0-9a-fA-F]{40}$",
-          "message": "Must be a valid 40-hex character Ethereum address with 0x prefix"
+          "pattern": "^(?:0[xX])?[0-9a-fA-F]{40}$",
+          "message": "Enter 40 hex characters with an optional 0x prefix"
         }
       }
     ],
@@ -7178,7 +7322,7 @@
         "defaultValue": "#FF5733",
         "required": true,
         "validation": {
-          "maxLength": 9,
+          "maxLength": 7,
           "pattern": "^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$",
           "message": "Invalid HEX color (e.g. #FF5733)"
         }
@@ -7264,7 +7408,7 @@
         "defaultValue": "#FF5733",
         "required": true,
         "validation": {
-          "maxLength": 9,
+          "maxLength": 7,
           "pattern": "^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$",
           "message": "Invalid HEX color (e.g. #FF5733)"
         }
@@ -7287,6 +7431,7 @@
         "name": "h",
         "type": "number",
         "label": "Hue (0-360)",
+        "step": 0.01,
         "min": 0,
         "max": 360,
         "defaultValue": 11,
@@ -7302,6 +7447,7 @@
         "name": "s",
         "type": "number",
         "label": "Saturation (0-100)",
+        "step": 0.01,
         "min": 0,
         "max": 100,
         "defaultValue": 100,
@@ -7317,6 +7463,7 @@
         "name": "l",
         "type": "number",
         "label": "Lightness (0-100)",
+        "step": 0.01,
         "min": 0,
         "max": 100,
         "defaultValue": 60,
@@ -7483,7 +7630,7 @@
         "defaultValue": "#000000",
         "required": true,
         "validation": {
-          "maxLength": 9,
+          "maxLength": 7,
           "pattern": "^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$",
           "message": "Invalid HEX color (e.g. #FF5733)"
         }
@@ -7496,7 +7643,7 @@
         "defaultValue": "#FFFFFF",
         "required": true,
         "validation": {
-          "maxLength": 9,
+          "maxLength": 7,
           "pattern": "^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$",
           "message": "Invalid HEX color (e.g. #FF5733)"
         }
@@ -7523,7 +7670,7 @@
         "defaultValue": "#FF5733",
         "required": true,
         "validation": {
-          "maxLength": 9,
+          "maxLength": 7,
           "pattern": "^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$",
           "message": "Invalid HEX color (e.g. #FF5733)"
         }
@@ -7565,7 +7712,7 @@
         "defaultValue": "#FF0000",
         "required": true,
         "validation": {
-          "maxLength": 9,
+          "maxLength": 7,
           "pattern": "^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$",
           "message": "Invalid HEX color (e.g. #FF5733)"
         }
@@ -7578,7 +7725,7 @@
         "defaultValue": "#0000FF",
         "required": true,
         "validation": {
-          "maxLength": 9,
+          "maxLength": 7,
           "pattern": "^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$",
           "message": "Invalid HEX color (e.g. #FF5733)"
         }
@@ -7586,7 +7733,7 @@
       {
         "name": "ratio",
         "type": "number",
-        "label": "Blend Ratio (0-100)",
+        "label": "Color 2 weight (%)",
         "defaultValue": 50,
         "min": 0,
         "max": 100,
@@ -7620,7 +7767,7 @@
         "defaultValue": "#FF5733",
         "required": true,
         "validation": {
-          "maxLength": 9,
+          "maxLength": 7,
           "pattern": "^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$",
           "message": "Invalid HEX color (e.g. #FF5733)"
         }
@@ -7647,7 +7794,7 @@
         "defaultValue": "#FF5733",
         "required": true,
         "validation": {
-          "maxLength": 9,
+          "maxLength": 7,
           "pattern": "^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$",
           "message": "Invalid HEX color (e.g. #FF5733)"
         }
@@ -8013,6 +8160,7 @@
     "execution": "worker",
     "inputs": [
       {
+        "sensitive": true,
         "name": "env",
         "type": "textarea",
         "label": ".env File",
@@ -8164,6 +8312,30 @@
         "validation": {
           "maxLength": 200000
         }
+      },
+      {
+        "name": "dialect",
+        "type": "select",
+        "label": "SQL Dialect",
+        "defaultValue": "sql",
+        "options": [
+          {
+            "label": "Standard SQL",
+            "value": "sql"
+          },
+          {
+            "label": "PostgreSQL",
+            "value": "postgresql"
+          },
+          {
+            "label": "MySQL",
+            "value": "mysql"
+          },
+          {
+            "label": "SQLite",
+            "value": "sqlite"
+          }
+        ]
       },
       {
         "name": "indent",
@@ -8332,6 +8504,7 @@
       {
         "name": "p",
         "type": "text",
+        "sensitive": true,
         "label": "Prime p",
         "placeholder": "Enter prime p",
         "required": true,
@@ -8342,6 +8515,7 @@
       {
         "name": "q",
         "type": "text",
+        "sensitive": true,
         "label": "Prime q",
         "placeholder": "Enter prime q",
         "required": true,
@@ -8564,134 +8738,238 @@
         }
       },
       {
-        "name": "category",
-        "type": "select",
-        "label": "Category",
-        "defaultValue": "length",
-        "options": [
-          {
-            "label": "Length",
-            "value": "length"
-          },
-          {
-            "label": "Weight/Mass",
-            "value": "weight"
-          },
-          {
-            "label": "Temperature",
-            "value": "temperature"
-          },
-          {
-            "label": "Area",
-            "value": "area"
-          },
-          {
-            "label": "Volume",
-            "value": "volume"
-          },
-          {
-            "label": "Speed",
-            "value": "speed"
-          },
-          {
-            "label": "Data Storage",
-            "value": "data"
-          },
-          {
-            "label": "Time",
-            "value": "time"
-          }
-        ]
-      },
-      {
         "name": "from",
         "type": "select",
         "label": "From",
         "defaultValue": "m",
         "options": [
           {
-            "label": "Meters (m)",
-            "value": "m"
+            "value": "m",
+            "label": "m (Length)"
           },
           {
-            "label": "Kilometers (km)",
-            "value": "km"
+            "value": "km",
+            "label": "km (Length)"
           },
           {
-            "label": "Centimeters (cm)",
-            "value": "cm"
+            "value": "cm",
+            "label": "cm (Length)"
           },
           {
-            "label": "Millimeters (mm)",
-            "value": "mm"
+            "value": "mm",
+            "label": "mm (Length)"
           },
           {
-            "label": "Miles (mi)",
-            "value": "mi"
+            "value": "mi",
+            "label": "mi (Length)"
           },
           {
-            "label": "Yards (yd)",
-            "value": "yd"
+            "value": "yd",
+            "label": "yd (Length)"
           },
           {
-            "label": "Feet (ft)",
-            "value": "ft"
+            "value": "ft",
+            "label": "ft (Length)"
           },
           {
-            "label": "Inches (in)",
-            "value": "in"
+            "value": "in",
+            "label": "in (Length)"
           },
           {
-            "label": "Kilograms (kg)",
-            "value": "kg"
+            "value": "kg",
+            "label": "kg (Mass)"
           },
           {
-            "label": "Grams (g)",
-            "value": "g"
+            "value": "g",
+            "label": "g (Mass)"
           },
           {
-            "label": "Milligrams (mg)",
-            "value": "mg"
+            "value": "mg",
+            "label": "mg (Mass)"
           },
           {
-            "label": "Pounds (lb)",
-            "value": "lb"
+            "value": "lb",
+            "label": "lb (Mass)"
           },
           {
-            "label": "Ounces (oz)",
-            "value": "oz"
+            "value": "oz",
+            "label": "oz (Mass)"
           },
           {
-            "label": "Celsius (°C)",
-            "value": "c"
+            "value": "c",
+            "label": "Celsius (Temperature)"
           },
           {
-            "label": "Fahrenheit (°F)",
-            "value": "f"
+            "value": "f",
+            "label": "Fahrenheit (Temperature)"
           },
           {
-            "label": "Kelvin (K)",
-            "value": "k"
+            "value": "k",
+            "label": "Kelvin (Temperature)"
           },
           {
-            "label": "Bytes (B)",
-            "value": "b"
+            "value": "square-meter",
+            "label": "square meter (Area)"
           },
           {
-            "label": "Kilobytes (KB)",
-            "value": "kb"
+            "value": "square-kilometer",
+            "label": "square kilometer (Area)"
           },
           {
-            "label": "Megabytes (MB)",
-            "value": "mb"
+            "value": "square-centimeter",
+            "label": "square centimeter (Area)"
           },
           {
-            "label": "Gigabytes (GB)",
-            "value": "gb"
+            "value": "hectare",
+            "label": "hectare (Area)"
           },
           {
-            "label": "Terabytes (TB)",
-            "value": "tb"
+            "value": "acre",
+            "label": "acre (Area)"
+          },
+          {
+            "value": "square-foot",
+            "label": "square foot (Area)"
+          },
+          {
+            "value": "square-yard",
+            "label": "square yard (Area)"
+          },
+          {
+            "value": "square-mile",
+            "label": "square mile (Area)"
+          },
+          {
+            "value": "liter",
+            "label": "liter (Volume)"
+          },
+          {
+            "value": "milliliter",
+            "label": "milliliter (Volume)"
+          },
+          {
+            "value": "cubic-meter",
+            "label": "cubic meter (Volume)"
+          },
+          {
+            "value": "gallon-us",
+            "label": "gallon us (Volume)"
+          },
+          {
+            "value": "gallon-uk",
+            "label": "gallon uk (Volume)"
+          },
+          {
+            "value": "quart",
+            "label": "quart (Volume)"
+          },
+          {
+            "value": "pint",
+            "label": "pint (Volume)"
+          },
+          {
+            "value": "cup",
+            "label": "cup (Volume)"
+          },
+          {
+            "value": "fluid-ounce",
+            "label": "fluid ounce (Volume)"
+          },
+          {
+            "value": "tablespoon",
+            "label": "tablespoon (Volume)"
+          },
+          {
+            "value": "teaspoon",
+            "label": "teaspoon (Volume)"
+          },
+          {
+            "value": "meter-per-second",
+            "label": "meter per second (Speed)"
+          },
+          {
+            "value": "kilometer-per-hour",
+            "label": "kilometer per hour (Speed)"
+          },
+          {
+            "value": "mile-per-hour",
+            "label": "mile per hour (Speed)"
+          },
+          {
+            "value": "knot",
+            "label": "knot (Speed)"
+          },
+          {
+            "value": "foot-per-second",
+            "label": "foot per second (Speed)"
+          },
+          {
+            "value": "b",
+            "label": "B (Data)"
+          },
+          {
+            "value": "kb",
+            "label": "KB (Data)"
+          },
+          {
+            "value": "mb",
+            "label": "MB (Data)"
+          },
+          {
+            "value": "gb",
+            "label": "GB (Data)"
+          },
+          {
+            "value": "tb",
+            "label": "TB (Data)"
+          },
+          {
+            "value": "kib",
+            "label": "KiB (Data)"
+          },
+          {
+            "value": "mib",
+            "label": "MiB (Data)"
+          },
+          {
+            "value": "gib",
+            "label": "GiB (Data)"
+          },
+          {
+            "value": "tib",
+            "label": "TiB (Data)"
+          },
+          {
+            "value": "millisecond",
+            "label": "millisecond (Time)"
+          },
+          {
+            "value": "second",
+            "label": "second (Time)"
+          },
+          {
+            "value": "minute",
+            "label": "minute (Time)"
+          },
+          {
+            "value": "hour",
+            "label": "hour (Time)"
+          },
+          {
+            "value": "day",
+            "label": "day (Time)"
+          },
+          {
+            "value": "week",
+            "label": "week (Time)"
+          },
+          {
+            "value": "month",
+            "label": "month (Time)"
+          },
+          {
+            "value": "year",
+            "label": "year (Time)"
           }
         ]
       },
@@ -8702,88 +8980,232 @@
         "defaultValue": "ft",
         "options": [
           {
-            "label": "Meters (m)",
-            "value": "m"
+            "value": "m",
+            "label": "m (Length)"
           },
           {
-            "label": "Kilometers (km)",
-            "value": "km"
+            "value": "km",
+            "label": "km (Length)"
           },
           {
-            "label": "Centimeters (cm)",
-            "value": "cm"
+            "value": "cm",
+            "label": "cm (Length)"
           },
           {
-            "label": "Millimeters (mm)",
-            "value": "mm"
+            "value": "mm",
+            "label": "mm (Length)"
           },
           {
-            "label": "Miles (mi)",
-            "value": "mi"
+            "value": "mi",
+            "label": "mi (Length)"
           },
           {
-            "label": "Yards (yd)",
-            "value": "yd"
+            "value": "yd",
+            "label": "yd (Length)"
           },
           {
-            "label": "Feet (ft)",
-            "value": "ft"
+            "value": "ft",
+            "label": "ft (Length)"
           },
           {
-            "label": "Inches (in)",
-            "value": "in"
+            "value": "in",
+            "label": "in (Length)"
           },
           {
-            "label": "Kilograms (kg)",
-            "value": "kg"
+            "value": "kg",
+            "label": "kg (Mass)"
           },
           {
-            "label": "Grams (g)",
-            "value": "g"
+            "value": "g",
+            "label": "g (Mass)"
           },
           {
-            "label": "Milligrams (mg)",
-            "value": "mg"
+            "value": "mg",
+            "label": "mg (Mass)"
           },
           {
-            "label": "Pounds (lb)",
-            "value": "lb"
+            "value": "lb",
+            "label": "lb (Mass)"
           },
           {
-            "label": "Ounces (oz)",
-            "value": "oz"
+            "value": "oz",
+            "label": "oz (Mass)"
           },
           {
-            "label": "Celsius (°C)",
-            "value": "c"
+            "value": "c",
+            "label": "Celsius (Temperature)"
           },
           {
-            "label": "Fahrenheit (°F)",
-            "value": "f"
+            "value": "f",
+            "label": "Fahrenheit (Temperature)"
           },
           {
-            "label": "Kelvin (K)",
-            "value": "k"
+            "value": "k",
+            "label": "Kelvin (Temperature)"
           },
           {
-            "label": "Bytes (B)",
-            "value": "b"
+            "value": "square-meter",
+            "label": "square meter (Area)"
           },
           {
-            "label": "Kilobytes (KB)",
-            "value": "kb"
+            "value": "square-kilometer",
+            "label": "square kilometer (Area)"
           },
           {
-            "label": "Megabytes (MB)",
-            "value": "mb"
+            "value": "square-centimeter",
+            "label": "square centimeter (Area)"
           },
           {
-            "label": "Gigabytes (GB)",
-            "value": "gb"
+            "value": "hectare",
+            "label": "hectare (Area)"
           },
           {
-            "label": "Terabytes (TB)",
-            "value": "tb"
+            "value": "acre",
+            "label": "acre (Area)"
+          },
+          {
+            "value": "square-foot",
+            "label": "square foot (Area)"
+          },
+          {
+            "value": "square-yard",
+            "label": "square yard (Area)"
+          },
+          {
+            "value": "square-mile",
+            "label": "square mile (Area)"
+          },
+          {
+            "value": "liter",
+            "label": "liter (Volume)"
+          },
+          {
+            "value": "milliliter",
+            "label": "milliliter (Volume)"
+          },
+          {
+            "value": "cubic-meter",
+            "label": "cubic meter (Volume)"
+          },
+          {
+            "value": "gallon-us",
+            "label": "gallon us (Volume)"
+          },
+          {
+            "value": "gallon-uk",
+            "label": "gallon uk (Volume)"
+          },
+          {
+            "value": "quart",
+            "label": "quart (Volume)"
+          },
+          {
+            "value": "pint",
+            "label": "pint (Volume)"
+          },
+          {
+            "value": "cup",
+            "label": "cup (Volume)"
+          },
+          {
+            "value": "fluid-ounce",
+            "label": "fluid ounce (Volume)"
+          },
+          {
+            "value": "tablespoon",
+            "label": "tablespoon (Volume)"
+          },
+          {
+            "value": "teaspoon",
+            "label": "teaspoon (Volume)"
+          },
+          {
+            "value": "meter-per-second",
+            "label": "meter per second (Speed)"
+          },
+          {
+            "value": "kilometer-per-hour",
+            "label": "kilometer per hour (Speed)"
+          },
+          {
+            "value": "mile-per-hour",
+            "label": "mile per hour (Speed)"
+          },
+          {
+            "value": "knot",
+            "label": "knot (Speed)"
+          },
+          {
+            "value": "foot-per-second",
+            "label": "foot per second (Speed)"
+          },
+          {
+            "value": "b",
+            "label": "B (Data)"
+          },
+          {
+            "value": "kb",
+            "label": "KB (Data)"
+          },
+          {
+            "value": "mb",
+            "label": "MB (Data)"
+          },
+          {
+            "value": "gb",
+            "label": "GB (Data)"
+          },
+          {
+            "value": "tb",
+            "label": "TB (Data)"
+          },
+          {
+            "value": "kib",
+            "label": "KiB (Data)"
+          },
+          {
+            "value": "mib",
+            "label": "MiB (Data)"
+          },
+          {
+            "value": "gib",
+            "label": "GiB (Data)"
+          },
+          {
+            "value": "tib",
+            "label": "TiB (Data)"
+          },
+          {
+            "value": "millisecond",
+            "label": "millisecond (Time)"
+          },
+          {
+            "value": "second",
+            "label": "second (Time)"
+          },
+          {
+            "value": "minute",
+            "label": "minute (Time)"
+          },
+          {
+            "value": "hour",
+            "label": "hour (Time)"
+          },
+          {
+            "value": "day",
+            "label": "day (Time)"
+          },
+          {
+            "value": "week",
+            "label": "week (Time)"
+          },
+          {
+            "value": "month",
+            "label": "month (Time)"
+          },
+          {
+            "value": "year",
+            "label": "year (Time)"
           }
         ]
       }
@@ -9291,32 +9713,36 @@
             "value": "byte"
           },
           {
-            "label": "Kilobyte",
+            "label": "Kilobyte (KB)",
             "value": "kilobyte"
           },
           {
-            "label": "Megabyte",
+            "label": "Megabyte (MB)",
             "value": "megabyte"
           },
           {
-            "label": "Gigabyte",
+            "label": "Gigabyte (GB)",
             "value": "gigabyte"
           },
           {
-            "label": "Terabyte",
+            "label": "Terabyte (TB)",
             "value": "terabyte"
           },
           {
-            "label": "Kibibyte",
+            "label": "Kibibyte (KiB)",
             "value": "kibibyte"
           },
           {
-            "label": "Mebibyte",
+            "label": "Mebibyte (MiB)",
             "value": "mebibyte"
           },
           {
-            "label": "Gibibyte",
+            "label": "Gibibyte (GiB)",
             "value": "gibibyte"
+          },
+          {
+            "label": "Tebibyte (TiB)",
+            "value": "tebibyte"
           }
         ]
       },
@@ -9335,32 +9761,36 @@
             "value": "byte"
           },
           {
-            "label": "Kilobyte",
+            "label": "Kilobyte (KB)",
             "value": "kilobyte"
           },
           {
-            "label": "Megabyte",
+            "label": "Megabyte (MB)",
             "value": "megabyte"
           },
           {
-            "label": "Gigabyte",
+            "label": "Gigabyte (GB)",
             "value": "gigabyte"
           },
           {
-            "label": "Terabyte",
+            "label": "Terabyte (TB)",
             "value": "terabyte"
           },
           {
-            "label": "Kibibyte",
+            "label": "Kibibyte (KiB)",
             "value": "kibibyte"
           },
           {
-            "label": "Mebibyte",
+            "label": "Mebibyte (MiB)",
             "value": "mebibyte"
           },
           {
-            "label": "Gibibyte",
+            "label": "Gibibyte (GiB)",
             "value": "gibibyte"
+          },
+          {
+            "label": "Tebibyte (TiB)",
+            "value": "tebibyte"
           }
         ]
       }
@@ -9424,11 +9854,11 @@
             "value": "week"
           },
           {
-            "label": "Month",
+            "label": "Month (average)",
             "value": "month"
           },
           {
-            "label": "Year",
+            "label": "Year (average)",
             "value": "year"
           }
         ]
@@ -9464,11 +9894,11 @@
             "value": "week"
           },
           {
-            "label": "Month",
+            "label": "Month (average)",
             "value": "month"
           },
           {
-            "label": "Year",
+            "label": "Year (average)",
             "value": "year"
           }
         ]
@@ -9715,35 +10145,35 @@
             "value": "cubic-meter"
           },
           {
-            "label": "Gallon Us",
+            "label": "US gallon",
             "value": "gallon-us"
           },
           {
-            "label": "Gallon Uk",
+            "label": "Imperial gallon",
             "value": "gallon-uk"
           },
           {
-            "label": "Quart",
+            "label": "US liquid quart",
             "value": "quart"
           },
           {
-            "label": "Pint",
+            "label": "US liquid pint",
             "value": "pint"
           },
           {
-            "label": "Cup",
+            "label": "US customary cup",
             "value": "cup"
           },
           {
-            "label": "Fluid Ounce",
+            "label": "US fluid ounce",
             "value": "fluid-ounce"
           },
           {
-            "label": "Tablespoon",
+            "label": "US tablespoon",
             "value": "tablespoon"
           },
           {
-            "label": "Teaspoon",
+            "label": "US teaspoon",
             "value": "teaspoon"
           }
         ]
@@ -9767,35 +10197,35 @@
             "value": "cubic-meter"
           },
           {
-            "label": "Gallon Us",
+            "label": "US gallon",
             "value": "gallon-us"
           },
           {
-            "label": "Gallon Uk",
+            "label": "Imperial gallon",
             "value": "gallon-uk"
           },
           {
-            "label": "Quart",
+            "label": "US liquid quart",
             "value": "quart"
           },
           {
-            "label": "Pint",
+            "label": "US liquid pint",
             "value": "pint"
           },
           {
-            "label": "Cup",
+            "label": "US customary cup",
             "value": "cup"
           },
           {
-            "label": "Fluid Ounce",
+            "label": "US fluid ounce",
             "value": "fluid-ounce"
           },
           {
-            "label": "Tablespoon",
+            "label": "US tablespoon",
             "value": "tablespoon"
           },
           {
-            "label": "Teaspoon",
+            "label": "US teaspoon",
             "value": "teaspoon"
           }
         ]
@@ -9930,7 +10360,7 @@
         "required": true,
         "validation": {
           "maxLength": 100,
-          "pattern": "^[+-]?\\d*\\.?\\d+(?:[eE][+-]?\\d+)?$",
+          "pattern": "^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?$",
           "message": "Must be a valid decimal or scientific number"
         }
       },
@@ -9957,7 +10387,7 @@
       {
         "name": "precision",
         "type": "number",
-        "label": "Precision",
+        "label": "Significant digits",
         "defaultValue": 6,
         "min": 1,
         "max": 15,
@@ -10013,6 +10443,7 @@
         "name": "quality",
         "type": "number",
         "label": "Quality (1-100)",
+        "placeholder": "Used for JPEG and WebP",
         "defaultValue": 92,
         "min": 1,
         "max": 100,
@@ -10124,7 +10555,7 @@
       {
         "name": "quality",
         "type": "number",
-        "label": "Quality (1-100)",
+        "label": "JPEG Quality (1-100)",
         "defaultValue": 70,
         "min": 1,
         "max": 100,
@@ -10140,11 +10571,11 @@
         "type": "number",
         "label": "Max Width (optional)",
         "placeholder": "Leave empty for no limit",
-        "min": 100,
+        "min": 1,
         "max": 10000,
         "validation": {
           "type": "number",
-          "min": 100,
+          "min": 1,
           "max": 10000
         }
       },
@@ -10153,11 +10584,11 @@
         "type": "number",
         "label": "Max Height (optional)",
         "placeholder": "Leave empty for no limit",
-        "min": 100,
+        "min": 1,
         "max": 10000,
         "validation": {
           "type": "number",
-          "min": 100,
+          "min": 1,
           "max": 10000
         }
       }
@@ -10423,11 +10854,10 @@
         "name": "hostname",
         "type": "text",
         "label": "Hostname",
-        "placeholder": "example.com",
+        "placeholder": "example.com or [2001:db8::1]",
         "required": true,
         "validation": {
-          "pattern": "^[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$",
-          "message": "Invalid hostname format"
+          "maxLength": 253
         }
       },
       {
@@ -10525,12 +10955,14 @@
       },
       {
         "name": "headers",
+        "sensitive": true,
         "type": "textarea",
         "label": "Headers (one per line)",
         "placeholder": "Content-Type: application/json\nAuthorization: Bearer xxx"
       },
       {
         "name": "body",
+        "sensitive": true,
         "type": "textarea",
         "label": "Request Body",
         "placeholder": "{\"key\": \"value\"}"
@@ -10680,8 +11112,7 @@
         "placeholder": "00:1A:2B:3C:4D:5E or 001A2B3C4D5E",
         "required": true,
         "validation": {
-          "pattern": "^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})|([0-9A-Fa-f]{12})$",
-          "message": "Invalid MAC address format"
+          "maxLength": 50
         }
       }
     ],
@@ -10702,7 +11133,7 @@
         "name": "mac",
         "type": "text",
         "label": "MAC Address to Convert",
-        "placeholder": "00:1A:2B:3C:4D:5E",
+        "placeholder": "00:1A:2B:3C:4D:5E or dec:255",
         "required": true,
         "validation": {
           "maxLength": 50
@@ -10815,8 +11246,7 @@
         "placeholder": "example.com",
         "defaultValue": "example.com",
         "validation": {
-          "pattern": "^([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\\.)+[a-zA-Z]{2,}$",
-          "message": "Invalid domain format"
+          "maxLength": 254
         }
       }
     ],
@@ -10840,8 +11270,7 @@
         "placeholder": "user@example.com",
         "required": true,
         "validation": {
-          "pattern": "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$",
-          "message": "Invalid email format"
+          "maxLength": 254
         }
       }
     ],
@@ -10865,8 +11294,7 @@
         "placeholder": "example.com",
         "required": true,
         "validation": {
-          "pattern": "^(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\\.)+[a-zA-Z]{2,}$",
-          "message": "Invalid domain format"
+          "maxLength": 262
         }
       }
     ],
@@ -10942,8 +11370,8 @@
         "placeholder": "jpg",
         "required": true,
         "validation": {
-          "pattern": "^[a-zA-Z0-9]+$",
-          "message": "Alphanumeric extension only (no dots)"
+          "pattern": "^\\.?[a-zA-Z0-9]+$",
+          "message": "Enter an alphanumeric extension with an optional leading dot"
         }
       }
     ],
@@ -10988,7 +11416,7 @@
       {
         "name": "distance",
         "type": "number",
-        "label": "Distance (km)",
+        "label": "One-way signal path (km)",
         "placeholder": "1000",
         "required": true,
         "min": 0,
@@ -11160,7 +11588,7 @@
       {
         "name": "verbose",
         "type": "checkbox",
-        "label": "Show Header & Summary",
+        "label": "Show range summary",
         "defaultValue": false
       }
     ],
@@ -11174,7 +11602,7 @@
   {
     "id": "tls-version-checker",
     "category": "networking",
-    "name": "SSL/TLS Version Checker",
+    "name": "SSL/TLS Version Reference",
     "execution": "worker",
     "inputs": [
       {
@@ -11402,7 +11830,7 @@
       {
         "name": "trimLines",
         "type": "checkbox",
-        "label": "Trim Whitespace",
+        "label": "Treat whitespace-only lines as empty",
         "defaultValue": true
       }
     ],
@@ -11494,7 +11922,16 @@
         "name": "replace",
         "type": "text",
         "label": "Replace With (optional)",
-        "placeholder": "Use $1, $2 for groups"
+        "placeholder": "Use $1, $2 for groups",
+        "validation": {
+          "maxLength": 10000
+        }
+      },
+      {
+        "name": "replaceMatches",
+        "type": "checkbox",
+        "label": "Replace matches even if replacement is empty",
+        "defaultValue": false
       }
     ],
     "verification": {
@@ -11667,7 +12104,7 @@
       {
         "name": "customPattern",
         "type": "text",
-        "label": "Custom Pattern (optional)",
+        "label": "Custom flag prefix (optional)",
         "placeholder": "CUSTOM{...}"
       }
     ],
@@ -11708,8 +12145,11 @@
         "name": "replace",
         "type": "text",
         "label": "Replace With",
-        "placeholder": "Replacement (use $1, $2 for groups)",
-        "defaultValue": ""
+        "placeholder": "Use $1 or $2 in regex mode",
+        "defaultValue": "",
+        "validation": {
+          "maxLength": 10000
+        }
       },
       {
         "name": "useRegex",
@@ -11740,7 +12180,7 @@
   {
     "id": "charset-detect",
     "category": "text",
-    "name": "Character Set Detection",
+    "name": "Unicode Character Analysis",
     "execution": "worker",
     "inputs": [
       {
@@ -11771,7 +12211,7 @@
         "name": "toon",
         "type": "textarea",
         "label": "TOON Input",
-        "placeholder": "Example TOON format:\nusers[2]\n{id,name,email}:\n1,Alice,alice@example.com\n2,Bob,bob@example.com",
+        "placeholder": "users[2]{id,name,email}:\n  1,Alice,alice@example.com\n  2,Bob,bob@example.com",
         "required": true,
         "validation": {
           "maxLength": 200000
@@ -11912,6 +12352,7 @@
         "placeholder": "MalwareDetector",
         "required": true,
         "validation": {
+          "maxLength": 128,
           "required": true,
           "type": "string",
           "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$"
@@ -11948,7 +12389,7 @@
         "name": "hexPatterns",
         "type": "textarea",
         "label": "Hex Patterns (one per line)",
-        "placeholder": "4D5A90000300000004\nFF154C",
+        "placeholder": "4D 5A ?? 00\nFF154C",
         "validation": {
           "maxLength": 50000
         }
@@ -12035,6 +12476,26 @@
         }
       },
       {
+        "name": "encoding",
+        "type": "select",
+        "label": "Encoding",
+        "defaultValue": "ascii",
+        "options": [
+          {
+            "label": "ASCII",
+            "value": "ascii"
+          },
+          {
+            "label": "UTF-16 little-endian (ASCII range)",
+            "value": "utf-16le"
+          },
+          {
+            "label": "UTF-16 big-endian (ASCII range)",
+            "value": "utf-16be"
+          }
+        ]
+      },
+      {
         "name": "maxStrings",
         "type": "number",
         "label": "Max strings to show",
@@ -12090,7 +12551,6 @@
     "execution": "worker",
     "inputs": [
       {
-        "fileMode": "buffer",
         "name": "file",
         "type": "file",
         "label": "File to hash",
@@ -12108,7 +12568,7 @@
   {
     "id": "entropy-visualizer",
     "category": "forensics",
-    "name": "Entropy Heatmap Visualizer",
+    "name": "File Entropy by Chunk",
     "execution": "worker",
     "inputs": [
       {
@@ -12581,7 +13041,10 @@
         "name": "hexInput",
         "type": "text",
         "label": "Hex Input (for Identify mode)",
-        "placeholder": "89 50 4E 47 0D 0A 1A 0A"
+        "placeholder": "89 50 4E 47 0D 0A 1A 0A",
+        "validation": {
+          "maxLength": 120000
+        }
       }
     ],
     "verification": {

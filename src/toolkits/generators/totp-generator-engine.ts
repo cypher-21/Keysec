@@ -63,6 +63,10 @@ const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
  */
 export function decodeBase32(str: string): Uint8Array {
   const cleanStr = str.toUpperCase().replace(/[\s-]/g, '').replace(/=+$/, '');
+  const padding = str.trim().match(/=+$/)?.[0].length ?? 0;
+  if (![0, 2, 4, 5, 7].includes(cleanStr.length % 8) || (padding && padding !== (8 - cleanStr.length % 8) % 8)) {
+    throw new Error('Invalid Base32 secret length or padding');
+  }
   if (cleanStr.length === 0) {
     throw new Error('Base32 secret key cannot be empty');
   }
@@ -77,6 +81,7 @@ export function decodeBase32(str: string): Uint8Array {
   }
 
   const byteLength = Math.floor(bits.length / 8);
+  if (bits.slice(byteLength * 8).includes('1')) throw new Error('Nonzero Base32 padding bits');
   const bytes = new Uint8Array(byteLength);
   for (let i = 0; i < byteLength; i++) {
     bytes[i] = parseInt(bits.slice(i * 8, (i + 1) * 8), 2);
@@ -223,8 +228,8 @@ export async function generateTOTPWithAnalysis(rawOptions: TOTPOptions): Promise
   ];
 
   // Build standard otpauth URI
-  const cleanSecret = secret.toUpperCase().replace(/[\s-]/g, '');
-  const otpauthUri = `otpauth://totp/${encodeURIComponent(issuer)}:${encodeURIComponent(account)}?secret=${cleanSecret}&issuer=${encodeURIComponent(issuer)}&algorithm=${algorithm}&digits=${digits}&period=${period}`;
+  const cleanSecret = secret.toUpperCase().replace(/[\s=-]/g, '');
+  const otpauthUri = `otpauth://totp/${encodeURIComponent(issuer)}:${encodeURIComponent(account)}?secret=${cleanSecret}&issuer=${encodeURIComponent(issuer)}&algorithm=${algorithm.replace('-', '')}&digits=${digits}&period=${period}`;
 
   // Code integration snippets
   const snippets = {
@@ -234,18 +239,20 @@ import { authenticator } from 'otplib';
 authenticator.options = {
   step: ${period},
   digits: ${digits},
-  algorithm: '${algorithm.toLowerCase()}',
+  algorithm: '${algorithm.replace('-', '').toLowerCase()}',
 };
 
 const isValid = authenticator.check('${currentCode}', '${cleanSecret}');
 console.log('Token is valid:', isValid);`,
     python: `# Verification in Python using 'pyotp'
+import hashlib
 import pyotp
 
 totp = pyotp.TOTP(
     '${cleanSecret}',
     digits=${digits},
-    interval=${period}
+    interval=${period},
+    digest=hashlib.${algorithm.replace('-', '').toLowerCase()}
 )
 is_valid = totp.verify('${currentCode}')
 print('Token is valid:', is_valid)`,
@@ -254,11 +261,16 @@ package main
 
 import (
 \t"fmt"
-\t"github.com/pquerna/otp/totp"
+\t"time"
+    "github.com/pquerna/otp"
+    "github.com/pquerna/otp/totp"
 )
 
 func main() {
-\tvalid := totp.Validate("${currentCode}", "${cleanSecret}")
+\tvalid, err := totp.ValidateCustom("${currentCode}", "${cleanSecret}", time.Now(), totp.ValidateOpts{
+        Period: ${period}, Digits: otp.Digits${digits === 8 ? "Eight" : "Six"}, Algorithm: otp.Algorithm${algorithm.replace('-', '')},
+    })
+    if err != nil { panic(err) }
 \tfmt.Println("Token is valid:", valid)
 }`,
   };
@@ -288,35 +300,5 @@ func main() {
     snippets,
   };
 
-  // Generate plain-text output with dynamic \n\n dividers (STRICTLY ZERO EMOJIS)
-  const sections: string[] = [];
-
-  sections.push(
-    `CURRENT TOTP CODE\n` +
-    `  ${formatOtpCode(currentCode)}  (${secondsRemaining}s remaining in current cycle)`
-  );
-
-  sections.push(
-    `TOKEN METRICS & SPECIFICATIONS\n` +
-    `  Digits:             ${digits} digits\n` +
-    `  Period (Interval):  ${period} seconds\n` +
-    `  Algorithm:          HMAC-${algorithm}\n` +
-    `  Time Counter (T):   ${currentStep}\n` +
-    `  Secret Key:         ${cleanSecret} (${secretBits} bits)\n` +
-    `  Issuer / Account:   ${issuer} (${account})`
-  );
-
-  const windowLines = driftWindows
-    .map(w => `  ${(w.label + ':').padEnd(26)} ${formatOtpCode(w.code)} [Valid: ${w.validFrom} - ${w.validUntil} UTC]`)
-    .join('\n');
-  sections.push(`CLOCK SKEW & DRIFT MATRIX\n${windowLines}`);
-
-  sections.push(`AUTHENTICATOR KEY URI\n  ${otpauthUri}`);
-
-  const output = sections.join('\n\n');
-
-  return {
-    output,
-    data,
-  };
+  return { output: currentCode, data };
 }

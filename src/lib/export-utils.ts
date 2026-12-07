@@ -97,37 +97,31 @@ export function exportAsCSV(results: ExportableResult[]): string {
  * Export results as Markdown
  */
 export function exportAsMarkdown(data: ExportableResult): string {
-  return `# ${data.tool.name}
-
-**Description:** ${data.tool.description}
-
-**Category:** ${data.tool.category}
-
-**Execution Time:** ${data.executionTime ? `${data.executionTime.toFixed(2)}ms` : 'N/A'}
-
-**Timestamp:** ${new Date(data.timestamp).toLocaleString()}
-
-## Inputs
-
-\`\`\`json
-${JSON.stringify(publicInputs(data.tool, data.inputs), null, 2)}
-\`\`\`
-
-## Result
-
-${data.result?.success ? '  **Success**' : '   **Error**'}
-
-${data.result?.output ? `\`\`\`\n${String(data.result.output)}\n\`\`\`` : ''}
-
-${data.result?.error ? `**Error:** ${data.result.error}` : ''}
-`;
+  const result = data.result;
+  if (result?.output === undefined) return `# ${data.tool.name}\n\n${result?.error ?? 'No result'}\n`;
+  const output = typeof result.output === 'string'
+    ? result.output : Array.from(result.output, byte => byte.toString(16).padStart(2, '0')).join('');
+  const longest = [...output.matchAll(/`+/g)].reduce((max, match) => Math.max(max, match[0].length), 0);
+  const fence = '`'.repeat(Math.max(3, longest + 1));
+  const language = typeof result.output === 'string' ? data.tool.outputLanguage ?? '' : 'text';
+  return `# ${data.tool.name}\n\n${fence}${language}\n${output}${output.endsWith('\n') ? '' : '\n'}${fence}\n`;
 }
 
 /**
  * Generate shareable link with encoded configuration
  */
-export function generateShareableLink(config: ToolConfiguration): string {
-  const encoded = encodeState(JSON.parse(exportToolConfig(config)));
+export function shareableSourceField(tool: Tool) {
+  if (!['hash', 'encoding', 'text', 'parsers'].includes(tool.category) || tool.manualByDefault) return undefined;
+  return tool.inputs.find(field => field.name === tool.primaryInput && !field.sensitive &&
+    (field.type === 'text' || field.type === 'textarea'));
+}
+
+export function generateShareableLink(config: ToolConfiguration, includeSource = false): string {
+  const safe = JSON.parse(exportToolConfig(config)) as ToolConfiguration;
+  const tool = getToolById(config.toolId);
+  const field = tool && includeSource ? shareableSourceField(tool) : undefined;
+  if (field && typeof config.inputs[field.name] === 'string') safe.inputs[field.name] = config.inputs[field.name];
+  const encoded = encodeState(safe);
   const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
   return `${baseUrl}/tools/${config.toolId}#config=${encoded}`;
 }
@@ -140,13 +134,17 @@ export function parseShareableLink(searchParams: URLSearchParams): ToolConfigura
     const toolId = searchParams.get('tool');
     const configEncoded = searchParams.get('config');
 
-    if (!toolId || !configEncoded) {
+    if (!configEncoded) {
       return null;
     }
 
     const config = decodeState(configEncoded) as ToolConfiguration;
-
-    return config;
+    const tool = getToolById(config?.toolId);
+    if (!tool || (toolId && tool.id !== toolId) || !config.inputs || typeof config.inputs !== 'object') return null;
+    const inputs = publicInputs(tool, config.inputs);
+    const field = shareableSourceField(tool);
+    if (field && typeof config.inputs[field.name] === 'string') inputs[field.name] = config.inputs[field.name];
+    return { ...config, inputs };
   } catch {
     return null;
   }

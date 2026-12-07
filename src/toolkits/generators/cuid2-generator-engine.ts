@@ -203,37 +203,8 @@ export function generateCUID2WithAnalysis(options: CUID2GeneratorOptions = {}): 
   const stats = calculateCUID2Stats(length);
   const snippets = generateSnippets(length);
 
-  // Format clean plain text report with dynamic \n\n dividers
-  const lines: string[] = [];
-  lines.push('CUID2 IDENTIFIER SPECIFICATION REPORT');
-  lines.push('');
-  lines.push('SUMMARY');
-  lines.push(`  Primary ID:          ${primaryItem.id}`);
-  lines.push(`  Length:              ${length} characters`);
-  lines.push(`  Generated Quantity:  ${count}`);
-  lines.push(`  Entropy:             ${stats.entropyBits} bits`);
-  lines.push(`  State Space:         ${stats.totalCombinations}`);
-  lines.push(`  50% Collision Point: ${stats.collisionHorizon50}`);
-  lines.push('\n\n');
-
-  lines.push('CUID2 hashes its time, counter, fingerprint and entropy. These cannot be decoded from the ID.');
-
-  if (count > 1) {
-    lines.push(`GENERATED CUID2 IDENTIFIERS (${count} TOTAL)`);
-    ids.forEach((id, idx) => {
-      lines.push(`  [${String(idx + 1).padStart(2, '0')}]  ${id}`);
-    });
-    lines.push('\n\n');
-  }
-
-  lines.push('INTEGRATION');
-  lines.push(`  TypeScript / Node:   import { init } from '@paralleldrive/cuid2'`);
-  lines.push(`  SQL Schema:          VARCHAR(${length}) PRIMARY KEY`);
-
-  const textOutput = lines.join('\n');
-
   return {
-    output: textOutput,
+    output: ids.join('\n'),
     data: {
       primaryId: primaryItem.id,
       ids,

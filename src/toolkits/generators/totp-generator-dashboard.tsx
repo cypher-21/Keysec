@@ -100,7 +100,7 @@ export function TOTPDashboard({ data }: TOTPDashboardProps) {
             <div className="flex items-center justify-between text-xs font-mono">
               <span className="flex items-center gap-1.5 text-muted-foreground text-[11px]">
                 <Timer className="w-3.5 h-3.5 text-primary" />
-                <span>Cycle Time Remaining</span>
+                <span>Time remaining at generation</span>
               </span>
               <span className="font-bold text-foreground">
                 {timing.secondsRemaining}s / {options.period}s
@@ -131,7 +131,7 @@ export function TOTPDashboard({ data }: TOTPDashboardProps) {
               <Timer className="w-4 h-4 text-primary" />
             </div>
             <div className="text-lg sm:text-xl font-bold font-mono text-foreground">
-              {timing.secondsRemaining} <span className="text-xs font-sans text-muted-foreground">seconds left</span>
+              {timing.secondsRemaining} <span className="text-xs font-sans text-muted-foreground">seconds at generation</span>
             </div>
             <div className="text-[11px] text-muted-foreground mt-0.5 truncate">
               Interval: {options.period}s cycle

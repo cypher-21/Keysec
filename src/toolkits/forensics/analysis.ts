@@ -1,7 +1,7 @@
 import { load, JSON_SCHEMA } from 'js-yaml';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
-import { detectFileType, extractStrings } from './utils';
+import { calculateEntropy, detectFileType, scanStrings } from './utils';
 
 export interface Indicator { type: string; value: string; count: number; locations: { offset: number; line: number }[] }
 export function extractIndicators(text: string): Indicator[] {
@@ -20,7 +20,7 @@ export function extractIndicators(text: string): Indicator[] {
   ];
   // Line starts let us calculate source locations without rescanning the input per match.
   const starts = [0];
-  for (let i = 0; i < text.length; i++) if (text[i] === '\n') starts.push(i + 1);
+  for (const match of text.matchAll(/\r\n|\n|\r/g)) starts.push(match.index + match[0].length);
   const lineAt = (offset: number) => {
     let lo = 0, hi = starts.length;
     while (lo < hi) { const mid = (lo + hi) >>> 1; if (starts[mid] <= offset) lo = mid + 1; else hi = mid; }
@@ -41,8 +41,8 @@ export function extractIndicators(text: string): Indicator[] {
   }
   return [...found.values()].sort((a, b) => a.locations[0].offset - b.locations[0].offset);
 }
-export function defang(value: string): string { return value.replace(/^http/i, 'hxxp').replace(/\./g, '[.]').replace(/@/g, '[@]'); }
-export function refang(value: string): string { return value.replace(/^hxxp/i, 'http').replace(/\[\.\]/g, '.').replace(/\[@\]/g, '@'); }
+export function defang(value: string): string { return value.replace(/^(\s*)http/i, '$1hxxp').replace(/(?<!\[)\.(?!\])/g, '[.]').replace(/(?<!\[)@(?!\])/g, '[@]'); }
+export function refang(value: string): string { return value.replace(/^(\s*)hxxp/i, '$1http').replace(/\[\.\]/g, '.').replace(/\[@\]/g, '@'); }
 export function indicatorsCSV(items: Indicator[], defanged = true): string {
   const cell = (v: string) => '"' + (/^[=+\-@\t\r]/.test(v) ? "'" + v : v).replace(/"/g, '""') + '"';
   return ['type,value,count,lines', ...items.map(i => [i.type, defanged ? defang(i.value) : i.value, String(i.count), i.locations.map(l => l.line).join(';')].map(cell).join(','))].join('\n');
@@ -89,21 +89,24 @@ const epochs: Record<Epoch, { scale: bigint; offset: bigint }> = {
   mac: { scale: 1_000_000_000n, offset: 2082844800n * 1_000_000_000n },
 };
 export function convertTimestamp(value: string, epoch: Epoch) {
-  if (!/^-?\d{1,30}$/.test(value.trim()) || !epochs[epoch]) throw new Error('Expected an integer timestamp and a supported epoch');
+  if (!/^[+-]?\d{1,30}$/.test(value.trim()) || !Object.hasOwn(epochs, epoch)) throw new Error('Expected an integer timestamp and a supported epoch');
   const { scale, offset } = epochs[epoch];
   const ns = BigInt(value.trim()) * scale - offset;
-  // Floor division is required for times before 1970.
-  const milliseconds = ns >= 0n ? ns / 1000000n : (ns - 999999n) / 1000000n;
+  const split = (total: bigint, unit: bigint) => {
+    const remainder = ((total % unit) + unit) % unit;
+    return { value: String((total - remainder) / unit), remainderNanoseconds: String(remainder) };
+  };
+  const milliseconds = BigInt(split(ns, 1000000n).value);
   if (milliseconds < -8640000000000000n || milliseconds > 8640000000000000n) throw new Error('Timestamp is outside the supported date range');
   return { utc: new Date(Number(milliseconds)).toISOString(), unixNanoseconds: String(ns),
-    epochs: Object.fromEntries(Object.entries(epochs).map(([name, def]) => [name, { value: String((ns + def.offset) / def.scale), remainderNanoseconds: String((ns + def.offset) % def.scale) }])),
+    epochs: Object.fromEntries(Object.entries(epochs).map(([name, def]) => [name, split(ns + def.offset, def.scale)])),
     note: 'UTC display has millisecond precision. Exact nanoseconds and conversion remainders are retained.' };
 }
 
 export function analyzeEmail(raw: string) {
   if (raw.length > 1_000_000) throw new Error('Email exceeds 1 MB');
-  const headerText = raw.split(/\r?\n\r?\n/, 1)[0].replace(/\r?\n[ \t]+/g, ' ');
-  const headers = headerText.split(/\r?\n/).flatMap(line => {
+  const headerText = raw.replace(/\r\n?/g, '\n').split('\n\n', 1)[0].replace(/\n[ \t]+/g, ' ');
+  const headers = headerText.split('\n').flatMap(line => {
     const split = line.indexOf(':');
     return split > 0 ? [{ name: line.slice(0, split).toLowerCase(), value: line.slice(split + 1).trim() }] : [];
   });
@@ -149,7 +152,11 @@ export function inspectSigma(raw: string) {
   if (typeof rule.title !== 'string' || !rule.title.trim()) errors.push('title must be a non-empty string');
   if (!Object.keys(record(rule.logsource)).length) errors.push('logsource must be a non-empty mapping');
   const detection = record(rule.detection);
-  if (typeof detection.condition !== 'string' && !Array.isArray(detection.condition)) errors.push('detection.condition is required');
+  const condition = detection.condition;
+  const validCondition = (value: unknown) => typeof value === 'string' && value.trim().length > 0;
+  if (!(validCondition(condition) || (Array.isArray(condition) && condition.length && condition.every(validCondition)))) {
+    errors.push('detection.condition must be a non-empty string or list of non-empty strings');
+  }
   const selectors = Object.keys(detection).filter(k => k !== 'condition' && k !== 'timeframe');
   if (!selectors.length) errors.push('At least one detection selector is required');
   if (rule.level !== undefined && !['informational', 'low', 'medium', 'high', 'critical'].includes(String(rule.level))) errors.push('Invalid level');
@@ -160,11 +167,8 @@ export function inspectSigma(raw: string) {
 export async function triageFile(file: File) {
   if (!(file instanceof Blob) || file.size > 20 * 1024 * 1024) throw new Error('Select a file up to 20 MiB');
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const counts = new Uint32Array(256);
-  for (const byte of bytes) counts[byte]++;
-  let entropy = 0;
-  for (const count of counts) if (count) { const p = count / bytes.length; entropy -= p * Math.log2(p); }
-  return { name: file.name, size: file.size, sha256: bytesToHex(sha256(bytes)), signature: detectFileType(bytes.buffer), entropyBitsPerByte: entropy,
-    strings: extractStrings(bytes.buffer.slice(0, 1_000_000), 6).slice(0, 200),
+  const { strings } = scanStrings(bytes.buffer.slice(0, 1_000_000), 6, 200);
+  return { name: file.name, size: file.size, sha256: bytesToHex(sha256(bytes)), signature: detectFileType(bytes.buffer), entropyBitsPerByte: calculateEntropy(bytes),
+    strings: strings.map(entry => entry.value),
     limitation: 'Descriptive file triage, not a malware verdict. Strings are sampled from the first 1 MB and limited to 200.' };
 }

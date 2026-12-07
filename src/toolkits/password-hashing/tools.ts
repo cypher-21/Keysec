@@ -13,6 +13,7 @@ export const passwordHashingTools: Tool[] = [
     {
         primaryInput: 'text', inputKind: 'text',
         execution: 'worker',
+        manualByDefault: true,
         id: 'bcrypt-hash',
         name: 'bcrypt Hash',
         description: 'Hash passwords with bcrypt (industry standard)',
@@ -20,7 +21,7 @@ export const passwordHashingTools: Tool[] = [
         keywords: ['bcrypt', 'password', 'hash', 'secure', 'salt'],
         recipeCompatible: true,
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Password', placeholder: 'Enter password to hash...', required: true, validation: { maxLength: 1000 } },
+            { name: 'text', type: 'text', sensitive: true, label: 'Password', placeholder: 'Enter password to hash...', required: true, validation: { maxLength: 1000 } },
             { name: 'rounds', type: 'number', label: 'Cost Factor (rounds)', defaultValue: 10, min: 4, max: 15, required: true, validation: { required: true, type: 'number', min: 4, max: 15 } },
         ],
         execute: async (inputs) => wrapTool(async () => {
@@ -30,13 +31,14 @@ export const passwordHashingTools: Tool[] = [
     {
         primaryInput: 'password', inputKind: 'text',
         execution: 'worker',
+        manualByDefault: true,
         id: 'bcrypt-verify',
         name: 'bcrypt Verify',
         description: 'Verify password against bcrypt hash',
         category: 'password-hashing',
         keywords: ['bcrypt', 'password', 'verify', 'check', 'compare'],
         inputs: [
-            { sensitive: true, name: 'password', type: 'textarea', label: 'Password', placeholder: 'Enter password...', required: true, validation: { maxLength: 1000 } },
+            { sensitive: true, name: 'password', type: 'text', label: 'Password', placeholder: 'Enter password...', required: true, validation: { maxLength: 1000 } },
             { name: 'hash', type: 'textarea', label: 'bcrypt Hash', placeholder: 'Enter bcrypt hash...', required: true, validation: { maxLength: 200 } },
         ],
         execute: async (inputs) => wrapTool(async () => {
@@ -47,13 +49,14 @@ export const passwordHashingTools: Tool[] = [
     {
         primaryInput: 'text', inputKind: 'text',
         execution: 'worker',
+        manualByDefault: true,
         id: 'pbkdf2',
         name: 'PBKDF2',
         description: 'Password-Based Key Derivation Function 2',
         category: 'password-hashing',
         keywords: ['pbkdf2', 'password', 'key', 'derivation', 'kdf'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Password', placeholder: 'Enter password...', required: true, validation: { maxLength: 1000 } },
+            { name: 'text', type: 'text', sensitive: true, label: 'Password', placeholder: 'Enter password...', required: true, validation: { maxLength: 1000 } },
             { name: 'salt', type: 'text', label: 'Salt', placeholder: 'Enter salt or leave blank for random', validation: { maxLength: 100 } },
             { name: 'iterations', type: 'number', label: 'Iterations', defaultValue: 100000, min: 1000, max: 1000000, validation: { required: true, type: 'number', min: 1000, max: 1000000 } },
             { name: 'keyLength', type: 'number', label: 'Key Length (bytes)', defaultValue: 32, min: 16, max: 128, validation: { required: true, type: 'number', min: 16, max: 128 } },
@@ -78,16 +81,17 @@ export const passwordHashingTools: Tool[] = [
     {
         primaryInput: 'text', inputKind: 'text',
         execution: 'worker',
+        manualByDefault: true,
         id: 'argon2',
         name: 'Argon2id',
         description: 'Argon2 password hashing (winner of Password Hashing Competition)',
         category: 'password-hashing',
         keywords: ['argon2', 'password', 'hash', 'secure', 'phc'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Password', placeholder: 'Enter password to hash...', required: true, validation: { maxLength: 1000 } },
+            { name: 'text', type: 'text', sensitive: true, label: 'Password', placeholder: 'Enter password to hash...', required: true, validation: { maxLength: 1000 } },
             { name: 'salt', type: 'text', label: 'Salt', placeholder: 'Enter salt or leave blank for random', validation: { maxLength: 100 } },
             { name: 'iterations', type: 'number', label: 'Time Cost', defaultValue: 3, min: 1, max: 10, validation: { required: true, type: 'number', min: 1, max: 10 } },
-            { name: 'memory', type: 'number', label: 'Memory Cost (KB)', defaultValue: 4096, min: 1024, max: 65536, validation: { required: true, type: 'number', min: 1024, max: 65536 } },
+            { name: 'memory', type: 'number', label: 'Memory Cost (KiB)', defaultValue: 4096, min: 1024, max: 65536, validation: { required: true, type: 'number', min: 1024, max: 65536 } },
             { name: 'parallelism', type: 'number', label: 'Parallelism', defaultValue: 1, min: 1, max: 4, validation: { required: true, type: 'number', min: 1, max: 4 } },
         ],
         execute: async (inputs) => wrapTool(async () => {
@@ -99,13 +103,14 @@ export const passwordHashingTools: Tool[] = [
     {
         primaryInput: 'text', inputKind: 'text',
         execution: 'worker',
+        manualByDefault: true,
         id: 'scrypt',
         name: 'scrypt',
         description: 'scrypt password hashing (memory-hard function)',
         category: 'password-hashing',
         keywords: ['scrypt', 'password', 'hash', 'kdf', 'memory-hard'],
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Password', placeholder: 'Enter password...', required: true, validation: { maxLength: 1000 } },
+            { name: 'text', type: 'text', sensitive: true, label: 'Password', placeholder: 'Enter password...', required: true, validation: { maxLength: 1000 } },
             { name: 'salt', type: 'text', label: 'Salt', placeholder: 'Enter salt or leave blank for random', validation: { maxLength: 100 } },
             { name: 'N', type: 'number', label: 'CPU/Memory Cost (N)', defaultValue: 16384, min: 1024, max: 131072, validation: { required: true, type: 'number', min: 1024, max: 131072 } },
             { name: 'r', type: 'number', label: 'Block Size (r)', defaultValue: 8, min: 1, max: 16, validation: { required: true, type: 'number', min: 1, max: 16 } },

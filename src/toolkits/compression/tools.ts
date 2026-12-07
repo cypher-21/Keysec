@@ -3,10 +3,15 @@
  * Gzip, zlib, LZ compression/decompression
  */
 
-import { Tool } from '@/core/types';
+import { Tool, ToolInput } from '@/core/types';
 import { S, wrapTool } from '@/core/helpers';
 import { Compress } from './utils';
 
+
+const outputMode: ToolInput = {
+    name: 'outputMode', type: 'select', label: 'Output', defaultValue: 'text',
+    options: [{ label: 'UTF-8 text', value: 'text' }, { label: 'Raw bytes', value: 'bytes' }],
+};
 
 export const compressionTools: Tool[] = [
     // ==================== GZIP COMPRESS ====================
@@ -15,7 +20,7 @@ export const compressionTools: Tool[] = [
         execution: 'worker',
         id: 'gzip-compress',
         name: 'Gzip Compress',
-        description: 'Compress text using Gzip (Chromium-based browsers required)',
+        description: 'Compress UTF-8 text to Base64-encoded Gzip.',
         category: 'compression',
         keywords: ['gzip', 'compress', 'gz', 'deflate'],
         recipeCompatible: true,
@@ -24,7 +29,7 @@ export const compressionTools: Tool[] = [
             { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to compress...', required: true, validation: { maxLength: 10000000 } },
         ],
         execute: async (inputs) => wrapTool(async () => {
-            return await Compress.gzipCompress(S(inputs.text));
+            return await Compress.compressText(S(inputs.text), 'gzip');
         }, { label: 'Gzip Compress' }),
     },
 
@@ -34,16 +39,19 @@ export const compressionTools: Tool[] = [
         execution: 'worker',
         id: 'gzip-decompress',
         name: 'Gzip Decompress',
-        description: 'Decompress Gzip data (Chromium-based browsers required)',
+        description: 'Decompress Base64-encoded Gzip to UTF-8 text or raw bytes.',
         category: 'compression',
         keywords: ['gzip', 'decompress', 'gz', 'inflate'],
         recipeCompatible: true,
         heavy: true,
         inputs: [
             { name: 'text', type: 'textarea', label: 'Compressed Data (Base64)', placeholder: 'Enter Base64-encoded gzip data...', required: true, validation: { maxLength: 15000000 } },
+            outputMode,
         ],
         execute: async (inputs) => wrapTool(async () => {
-            return await Compress.gzipDecompress(S(inputs.text));
+            const input = S(inputs.text);
+            if (inputs.outputMode === 'bytes') return { success: true, output: await Compress.decompressBytes(input, 'gzip') };
+            return Compress.decompressText(input, 'gzip');
         }, { label: 'Gzip Decompress' }),
     },
 
@@ -53,7 +61,7 @@ export const compressionTools: Tool[] = [
         execution: 'worker',
         id: 'zlib-deflate',
         name: 'Zlib Deflate',
-        description: 'Compress text using zlib deflate (Chromium-based browsers required)',
+        description: 'Compress UTF-8 text to Base64-encoded zlib-wrapped Deflate.',
         category: 'compression',
         keywords: ['zlib', 'deflate', 'compress'],
         recipeCompatible: true,
@@ -62,7 +70,7 @@ export const compressionTools: Tool[] = [
             { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to compress...', required: true, validation: { maxLength: 10000000 } },
         ],
         execute: async (inputs) => wrapTool(async () => {
-            return await Compress.zlibDeflate(S(inputs.text));
+            return await Compress.compressText(S(inputs.text), 'deflate');
         }, { label: 'Zlib Deflate' }),
     },
 
@@ -72,16 +80,19 @@ export const compressionTools: Tool[] = [
         execution: 'worker',
         id: 'zlib-inflate',
         name: 'Zlib Inflate',
-        description: 'Decompress zlib data (Chromium-based browsers required)',
+        description: 'Decompress Base64-encoded zlib-wrapped Deflate to UTF-8 text or raw bytes.',
         category: 'compression',
         keywords: ['zlib', 'inflate', 'decompress'],
         recipeCompatible: true,
         heavy: true,
         inputs: [
             { name: 'text', type: 'textarea', label: 'Compressed Data (Base64)', placeholder: 'Enter Base64-encoded zlib data...', required: true, validation: { maxLength: 15000000 } },
+            outputMode,
         ],
         execute: async (inputs) => wrapTool(async () => {
-            return await Compress.zlibInflate(S(inputs.text));
+            const input = S(inputs.text);
+            if (inputs.outputMode === 'bytes') return { success: true, output: await Compress.decompressBytes(input, 'deflate') };
+            return Compress.decompressText(input, 'deflate');
         }, { label: 'Zlib Inflate' }),
     },
 
@@ -91,9 +102,9 @@ export const compressionTools: Tool[] = [
         execution: 'worker',
         id: 'lz-compress',
         name: 'LZ Compress',
-        description: 'Compress text using LZW algorithm (works in all browsers)',
+        description: 'Compress UTF-8 text to the Base64-encoded KeySec LZW format.',
         category: 'compression',
-        keywords: ['lz', 'lzw', 'compress', 'lz-string'],
+        keywords: ['lz', 'lzw', 'compress'],
         recipeCompatible: true,
         inputs: [
             { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to compress...', required: true, validation: { maxLength: 5000000 } },
@@ -109,9 +120,9 @@ export const compressionTools: Tool[] = [
         execution: 'worker',
         id: 'lz-decompress',
         name: 'LZ Decompress',
-        description: 'Decompress LZW-compressed data (works in all browsers)',
+        description: 'Decode current and legacy KeySec LZW streams from Base64.',
         category: 'compression',
-        keywords: ['lz', 'lzw', 'decompress', 'lz-string'],
+        keywords: ['lz', 'lzw', 'decompress'],
         recipeCompatible: true,
         inputs: [
             { name: 'text', type: 'textarea', label: 'Compressed Data (Base64)', placeholder: 'Enter Base64-encoded LZ data...', required: true, validation: { maxLength: 10000000 } },
@@ -127,7 +138,7 @@ export const compressionTools: Tool[] = [
         execution: 'worker',
         id: 'raw-deflate',
         name: 'Raw Deflate',
-        description: 'Compress using raw deflate without headers (useful for CTF)',
+        description: 'Compress UTF-8 text to Base64-encoded raw Deflate.',
         category: 'compression',
         keywords: ['deflate', 'raw', 'compress', 'ctf'],
         recipeCompatible: true,
@@ -136,7 +147,7 @@ export const compressionTools: Tool[] = [
             { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to compress...', required: true, validation: { maxLength: 10000000 } },
         ],
         execute: async (inputs) => wrapTool(async () => {
-            return await Compress.deflateRaw(S(inputs.text));
+            return await Compress.compressText(S(inputs.text), 'deflate-raw');
         }, { label: 'Raw Deflate' }),
     },
 
@@ -146,16 +157,19 @@ export const compressionTools: Tool[] = [
         execution: 'worker',
         id: 'raw-inflate',
         name: 'Raw Inflate',
-        description: 'Decompress raw deflate data without headers (useful for CTF)',
+        description: 'Decompress Base64-encoded raw Deflate to UTF-8 text or raw bytes.',
         category: 'compression',
         keywords: ['inflate', 'raw', 'decompress', 'ctf'],
         recipeCompatible: true,
         heavy: true,
         inputs: [
             { name: 'text', type: 'textarea', label: 'Compressed Data (Base64)', placeholder: 'Enter Base64-encoded raw deflate data...', required: true, validation: { maxLength: 15000000 } },
+            outputMode,
         ],
         execute: async (inputs) => wrapTool(async () => {
-            return await Compress.inflateRaw(S(inputs.text));
+            const input = S(inputs.text);
+            if (inputs.outputMode === 'bytes') return { success: true, output: await Compress.decompressBytes(input, 'deflate-raw') };
+            return Compress.decompressText(input, 'deflate-raw');
         }, { label: 'Raw Inflate' }),
     },
 
@@ -165,7 +179,7 @@ export const compressionTools: Tool[] = [
         execution: 'worker',
         id: 'brotli-compress',
         name: 'Brotli Compress',
-        description: 'Compress text using native Brotli where supported; no format substitution',
+        description: 'Compress UTF-8 text to Base64-encoded Brotli.',
         category: 'compression',
         keywords: ['brotli', 'br', 'compress', 'web'],
         recipeCompatible: true,
@@ -174,7 +188,7 @@ export const compressionTools: Tool[] = [
             { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to compress...', required: true, validation: { maxLength: 10000000 } },
         ],
         execute: async (inputs) => wrapTool(async () => {
-            return await Compress.brotliCompress(S(inputs.text));
+            return await Compress.compressText(S(inputs.text), 'brotli');
         }, { label: 'Brotli Compress' }),
     },
 
@@ -184,16 +198,19 @@ export const compressionTools: Tool[] = [
         execution: 'worker',
         id: 'brotli-decompress',
         name: 'Brotli Decompress',
-        description: 'Decompress Brotli data (used by many web servers)',
+        description: 'Decompress Base64-encoded Brotli to UTF-8 text or raw bytes.',
         category: 'compression',
         keywords: ['brotli', 'br', 'decompress', 'web'],
         recipeCompatible: true,
         heavy: true,
         inputs: [
             { name: 'text', type: 'textarea', label: 'Compressed Data (Base64)', placeholder: 'Enter Base64-encoded Brotli data...', required: true, validation: { maxLength: 15000000 } },
+            outputMode,
         ],
         execute: async (inputs) => wrapTool(async () => {
-            return await Compress.brotliDecompress(S(inputs.text));
+            const input = S(inputs.text);
+            if (inputs.outputMode === 'bytes') return { success: true, output: await Compress.decompressBytes(input, 'brotli') };
+            return Compress.decompressText(input, 'brotli');
         }, { label: 'Brotli Decompress' }),
     },
 ];

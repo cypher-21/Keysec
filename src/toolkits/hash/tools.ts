@@ -1,3 +1,4 @@
+import { artifactResult, reportResult } from '@/core/presentation';
 /**
  * Hash Toolkit - Tool definitions
  * MD5, SHA family, BLAKE2, HMAC, CRC32, and hash verification
@@ -26,7 +27,7 @@ export const hashTools: Tool[] = [
         execute: async (inputs) => wrapTool(() => HashFunctions.md5(S(inputs.text)), { label: 'MD5 Hash' }),
     },
     {
-        primaryInput: 'text', inputKind: 'text',
+        primaryInput: 'text', inputKind: 'text-or-bytes',
         execution: 'worker',
         id: 'sha256',
         name: 'SHA-256',
@@ -37,7 +38,11 @@ export const hashTools: Tool[] = [
         inputs: [
             { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to hash...', required: true, validation: { maxLength: 100000 } },
         ],
-        execute: async (inputs) => wrapTool(() => HashFunctions.sha256(S(inputs.text)), { label: 'SHA-256 Hash' }),
+        execute: async (inputs) => wrapTool(async () => {
+            if (!(inputs.text instanceof Uint8Array)) return HashFunctions.sha256(S(inputs.text));
+            const digest = await crypto.subtle.digest('SHA-256', new Uint8Array(inputs.text));
+            return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+        }, { label: 'SHA-256 Hash' }),
     },
     {
         primaryInput: 'text', inputKind: 'text',
@@ -85,7 +90,6 @@ export const hashTools: Tool[] = [
 
             interface HashType {
                 name: string;
-                confidence: number;
                 description: string;
             }
 
@@ -98,100 +102,93 @@ export const hashTools: Tool[] = [
             if (isHex) {
                 switch (len) {
                     case 32:
-                        matches.push({ name: 'MD5', confidence: 95, description: '128-bit (16 bytes)' });
-                        matches.push({ name: 'MD4', confidence: 30, description: '128-bit (legacy)' });
+                        matches.push({ name: 'MD5', description: '128-bit (16 bytes)' });
+                        matches.push({ name: 'MD4', description: '128-bit (legacy)' });
                         break;
                     case 40:
-                        matches.push({ name: 'SHA-1', confidence: 95, description: '160-bit (20 bytes)' });
-                        matches.push({ name: 'RIPEMD-160', confidence: 40, description: '160-bit' });
+                        matches.push({ name: 'SHA-1', description: '160-bit (20 bytes)' });
+                        matches.push({ name: 'RIPEMD-160', description: '160-bit' });
                         break;
                     case 56:
-                        matches.push({ name: 'SHA-224', confidence: 95, description: '224-bit (28 bytes)' });
+                        matches.push({ name: 'SHA-224', description: '224-bit (28 bytes)' });
                         break;
                     case 64:
-                        matches.push({ name: 'SHA-256', confidence: 90, description: '256-bit (32 bytes)' });
-                        matches.push({ name: 'SHA3-256', confidence: 30, description: '256-bit (Keccak)' });
-                        matches.push({ name: 'BLAKE2s', confidence: 25, description: '256-bit' });
+                        matches.push({ name: 'SHA-256', description: '256-bit (32 bytes)' });
+                        matches.push({ name: 'SHA3-256', description: '256-bit SHA-3' });
+                        matches.push({ name: 'BLAKE2s', description: '256-bit' });
                         break;
                     case 96:
-                        matches.push({ name: 'SHA-384', confidence: 95, description: '384-bit (48 bytes)' });
+                        matches.push({ name: 'SHA-384', description: '384-bit (48 bytes)' });
                         break;
                     case 128:
-                        matches.push({ name: 'SHA-512', confidence: 90, description: '512-bit (64 bytes)' });
-                        matches.push({ name: 'SHA3-512', confidence: 30, description: '512-bit (Keccak)' });
-                        matches.push({ name: 'BLAKE2b', confidence: 25, description: '512-bit' });
-                        matches.push({ name: 'Whirlpool', confidence: 20, description: '512-bit' });
+                        matches.push({ name: 'SHA-512', description: '512-bit (64 bytes)' });
+                        matches.push({ name: 'SHA3-512', description: '512-bit SHA-3' });
+                        matches.push({ name: 'BLAKE2b', description: '512-bit' });
+                        matches.push({ name: 'Whirlpool', description: '512-bit' });
                         break;
                     case 8:
-                        matches.push({ name: 'CRC32', confidence: 90, description: '32-bit checksum' });
+                        matches.push({ name: 'CRC32', description: '32-bit checksum' });
                         break;
                 }
             }
 
             // Bcrypt pattern
             if (/^\$2[aby]?\$\d{2}\$[./A-Za-z0-9]{53}$/.test(hash)) {
-                matches.push({ name: 'bcrypt', confidence: 99, description: 'Blowfish-based, with salt' });
+                matches.push({ name: 'bcrypt', description: 'Blowfish-based, with salt' });
             }
 
             // Argon2 pattern
             if (/^\$argon2(i|d|id)\$/.test(hash)) {
-                matches.push({ name: 'Argon2', confidence: 99, description: 'Modern password hash' });
+                matches.push({ name: 'Argon2', description: 'Modern password hash' });
             }
 
             // scrypt pattern
             if (/^\$scrypt\$/.test(hash) || /^\$s0\$/.test(hash)) {
-                matches.push({ name: 'scrypt', confidence: 99, description: 'Memory-hard KDF' });
+                matches.push({ name: 'scrypt', description: 'Memory-hard KDF' });
             }
 
             // PBKDF2 pattern
             if (/^pbkdf2[:_]sha(1|256|512)\$/.test(hash)) {
-                matches.push({ name: 'PBKDF2', confidence: 95, description: 'Key derivation function' });
+                matches.push({ name: 'PBKDF2', description: 'Key derivation function' });
             }
 
             // Unix crypt formats
             if (/^\$1\$/.test(hash)) {
-                matches.push({ name: 'MD5-crypt', confidence: 95, description: 'Unix MD5 crypt' });
+                matches.push({ name: 'MD5-crypt', description: 'Unix MD5 crypt' });
             }
             if (/^\$5\$/.test(hash)) {
-                matches.push({ name: 'SHA-256-crypt', confidence: 95, description: 'Unix SHA-256 crypt' });
+                matches.push({ name: 'SHA-256-crypt', description: 'Unix SHA-256 crypt' });
             }
             if (/^\$6\$/.test(hash)) {
-                matches.push({ name: 'SHA-512-crypt', confidence: 95, description: 'Unix SHA-512 crypt' });
+                matches.push({ name: 'SHA-512-crypt', description: 'Unix SHA-512 crypt' });
             }
 
             // NTLM (32 hex, but no specific pattern)
             if (isHex && len === 32) {
-                matches.push({ name: 'NTLM', confidence: 20, description: 'Windows NT hash' });
+                matches.push({ name: 'NTLM', description: 'Windows NT hash' });
             }
 
             // MySQL old password
             if (isHex && len === 16) {
-                matches.push({ name: 'MySQL (old)', confidence: 60, description: 'Legacy MySQL hash' });
+                matches.push({ name: 'MySQL (old)', description: 'Legacy MySQL hash' });
             }
 
             // MySQL5 / SHA1
             if (/^\*[A-F0-9]{40}$/.test(hash.toUpperCase())) {
-                matches.push({ name: 'MySQL5', confidence: 95, description: 'MySQL 5.x password' });
+                matches.push({ name: 'MySQL5', description: 'MySQL 5.x password' });
             }
 
             // Base64 encoded (might be bcrypt, JWT part, etc.)
             if (isBase64 && len >= 20 && !isHex) {
-                matches.push({ name: 'Base64 encoded', confidence: 50, description: 'Could be encoded hash' });
+                matches.push({ name: 'Base64 encoded', description: 'Could be encoded hash' });
             }
 
-            if (matches.length === 0) {
-                return `Unknown (length: ${len}, hex: ${isHex})`;
-            }
-
-            // Sort by confidence
-            matches.sort((a, b) => b.confidence - a.confidence);
-
-            const outputLines: string[] = [];
-            for (const m of matches) {
-                outputLines.push(`${m.name} (${m.confidence}%)`);
-            }
-
-            return outputLines.join('\n');
+            return reportResult('Possible hash formats', {
+                ...Object.fromEntries(matches.map(match => [match.name, match.description])),
+                Note: matches.length
+                    ? 'These are format clues. A hash string alone does not confirm the algorithm.'
+                    : 'No known format matched.',
+            });
         }, { timeoutMs: 3000, label: 'Hash Identifier' }),
     },
     {
@@ -250,8 +247,17 @@ export const hashTools: Tool[] = [
             },
         ],
         execute: async (inputs) => wrapTool(() => {
-            const isValid = HashFunctions.verifyHash(S(inputs.text), S(inputs.hash), S(inputs.algorithm));
-            return isValid ? 'VALID' : 'INVALID';
+            const algorithm = S(inputs.algorithm, 'sha256');
+            const expected = S(inputs.hash).trim();
+            const lengths: Record<string, number> = { md5: 32, sha1: 40, sha256: 64, sha512: 128 };
+            const length = lengths[algorithm];
+            if (!length || expected.length !== length || !/^[a-f0-9]+$/i.test(expected)) {
+                throw new Error(`Enter a ${length ?? 'valid'}-character hexadecimal digest for the selected algorithm`);
+            }
+            const valid = HashFunctions.verifyHash(S(inputs.text), expected, algorithm);
+            return artifactResult(valid ? 'VALID' : 'INVALID', valid ? 'Hash matches' : 'Hash does not match', {
+                Algorithm: algorithm.toUpperCase(),
+            });
         }, { label: 'Hash Verify' }),
     },
     {
@@ -271,13 +277,14 @@ export const hashTools: Tool[] = [
         primaryInput: 'text', inputKind: 'text',
         execution: 'worker',
         id: 'ntlm-hash',
+        manualByDefault: true,
         name: 'NTLM Hash Calculator',
         description: 'Generate NTLM (NT Hash) from password - used in Windows authentication',
         category: 'hash',
         keywords: ['ntlm', 'nt', 'hash', 'windows', 'password', 'active', 'directory', 'pentest'],
         heavy: true,
         inputs: [
-            { name: 'text', type: 'textarea', label: 'Password', placeholder: 'Enter password to hash...', required: true, validation: { maxLength: 1000 } },
+            { name: 'text', type: 'text', sensitive: true, label: 'Password', placeholder: 'Enter password to hash...', required: true, validation: { maxLength: 1000 } },
         ],
         execute: async (inputs) => wrapTool(async () => {
             const password = S(inputs.text);
@@ -290,8 +297,8 @@ export const hashTools: Tool[] = [
                 utf16le[i * 2 + 1] = (code >> 8) & 0xFF;
             }
 
-            // Calculate MD4 hash using the existing MD4 function
-            const md4Hash = await HashFunctions.md4(String.fromCharCode(...utf16le));
+            // Hash the original UTF-16LE bytes
+            const md4Hash = await HashFunctions.md4(utf16le);
 
             return md4Hash.toUpperCase();
         }, { label: 'NTLM Hash' }),
@@ -442,7 +449,7 @@ export const hashTools: Tool[] = [
         heavy: true,
         inputs: [
             { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to hash...', required: true, validation: { maxLength: 100000 } },
-            { name: 'bits', type: 'number', label: 'Output bits', defaultValue: 256, min: 8, max: 4096, validation: { min: 8, max: 4096 } },
+            { name: 'bits', type: 'number', step: 8, label: 'Output bits (multiple of 8)', defaultValue: 256, min: 8, max: 4096, validation: { min: 8, max: 4096 } },
         ],
         execute: async (inputs) => wrapTool(async () => HashFunctions.shake128(S(inputs.text), N(inputs.bits, 256)), { label: 'SHAKE128 Hash' }),
     },
@@ -457,7 +464,7 @@ export const hashTools: Tool[] = [
         heavy: true,
         inputs: [
             { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to hash...', required: true, validation: { maxLength: 100000 } },
-            { name: 'bits', type: 'number', label: 'Output bits', defaultValue: 512, min: 8, max: 8192, validation: { min: 8, max: 8192 } },
+            { name: 'bits', type: 'number', step: 8, label: 'Output bits (multiple of 8)', defaultValue: 512, min: 8, max: 8192, validation: { min: 8, max: 8192 } },
         ],
         execute: async (inputs) => wrapTool(async () => HashFunctions.shake256(S(inputs.text), N(inputs.bits, 512)), { label: 'SHAKE256 Hash' }),
     },
@@ -504,7 +511,7 @@ export const hashTools: Tool[] = [
         heavy: true,
         inputs: [
             { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to hash...', required: true, validation: { maxLength: 100000 } },
-            { name: 'bits', type: 'number', label: 'Output bits', defaultValue: 256, min: 32, max: 512, validation: { required: true, type: 'number', min: 32, max: 512 } },
+            { name: 'bits', type: 'number', step: 8, label: 'Output bits (multiple of 8)', defaultValue: 256, min: 32, max: 512, validation: { required: true, type: 'number', min: 32, max: 512 } },
         ],
         execute: async (inputs) => wrapTool(async () => HashFunctions.blake3(S(inputs.text), N(inputs.bits, 256)), { label: 'BLAKE3 Hash' }),
     },

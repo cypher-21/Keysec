@@ -366,6 +366,26 @@
         "field": "text",
         "variant": "missing required",
         "success": true
+      },
+      {
+        "field": "layout",
+        "variant": "single",
+        "success": true
+      },
+      {
+        "field": "layout",
+        "variant": "segments",
+        "success": true
+      },
+      {
+        "field": "outputMode",
+        "variant": "text",
+        "success": true
+      },
+      {
+        "field": "outputMode",
+        "variant": "bytes",
+        "success": true
       }
     ]
   },
@@ -1658,6 +1678,16 @@
     "id": "xor-cipher",
     "checks": [
       {
+        "field": "direction",
+        "variant": "encode",
+        "success": true
+      },
+      {
+        "field": "direction",
+        "variant": "decode",
+        "success": true
+      },
+      {
         "field": "text",
         "variant": "missing required",
         "success": true
@@ -2073,6 +2103,11 @@
         "success": true
       },
       {
+        "field": "keyFormat",
+        "variant": "raw-utf8",
+        "success": true
+      },
+      {
         "field": "keyDelimiter",
         "variant": " ",
         "success": true
@@ -2145,6 +2180,11 @@
       {
         "field": "keyFormat",
         "variant": "hex",
+        "success": true
+      },
+      {
+        "field": "keyFormat",
+        "variant": "raw-utf8",
         "success": true
       },
       {
@@ -2436,6 +2476,16 @@
         "field": "text",
         "variant": "missing required",
         "success": true
+      },
+      {
+        "field": "outputMode",
+        "variant": "text",
+        "success": true
+      },
+      {
+        "field": "outputMode",
+        "variant": "bytes",
+        "success": true
       }
     ]
   },
@@ -2455,6 +2505,16 @@
       {
         "field": "text",
         "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "outputMode",
+        "variant": "text",
+        "success": true
+      },
+      {
+        "field": "outputMode",
+        "variant": "bytes",
         "success": true
       }
     ]
@@ -2496,6 +2556,16 @@
         "field": "text",
         "variant": "missing required",
         "success": true
+      },
+      {
+        "field": "outputMode",
+        "variant": "text",
+        "success": true
+      },
+      {
+        "field": "outputMode",
+        "variant": "bytes",
+        "success": true
       }
     ]
   },
@@ -2515,6 +2585,16 @@
       {
         "field": "text",
         "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "outputMode",
+        "variant": "text",
+        "success": true
+      },
+      {
+        "field": "outputMode",
+        "variant": "bytes",
         "success": true
       }
     ]
@@ -2636,6 +2716,16 @@
         "success": true
       },
       {
+        "field": "ordered",
+        "variant": true,
+        "success": true
+      },
+      {
+        "field": "ordered",
+        "variant": false,
+        "success": true
+      },
+      {
         "field": "pretty",
         "variant": true,
         "success": true
@@ -2682,6 +2772,16 @@
       },
       {
         "field": "hasHeader",
+        "variant": false,
+        "success": true
+      },
+      {
+        "field": "inferTypes",
+        "variant": true,
+        "success": true
+      },
+      {
+        "field": "inferTypes",
         "variant": false,
         "success": true
       },
@@ -3871,6 +3971,11 @@
       },
       {
         "field": "wordCount",
+        "variant": 21,
+        "success": true
+      },
+      {
+        "field": "wordCount",
         "variant": 24,
         "success": true
       }
@@ -4514,6 +4619,26 @@
         "success": true
       },
       {
+        "field": "dialect",
+        "variant": "sql",
+        "success": true
+      },
+      {
+        "field": "dialect",
+        "variant": "postgresql",
+        "success": true
+      },
+      {
+        "field": "dialect",
+        "variant": "mysql",
+        "success": true
+      },
+      {
+        "field": "dialect",
+        "variant": "sqlite",
+        "success": true
+      },
+      {
         "field": "indent",
         "variant": "2",
         "success": true
@@ -4764,46 +4889,6 @@
         "success": true
       },
       {
-        "field": "category",
-        "variant": "length",
-        "success": true
-      },
-      {
-        "field": "category",
-        "variant": "weight",
-        "success": true
-      },
-      {
-        "field": "category",
-        "variant": "temperature",
-        "success": true
-      },
-      {
-        "field": "category",
-        "variant": "area",
-        "success": true
-      },
-      {
-        "field": "category",
-        "variant": "volume",
-        "success": true
-      },
-      {
-        "field": "category",
-        "variant": "speed",
-        "success": true
-      },
-      {
-        "field": "category",
-        "variant": "data",
-        "success": true
-      },
-      {
-        "field": "category",
-        "variant": "time",
-        "success": true
-      },
-      {
         "field": "from",
         "variant": "m",
         "success": true
@@ -4885,6 +4970,126 @@
       },
       {
         "field": "from",
+        "variant": "square-meter",
+        "success": true
+      },
+      {
+        "field": "from",
+        "variant": "square-kilometer",
+        "success": true
+      },
+      {
+        "field": "from",
+        "variant": "square-centimeter",
+        "success": true
+      },
+      {
+        "field": "from",
+        "variant": "hectare",
+        "success": true
+      },
+      {
+        "field": "from",
+        "variant": "acre",
+        "success": true
+      },
+      {
+        "field": "from",
+        "variant": "square-foot",
+        "success": true
+      },
+      {
+        "field": "from",
+        "variant": "square-yard",
+        "success": true
+      },
+      {
+        "field": "from",
+        "variant": "square-mile",
+        "success": true
+      },
+      {
+        "field": "from",
+        "variant": "liter",
+        "success": true
+      },
+      {
+        "field": "from",
+        "variant": "milliliter",
+        "success": true
+      },
+      {
+        "field": "from",
+        "variant": "cubic-meter",
+        "success": true
+      },
+      {
+        "field": "from",
+        "variant": "gallon-us",
+        "success": true
+      },
+      {
+        "field": "from",
+        "variant": "gallon-uk",
+        "success": true
+      },
+      {
+        "field": "from",
+        "variant": "quart",
+        "success": true
+      },
+      {
+        "field": "from",
+        "variant": "pint",
+        "success": true
+      },
+      {
+        "field": "from",
+        "variant": "cup",
+        "success": true
+      },
+      {
+        "field": "from",
+        "variant": "fluid-ounce",
+        "success": true
+      },
+      {
+        "field": "from",
+        "variant": "tablespoon",
+        "success": true
+      },
+      {
+        "field": "from",
+        "variant": "teaspoon",
+        "success": true
+      },
+      {
+        "field": "from",
+        "variant": "meter-per-second",
+        "success": true
+      },
+      {
+        "field": "from",
+        "variant": "kilometer-per-hour",
+        "success": true
+      },
+      {
+        "field": "from",
+        "variant": "mile-per-hour",
+        "success": true
+      },
+      {
+        "field": "from",
+        "variant": "knot",
+        "success": true
+      },
+      {
+        "field": "from",
+        "variant": "foot-per-second",
+        "success": true
+      },
+      {
+        "field": "from",
         "variant": "b",
         "success": true
       },
@@ -4906,6 +5111,66 @@
       {
         "field": "from",
         "variant": "tb",
+        "success": true
+      },
+      {
+        "field": "from",
+        "variant": "kib",
+        "success": true
+      },
+      {
+        "field": "from",
+        "variant": "mib",
+        "success": true
+      },
+      {
+        "field": "from",
+        "variant": "gib",
+        "success": true
+      },
+      {
+        "field": "from",
+        "variant": "tib",
+        "success": true
+      },
+      {
+        "field": "from",
+        "variant": "millisecond",
+        "success": true
+      },
+      {
+        "field": "from",
+        "variant": "second",
+        "success": true
+      },
+      {
+        "field": "from",
+        "variant": "minute",
+        "success": true
+      },
+      {
+        "field": "from",
+        "variant": "hour",
+        "success": true
+      },
+      {
+        "field": "from",
+        "variant": "day",
+        "success": true
+      },
+      {
+        "field": "from",
+        "variant": "week",
+        "success": true
+      },
+      {
+        "field": "from",
+        "variant": "month",
+        "success": true
+      },
+      {
+        "field": "from",
+        "variant": "year",
         "success": true
       },
       {
@@ -4990,6 +5255,126 @@
       },
       {
         "field": "to",
+        "variant": "square-meter",
+        "success": true
+      },
+      {
+        "field": "to",
+        "variant": "square-kilometer",
+        "success": true
+      },
+      {
+        "field": "to",
+        "variant": "square-centimeter",
+        "success": true
+      },
+      {
+        "field": "to",
+        "variant": "hectare",
+        "success": true
+      },
+      {
+        "field": "to",
+        "variant": "acre",
+        "success": true
+      },
+      {
+        "field": "to",
+        "variant": "square-foot",
+        "success": true
+      },
+      {
+        "field": "to",
+        "variant": "square-yard",
+        "success": true
+      },
+      {
+        "field": "to",
+        "variant": "square-mile",
+        "success": true
+      },
+      {
+        "field": "to",
+        "variant": "liter",
+        "success": true
+      },
+      {
+        "field": "to",
+        "variant": "milliliter",
+        "success": true
+      },
+      {
+        "field": "to",
+        "variant": "cubic-meter",
+        "success": true
+      },
+      {
+        "field": "to",
+        "variant": "gallon-us",
+        "success": true
+      },
+      {
+        "field": "to",
+        "variant": "gallon-uk",
+        "success": true
+      },
+      {
+        "field": "to",
+        "variant": "quart",
+        "success": true
+      },
+      {
+        "field": "to",
+        "variant": "pint",
+        "success": true
+      },
+      {
+        "field": "to",
+        "variant": "cup",
+        "success": true
+      },
+      {
+        "field": "to",
+        "variant": "fluid-ounce",
+        "success": true
+      },
+      {
+        "field": "to",
+        "variant": "tablespoon",
+        "success": true
+      },
+      {
+        "field": "to",
+        "variant": "teaspoon",
+        "success": true
+      },
+      {
+        "field": "to",
+        "variant": "meter-per-second",
+        "success": true
+      },
+      {
+        "field": "to",
+        "variant": "kilometer-per-hour",
+        "success": true
+      },
+      {
+        "field": "to",
+        "variant": "mile-per-hour",
+        "success": true
+      },
+      {
+        "field": "to",
+        "variant": "knot",
+        "success": true
+      },
+      {
+        "field": "to",
+        "variant": "foot-per-second",
+        "success": true
+      },
+      {
+        "field": "to",
         "variant": "b",
         "success": true
       },
@@ -5011,6 +5396,66 @@
       {
         "field": "to",
         "variant": "tb",
+        "success": true
+      },
+      {
+        "field": "to",
+        "variant": "kib",
+        "success": true
+      },
+      {
+        "field": "to",
+        "variant": "mib",
+        "success": true
+      },
+      {
+        "field": "to",
+        "variant": "gib",
+        "success": true
+      },
+      {
+        "field": "to",
+        "variant": "tib",
+        "success": true
+      },
+      {
+        "field": "to",
+        "variant": "millisecond",
+        "success": true
+      },
+      {
+        "field": "to",
+        "variant": "second",
+        "success": true
+      },
+      {
+        "field": "to",
+        "variant": "minute",
+        "success": true
+      },
+      {
+        "field": "to",
+        "variant": "hour",
+        "success": true
+      },
+      {
+        "field": "to",
+        "variant": "day",
+        "success": true
+      },
+      {
+        "field": "to",
+        "variant": "week",
+        "success": true
+      },
+      {
+        "field": "to",
+        "variant": "month",
+        "success": true
+      },
+      {
+        "field": "to",
+        "variant": "year",
         "success": true
       }
     ]
@@ -5424,6 +5869,11 @@
         "success": true
       },
       {
+        "field": "from",
+        "variant": "tebibyte",
+        "success": true
+      },
+      {
         "field": "to",
         "variant": "bit",
         "success": true
@@ -5466,6 +5916,11 @@
       {
         "field": "to",
         "variant": "gibibyte",
+        "success": true
+      },
+      {
+        "field": "to",
+        "variant": "tebibyte",
         "success": true
       }
     ]
@@ -6667,6 +7122,16 @@
         "field": "pattern",
         "variant": "missing required",
         "success": true
+      },
+      {
+        "field": "replaceMatches",
+        "variant": true,
+        "success": true
+      },
+      {
+        "field": "replaceMatches",
+        "variant": false,
+        "success": true
       }
     ]
   },
@@ -6915,6 +7380,21 @@
       {
         "field": "minLength",
         "variant": "NaN rejected",
+        "success": true
+      },
+      {
+        "field": "encoding",
+        "variant": "ascii",
+        "success": true
+      },
+      {
+        "field": "encoding",
+        "variant": "utf-16le",
+        "success": true
+      },
+      {
+        "field": "encoding",
+        "variant": "utf-16be",
         "success": true
       },
       {
@@ -7491,430 +7971,62 @@
   },
   {
     "id": "xss-payload-generator",
-    "checks": [
-      {
-        "field": "type",
-        "variant": "basic",
-        "success": true
-      },
-      {
-        "field": "type",
-        "variant": "event",
-        "success": true
-      },
-      {
-        "field": "type",
-        "variant": "encoded",
-        "success": true
-      },
-      {
-        "field": "type",
-        "variant": "bypass",
-        "success": true
-      },
-      {
-        "field": "type",
-        "variant": "all",
-        "success": true
-      }
-    ]
+    "checks": [],
+    "reason": "Generation excluded from defensive audit"
   },
   {
     "id": "sqli-cheatsheet",
-    "checks": [
-      {
-        "field": "dbType",
-        "variant": "generic",
-        "success": true
-      },
-      {
-        "field": "dbType",
-        "variant": "mysql",
-        "success": true
-      },
-      {
-        "field": "dbType",
-        "variant": "postgres",
-        "success": true
-      },
-      {
-        "field": "dbType",
-        "variant": "mssql",
-        "success": true
-      },
-      {
-        "field": "dbType",
-        "variant": "oracle",
-        "success": true
-      },
-      {
-        "field": "dbType",
-        "variant": "sqlite",
-        "success": true
-      },
-      {
-        "field": "category",
-        "variant": "auth-bypass",
-        "success": true
-      },
-      {
-        "field": "category",
-        "variant": "union",
-        "success": true
-      },
-      {
-        "field": "category",
-        "variant": "error",
-        "success": true
-      },
-      {
-        "field": "category",
-        "variant": "boolean",
-        "success": true
-      },
-      {
-        "field": "category",
-        "variant": "time",
-        "success": true
-      },
-      {
-        "field": "category",
-        "variant": "comments",
-        "success": true
-      }
-    ]
+    "checks": [],
+    "reason": "Generation excluded from defensive audit"
   },
   {
     "id": "reverse-shell-generator",
-    "checks": [
-      {
-        "field": "ip",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "port",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "port",
-        "variant": "NaN rejected",
-        "success": true
-      },
-      {
-        "field": "type",
-        "variant": "all",
-        "success": true
-      },
-      {
-        "field": "type",
-        "variant": "bash",
-        "success": true
-      },
-      {
-        "field": "type",
-        "variant": "python",
-        "success": true
-      },
-      {
-        "field": "type",
-        "variant": "nc",
-        "success": true
-      },
-      {
-        "field": "type",
-        "variant": "powershell",
-        "success": true
-      },
-      {
-        "field": "type",
-        "variant": "php",
-        "success": true
-      },
-      {
-        "field": "type",
-        "variant": "ruby",
-        "success": true
-      },
-      {
-        "field": "type",
-        "variant": "perl",
-        "success": true
-      },
-      {
-        "field": "type",
-        "variant": "java",
-        "success": true
-      },
-      {
-        "field": "type",
-        "variant": "nodejs",
-        "success": true
-      },
-      {
-        "field": "type",
-        "variant": "golang",
-        "success": true
-      },
-      {
-        "field": "type",
-        "variant": "socat",
-        "success": true
-      },
-      {
-        "field": "type",
-        "variant": "awk",
-        "success": true
-      },
-      {
-        "field": "type",
-        "variant": "lua",
-        "success": true
-      },
-      {
-        "field": "type",
-        "variant": "telnet",
-        "success": true
-      },
-      {
-        "field": "type",
-        "variant": "openssl",
-        "success": true
-      }
-    ]
+    "checks": [],
+    "reason": "Generation excluded from defensive audit"
   },
   {
     "id": "ssrf-url-generator",
-    "checks": [
-      {
-        "field": "type",
-        "variant": "localhost",
-        "success": true
-      },
-      {
-        "field": "type",
-        "variant": "cloud",
-        "success": true
-      },
-      {
-        "field": "type",
-        "variant": "internal",
-        "success": true
-      },
-      {
-        "field": "type",
-        "variant": "protocol",
-        "success": true
-      },
-      {
-        "field": "type",
-        "variant": "all",
-        "success": true
-      }
-    ]
+    "checks": [],
+    "reason": "Generation excluded from defensive audit"
   },
   {
     "id": "unicode-confusables",
-    "checks": [
-      {
-        "field": "text",
-        "variant": "missing required",
-        "success": true
-      }
-    ]
+    "checks": [],
+    "reason": "Generation excluded from defensive audit"
   },
   {
     "id": "command-injection-cheatsheet",
-    "checks": [
-      {
-        "field": "os",
-        "variant": "linux",
-        "success": true
-      },
-      {
-        "field": "os",
-        "variant": "windows",
-        "success": true
-      },
-      {
-        "field": "os",
-        "variant": "both",
-        "success": true
-      }
-    ]
+    "checks": [],
+    "reason": "Generation excluded from defensive audit"
   },
   {
     "id": "lfi-path-traversal",
-    "checks": [
-      {
-        "field": "os",
-        "variant": "linux",
-        "success": true
-      },
-      {
-        "field": "os",
-        "variant": "windows",
-        "success": true
-      },
-      {
-        "field": "os",
-        "variant": "both",
-        "success": true
-      },
-      {
-        "field": "depth",
-        "variant": "NaN rejected",
-        "success": true
-      }
-    ]
+    "checks": [],
+    "reason": "Generation excluded from defensive audit"
   },
   {
     "id": "xxe-payload-generator",
-    "checks": []
+    "checks": [],
+    "reason": "Generation excluded from defensive audit"
   },
   {
     "id": "ssti-payload-generator",
-    "checks": [
-      {
-        "field": "engine",
-        "variant": "all",
-        "success": true
-      },
-      {
-        "field": "engine",
-        "variant": "jinja2",
-        "success": true
-      },
-      {
-        "field": "engine",
-        "variant": "twig",
-        "success": true
-      },
-      {
-        "field": "engine",
-        "variant": "freemarker",
-        "success": true
-      },
-      {
-        "field": "engine",
-        "variant": "velocity",
-        "success": true
-      },
-      {
-        "field": "engine",
-        "variant": "smarty",
-        "success": true
-      },
-      {
-        "field": "engine",
-        "variant": "mako",
-        "success": true
-      },
-      {
-        "field": "engine",
-        "variant": "erb",
-        "success": true
-      },
-      {
-        "field": "engine",
-        "variant": "pebble",
-        "success": true
-      },
-      {
-        "field": "engine",
-        "variant": "jade",
-        "success": true
-      }
-    ]
+    "checks": [],
+    "reason": "Generation excluded from defensive audit"
   },
   {
     "id": "open-redirect-cheatsheet",
-    "checks": []
+    "checks": [],
+    "reason": "Generation excluded from defensive audit"
   },
   {
     "id": "crlf-injection-cheatsheet",
-    "checks": [
-      {
-        "field": "category",
-        "variant": "all",
-        "success": true
-      },
-      {
-        "field": "category",
-        "variant": "basic",
-        "success": true
-      },
-      {
-        "field": "category",
-        "variant": "headers",
-        "success": true
-      },
-      {
-        "field": "category",
-        "variant": "splitting",
-        "success": true
-      },
-      {
-        "field": "category",
-        "variant": "encoded",
-        "success": true
-      },
-      {
-        "field": "category",
-        "variant": "smuggling",
-        "success": true
-      }
-    ]
+    "checks": [],
+    "reason": "Generation excluded from defensive audit"
   },
   {
     "id": "idor-cheatsheet",
-    "checks": [
-      {
-        "field": "category",
-        "variant": "all",
-        "success": true
-      },
-      {
-        "field": "category",
-        "variant": "numeric",
-        "success": true
-      },
-      {
-        "field": "category",
-        "variant": "encoded",
-        "success": true
-      },
-      {
-        "field": "category",
-        "variant": "pollution",
-        "success": true
-      },
-      {
-        "field": "category",
-        "variant": "http",
-        "success": true
-      },
-      {
-        "field": "category",
-        "variant": "path",
-        "success": true
-      },
-      {
-        "field": "category",
-        "variant": "headers",
-        "success": true
-      },
-      {
-        "field": "category",
-        "variant": "graphql",
-        "success": true
-      },
-      {
-        "field": "category",
-        "variant": "params",
-        "success": true
-      }
-    ]
+    "checks": [],
+    "reason": "Generation excluded from defensive audit"
   }
 ]

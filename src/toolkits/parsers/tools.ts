@@ -3,6 +3,7 @@
  * Format conversion tools for JSON, YAML, XML, CSV, INI, TOML, ENV
  */
 
+import { artifactResult } from '@/core/presentation';
 import { Tool } from '@/core/types';
 import { S, wrapTool } from '@/core/helpers';
 import { FormatConverters } from './utils';
@@ -72,17 +73,18 @@ export const parsersTools: Tool[] = [
         id: 'xml-to-json',
         outputFormat: 'code', outputLanguage: 'json',
         name: 'XML to JSON',
-        description: 'Convert XML data to JSON format',
+        description: 'Map XML elements to object keys and repeated elements to arrays. Attributes and text remain strings.',
         category: 'parsers',
         keywords: ['xml', 'json', 'convert', 'transform'],
         inputs: [
             { name: 'text', type: 'textarea', label: 'XML Input', placeholder: 'Paste XML here...', required: true, validation: { maxLength: 500000 } },
+            { name: 'ordered', type: 'checkbox', label: 'Preserve node order', defaultValue: false },
             { name: 'pretty', type: 'checkbox', label: 'Pretty Print', defaultValue: true },
         ],
         execute: async (inputs) => wrapTool(() => {
             const xml = S(inputs.text);
             const pretty = inputs.pretty !== false;
-            return FormatConverters.xmlToJson(xml, pretty);
+            return FormatConverters.xmlToJson(xml, pretty, inputs.ordered === true);
         }, { timeoutMs: 5000, label: 'XML to JSON' }),
     },
 
@@ -117,13 +119,14 @@ export const parsersTools: Tool[] = [
         inputs: [
             { name: 'text', type: 'textarea', label: 'CSV Input', placeholder: 'Paste CSV here...', required: true, validation: { maxLength: 500000 } },
             { name: 'hasHeader', type: 'checkbox', label: 'First Row is Header', defaultValue: true },
+            { name: 'inferTypes', type: 'checkbox', label: 'Infer numbers, booleans and dates', defaultValue: true },
             { name: 'pretty', type: 'checkbox', label: 'Pretty Print', defaultValue: true },
         ],
         execute: async (inputs) => wrapTool(() => {
             const csv = S(inputs.text);
             const hasHeader = inputs.hasHeader !== false;
             const pretty = inputs.pretty !== false;
-            return FormatConverters.csvToJson(csv, hasHeader, pretty);
+            return FormatConverters.csvToJson(csv, hasHeader, pretty, inputs.inferTypes !== false);
         }, { timeoutMs: 5000, label: 'CSV to JSON' }),
     },
 
@@ -362,14 +365,15 @@ export const parsersTools: Tool[] = [
             if (text.startsWith('<?xml') || (text.startsWith('<') && text.endsWith('>'))) {
                 const hasXmlDecl = text.startsWith('<?xml');
                 const tagCount = (text.match(/<[^>]+>/g) || []).length;
-                if (tagCount > 1) {
+                try {
+                    ParseUtils.parseXmlDocument(text);
                     detections.push({
                         type: 'XML',
                         confidence: hasXmlDecl ? 100 : 70,
-                        details: `${tagCount} tags detected`,
+                        details: `Well-formed XML, ${tagCount} markup tokens detected`,
                         suggestedTool: 'xml-to-json'
                     });
-                }
+                } catch { /* Malformed markup is not an XML match. */ }
             }
 
             // HTML detection
@@ -400,29 +404,10 @@ export const parsersTools: Tool[] = [
             // Sort by confidence
             detections.sort((a, b) => b.confidence - a.confidence);
 
-            if (detections.length === 0) {
-                return 'No specific data format detected.\n\nThe input appears to be plain text.';
-            }
-
-            const output: string[] = [];
-
-            // Header
-            output.push('Data Type Detection\n');
-
-            for (const d of detections) {
-                output.push(`Type: ${d.type}`);
-                output.push(`   Confidence: ${d.confidence}%`);
-                output.push(`   Details: ${d.details}`);
-                output.push(`   Suggested Tool: ${d.suggestedTool}`);
-                output.push('');
-            }
-
-            if (detections.length > 1) {
-                output.push('Note: Multiple formats detected. Most likely: ' + detections[0].type);
-                output.push('');
-            }
-
-            return output.join('\n').trim() + '\n';
+            return artifactResult(JSON.stringify(detections, null, 2), 'Format detection', {
+                'Likely format': detections[0]?.type ?? 'Plain text or unknown',
+                'Candidates': detections.length,
+            });
         }, { timeoutMs: 5000, label: 'Data Type Detection' }),
     },
 ];
