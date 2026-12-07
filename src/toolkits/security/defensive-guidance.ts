@@ -166,7 +166,43 @@ export const defensiveGuidance: Record<string, { control: string; check: string;
     'waf-bypass-cheatsheet': {
         control: 'Maintain a positive matching strategy and review encodings, comments and obfuscation that may be rejected by the WAF.',
         check: 'Verify that canonical payloads pass and that encoding-based bypasses are mitigated.',
-        source: 'https://cheatsheetseries.owasp.org/cheatsheets/WAF_Bypass_Cheat_Sheet.html',
-        label: 'OWASP WAF bypass prevention',
+        source: 'https://cheatsheetseries.owasp.org/cheatsheets/XSS_Filter_Evasion_Cheat_Sheet.html',
+        label: 'OWASP XSS filter evasion + PayloadsAllTheThings',
+    },
+    'api-bola-bfla-cheatsheet': {
+        control: 'Enforce object-level and function-level authorization checks on every API call; deny all by default.',
+        check: 'Verify that a second account cannot access or modify another account object, and a non-admin cannot reach admin functions.',
+        source: 'https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/',
+        label: 'OWASP API Security API1 + API5',
+    },
+    'race-conditions-cheatsheet': {
+        control: 'Make check-and-update atomic; use transactions, locks, uniqueness constraints, and idempotency keys.',
+        check: 'Verify that parallel requests cannot overrun a limit, double-spend, or observe partial state.',
+        source: 'https://portswigger.net/web-security/race-conditions',
+        label: 'PortSwigger race conditions + CWE-362',
+    },
+    'dom-clobbering-cheatsheet': {
+        control: 'Sanitize untrusted markup and strip or namespace id/name attributes; avoid trusting window/document named properties.',
+        check: 'Verify that injected id/name markup cannot shadow globals or bypass sanitizer checks.',
+        source: 'https://cheatsheetseries.owasp.org/cheatsheets/DOM_Clobbering_Prevention_Cheat_Sheet.html',
+        label: 'OWASP DOM clobbering prevention',
+    },
+    'hpp-cheatsheet': {
+        control: 'Reject duplicate keys, normalize parsing, validate types, and avoid concatenation for single-value parameters.',
+        check: 'Verify that duplicate query/body parameters cannot bypass WAF checks or authorization logic.',
+        source: 'https://cwe.mitre.org/data/definitions/235.html',
+        label: 'CWE-235 + PayloadsAllTheThings',
+    },
+    'web-cache-deception-cheatsheet': {
+        control: 'Do not cache personalized responses; emit no-store; match cache keys to origin semantics; normalize and reject ambiguous URLs.',
+        check: 'Verify that appended static extensions, delimiters, and normalization variants cannot make the cache store private data.',
+        source: 'https://portswigger.net/web-security/web-cache-deception',
+        label: 'PortSwigger web cache deception + OWASP web cache',
+    },
+    'session-fixation-cheatsheet': {
+        control: 'Rotate session ids on login and privilege changes; invalidate old ids; restrict session id exchange to secure cookies.',
+        check: 'Verify that an attacker-known session id cannot be used after a victim authenticates.',
+        source: 'https://cwe.mitre.org/data/definitions/384.html',
+        label: 'CWE-384 + OWASP session management',
     },
 };

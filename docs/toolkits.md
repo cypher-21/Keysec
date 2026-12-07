@@ -2,8 +2,8 @@
 
 # KeySec Toolkits Inventory & Specification
 
-> **Comprehensive Catalog of All 20 Registered Toolkit Categories (318 Tools)**
-> **Total Registered Tools:** 318 | **Active Categories:** 20
+> **Comprehensive Catalog of All 20 Registered Toolkit Categories (324 Tools)**
+> **Total Registered Tools:** 324 | **Active Categories:** 20
 > **Source of truth:** `src/core/registry.ts` (`categories`, `allTools`) and `src/toolkits/<category>/tools.ts`. Counts below were verified against tool `id:` entries.
 
 ---
@@ -21,7 +21,7 @@
 | `generators` | Generators | **14** | UUID, CUID2, Snowflake, Key, Password, TOTP, Barcode, QR | ToolExecutor + 14 Visual Dashboards |
 | `parsers` | Parsers | **13** | JSON, YAML, XML, TOML, CSV conversion & validation | Universal ToolExecutor |
 | `developer` | Developer Tools | **12** | Diff viewer, minifiers, beautifiers, ULID, INI/ENV parsers, user-agent, unix timestamp, SQL formatter | Dedicated DiffViewer + ToolExecutor |
-| `security` | Web Security Cheatsheets | **28** | XSS, SQLi, NoSQL, GraphQL, LDAP, XPath, deserialization, prototype pollution, SSRF, LFI, XXE, SSTI, reverse shell payload builders, HTTP smuggling, CORS, CSRF, clickjacking, host header, file upload, OAuth/OIDC, SAML, CSP, WAF | Universal ToolExecutor + Cheatsheet Dashboard |
+| `security` | Web Security Cheatsheets | **34** | XSS, SQLi, NoSQL, GraphQL, LDAP, XPath, deserialization, prototype pollution, SSRF, LFI, XXE, SSTI, reverse shell payload builders, HTTP smuggling, CORS, CSRF, clickjacking, host header, file upload, OAuth/OIDC, SAML, CSP, WAF, API BOLA/BFLA, race conditions, DOM clobbering, HPP, web cache deception, session fixation | Universal ToolExecutor + Cheatsheet Dashboard |
 | `converters` | Unit Converters | **11** | Temperature, length, weight, data sizes, durations, speed, area, volume, Roman numerals, percentage, scientific notation | Universal ToolExecutor |
 | `color` | Color Tools | **11** | HEX/RGB/HSL/CMYK conversion, WCAG contrast, palette builder | Universal ToolExecutor |
 | `math` | Math & Calculations | **10** | Arbitrary precision arithmetic, modular arithmetic, RSA validator | Universal ToolExecutor |
@@ -32,7 +32,7 @@
 | `jwt` | JWT | **7** | JWT encode, decode, interactive debugger, RS256/ES256 verify, JWK converters | 2 Dedicated Custom UIs + ToolExecutor |
 | `password-hashing` | Password Hashing | **5** | Argon2, bcrypt, scrypt, PBKDF2 hash & verify | Universal ToolExecutor |
 | `ai` | AI Tools | **5** | TOON↔JSON, prompt cleaner, log analyzer, YARA helper | Universal ToolExecutor |
-| **TOTAL (registered)** | | **318** | | |
+| **TOTAL (registered)** | | **324** | | |
 
 ---
 
@@ -158,7 +158,7 @@ export const allTools: Tool[] = categories.flatMap(c => c.tools);
 - **Data & Config:** JSON Schema Validator, INI Parser, .ENV Parser, Markdown Table Generator.
 - **IDs, Time & User-Agent:** ULID Generator, Unix Timestamp Converter (seconds, ms, ISO-8601), Random User-Agent Generator, Regex Explainer.
 
-### 4.8 Web Security Cheatsheets (`security` — 28 Tools)
+### 4.8 Web Security Cheatsheets (`security` - 34 Tools)
 - **Injection Cheatsheets:** SQL Injection (MySQL, Postgres, MSSQL, Oracle, SQLite; auth bypass, fingerprinting, union, column enumeration, error/boolean/time, extraction, file read/write, OOB, privilege, WAF bypass, second-order), Cross-Site Scripting (basic, event, encoded, bypass, DOM, framework, polyglot, mXSS, CSP), Command Injection (separators, blind/time, OOB, argument injection, filter bypass, encodings), XML External Entity (classic, wrappers, SSRF, blind, local DTD, DOCX/XLSX/SVG, SAML/SOAP, error-based, DoS), Server-Side Template Injection (Jinja2, Django, Tornado, Mako, Twig, Smarty, Freemarker, Velocity, Thymeleaf, SpEL, Pebble, ERB, Liquid, Nunjucks, Handlebars, EJS, Pug, Go, Mustache).
 - **Database & API Injection:** NoSQL Injection (MongoDB, CouchDB, Redis, Cassandra, Elasticsearch; auth bypass, operators, JavaScript, blind, enumeration), GraphQL Security (introspection, schema enumeration, authorization/IDOR, injection, batching/DoS, CSRF/transport), LDAP Injection (auth bypass, filter injection, blind, Active Directory, encoding), XPath Injection (auth bypass, boolean, extraction, blind, XPath 2.0).
 - **Object & Runtime:** Deserialization (Java, PHP, Python, .NET, Node.js, Ruby; detection, exploitation payloads, tooling), Prototype Pollution (payloads, filter bypass, sinks, detection, gadget chains).
@@ -167,8 +167,10 @@ export const allTools: Tool[] = categories.flatMap(c => c.tools);
 - **Access & API Controls:** CORS Misconfiguration, CSRF, Clickjacking, OAuth / OIDC Misconfiguration, SAML Injection (XSW, XXE, assertion manipulation, replay).
 - **Payloads & Defense:** Reverse Shell Payload Generator (Bash, Python, Netcat, PowerShell, PHP, Ruby, Perl, Java, Node, Go, C, C#, Rust, Dart, Kotlin, Swift, Socat, AWK, Lua, Telnet, OpenSSL, MSHTA, download cradles, LOLBins, web/bind shells, tunnels, listeners, TTY upgrade), Unicode Confusables & Homoglyphs (lookalikes, skeleton, punycode/IDN, zero-width, bidi, mixed-script detection).
 - **Bypass & Resilience:** File Upload Bypass (extension, MIME, magic bytes, path, config), CSP Bypass (allowlist, JSONP/CDN, nonce, strict-dynamic, base/dangling markup), WAF / Encoding Bypass (encoding, case/whitespace, comments, keyword obfuscation, parser).
+- **API Authorization:** API BOLA / BFLA (object-level, function-level, identifier swaps, tenant, GraphQL, batch, method/content-type), built on IDOR + mass assignment + GraphQL cross-links.
+- **Advanced Logic, Client & Session:** Race Conditions (limit overrun, check-then-act, hidden multi-step, multi-endpoint, partial construction, single-packet), DOM Clobbering (payloads, gadgets, sanitizer + CSP), HTTP Parameter Pollution (duplicate, array, encoded, server parsing), Web Cache Deception (extension, delimiter, normalization, directory, cache rules), Session Fixation (fixation vectors, session ids, rotation, framework checks).
 
-### 4.9 Text Utilities (`text` — 15 Tools)
+### 4.9 Text Utilities (`text` - 15 Tools)
 - **Analysis:** Text Analysis (metrics, reading time, grade level), Character Set Detector, Levenshtein Distance Calculator.
 - **Transforms:** Case Converter (camelCase, snake_case, kebab-case, PascalCase, UPPERCASE, lowercase), Text Reverser, Line Sorter, Remove Duplicates, Remove Empty Lines, Add Line Numbers.
 - **Extraction:** Email Extractor, CTF Flag Extractor (common flag formats: `CTF{...}`, `flag{...}`, custom regex), Regex Tester, Find & Replace, Run-Length Encoding.

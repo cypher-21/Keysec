@@ -89,6 +89,20 @@ describe('security cheatsheet expansion', () => {
     }
   });
 
+  it('keeps the Phase 3A API, race, DOM, cache and session tools registered', () => {
+    const ids = new Set(securityTools.map((tool) => tool.id));
+    for (const id of [
+      'api-bola-bfla-cheatsheet',
+      'race-conditions-cheatsheet',
+      'dom-clobbering-cheatsheet',
+      'hpp-cheatsheet',
+      'web-cache-deception-cheatsheet',
+      'session-fixation-cheatsheet',
+    ]) {
+      expect(ids.has(id), `${id} is not registered`).toBe(true);
+    }
+  });
+
   it('provides defensive guidance for every security tool', () => {
     for (const tool of securityTools) {
       const guidance = defensiveGuidance[tool.id];
