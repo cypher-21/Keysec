@@ -24,6 +24,7 @@ import { SidebarToggle } from '@/components/sidebar-toggle';
 import { copyToClipboard, cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { useFavorites } from '@/hooks/use-favorites';
+import { useAutoRunPreference } from '@/hooks/use-auto-run-preference';
 import { useKeyboardShortcuts, toolShortcuts } from '@/hooks/use-keyboard-shortcuts';
 import { validateToolInput } from '@/lib/validation';
 import { generateShareableLink, shareableSourceField, exportAsMarkdown, copyToClipboardSafely, downloadFile } from '@/lib/export-utils';
@@ -153,7 +154,7 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
   const report = outputMetadata?.report as ResultReport | undefined;
   const table = outputMetadata?.table as ResultTable | undefined;
   const [outputViewMode, setOutputViewMode] = useState<'visual' | 'text'>('visual');
-  const [autoRun, setAutoRun] = useState(() => !tool.manualByDefault);
+  const { autoRun, setAutoRun, hydrated: autoRunHydrated } = useAutoRunPreference(!tool.manualByDefault);
   const [showProgress, setShowProgress] = useState(false);
   const activeRun = useRef<AbortController | null>(null);
   const autoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -284,14 +285,14 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
     if (missing || Object.values(validationErrorsRef.current).some(errors => errors.length > 0)) {
       setOutput(null);
       setOutputMetadata(undefined);
-    } else if (autoRun && Object.values(inputs).some(value => value !== undefined && value !== '' && value !== null)) {
+    } else if (autoRunHydrated && autoRun && Object.values(inputs).some(value => value !== undefined && value !== '' && value !== null)) {
       autoTimer.current = setTimeout(() => {
         autoTimer.current = null;
         void executeSyncRef.current?.(true);
       }, tool.heavy ? 450 : 160);
     }
     return cancelRun;
-  }, [inputs, autoRun, tool, cancelRun]);
+  }, [inputs, autoRun, autoRunHydrated, tool, cancelRun]);
 
   const handleInputChange = (name: string, value: unknown) => {
     cancelRun();
