@@ -256,7 +256,7 @@ Before submitting code changes:
 - [ ] Ensure any newly added cryptographic dependencies are tree-shakeable and run in WebAssembly or browser JS.
 - [ ] Ensure all inputs are sanitized with `S()`, `N()`, or `B()`.
 - [ ] Use Tailwind CSS 4 utility classes for styling. Avoid inline styles or hardcoded RGB/HEX values.
-- [ ] Ensure tool IDs are lowercase kebab-case and unique across all 20 registered toolkits (324 tools total).
+- [ ] Ensure tool IDs are lowercase kebab-case and unique across all 20 registered toolkits (327 tools total).
 
 ## Shared runtime and privacy contract
 

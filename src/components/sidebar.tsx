@@ -14,6 +14,8 @@ import { Category, Tool } from '@/types';
 import { useFavorites } from '@/hooks/use-favorites';
 import { useKeyboardShortcuts, globalShortcuts } from '@/hooks/use-keyboard-shortcuts';
 import Link from 'next/link';
+import { GITHUB_REPO_URL } from '@/lib/site';
+import { appVersion } from '@/lib/version';
 
 // Lazy-load the help dialog since it's only displayed on click
 const HelpDialog = dynamic(() => import('@/components/help-dialog').then(m => ({ default: m.HelpDialog })));
@@ -267,15 +269,25 @@ export const Sidebar = memo(function Sidebar({ categories, selectedTool, onToolS
             </Button>
           )}
           {/* Recipes Button */}
-          <div className="mt-3 pt-3 border-t border-border/60">
+          <div className="mt-3 pt-3 border-t border-border/60 grid grid-cols-2 gap-2">
             <Button
               asChild
               variant="outline"
-              className="w-full justify-center gap-2 h-9 rounded-lg border-border/60 bg-muted/40 hover:bg-muted/60 text-sm px-4"
+              className="w-full justify-center gap-2 h-9 rounded-lg border-border/60 bg-muted/40 hover:bg-muted/60 text-sm px-2"
             >
               <Link href="/recipes" aria-label="Open Recipes" className="no-underline">
                 <BookOpen className="h-4 w-4" />
                 <span className="font-medium">Recipes</span>
+              </Link>
+            </Button>
+            <Button
+              asChild
+              variant="outline"
+              className="w-full justify-center gap-2 h-9 rounded-lg border-border/60 bg-muted/40 hover:bg-muted/60 text-sm px-2"
+            >
+              <Link href={GITHUB_REPO_URL} target="_blank" rel="noopener noreferrer" aria-label="Star KeySec on GitHub" className="no-underline">
+                <Star className="h-4 w-4 fill-current" aria-hidden="true" />
+                <span className="font-medium">Star on GitHub</span>
               </Link>
             </Button>
           </div>
@@ -578,8 +590,8 @@ export const Sidebar = memo(function Sidebar({ categories, selectedTool, onToolS
       </div>
 
       {/* Enhanced Footer */}
-      <div className="p-4 border-t border-border/50 bg-muted/30">
-        <div className="space-y-2 text-xs">
+      <div className="px-4 py-3 border-t border-border/50 bg-muted/30">
+        <div className="text-xs">
           <div className="flex items-center justify-between">
             <span className="text-muted-foreground">
               {categories.reduce((sum, cat) => sum + cat.tools.length, 0)} tools
@@ -591,13 +603,19 @@ export const Sidebar = memo(function Sidebar({ categories, selectedTool, onToolS
           </div>
         </div>
         {/* Credits */}
-        <div className="mt-3 text-center space-y-2">
+        <div className="mt-2 text-center space-y-1.5">
           <Button asChild variant="outline" size="sm" className="rounded-full w-full sm:w-auto">
             <Link href="https://buymeacoffee.com/cypher_21" target="_blank" rel="noopener noreferrer">
               <span className="mr-1" role="img" aria-label="coffee">☕</span>
               Buy me a coffee
             </Link>
           </Button>
+          <p className="text-[11px] text-muted-foreground">
+            Open source (MIT) · v{appVersion} ·{' '}
+            <Link href={GITHUB_REPO_URL} target="_blank" rel="noopener noreferrer" className="hover:text-foreground hover:underline">
+              Contribute
+            </Link>
+          </p>
         </div>
       </div>
     </div>

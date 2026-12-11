@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { HelpCircle, Keyboard, Book, Zap, Shield, Code, Palette, Lock, Github, Coffee, Linkedin } from 'lucide-react';
+import { HelpCircle, Keyboard, Book, Zap, Shield, Code, Palette, Lock, Github, Coffee, Linkedin, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -16,6 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { motion } from 'framer-motion';
 
 import { appVersion } from '@/lib/version';
+import { GITHUB_REPO_URL, GITHUB_PROFILE_URL } from '@/lib/site';
 
 interface HelpDialogProps {
   children?: React.ReactNode;
@@ -256,7 +257,7 @@ export function HelpDialog({ children }: HelpDialogProps) {
                 </div>
                 <div>
                   <h3 className="font-bold text-foreground text-sm mb-1">Open Source</h3>
-                  <p className="text-sm font-medium text-muted-foreground">KeySec is open source and free to use for everyone.</p>
+                  <p className="text-sm font-medium text-muted-foreground">KeySec is free and open source (MIT). Everyone is welcome to star the repository and contribute on GitHub.</p>
                 </div>
               </motion.div>
             </div>
@@ -273,7 +274,7 @@ export function HelpDialog({ children }: HelpDialogProps) {
                 </p>
                 <div className="flex items-center gap-3">
                   <a
-                    href="https://github.com/cypher-21"
+                    href={GITHUB_PROFILE_URL}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center justify-center h-10 w-10 rounded-full border border-input bg-background hover:bg-accent hover:text-accent-foreground transition-colors hover:border-primary/50"
@@ -302,6 +303,30 @@ export function HelpDialog({ children }: HelpDialogProps) {
                     Buy me a coffee
                   </a>
                 </div>
+
+                <div className="flex flex-wrap items-center justify-center gap-3">
+                  <a
+                    href={GITHUB_REPO_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center whitespace-nowrap text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2 rounded-full gap-2"
+                  >
+                    <Star className="w-4 h-4 fill-current" />
+                    Star on GitHub
+                  </a>
+                  <a
+                    href={GITHUB_REPO_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center whitespace-nowrap text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 py-2 rounded-full px-4 gap-2 hover:border-primary/50"
+                  >
+                    <Github className="w-4 h-4" />
+                    Contribute
+                  </a>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  KeySec is open source (MIT) — contributions are welcome.
+                </p>
 
                 {/* Legal Links */}
                 <div className="flex items-center gap-4 text-xs text-muted-foreground mt-2">

@@ -2,8 +2,8 @@
 
 # KeySec Toolkits Inventory & Specification
 
-> **Comprehensive Catalog of All 20 Registered Toolkit Categories (324 Tools)**
-> **Total Registered Tools:** 324 | **Active Categories:** 20
+> **Comprehensive Catalog of All 20 Registered Toolkit Categories (327 Tools)**
+> **Total Registered Tools:** 327 | **Active Categories:** 20
 > **Source of truth:** `src/core/registry.ts` (`categories`, `allTools`) and `src/toolkits/<category>/tools.ts`. Counts below were verified against tool `id:` entries.
 
 ---
@@ -17,7 +17,7 @@
 | `cipher` | Ciphers | **28** | Caesar/ROT, Atbash, Vigenère, Rail Fence, Columnar Transposition, XOR, Playfair, AES, DES, RC4, Polybius, Hill, A1Z26, brute-force analyzers | Universal ToolExecutor |
 | `networking` | Networking | **21** | CIDR, Subnet, DNS, IPv6, MAC, URL Parser, TLS Checker | Universal ToolExecutor |
 | `text` | Text Utilities | **15** | Case transform, regex, flag extractor, string metrics | ToolExecutor + Visual Text Analysis |
-| `forensics` | Forensics & Binary | **14** | Hex editor, Magic Bytes, strings carver, file hashes, entropy heatmap, PE/ELF/Mach-O parsers, EXIF, QR/barcode readers, image-to-ASCII | Dedicated Hex Editor + ToolExecutor |
+| `forensics` | Forensics & Binary | **22** | Hex editor, Magic Bytes, strings carver, file hashes, entropy heatmap, PE/ELF/Mach-O parsers, EXIF, QR/barcode readers, image-to-ASCII, investigation tools (guided decode, IOC extraction, email headers, HAR, file triage, Sigma checks) | Dedicated Hex Editor + ToolExecutor |
 | `generators` | Generators | **14** | UUID, CUID2, Snowflake, Key, Password, TOTP, Barcode, QR | ToolExecutor + 14 Visual Dashboards |
 | `parsers` | Parsers | **13** | JSON, YAML, XML, TOML, CSV conversion & validation | Universal ToolExecutor |
 | `developer` | Developer Tools | **12** | Diff viewer, minifiers, beautifiers, ULID, INI/ENV parsers, user-agent, unix timestamp, SQL formatter | Dedicated DiffViewer + ToolExecutor |
@@ -30,9 +30,9 @@
 | `certificates` | Certificates & Keys | **17** | RSA/ECDSA/ECDH/Ed25519 keygen + sign/verify/encrypt/decrypt, X.509 parser, SSH keygen, ChaCha20 | Universal ToolExecutor |
 | `image` | Image Tools | **8** | Resizer, compressor, format converter, color extractor, SVG | Universal ToolExecutor |
 | `jwt` | JWT | **7** | JWT encode, decode, interactive debugger, RS256/ES256 verify, JWK converters | 2 Dedicated Custom UIs + ToolExecutor |
-| `password-hashing` | Password Hashing | **5** | Argon2, bcrypt, scrypt, PBKDF2 hash & verify | Universal ToolExecutor |
+| `password-hashing` | Password Hashing | **8** | Argon2, bcrypt, scrypt, PBKDF2 hash & verify (PHC) | Universal ToolExecutor |
 | `ai` | AI Tools | **5** | TOON↔JSON, prompt cleaner, log analyzer, YARA helper | Universal ToolExecutor |
-| **TOTAL (registered)** | | **324** | | |
+| **TOTAL (registered)** | | **327** | | |
 
 ---
 
@@ -142,11 +142,12 @@ export const allTools: Tool[] = categories.flatMap(c => c.tools);
 - **Web & DNS:** URL Parser, URL Builder, HTTP Request Builder, DNS Record Parser, User-Agent Parser.
 - **Network Diagnostics:** Latency Calculator, Bandwidth Speed Converter, TLS Version Checker.
 
-### 4.5 Forensics & Binary (`forensics` — 14 Tools)
+### 4.5 Forensics & Binary (`forensics` — 22 Tools)
 - **Binary Analysis:** Virtualized Hex Editor & Viewer, Magic Bytes File Identifier, File Signature Lookup, Printable Strings Extractor.
 - **Executable Parsers:** PE (Windows Portable Executable), ELF (Linux Executable and Linkable Format), Mach-O (macOS Executable).
 - **Metadata & Hashing:** EXIF Metadata Extractor & Remover, File Hash Calculator.
 - **Visualization & Signals:** Entropy Heatmap Visualizer, QR Code Reader, Barcode Reader, Image-to-ASCII.
+- **Investigation:** Guided Decode, Indicator Extractor, Defang/Refang, Forensic Timestamp Converter, Email Header Analyzer, HAR Inspector, Sigma Structure Check, File Triage Report.
 
 ### 4.6 Generators (`generators` — 14 Tools)
 - **Identifiers:** UUID (v1, v4, v7), CUID2, Twitter Snowflake ID, ULID.
@@ -180,9 +181,9 @@ export const allTools: Tool[] = categories.flatMap(c => c.tools);
 - **JSON Tooling:** JSON Formatter & Validator, JSON to TypeScript Interface Generator, JSON Escape/Unescape.
 - **Detection & Formatting:** Universal Data Type Detector, XML Formatter.
 
-### 4.11 Password Hashing (`password-hashing` — 5 Tools)
-- **Modern Standards:** Argon2 (Argon2id, Argon2i, Argon2d), bcrypt (hash and verify with adjustable work factors).
-- **Legacy & PBKDF:** scrypt, PBKDF2 (SHA-1, SHA-256, SHA-512 with configurable salt and iterations).
+### 4.11 Password Hashing (`password-hashing` — 8 Tools)
+- **Modern Standards:** Argon2 (Argon2id, Argon2i, Argon2d; hash + verify, OWASP-aligned defaults 19 MiB / t=2 / p=1), bcrypt (hash and verify with adjustable work factors).
+- **Legacy & PBKDF:** scrypt, PBKDF2 (SHA-1, SHA-256, SHA-384, SHA-512 with configurable salt and iterations; PBKDF2 default 600,000 iterations). PBKDF2, Argon2 and scrypt emit a PHC string alongside the JSON record; the matching `*-verify` tools accept PHC strings (Argon2 v19) or earlier KeySec JSON records.
 
 ### 4.12 Blockchain (`blockchain` — 8 Tools)
 - **Address Validators:** Bitcoin Address Validator, Ethereum Address Validator, Solana Address Validator, ETH Checksum helper.

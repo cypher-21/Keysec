@@ -1,50 +1,167 @@
-# KeySec
+<p align="center">
+  <img src="public/icons/icon-512.png" width="96" alt="KeySec logo">
+</p>
 
-A browser-local security analysis workbench for understanding data, composing transformations, and inspecting files.
+<h1 align="center">KeySec</h1>
 
-Start with **Investigate** for guided decoding, indicator extraction, email headers, HAR summaries, file triage, forensic timestamps, and Sigma structure checks. Individual tools remain available through search and the category browser. The registry in `src/core/registry.ts` is the source of truth for the catalog.
+<p align="center">
+  A browser-local cryptography and developer workbench — <strong>327 tools, zero server-side processing</strong>.
+</p>
 
-## Run locally
+<p align="center">
+  <a href="https://keysec.in"><strong>Live site</strong></a> ·
+  <a href="https://github.com/cypher-21/Keysec">GitHub</a> ·
+  <a href="#tool-categories">Tool categories</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="docs/security.md">Security model</a> ·
+  <a href="LICENSE">MIT License</a> ·
+  <a href="package.json"><strong>v1.11.0</strong></a>
+</p>
 
-Use Node.js 24 and npm. Install dependencies with `npm ci`, run `npm run dev` for development, or run `npm run check` followed by `npm start` for a verified production build. The check command runs ESLint, TypeScript, regression tests and static route generation. Fonts use system stacks; the build does not download Google Fonts.
+---
+
+KeySec is a client-side workbench for hashing, encoding, encryption, parsing, forensics, and security analysis. Every tool runs entirely in your browser: inputs are never sent to a server, there is no telemetry, no account system, and no third-party API calls during execution. The full application is pre-rendered as static pages, works offline after an opt-in download, and can be self-hosted with the included Dockerfile.
+
+The catalog is defined by a single registry (`src/core/registry.ts`) — **20 categories, 327 tools** — and every tool is a stateless function returning a structured result that stays valid as plain text for copy, download, and recipes.
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/images/home.jpg" width="900" alt="KeySec home page with search, category stats, and the open-source GitHub star prompt">
+</p>
+
+<p align="center"><em>Home — search 327 tools across 20 categories, or build a recipe.</em></p>
+
+<p align="center">
+  <img src="docs/images/tool-base64.jpg" width="900" alt="Base64 Encode tool converting Hello, KeySec! to SGVsbG8sIEtleVNlYyE= with auto-run enabled">
+</p>
+
+<p align="center"><em>A tool page — instant auto-run, with download, export, share, and copy actions.</em></p>
+
+<p align="center">
+  <img src="docs/images/recipes.jpg" width="900" alt="Recipe Builder empty state with create, auto-bake, and share & export cards">
+</p>
+
+<p align="center"><em>Recipe Builder — chain tools into reusable multi-step pipelines.</em></p>
+
+## Features
+
+- **327 tools across 20 categories** — hashes, encodings, ciphers, compression, JWT, parsers, generators, password hashing, certificates, blockchain, color, developer utilities, math, converters, image tools, networking, text, AI helpers, forensics, and web-security cheatsheets.
+- **100% client-side execution** — tools run in dedicated Web Workers (with cancellation and deadlines); DOM-dependent image tools run on the main thread. Nothing is uploaded.
+- **Recipes** — chain tools into multi-step pipelines (decode layers, transform repeatedly) with live execution, auto-bake, shareable links, and JSON export/import. Source text, files, and secrets are excluded from sharing by default.
+- **Visual + plain-text output** — structured results (tables, reports, dashboards, cheat-sheet cards) render visually, with a plain-text view that remains safe for clipboard, downloads, and recipes.
+- **Search everywhere** — `Ctrl+K` / `Cmd+K` command palette, category sidebar, favorites, and recent tools.
+- **Investigation tools** — guided decoding, indicator extraction and defang/refang, email-header and HAR inspection, forensic timestamps, file triage, and Sigma structure checks.
+- **Offline-capable** — opt in at `/offline`; the production build generates a release-specific manifest. A locally hosted install is the most durable offline option.
+- **Light & dark themes**, keyboard shortcuts, and URL-encoded tool state (`?config=…`) for shareable configurations.
+
+## Tool categories
+
+| Category | Tools | Highlights |
+|---|---:|---|
+| Hash Functions | 29 | SHA-1/2/3, MD4/5, BLAKE2/3, Keccak, Whirlpool, xxHash, CRC, HMAC, hash identification |
+| Encodings | 44 | Base64/32/36/58Check/85, Hex, URL, HTML, Binary, ASCII, Morse, Brainfuck, UUEncode, Quoted-Printable, Unicode, byte conversions |
+| Ciphers | 28 | Caesar/ROT, Atbash, Vigenère, Rail Fence, Playfair, Hill, XOR, AES, DES, RC4, brute-force & frequency analyzers |
+| Compression | 10 | Gzip, Zlib, Raw Deflate, Brotli, LZ (paired compress/decompress) |
+| JWT | 7 | Interactive debugger, encoder, RS256/ES256 verification, JWK ⇄ PEM converters |
+| Parsers | 13 | JSON/YAML/XML/CSV/TOML conversion, formatting, validation, type detection |
+| Generators | 14 | UUID, CUID2, Snowflake, ULID, passwords, API keys, QR/barcode, TOTP, fake data |
+| Password Hashing | 8 | bcrypt, Argon2id, scrypt, PBKDF2 — hash & verify, PHC-string output, OWASP-aligned defaults |
+| Certificates & Keys | 17 | RSA/ECDSA/ECDH/Ed25519 keygen, sign/verify, encrypt/decrypt, X.509 parsing, SSH keys, ChaCha20 |
+| Blockchain | 8 | Bitcoin/Ethereum/Solana validation, EIP-55, BIP39, HD-path info, Wei/Gwei/ETH conversion |
+| Color Tools | 11 | HEX/RGB/HSL/CMYK conversion, WCAG contrast, blending, lightness adjustment, palettes |
+| Developer Tools | 12 | Diff viewer, minifiers, beautifier, SQL formatter, JSON Schema validator, regex explainer, ULID, INI/ENV parsers, timestamps |
+| Math & Calculations | 10 | Big-number & modular arithmetic, matrix, bitwise, Boolean algebra, RSA validation |
+| Unit Converters | 11 | Temperature, length, weight, data size, duration, speed, area, volume, percentage, Roman numerals |
+| Image Tools | 8 | Format conversion, resize, compress, transform, grayscale/invert, color extraction, image info |
+| Networking | 21 | CIDR/subnetting, URL & HTTP builders, IP/MAC tools, DNS parsing, port/status/content-type lookups, TLS checker |
+| Text Utilities | 15 | Case conversion, analysis, regex tester, line tools, extractors, Levenshtein distance, charset detection |
+| AI Tools | 5 | TOON ⇄ JSON, prompt cleaner, log analyzer, YARA rule helper |
+| Forensics & Binary | 22 | Hex editor, magic bytes, strings, file hashes, entropy, PE/ELF/Mach-O parsers, EXIF, QR/barcode readers, investigation tools |
+| Security Testing | 34 | XSS, SQLi, NoSQL, GraphQL, LDAP, XPath, XXE, SSTI, SSRF, LFI, command injection, deserialization, prototype pollution, CORS, CSRF, clickjacking, host-header, file-upload, OAuth/OIDC, SAML, CSP, WAF, API BOLA/BFLA, race conditions, DOM clobbering, HPP, cache deception, session fixation, reverse shells — informational cheatsheets for authorized testing only |
+
+See the [full toolkit catalog](docs/toolkits.md) for the per-tool inventory.
+
+## Quick start
+
+Requires **Node.js 24** and npm.
 
 ```sh
-npm ci
-npm run check
-npm start
+npm ci            # install dependencies
+npm run dev       # development server (Turbopack)
+npm run check     # lint + typecheck + tests + production build
+npm start         # serve the verified production build
 ```
 
-For self-hosting, build the included Dockerfile and map port 3000. HTTPS is required outside localhost for WebCrypto, workers and service workers. The Next.js server serves pre-rendered pages and static assets; it does not execute user tools or store tool inputs.
+### Self-hosting with Docker
 
 ```sh
 docker build -t keysec .
 docker run --rm -p 3000:3000 keysec
 ```
 
-## Processing and privacy
+The server delivers pre-rendered pages and static assets only — it never executes tools or stores inputs. Serve over **HTTPS** outside localhost: WebCrypto, workers, and service workers require a secure context.
 
-Tool computation stays in the browser. Most tools run in a dedicated worker, which is terminated on cancellation or deadline. DOM-dependent image tools run on the main thread. Input validation is shared by standalone tools and recipes.
+## Privacy & security model
 
-Share links contain public settings in URL fragments. Source text, files, secrets and execution results are excluded from recipe sharing, export and persistence by default. Recipe names and descriptions are retained: do not put secrets in them. Explicit result downloads contain the displayed output. Local preferences and sanitized saved recipes use localStorage. Hosting infrastructure still receives ordinary page and asset requests. See `docs/security.md` and the in-app privacy page for the precise boundaries.
+- All computation happens locally. Most tools run in a dedicated worker that is terminated on cancellation or deadline.
+- Share links carry only public settings in the URL fragment. Source text, files, secrets, and results are excluded from recipe sharing, export, and persistence by default; local preferences and sanitized recipes live in `localStorage`.
+- Recipe names/descriptions *are* retained — never put secrets in them.
+- Hosting infrastructure still receives ordinary page/asset requests, exactly like any website.
 
-Offline access is opt-in at `/offline`. The production build generates a release-specific manifest. Download it while connected and verify reopening before disconnecting. After a release, close all KeySec tabs and reopen before preparing the new offline cache. Browser cache eviction can remove offline assets. A locally hosted installation is more durable.
+Read the precise boundaries in [`docs/security.md`](docs/security.md) and the in-app privacy page.
 
-## Correctness and limits
+## Correctness & known limits
 
-- Standardized SHA3-256/SHA3-512 and Keccak-256 are separate algorithms.
-- Argon2id and scrypt use real implementations, with bounded parameters. KDF JSON results include salts and parameters.
-- Bitcoin validation checks Base58Check or Bech32/Bech32m witness encodings. Ethereum validates EIP-55 using Keccak. Address existence and ownership are not checked.
-- Brotli requires native browser support and fails explicitly if unavailable. It never substitutes gzip.
-- CUID2 uses the maintained CUID2 library with a required cryptographic random source.
-- Analysis tools report candidates and observations, not malware verdicts or independently verified email authentication.
-- Sigma assistance checks basic structure only. The YARA helper generates rule text; it does not compile or scan.
-- Recipes preserve binary output as bytes. Use explicit byte conversion operations before a text-only operation.
-- Portable JSON imports support four documented text operations with default arguments; unsupported operations/options fail explicitly.
+KeySec earns trust through demonstrable correctness, not tool counts:
 
-Regression tests cover critical algorithms, malformed inputs, contracts, privacy serialization, worker lifecycle and analysis fixtures. They do not constitute a complete cryptographic audit or exhaustive validation of every tool and option.
+- Standardized **SHA3** and **Keccak** are separate algorithms and are kept distinct.
+- Argon2id, scrypt, PBKDF2, and bcrypt use real implementations with bounded parameters; KDF results include salts and parameters needed to reproduce and verify them.
+- Bitcoin validation covers Base58Check and Bech32/Bech32m; Ethereum validation checks EIP-55. Address existence and ownership are never checked.
+- **Brotli** requires native browser support and fails explicitly when unavailable — it never silently substitutes another format.
+- Analysis tools report candidates and observations, not verdicts: email tools report supplied headers without verifying SPF/DKIM/DMARC, Sigma checks are structural, and the YARA helper generates rule text without compiling or scanning.
+- Security cheatsheets are informational (`informational: true`, not recipe-compatible) and intended for authorized testing only.
+- Recipes preserve binary output as bytes; insert an explicit byte-conversion step before any text-only operation.
+
+Regression tests cover critical algorithms, malformed inputs, execution/privacy contracts, worker lifecycle, and analysis fixtures — they are not a complete cryptographic audit or exhaustive validation of every tool and option. See [`docs/verification.md`](docs/verification.md).
 
 ## Development
 
-Read `AGENTS.md`, `docs/development.md`, `docs/recipes.md` and `docs/security.md`. Add independently sourced correctness fixtures for new standards-based operations. CI runs `npm run check` and a high-severity dependency audit.
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Development server |
+| `npm run check` | ESLint + TypeScript + Vitest + static production build |
+| `npm run test` | Vitest regression suite |
+| `npm run lint` | ESLint only |
+| `npm run typecheck` | `tsc --noEmit` (app + tests) |
+| `npm run test:browser` | Playwright end-to-end suite |
+| `npm start` | Serve the production build |
 
-The implementation plan and acceptance gates are in `docs/implementation-plan.md`. Product follow-up and known verification limits are recorded in `docs/roadmap.md`.
+CI (`.github/workflows/check.yml`) runs `npm run check`, the Playwright suite on Chromium, and a high-severity dependency audit on every push and pull request.
+
+**Stack:** Next.js (App Router + Turbopack), React, TypeScript (strict), Tailwind CSS 4. Fonts use system stacks; the build downloads nothing at build time.
+
+New tools must be deterministic, client-side only, and follow the registry/toolkits conventions — start with [`AGENTS.md`](AGENTS.md) and [`docs/development.md`](docs/development.md), and add independently sourced correctness fixtures for standards-based operations.
+
+## Documentation
+
+- [`docs/toolkits.md`](docs/toolkits.md) — complete 327-tool catalog by category
+- [`docs/architecture.md`](docs/architecture.md) — routing, rendering, and component architecture
+- [`docs/development.md`](docs/development.md) — tool-authoring guide
+- [`docs/security.md`](docs/security.md) — threat model and privacy contracts
+- [`docs/recipes.md`](docs/recipes.md) — Recipe Builder engine and pipeline compatibility
+- [`docs/verification.md`](docs/verification.md) — what is verified, and what is not
+- [`docs/roadmap.md`](docs/roadmap.md) — product direction and deliberate limits
+
+## Contributing
+
+KeySec is **free and open source (MIT)** — contributions from everyone are welcome. If KeySec is useful to you, please ★ star the repository on [GitHub](https://github.com/cypher-21/Keysec); it helps others discover the project.
+
+1. Fork the repository and create a branch.
+2. Make your change following `AGENTS.md` conventions (client-side only, shared input coercion, semantic Tailwind tokens).
+3. Run `npm run check` — it must pass.
+4. Open a pull request describing the change and how it was verified.
+
+## License
+
+[MIT](LICENSE) © 2026 cypher-21.

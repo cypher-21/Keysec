@@ -15,8 +15,9 @@ import { cn } from '@/lib/utils';
 import { categoryIcons, categoryColors } from '@/lib/category-ui';
 import {
     Search, Hash, Package,
-    Shield, BookOpen, X, ArrowRight, Zap, ChevronDown, Wand2, Loader2
+    Shield, BookOpen, X, ArrowRight, Zap, ChevronDown, Wand2, Loader2, Star
 } from 'lucide-react';
+import { GITHUB_REPO_URL } from '@/lib/site';
 
 export function HomeClient({ categories: allCategories }: { categories: DiscoveryCategory[] }) {
     const allTools = useMemo(() => allCategories.flatMap(category => category.tools), [allCategories]);
@@ -241,6 +242,13 @@ export function HomeClient({ categories: allCategories }: { categories: Discover
                                         <span className="text-muted-foreground text-sm">Tools</span>
                                     </div>
                                 </div>
+                                <p className="text-sm text-muted-foreground pt-1">
+                                    Free &amp; open source (MIT) —{' '}
+                                    <Link href={GITHUB_REPO_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
+                                        <Star className="h-3.5 w-3.5 fill-current" aria-hidden="true" /> Star on GitHub
+                                    </Link>{' '}
+                                    or contribute to the project.
+                                </p>
                             </div>
 
                             {/* Central Search Bar */}

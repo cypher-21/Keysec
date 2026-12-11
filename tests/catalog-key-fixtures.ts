@@ -1,5 +1,5 @@
 import { encryptChaCha } from '@/toolkits/certificates/chacha';
-import { createHash, generateKeyPairSync, sign, publicEncrypt, constants } from 'node:crypto';
+import { createHash, generateKeyPairSync, sign, publicEncrypt, constants, pbkdf2Sync, scryptSync, argon2Sync } from 'node:crypto';
 import { rootCertificates } from 'node:tls';
 import bcrypt from 'bcryptjs';
 import CryptoJS from 'crypto-js';
@@ -24,6 +24,10 @@ export function fullFixture(tool:Tool):Record<string,unknown> {
   if(id==='totp-generator') inputs.secret='JBSWY3DPEHPK3PXP';
   if(id==='lz-decompress') inputs.text=Compress.lzCompress(message);
   if(id==='bcrypt-verify') Object.assign(inputs,{password:message,hash:bcrypt.hashSync(message,4)});
+  const phcB64=(v:Buffer|string)=>Buffer.from(v).toString('base64').replace(/=+$/,'');
+  if(id==='pbkdf2-verify') Object.assign(inputs,{password:message,hash:`$pbkdf2-sha256$i=1000,l=32$${phcB64('fixture-salt')}$${phcB64(pbkdf2Sync(message,'fixture-salt',1000,32,'sha256'))}`});
+  if(id==='scrypt-verify') Object.assign(inputs,{password:message,hash:`$scrypt$ln=10,r=8,p=1$${phcB64('fixture-salt')}$${phcB64(scryptSync(message,'fixture-salt',32,{N:1024,r:8,p:1}))}`});
+  if(id==='argon2-verify') { const salt=Buffer.from('fixture-salt'); Object.assign(inputs,{password:message,hash:`$argon2id$v=19$m=4096,t=1,p=1$${phcB64(salt)}$${phcB64(argon2Sync('argon2id',{message:Buffer.from(message),nonce:salt,parallelism:1,tagLength:32,memory:4096,passes:1}))}`}); }
   if(id==='wei-converter') inputs.value='1000000000';
   if(id==='url-builder') inputs.hostname='example.com';
   if(id==='x509-parser') inputs.certificate=rootCertificates[0];

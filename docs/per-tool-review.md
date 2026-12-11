@@ -161,7 +161,7 @@ The RSA and ECDSA verifiers return a JSON object with `signatureValid` and, on s
 
 - Each of the 12 routes includes a defensive control, a verification check, and a source. Tools open in manual mode. They are excluded from recipe execution.
 - Defensive browser fixtures verify each guidance section and confirm that opening it leaves the output empty. These checks do not record a browser pass for payload generation.
-- Run the catalog with KEYSEC_AUDIT_SCOPE=defensive to verify the repository while recording Security Testing generation as outside the run. The final review covers 290 general-purpose tools and the defensive controls and guidance on the remaining 34 routes. Generator correctness remains unverified in this pass.
+- Run the catalog with KEYSEC_AUDIT_SCOPE=defensive to verify the repository while recording Security Testing generation as outside the run. The final review covers 293 general-purpose tools and the defensive controls and guidance on the remaining 34 routes. Generator correctness remains unverified in this pass.
 
 ## Final regression run
 

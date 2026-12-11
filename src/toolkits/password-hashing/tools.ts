@@ -58,7 +58,7 @@ export const passwordHashingTools: Tool[] = [
         inputs: [
             { name: 'text', type: 'text', sensitive: true, label: 'Password', placeholder: 'Enter password...', required: true, validation: { maxLength: 1000 } },
             { name: 'salt', type: 'text', label: 'Salt', placeholder: 'Enter salt or leave blank for random', validation: { maxLength: 100 } },
-            { name: 'iterations', type: 'number', label: 'Iterations', defaultValue: 100000, min: 1000, max: 1000000, validation: { required: true, type: 'number', min: 1000, max: 1000000 } },
+            { name: 'iterations', type: 'number', label: 'Iterations', defaultValue: 600000, min: 1000, max: 1000000, validation: { required: true, type: 'number', min: 1000, max: 1000000 } },
             { name: 'keyLength', type: 'number', label: 'Key Length (bytes)', defaultValue: 32, min: 16, max: 128, validation: { required: true, type: 'number', min: 16, max: 128 } },
             {
                 name: 'algorithm', type: 'select', label: 'Hash Algorithm', defaultValue: 'SHA-256', options: [
@@ -71,11 +71,11 @@ export const passwordHashingTools: Tool[] = [
         ],
         execute: async (inputs) => wrapTool(async () => {
             const salt = S(inputs.salt, '') || PasswordHash.generateSalt(16);
-            const iterations = N(inputs.iterations, 100000);
+            const iterations = N(inputs.iterations, 600000);
             const keyLength = N(inputs.keyLength, 32);
             const algorithm = S(inputs.algorithm, 'SHA-256') as 'SHA-1' | 'SHA-256' | 'SHA-384' | 'SHA-512';
             const key = await PasswordHash.pbkdf2(S(inputs.text), salt, iterations, keyLength, algorithm);
-            return JSON.stringify({ algorithm: 'PBKDF2', hash: algorithm, salt, saltEncoding: 'utf8', iterations, keyLength, derivedKey: key, encoding: 'hex' }, null, 2);
+            return JSON.stringify({ algorithm: 'PBKDF2', hash: algorithm, salt, saltEncoding: 'utf8', iterations, keyLength, derivedKey: key, encoding: 'hex', phc: PasswordHash.pbkdf2Phc(salt, iterations, keyLength, algorithm, key) }, null, 2);
         }, { label: 'PBKDF2' }),
     },
     {
@@ -90,14 +90,17 @@ export const passwordHashingTools: Tool[] = [
         inputs: [
             { name: 'text', type: 'text', sensitive: true, label: 'Password', placeholder: 'Enter password to hash...', required: true, validation: { maxLength: 1000 } },
             { name: 'salt', type: 'text', label: 'Salt', placeholder: 'Enter salt or leave blank for random', validation: { maxLength: 100 } },
-            { name: 'iterations', type: 'number', label: 'Time Cost', defaultValue: 3, min: 1, max: 10, validation: { required: true, type: 'number', min: 1, max: 10 } },
-            { name: 'memory', type: 'number', label: 'Memory Cost (KiB)', defaultValue: 4096, min: 1024, max: 65536, validation: { required: true, type: 'number', min: 1024, max: 65536 } },
+            { name: 'iterations', type: 'number', label: 'Time Cost', defaultValue: 2, min: 1, max: 10, validation: { required: true, type: 'number', min: 1, max: 10 } },
+            { name: 'memory', type: 'number', label: 'Memory Cost (KiB)', defaultValue: 19456, min: 1024, max: 65536, validation: { required: true, type: 'number', min: 1024, max: 65536 } },
             { name: 'parallelism', type: 'number', label: 'Parallelism', defaultValue: 1, min: 1, max: 4, validation: { required: true, type: 'number', min: 1, max: 4 } },
         ],
         execute: async (inputs) => wrapTool(async () => {
             const salt = S(inputs.salt, '') || PasswordHash.generateSalt(16);
-            const hash = await PasswordHash.argon2(S(inputs.text), salt, N(inputs.iterations, 3), N(inputs.memory, 4096), N(inputs.parallelism, 1));
-            return JSON.stringify({ algorithm: 'Argon2id', version: 19, salt, saltEncoding: 'utf8', iterations: N(inputs.iterations, 3), memoryKiB: N(inputs.memory, 4096), parallelism: N(inputs.parallelism, 1), keyLength: 32, derivedKey: hash, encoding: 'hex' }, null, 2);
+            const iterations = N(inputs.iterations, 2);
+            const memory = N(inputs.memory, 19456);
+            const parallelism = N(inputs.parallelism, 1);
+            const hash = await PasswordHash.argon2(S(inputs.text), salt, iterations, memory, parallelism);
+            return JSON.stringify({ algorithm: 'Argon2id', version: 19, salt, saltEncoding: 'utf8', iterations, memoryKiB: memory, parallelism, keyLength: 32, derivedKey: hash, encoding: 'hex', phc: PasswordHash.argon2Phc('argon2id', iterations, memory, parallelism, salt, hash) }, null, 2);
         }, { label: 'Argon2' }),
     },
     {
@@ -118,9 +121,67 @@ export const passwordHashingTools: Tool[] = [
         ],
         execute: async (inputs) => wrapTool(async () => {
             const salt = S(inputs.salt, '') || PasswordHash.generateSalt(16);
-            const hash = await PasswordHash.scrypt(S(inputs.text), salt, N(inputs.N, 16384), N(inputs.r, 8), N(inputs.p, 1));
-            return JSON.stringify({ algorithm: 'scrypt', salt, saltEncoding: 'utf8', N: N(inputs.N, 16384), r: N(inputs.r, 8), p: N(inputs.p, 1), keyLength: 32, derivedKey: hash, encoding: 'hex' }, null, 2);
+            const nCost = N(inputs.N, 16384); const r = N(inputs.r, 8); const p = N(inputs.p, 1);
+            const hash = await PasswordHash.scrypt(S(inputs.text), salt, nCost, r, p);
+            return JSON.stringify({ algorithm: 'scrypt', salt, saltEncoding: 'utf8', N: nCost, r, p, keyLength: 32, derivedKey: hash, encoding: 'hex', phc: PasswordHash.scryptPhc(nCost, r, p, salt, hash) }, null, 2);
         }, { label: 'scrypt' }),
+    },
+    {
+        primaryInput: 'password', inputKind: 'text',
+        execution: 'worker',
+        manualByDefault: true,
+        heavy: true,
+        id: 'pbkdf2-verify',
+        name: 'PBKDF2 Verify',
+        description: 'Verify a password against a PBKDF2 PHC string or KeySec JSON record',
+        category: 'password-hashing',
+        keywords: ['pbkdf2', 'password', 'verify', 'check', 'compare', 'phc'],
+        inputs: [
+            { sensitive: true, name: 'password', type: 'text', label: 'Password', placeholder: 'Enter password...', required: true, validation: { maxLength: 1000 } },
+            { name: 'hash', type: 'textarea', label: 'Stored Hash (PHC or JSON)', placeholder: '$pbkdf2-sha256$i=600000,l=32$...$...', required: true, validation: { maxLength: 10000 } },
+        ],
+        execute: async (inputs) => wrapTool(async () => {
+            const isValid = await PasswordHash.verifyPbkdf2(S(inputs.password), S(inputs.hash));
+            return isValid ? 'VALID' : 'INVALID';
+        }, { label: 'PBKDF2 Verify' }),
+    },
+    {
+        primaryInput: 'password', inputKind: 'text',
+        execution: 'worker',
+        manualByDefault: true,
+        heavy: true,
+        id: 'argon2-verify',
+        name: 'Argon2 Verify',
+        description: 'Verify a password against an Argon2 PHC string (v19) or KeySec JSON record',
+        category: 'password-hashing',
+        keywords: ['argon2', 'argon2id', 'password', 'verify', 'check', 'compare', 'phc'],
+        inputs: [
+            { sensitive: true, name: 'password', type: 'text', label: 'Password', placeholder: 'Enter password...', required: true, validation: { maxLength: 1000 } },
+            { name: 'hash', type: 'textarea', label: 'Stored Hash (PHC or JSON)', placeholder: '$argon2id$v=19$m=19456,t=2,p=1$...$...', required: true, validation: { maxLength: 10000 } },
+        ],
+        execute: async (inputs) => wrapTool(async () => {
+            const isValid = await PasswordHash.verifyArgon2(S(inputs.password), S(inputs.hash));
+            return isValid ? 'VALID' : 'INVALID';
+        }, { label: 'Argon2 Verify' }),
+    },
+    {
+        primaryInput: 'password', inputKind: 'text',
+        execution: 'worker',
+        manualByDefault: true,
+        heavy: true,
+        id: 'scrypt-verify',
+        name: 'scrypt Verify',
+        description: 'Verify a password against a scrypt PHC string or KeySec JSON record',
+        category: 'password-hashing',
+        keywords: ['scrypt', 'password', 'verify', 'check', 'compare', 'phc'],
+        inputs: [
+            { sensitive: true, name: 'password', type: 'text', label: 'Password', placeholder: 'Enter password...', required: true, validation: { maxLength: 1000 } },
+            { name: 'hash', type: 'textarea', label: 'Stored Hash (PHC or JSON)', placeholder: '$scrypt$ln=14,r=8,p=1$...$...', required: true, validation: { maxLength: 10000 } },
+        ],
+        execute: async (inputs) => wrapTool(async () => {
+            const isValid = await PasswordHash.verifyScrypt(S(inputs.password), S(inputs.hash));
+            return isValid ? 'VALID' : 'INVALID';
+        }, { label: 'scrypt Verify' }),
     },
 ];
 

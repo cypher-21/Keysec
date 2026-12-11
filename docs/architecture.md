@@ -14,7 +14,7 @@ KeySec is a 100% client-side security and cryptography workbench. A Next.js serv
 ### Core Architectural Principles
 1. **Local processing:** Tool execution makes no external requests. Explicit exports, clipboard actions and ordinary hosting requests have separate privacy boundaries; see `security.md`.
 2. **Stateless execution (random generators deliberately use a CSPRNG):** Core tool logic is isolated in stateless `execute()` functions taking a key-value record and returning structured `ToolResult` objects.
-3. **Static Generation (SSG):** All 324 tool routes are pre-rendered at build time via Next.js `generateStaticParams()`.
+3. **Static Generation (SSG):** All 327 tool routes are pre-rendered at build time via Next.js `generateStaticParams()`.
 4. **Dual UI Pipeline:** Universal generic runner (`ToolExecutor`) for standard inputs/outputs, paired with dedicated custom dashboards for complex interactions (Hex Editor, JWT Interactive, Visual Generators).
 5. **Composability:** Tools adhering to the string-transformation contract can be chained dynamically into multi-stage pipelines via the Recipe Engine.
 
@@ -30,7 +30,7 @@ src/
 │   ├── home-client.tsx               # Landing page UI (search, categories, favorites, quick run)
 │   ├── globals.css                   # Tailwind CSS 4 imports, theme CSS variables
 │   ├── robots.ts                     # SEO robots configuration
-│   ├── sitemap.ts                    # Dynamic XML sitemap generator (5 static + 324 tool routes = 329 URLs)
+│   ├── sitemap.ts                    # Dynamic XML sitemap generator (5 static + 327 tool routes = 332 URLs)
 │   ├── recipes/                      # Recipe Builder
 │   │   ├── layout.tsx                # Recipe layout wrapper
 │   │   └── page.tsx                  # Interactive pipeline composer
@@ -59,7 +59,7 @@ src/
 │
 ├── core/                             # Core Domain & Engine Logic
 │   ├── types.ts                      # Central TypeScript types (Tool, Category, ToolInput, etc.)
-│   ├── registry.ts               # Central registry combining 20 registered toolkits into `allTools` (324 tools)
+│   ├── registry.ts               # Central registry combining 20 registered toolkits into `allTools` (327 tools)
 │   ├── helpers.ts                    # Coercion (S, N, B), error wrappers (wrapTool)
 │   ├── data-pipeline.ts              # Low-level encoding/decoding conversions (hex, base64, bytes)
 │   ├── smart-suggestions.ts          # Related tool recommendations and graph mappings
@@ -70,13 +70,13 @@ src/
 │       ├── compatibility.ts          # Tool compatibility heuristics and filter rules
 │       └── samples.ts                # Built-in sample recipes (e.g., Defang URL, Base64+Hash)
 │
-├── toolkits/                         # 20 registered toolkits (324 tools)
-│   ├── hash/                         # Cryptographic and checksum hash algorithms (28 tools)
-│   ├── encoding/                     # Base64, Hex, URL, HTML, ASCII, Base58Check, etc. (39 tools)
+├── toolkits/                         # 20 registered toolkits (327 tools)
+│   ├── hash/                         # Cryptographic and checksum hash algorithms (29 tools)
+│   ├── encoding/                     # Base64, Hex, URL, HTML, ASCII, Base58Check, etc. (44 tools)
 │   ├── cipher/                       # Classic and modern symmetric ciphers (28 tools)
 │   ├── jwt/                          # JWT decode, verify, encode, and interactive inspector (7 tools)
 │   ├── developer/                    # Diff viewer, minifiers, ULID, INI/ENV parsers, timestamps (12 tools)
-│   ├── forensics/                    # Hex editor, file carving, EXIF metadata, strings extractor (14 tools)
+│   ├── forensics/                    # Hex editor, file carving, EXIF metadata, strings extractor, investigation tools (22 tools)
 │   ├── generators/                   # UUID, CUID2, Snowflake, Key, Password, TOTP, Barcode, QR (14 tools)
 │   ├── text/                         # Text transforms, regex tester, string metrics, text analysis (15 tools)
 │   ├── networking/                   # IP subnet calculators, CIDR, DNS, URL parsing (21 tools)
@@ -90,7 +90,7 @@ src/
 │   ├── blockchain/                   # BTC/ETH/SOL validators, BIP39, Wei converter, HD wallet info (8 tools)
 │   ├── image/                        # SVG optimizer, image metadata, color extractors (8 tools)
 │   ├── ai/                           # TOON/JSON conversion, prompt cleaner, log analyzer, YARA helper (5 tools)
-│   ├── password-hashing/             # Argon2, bcrypt, scrypt, PBKDF2 (5 tools)
+│   ├── password-hashing/             # Argon2, bcrypt, scrypt, PBKDF2 (8 tools)
 │
 ├── hooks/                            # Custom React Hooks
 │   ├── use-favorites.ts              # LocalStorage tool bookmarking
@@ -109,7 +109,7 @@ src/
     ├── category-ui.ts                # Lucide icon bindings and theme color tokens
     ├── constants.ts                  # Shared app constants
     ├── parse.ts                      # Shared parsing helpers
-    ├── version.ts                    # Version string loader (reads `package.json`, currently v1.9.3)
+    ├── version.ts                    # Version string loader (reads `package.json`)
     └── workers/                      # Web Worker offloading (`tool-worker.ts`, `cipher-worker.ts`, `worker-client.ts`)
 ```
 
