@@ -110,3 +110,10 @@ export function unescapeHtml(html: string): string {
 export function sleep(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
+
+/** Normalize a 3- or 6-digit hex color to #rrggbb (moved from the retired Color toolkit). */
+export function normalizeHexColor(value: string): string | undefined {
+  const digits = value.replace(/^#/, '');
+  if (/^[0-9a-f]{6}$/i.test(digits)) return '#' + digits;
+  if (/^[0-9a-f]{3}$/i.test(digits)) return '#' + Array.from(digits, digit => digit.repeat(2)).join('');
+}

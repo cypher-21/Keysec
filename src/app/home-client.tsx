@@ -15,9 +15,10 @@ import { cn } from '@/lib/utils';
 import { categoryIcons, categoryColors } from '@/lib/category-ui';
 import {
     Search, Hash, Package,
-    Shield, BookOpen, X, ArrowRight, Zap, ChevronDown, Wand2, Loader2, Star
+    Shield, BookOpen, X, ArrowRight, Zap, ChevronDown, Wand2, Loader2, Star, Copy, Check
 } from 'lucide-react';
 import { GITHUB_REPO_URL } from '@/lib/site';
+import { runMagicChain, detectEncoding, decodeJwtParts, type MagicResult, type DetectionResult } from '@/lib/magic-detection';
 
 export function HomeClient({ categories: allCategories }: { categories: DiscoveryCategory[] }) {
     const allTools = useMemo(() => allCategories.flatMap(category => category.tools), [allCategories]);
@@ -25,6 +26,44 @@ export function HomeClient({ categories: allCategories }: { categories: Discover
     const searchParams = useSearchParams();
     const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
+    const [magicInput, setMagicInput] = useState('');
+    const [magicResult, setMagicResult] = useState<MagicResult | null>(null);
+    const [magicDetection, setMagicDetection] = useState<DetectionResult | null>(null);
+    const [magicError, setMagicError] = useState('');
+    const [magicCopied, setMagicCopied] = useState(false);
+    const runMagicNow = (value: string) => {
+        setMagicCopied(false);
+        if (value.length > 200000) {
+            setMagicError('Input is too large for Magic detection (200,000 characters max).');
+            setMagicResult(null);
+            setMagicDetection(null);
+            return;
+        }
+        setMagicError('');
+        try {
+            setMagicDetection(detectEncoding(value));
+            setMagicResult(runMagicChain(value, 10));
+        } catch {
+            setMagicError('Magic detection failed on this input.');
+            setMagicResult(null);
+        }
+    };
+    // Same auto-detection as Recipe Builder: watch the input, detect live, then run the full chain inline.
+    useEffect(() => {
+        setMagicCopied(false);
+        if (!magicInput.trim()) {
+            setMagicResult(null);
+            setMagicError('');
+            setMagicDetection(null);
+            return;
+        }
+        const timer = setTimeout(() => runMagicNow(magicInput), 500);
+        return () => clearTimeout(timer);
+    }, [magicInput]);
+    const jwtParts = magicResult?.chain.some((step) => step.encoding === 'jwt') ? decodeJwtParts(magicInput) : null;
+    const magicCopyText = jwtParts && magicResult
+        ? JSON.stringify({ header: JSON.parse(jwtParts.header), payload: JSON.parse(jwtParts.payload), signature: jwtParts.signature }, null, 2)
+        : magicResult?.finalOutput ?? '';
     const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
     const [searchFocused, setSearchFocused] = useState(false);
     const [selectedSearchIndex, setSelectedSearchIndex] = useState(-1);
@@ -344,6 +383,128 @@ export function HomeClient({ categories: allCategories }: { categories: Discover
                                 </div>
                             </div>
 
+                            {/* Magic Bar */}
+                            <div className="w-full bg-card border-2 border-primary/20 rounded-2xl shadow-sm p-5 md:p-6 space-y-4 text-left">
+                                <div className="flex flex-wrap items-start justify-between gap-3">
+                                    <div className="flex items-center gap-3">
+                                        <div className="p-2.5 rounded-lg bg-primary/10 text-primary border border-primary/20">
+                                            <Wand2 className="h-5 w-5" aria-hidden="true" />
+                                        </div>
+                                        <div>
+                                            <h2 className="font-semibold text-lg tracking-tight text-foreground">Magic — Paste Anything</h2>
+                                            <p className="text-sm text-muted-foreground">
+                                                Detects encodings as you type and unwinds the full decode chain right here — no tool page needed.
+                                            </p>
+                                        </div>
+                                    </div>
+                                    {magicDetection && (
+                                        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/50 px-2.5 py-1 text-xs font-medium">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                            {magicDetection.toolName} detected · {Math.round(magicDetection.confidence * 100)}%
+                                        </span>
+                                    )}
+                                </div>
+                                <textarea
+                                    value={magicInput}
+                                    onChange={(e) => setMagicInput(e.target.value)}
+                                    rows={3}
+                                    placeholder="Paste base64, hex, a JWT, morse code, brainfuck…"
+                                    aria-label="Magic detection input"
+                                    className="w-full resize-none rounded-xl border-2 border-border bg-background px-4 py-3 text-base outline-none transition-all focus:border-primary focus:ring-4 focus:ring-primary/10 placeholder:text-muted-foreground"
+                                />
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => runMagicNow(magicInput)}
+                                        disabled={!magicInput.trim()}
+                                        className="inline-flex items-center gap-2 rounded-lg bg-primary text-primary-foreground px-5 py-2.5 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50"
+                                    >
+                                        <Wand2 className="h-4 w-4" aria-hidden="true" />
+                                        Detect &amp; decode
+                                    </button>
+                                    {magicInput && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setMagicInput('')}
+                                            className="inline-flex items-center gap-1.5 rounded-lg border border-input bg-background px-3 py-2 text-sm font-medium hover:bg-accent"
+                                        >
+                                            <X className="h-4 w-4" aria-hidden="true" />
+                                            Clear
+                                        </button>
+                                    )}
+                                    <span className="ml-auto text-xs text-muted-foreground">{magicInput.length} chars</span>
+                                </div>
+                                {magicError && <p className="text-sm text-destructive">{magicError}</p>}
+                                {(magicInput.trim() || magicResult) && (
+                                <div className="space-y-4 border-t border-border/50 pt-4">
+                                {magicResult ? (magicResult.chain.length > 0 ? (
+                                    <div className="space-y-4">
+                                        <div>
+                                            <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground/80 mb-2.5">Detected pipeline</div>
+                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                {magicResult.chain.map((step, index) => (
+                                                    <span key={index} className="inline-flex items-center gap-1.5">
+                                                        {index > 0 && <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />}
+                                                        <Link href={`/tools/${step.toolId}`} title={`${step.toolName} · ${Math.round(step.confidence * 100)}% confidence`} className="inline-flex items-center gap-1 rounded-md border border-primary/20 bg-card px-2 py-1 text-xs font-medium shadow-sm hover:bg-accent/60">
+                                                            {step.toolName}
+                                                            <span className="text-[11px] text-muted-foreground">{Math.round(step.confidence * 100)}%</span>
+                                                        </Link>
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <div className="flex items-center justify-between mb-2">
+                                                <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground/80">Decoded output</div>
+                                                <button
+                                                    type="button"
+                                                    onClick={async () => {
+                                                        try {
+                                                            await navigator.clipboard.writeText(magicCopyText);
+                                                            setMagicCopied(true);
+                                                        } catch { /* clipboard unavailable */ }
+                                                    }}
+                                                    className="inline-flex items-center gap-1.5 rounded-lg border border-input bg-background px-2.5 py-1 text-xs font-medium hover:bg-accent"
+                                                >
+                                                    {magicCopied ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
+                                                    {magicCopied ? 'Copied' : 'Copy decoded output'}
+                                                </button>
+                                            </div>
+                                            {jwtParts ? (
+                                                <div className="grid gap-3 md:grid-cols-3">
+                                                    <div>
+                                                        <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground/80 mb-1.5">Header</div>
+                                                        <div className="p-3 bg-background rounded-lg border-2 border-border/60 font-mono text-sm max-h-56 overflow-y-auto whitespace-pre-wrap break-all shadow-inner">{jwtParts.header}</div>
+                                                    </div>
+                                                    <div>
+                                                        <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground/80 mb-1.5">Payload</div>
+                                                        <div className="p-3 bg-background rounded-lg border-2 border-border/60 font-mono text-sm max-h-56 overflow-y-auto whitespace-pre-wrap break-all shadow-inner">{jwtParts.payload}</div>
+                                                    </div>
+                                                    <div>
+                                                        <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground/80 mb-1.5">Signature</div>
+                                                        <div title={jwtParts.signature} className="p-3 bg-background rounded-lg border-2 border-border/60 font-mono text-sm max-h-56 overflow-y-auto whitespace-pre-wrap break-all shadow-inner">{jwtParts.signature}</div>
+                                                    </div>
+                                                </div>
+                                            ) : (
+                                                <div className="p-3 bg-background rounded-lg border-2 border-border/60 font-mono text-sm max-h-56 overflow-y-auto whitespace-pre-wrap break-all shadow-inner">
+                                                    {magicResult.finalOutput}
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <p className="text-sm text-muted-foreground">
+                                        No confident decoding detected. Try{' '}
+                                        <Link href="/tools/guided-decode" className="font-medium text-primary hover:underline">Guided Decode</Link>{' '}
+                                        for bounded candidate exploration.
+                                    </p>
+                                )) : (
+                                    <p className="text-sm text-muted-foreground">Detecting…</p>
+                                )}
+                                </div>
+                                )}
+                            </div>
+
                             {/* Recipe Highlight Section */}
                             <div className="bg-primary/10 border-2 border-primary/30 rounded-2xl p-6 lg:p-8 hover:border-primary/50 transition-all">
                                 <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
@@ -432,8 +593,8 @@ export function HomeClient({ categories: allCategories }: { categories: Discover
                                                                     onClick={() => handleToolSelect(tool)}
                                                                     className={cn(
                                                                         "text-left p-4 rounded-lg border transition-all group relative flex flex-col justify-center",
-                                                                        isNavigatingTo === tool.id 
-                                                                            ? "border-primary bg-primary/10 shadow-md" 
+                                                                        isNavigatingTo === tool.id
+                                                                            ? "border-primary bg-primary/10 shadow-md"
                                                                             : "bg-background border-border hover:border-primary/50 hover:bg-accent"
                                                                     )}
                                                                 >

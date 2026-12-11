@@ -1,5 +1,4 @@
-import { parseDecimal } from '@/core/decimal';
-import { artifactResult, reportResult } from '@/core/presentation';
+import { reportResult } from '@/core/presentation';
 /**
  * Math Toolkit - Tool definitions
  * Big number calculator, modular arithmetic, RSA validation, matrix operations, boolean algebra
@@ -8,7 +7,7 @@ import { artifactResult, reportResult } from '@/core/presentation';
  */
 
 import { Tool } from '@/core/types';
-import { N, S, wrapTool } from '@/core/helpers';
+import { S, wrapTool } from '@/core/helpers';
 import {
     calculateBigNumber,
     calculateModular,
@@ -17,23 +16,6 @@ import {
     evaluateBoolean,
     parseIntegerBase,
 } from './utils';
-import { areaUnits, dataSizeUnits, lengthUnits, speedUnits, timeUnits, volumeUnits, weightUnits, calculatePercentage, convertTemperature, type TemperatureUnit } from '@/toolkits/converters/utils';
-
-const temperatureAliases: Record<string, TemperatureUnit> = { c: 'celsius', f: 'fahrenheit', k: 'kelvin' };
-const unitGroups: [string, Record<string, number>][] = [
-    ['Length', { m: lengthUnits.meter, km: lengthUnits.kilometer, cm: lengthUnits.centimeter, mm: lengthUnits.millimeter, mi: lengthUnits.mile, yd: lengthUnits.yard, ft: lengthUnits.foot, in: lengthUnits.inch }],
-    ['Mass', { kg: weightUnits.kilogram, g: weightUnits.gram, mg: weightUnits.milligram, lb: weightUnits.pound, oz: weightUnits.ounce }],
-    ['Temperature', { c: 1, f: 1, k: 1 }],
-    ['Area', areaUnits],
-    ['Volume', volumeUnits],
-    ['Speed', speedUnits],
-    ['Data', { b: dataSizeUnits.byte, kb: dataSizeUnits.kilobyte, mb: dataSizeUnits.megabyte, gb: dataSizeUnits.gigabyte, tb: dataSizeUnits.terabyte, kib: dataSizeUnits.kibibyte, mib: dataSizeUnits.mebibyte, gib: dataSizeUnits.gibibyte, tib: dataSizeUnits.tebibyte }],
-    ['Time', timeUnits],
-];
-const unitLabels: Record<string, string> = { c: 'Celsius', f: 'Fahrenheit', k: 'Kelvin', b: 'B', kb: 'KB', mb: 'MB', gb: 'GB', tb: 'TB', kib: 'KiB', mib: 'MiB', gib: 'GiB', tib: 'TiB' };
-const unitOptions = unitGroups.flatMap(([group, factors]) => Object.keys(factors).map(value => ({
-    value, label: `${unitLabels[value] ?? value.replaceAll('-', ' ')} (${group})`,
-})));
 
 export const mathTools: Tool[] = [
     {
@@ -192,108 +174,7 @@ export const mathTools: Tool[] = [
         }, { timeoutMs: 3000, label: 'Boolean Algebra' }),
     },
     // ==================== PERCENTAGE CALCULATOR ====================
-    {
-        execution: 'worker',
-        id: 'percentage-calculator',
-        name: 'Percentage Calculator',
-        description: 'Calculate percentages, increases, decreases, and more',
-        category: 'math',
-        keywords: ['percent', 'percentage', 'calculate', 'increase', 'decrease', 'ratio'],
-        inputs: [
-            {
-                name: 'operation', type: 'select', label: 'Operation', defaultValue: 'whatPercent', options: [
-                    { label: 'What is X% of Y?', value: 'percentOf' },
-                    { label: 'X is what % of Y?', value: 'whatPercent' },
-                    { label: 'Percent Change (X to Y)', value: 'change' },
-                    { label: 'Increase X by Y%', value: 'increase' },
-                    { label: 'Decrease X by Y%', value: 'decrease' },
-                    { label: 'X% of Y% is?', value: 'percentOfPercent' },
-                ]
-            },
-            { name: 'x', type: 'number', label: 'Value X', placeholder: 'Enter X', required: true, min: -1e15, max: 1e15, validation: { required: true, type: 'number', min: -1e15, max: 1e15 } },
-            { name: 'y', type: 'number', label: 'Value Y', placeholder: 'Enter Y', required: true, min: -1e15, max: 1e15, validation: { required: true, type: 'number', min: -1e15, max: 1e15 } },
-        ],
-        execute: async (inputs) => wrapTool(() => {
-            const op = S(inputs.operation, 'whatPercent');
-            const x = N(inputs.x, NaN);
-            const y = N(inputs.y, NaN);
-
-            if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error('Enter both numeric values');
-            if ((op === 'whatPercent' && y === 0) || (op === 'change' && x === 0)) throw new Error('This percentage is undefined with a zero denominator');
-            let result: number;
-            let formula: string;
-            let explanation: string;
-
-            switch (op) {
-                case 'percentOf':
-                    result = calculatePercentage('of', x, y);
-                    formula = `(${x}/100) × ${y}`;
-                    explanation = `${x}% of ${y} is ${result}`;
-                    break;
-                case 'whatPercent':
-                    result = calculatePercentage('is-what', x, y);
-                    formula = `(${x}/${y}) × 100`;
-                    explanation = `${x} is ${result.toFixed(2)}% of ${y}`;
-                    break;
-                case 'change':
-                    result = calculatePercentage('change', x, y);
-                    formula = `((${y} - ${x}) / |${x}|) × 100`;
-                    explanation = x < y
-                        ? `${x} → ${y} is a ${result.toFixed(2)}% increase`
-                        : `${x} → ${y} is a ${Math.abs(result).toFixed(2)}% decrease`;
-                    break;
-                case 'increase':
-                    result = x * (1 + y / 100);
-                    formula = `${x} × (1 + ${y}/100)`;
-                    explanation = `${x} increased by ${y}% is ${result}`;
-                    break;
-                case 'decrease':
-                    result = x * (1 - y / 100);
-                    formula = `${x} × (1 - ${y}/100)`;
-                    explanation = `${x} decreased by ${y}% is ${result}`;
-                    break;
-                case 'percentOfPercent':
-                    result = (x / 100) * (y / 100) * 100;
-                    formula = `(${x}/100) × (${y}/100) × 100`;
-                    explanation = `${x}% of ${y}% is ${result}%`;
-                    break;
-                default:
-                    throw new Error('Unknown operation');
-            }
-
-            return artifactResult(Number(result.toPrecision(15)).toString(), 'Percentage calculation', {
-                Formula: formula,
-                Explanation: explanation,
-            });
-        }, { timeoutMs: 2000, label: 'Percentage Calculator' }),
-    },
     // ==================== UNIT CONVERTER ====================
-    {
-        execution: 'worker',
-        id: 'unit-converter',
-        name: 'Unit Converter',
-        description: 'Convert between units of length, weight, temperature, and more',
-        category: 'math',
-        keywords: ['unit', 'convert', 'length', 'weight', 'temperature', 'meters', 'feet', 'celsius', 'fahrenheit'],
-        inputs: [
-            { name: 'value', type: 'number', label: 'Value', placeholder: 'Enter value', required: true, min: -1e15, max: 1e15, validation: { required: true, type: 'number', min: -1e15, max: 1e15 } },
-            { name: 'from', type: 'select', label: 'From', defaultValue: 'm', options: unitOptions },
-            { name: 'to', type: 'select', label: 'To', defaultValue: 'ft', options: unitOptions },
-        ],
-        execute: async (inputs) => wrapTool(() => {
-            const value = N(inputs.value, NaN);
-            if (!Number.isFinite(value)) throw new Error('Enter a finite number');
-            const from = S(inputs.from, 'm');
-            const to = S(inputs.to, 'ft');
-            const group = unitGroups.find(([, factors]) => Object.hasOwn(factors, from));
-            if (!group || !Object.hasOwn(group[1], to)) throw new Error('Choose two units from the same category');
-            const [name, factors] = group;
-            const result = name === 'Temperature'
-                ? convertTemperature(value, temperatureAliases[from], temperatureAliases[to])
-                : value * (factors[from] / factors[to]);
-            return artifactResult(Number(result.toPrecision(15)).toString(), 'Unit conversion', { Input: value, From: from, To: to });
-        }, { timeoutMs: 2000, label: 'Unit Converter' }),
-    },
     // ==================== NUMBER BASE CONVERTER ====================
     {
         primaryInput: 'text', inputKind: 'text',
@@ -384,46 +265,4 @@ export const mathTools: Tool[] = [
         }, { timeoutMs: 2000, label: 'Bitwise Calculator' }),
     },
     // ==================== SCIENTIFIC NOTATION ====================
-    {
-        primaryInput: 'text', inputKind: 'text',
-        execution: 'worker',
-        id: 'scientific-notation',
-        name: 'Scientific Notation Converter',
-        description: 'Convert between standard numbers and scientific notation',
-        category: 'math',
-        keywords: ['scientific', 'notation', 'exponent', 'power', 'engineering', 'e'],
-        inputs: [
-            { name: 'text', type: 'text', label: 'Number', placeholder: '1.23e10 or 12300000000', required: true, validation: { maxLength: 100 } },
-            {
-                name: 'precision', type: 'select', label: 'Precision', defaultValue: '6', options: [
-                    { label: '2 decimal places', value: '2' },
-                    { label: '4 decimal places', value: '4' },
-                    { label: '6 decimal places', value: '6' },
-                    { label: '8 decimal places', value: '8' },
-                    { label: '10 decimal places', value: '10' },
-                ]
-            },
-        ],
-        execute: async (inputs) => wrapTool(() => {
-            const num = parseDecimal(S(inputs.text));
-            const precision = Number(S(inputs.precision, '6'));
-            if (![2, 4, 6, 8, 10].includes(precision)) throw new Error('Choose a valid precision');
-            const scientific = num.toExponential(precision);
-            const [mantissa, exponent] = scientific.split('e');
-            const originalExponent = Number(num.toExponential().split('e')[1]);
-            let engExp = Math.floor(originalExponent / 3) * 3;
-            let engMantissa = num.times(`1e${-engExp}`);
-            if (engMantissa.round(precision).abs().gte(1000)) {
-                engExp += 3;
-                engMantissa = engMantissa.times('0.001');
-            }
-            return reportResult('Scientific notation', {
-                Standard: num.toFixed(),
-                Scientific: scientific,
-                Engineering: `${engMantissa.toFixed(precision)}e${engExp >= 0 ? '+' : ''}${engExp}`,
-                Mantissa: mantissa,
-                Exponent: Number(exponent),
-            });
-        }, { timeoutMs: 2000, label: 'Scientific Notation' }),
-    },
 ];

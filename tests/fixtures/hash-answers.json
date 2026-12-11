@@ -178,5 +178,14 @@
       "text": "900150983cd24fb0d6963f7d28e17f72"
     },
     "output": "Possible hash formats\n\nMD5: 128-bit (16 bytes)\nMD4: 128-bit (legacy)\nNTLM: Windows NT hash\nNote: These are format clues. A hash string alone does not confirm the algorithm."
+  },
+  "hmac": {
+    "inputs": {
+      "text": "Hi Ic",
+      "key": "fixture-secret",
+      "algorithm": "SHA-512",
+      "keyFormat": "utf8"
+    },
+    "output": "edd37df3a66f7decdde2c82e21b2d3b6952870ce3aede48d078315a163054c53b44c0a858fb9ccfbbcda2af2939aa29036d52550985dd3c35bacde1845652c41"
   }
 }

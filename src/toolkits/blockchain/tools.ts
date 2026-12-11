@@ -8,7 +8,7 @@ import { artifactResult, reportResult } from '@/core/presentation';
 
 import { Tool } from '@/core/types';
 import { S, N, wrapTool } from '@/core/helpers';
-import { BlockchainUtils, ethereumChecksum } from './utils';
+import { BlockchainUtils } from './utils';
 
 export const blockchainTools: Tool[] = [
     {
@@ -164,48 +164,6 @@ export const blockchainTools: Tool[] = [
         }, { label: 'Wei Converter' }),
     },
     // ==================== HD WALLET DERIVATION ====================
-    {
-        primaryInput: 'path', inputKind: 'text',
-        execution: 'worker',
-        id: 'hd-wallet-derivation',
-        name: 'HD Wallet Path Info',
-        description: 'Explain BIP32/BIP44 derivation paths',
-        category: 'blockchain',
-        keywords: ['hd', 'wallet', 'bip32', 'bip44', 'derivation', 'path'],
-        recipeCompatible: false,
-        inputs: [
-            { name: 'path', type: 'text', label: 'Derivation Path', placeholder: "m/44'/60'/0'/0/0", defaultValue: "m/44'/60'/0'/0/0", validation: { maxLength: 100 } },
-            {
-                name: 'preset', type: 'select', label: 'Preset Paths', defaultValue: 'custom', options: [
-                    { label: 'Custom', value: 'custom' },
-                    { label: 'Ethereum (BIP44)', value: "m/44'/60'/0'/0/0" },
-                    { label: 'Bitcoin SegWit (BIP84)', value: "m/84'/0'/0'/0/0" },
-                    { label: 'Solana', value: "m/44'/501'/0'/0'" },
-                    { label: 'Cosmos', value: "m/44'/118'/0'/0/0" },
-                ]
-            },
-        ],
-        execute: async (inputs) => wrapTool(() => {
-            const preset = S(inputs.preset, 'custom');
-            const path = preset === 'custom' ? S(inputs.path, "m/44'/60'/0'/0/0") : preset;
-
-            const [root, ...segments] = path.trim().split('/');
-            if (root !== 'm') throw new Error("Path must start with 'm' (master key)");
-            const fields: Record<string, string> = { Path: path.trim(), Root: 'Master key' };
-            const standard = /^(44|49|84|86)'$/.exec(segments[0])?.[1];
-            const conventionalLabels = ['Purpose', 'Coin type', 'Account', 'Change', 'Address index'];
-            if (standard) fields.Standard = `BIP${standard} path convention`;
-            for (const [index, segment] of segments.entries()) {
-                if (!/^[0-9]{1,10}'?$/.test(segment) || BigInt(segment.replace("'", '')) >= 2147483648n) {
-                    throw new Error(`Invalid child index at segment ${index + 1}. Use 0–2147483647 with an optional apostrophe.`);
-                }
-                const hardened = segment.endsWith("'");
-                const label = (standard && conventionalLabels[index]) || `Child ${index + 1}`;
-                fields[label] = `${segment} (${hardened ? 'hardened' : 'non-hardened'})`;
-            }
-            return reportResult('HD wallet derivation path', fields);
-        }, { label: 'HD Wallet Path' }),
-    },
     // ==================== MNEMONIC VALIDATOR ====================
     {
         primaryInput: 'mnemonic', inputKind: 'text',
@@ -231,31 +189,5 @@ export const blockchainTools: Tool[] = [
         }, { label: 'Mnemonic Validator' }),
     },
     // ==================== ADDRESS CHECKSUM ====================
-    {
-        primaryInput: 'address', inputKind: 'text',
-        execution: 'worker',
-        id: 'eth-checksum',
-        name: 'ETH Address Checksummer',
-        description: 'Convert Ethereum address to EIP-55 checksummed format',
-        category: 'blockchain',
-        keywords: ['ethereum', 'eth', 'checksum', 'eip55', 'address', 'format'],
-        inputs: [
-            { name: 'address', type: 'text', label: 'Ethereum Address', placeholder: '0x742d35cc6634c0532925a3b844bc9e7595f0beb', required: true, validation: { maxLength: 42, pattern: '^(?:0[xX])?[0-9a-fA-F]{40}$', message: 'Enter 40 hex characters with an optional 0x prefix' } },
-        ],
-        execute: async (inputs) => wrapTool(async () => {
-            let address = S(inputs.address).trim();
-
-            // Remove 0x prefix for processing
-            if (address.startsWith('0x') || address.startsWith('0X')) {
-                address = address.slice(2);
-            }
-
-            if (!/^[0-9a-fA-F]{40}$/.test(address)) {
-                throw new Error('Invalid Ethereum address format (must be 40 hex characters)');
-            }
-
-            return ethereumChecksum('0x' + address);
-        }, { label: 'ETH Checksum' }),
-    },
 ];
 

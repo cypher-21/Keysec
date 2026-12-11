@@ -7,11 +7,8 @@ const cases=[
   {id:'rsa-validator',fields:{'Prime p':'61','Prime q':'53','Public Exponent e':'17'},manual:true,visible:'2753',output:'Private exponent: 2753'},
   {id:'matrix-calculator',fields:{'Matrix A':'[[1e-8,0],[0,1e-8]]'},select:[/Multiply \(A/,/Inverse/],output:'100000000\t0\n0\t100000000'},
   {id:'boolean-algebra',fields:{Expression:'A XOR b'},visible:'Result',output:'| 1 | 1 | 0 |'},
-  {id:'percentage-calculator',fields:{'Value X':'15','Value Y':'60'},output:'25'},
-  {id:'unit-converter',fields:{Value:'1'},output:'3.28083989501312'},
   {id:'number-base-converter',fields:{Number:'9007199254740993'},visible:'0x20000000000001',output:'Hexadecimal: 0x20000000000001'},
   {id:'bitwise-calculator',fields:{'Value A':'0xFFFFFFFF','Value B':'1'},select:[/^AND/,/^Unsigned Right Shift/],visible:'2147483647',output:'Unsigned decimal: 2147483647'},
-  {id:'scientific-notation',fields:{Number:'9007199254740993'},visible:'9007199254740993',output:'Standard: 9007199254740993'},
 ];
 async function choose(page,button,option) {
   await page.getByRole('button',{name:button}).click();
@@ -46,16 +43,6 @@ for (const fixture of cases) {
     if (fixture.id==='boolean-algebra') {
       await page.getByLabel('Expression',{exact:true}).fill('A AND (B');
       await expect(page.getByText(/closing parenthesis/).first()).toBeVisible();
-    }
-    if (fixture.id==='percentage-calculator') {
-      await page.getByLabel('Value Y',{exact:true}).fill('0');
-      await expect(page.getByText(/zero denominator/).first()).toBeVisible();
-    }
-    if (fixture.id==='unit-converter') {
-      await choose(page,/^m \(Length\)$/,/^hour \(Time\)$/);
-      await expect(page.getByText(/units from the same category/).first()).toBeVisible();
-      await choose(page,/^ft \(Length\)$/,/^minute \(Time\)$/);
-      await expect(page.locator('pre').last()).toHaveText('60');
     }
     if (fixture.id==='number-base-converter') {
       await page.getByLabel('Number',{exact:true}).fill('123oops');

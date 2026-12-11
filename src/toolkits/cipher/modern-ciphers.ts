@@ -366,6 +366,7 @@ export class ModernCiphers {
 
       const cryptoMode = getCryptoMode(mode);
       const keyWA = parseKey(key, keyFormat);
+      if (![8, 16, 24].includes(keyWA.sigBytes)) throw new Error('Triple DES keys must contain 8, 16 or 24 bytes');
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const config: any = {
@@ -376,6 +377,7 @@ export class ModernCiphers {
       if (mode.toUpperCase() !== 'ECB') {
         config.iv = iv ? parseIV(iv, ivFormat) : CryptoJS.lib.WordArray.random(8);
       }
+      if (config.iv && config.iv.sigBytes !== 8) throw new Error('IV must contain 8 bytes');
 
       const encrypted = CryptoJS.TripleDES.encrypt(
         CryptoJS.enc.Utf8.parse(plaintext),
@@ -410,6 +412,7 @@ export class ModernCiphers {
 
       const cryptoMode = getCryptoMode(mode);
       const keyWA = parseKey(key, keyFormat);
+      if (![8, 16, 24].includes(keyWA.sigBytes)) throw new Error('Triple DES keys must contain 8, 16 or 24 bytes');
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const config: any = {
@@ -426,10 +429,11 @@ export class ModernCiphers {
             config.iv = CryptoJS.enc.Hex.parse(parts[0]);
             ciphertext = parts[1];
           } else {
-            config.iv = CryptoJS.enc.Hex.parse('0000000000000000');
+            throw new Error('An IV is required unless included as iv:ciphertext');
           }
         }
       }
+      if (config.iv && config.iv.sigBytes !== 8) throw new Error('IV must contain 8 bytes');
 
       const cipherParams = parseCiphertext(ciphertext, inputFormat);
 
@@ -480,24 +484,124 @@ export class ModernCiphers {
   }
 
   // ─── Rabbit ─────────────────────────────────────────────────────────────
+  // Standard raw-key form: 16-byte key, 8-byte IV (compatible with CyberChef Rabbit).
 
-  static rabbitEncrypt(plaintext: string, key: string): string {
+  static rabbitEncrypt(
+    plaintext: string,
+    key: string,
+    options: EncryptionOptions = {}
+  ): string {
     try {
-      const keyHash = CryptoJS.SHA256(key);
-      const encrypted = CryptoJS.Rabbit.encrypt(plaintext, keyHash);
-      return encrypted.toString();
+      const { keyFormat = 'utf8', iv, outputFormat = 'base64' } = options;
+      const keyWA = parseKey(key, keyFormat);
+      if (keyWA.sigBytes !== 16) throw new Error('Rabbit keys must contain 16 bytes');
+      const ivWA = iv ? parseIV(iv, 'hex') : CryptoJS.lib.WordArray.random(8);
+      if (ivWA.sigBytes !== 8) throw new Error('IV must contain 8 bytes');
+      const encrypted = CryptoJS.Rabbit.encrypt(CryptoJS.enc.Utf8.parse(plaintext), keyWA, { iv: ivWA });
+      const output = formatOutput(encrypted, outputFormat);
+      if (!iv) {
+        const ivHex = ivWA.toString(CryptoJS.enc.Hex);
+        return `${ivHex}:${output}`;
+      }
+      return output;
     } catch (error) {
       throw new Error(`Rabbit encryption failed: ${(error as Error).message}`);
     }
   }
 
-  static rabbitDecrypt(ciphertext: string, key: string): string {
+  static rabbitDecrypt(
+    ciphertext: string,
+    key: string,
+    options: EncryptionOptions = {}
+  ): string {
     try {
-      const keyHash = CryptoJS.SHA256(key);
-      const decrypted = CryptoJS.Rabbit.decrypt(ciphertext, keyHash);
-      return decrypted.toString(CryptoJS.enc.Utf8);
+      const { keyFormat = 'utf8', iv, inputFormat = 'raw' } = options;
+      const keyWA = parseKey(key, keyFormat);
+      if (keyWA.sigBytes !== 16) throw new Error('Rabbit keys must contain 16 bytes');
+      let ivWA;
+      if (iv) {
+        ivWA = parseIV(iv, 'hex');
+      } else {
+        const parts = ciphertext.split(':');
+        if (parts.length === 2) {
+          ivWA = CryptoJS.enc.Hex.parse(parts[0]);
+          ciphertext = parts[1];
+        } else {
+          throw new Error('An IV is required unless included as iv:ciphertext');
+        }
+      }
+      if (ivWA.sigBytes !== 8) throw new Error('IV must contain 8 bytes');
+      const cipherParams = parseCiphertext(ciphertext, inputFormat);
+      const decrypted = CryptoJS.Rabbit.decrypt(cipherParams, keyWA, { iv: ivWA });
+      const result = decrypted.toString(CryptoJS.enc.Utf8);
+      if (!result && decrypted.sigBytes > 0) {
+        return decrypted.toString(CryptoJS.enc.Hex);
+      }
+      return result;
     } catch (error) {
       throw new Error(`Rabbit decryption failed: ${(error as Error).message}`);
+    }
+  }
+
+  // ─── OpenSSL enc (Salted__) ───────────────────────────────────────────────
+  // Compatible with `openssl enc -aes-256-cbc -salt` (EVP_BytesToKey/MD5, one iteration).
+
+  private static evpBytesToKey(passphrase: string, saltWA: ReturnType<typeof CryptoJS.enc.Hex.parse>, keySize = 32, ivSize = 16) {
+    const passwordWA = CryptoJS.enc.Utf8.parse(passphrase);
+    let derived = CryptoJS.lib.WordArray.create();
+    let prev = CryptoJS.lib.WordArray.create();
+    while (derived.sigBytes < keySize + ivSize) {
+      prev = CryptoJS.MD5(prev.concat(passwordWA).concat(saltWA));
+      derived = derived.concat(prev);
+    }
+    const key = CryptoJS.lib.WordArray.create(derived.words.slice(0, keySize / 4), keySize);
+    const iv = CryptoJS.lib.WordArray.create(derived.words.slice(keySize / 4, (keySize + ivSize) / 4), ivSize);
+    return { key, iv };
+  }
+
+  static opensslEncrypt(plaintext: string, passphrase: string, saltHex?: string): string {
+    try {
+      if (!passphrase) throw new Error('A passphrase is required');
+      let saltWA;
+      if (saltHex) {
+        const clean = saltHex.replace(/[\s,:;\-\r\n]+/g, '').replace(/0x/gi, '');
+        if (!/^[0-9a-fA-F]{16}$/.test(clean)) throw new Error('Salt must be exactly 8 bytes (16 hex characters)');
+        saltWA = CryptoJS.enc.Hex.parse(clean);
+      } else {
+        saltWA = CryptoJS.lib.WordArray.random(8);
+      }
+      const { key, iv } = ModernCiphers.evpBytesToKey(passphrase, saltWA);
+      const encrypted = CryptoJS.AES.encrypt(CryptoJS.enc.Utf8.parse(plaintext), key, { iv, mode: CryptoJS.mode.CBC, padding: CryptoJS.pad.Pkcs7 });
+      const salted = CryptoJS.enc.Latin1.parse('Salted__').concat(saltWA).concat(encrypted.ciphertext);
+      return salted.toString(CryptoJS.enc.Base64);
+    } catch (error) {
+      throw new Error(`OpenSSL encryption failed: ${(error as Error).message}`);
+    }
+  }
+
+  static opensslDecrypt(ciphertext: string, passphrase: string): string {
+    try {
+      if (!passphrase) throw new Error('A passphrase is required');
+      const clean = ciphertext.replace(/\s/g, '');
+      const bytes = decodeBase64(clean);
+      const header = bytes.toString(CryptoJS.enc.Latin1).slice(0, 8);
+      if (header !== 'Salted__' || bytes.sigBytes < 32 || (bytes.sigBytes - 16) % 16 !== 0) {
+        throw new Error('Expected OpenSSL salted ciphertext (base64 starting with the Salted__ header)');
+      }
+      const saltWA = CryptoJS.lib.WordArray.create(bytes.words.slice(2, 4), 8);
+      const cipherWA = CryptoJS.lib.WordArray.create(bytes.words.slice(4), bytes.sigBytes - 16);
+      const { key, iv } = ModernCiphers.evpBytesToKey(passphrase, saltWA);
+      const cipherParams = CryptoJS.lib.CipherParams.create({ ciphertext: cipherWA });
+      const decrypted = CryptoJS.AES.decrypt(cipherParams, key, { iv, mode: CryptoJS.mode.CBC, padding: getCryptoPadding('Pkcs7', 16) });
+      const raw = new Uint8Array(decrypted.sigBytes);
+      for (let i = 0; i < decrypted.sigBytes; i++) raw[i] = (decrypted.words[i >>> 2] >>> (24 - (i % 4) * 8)) & 255;
+      try {
+        return new TextDecoder('utf-8', { fatal: true }).decode(raw);
+      } catch {
+        throw new Error('Decryption failed: wrong passphrase or corrupted ciphertext');
+      }
+    } catch (error) {
+      throw new Error(`OpenSSL decryption failed: ${(error as Error).message}`);
     }
   }
 

@@ -150,6 +150,29 @@ export class HashFunctions {
     return CryptoJS.HmacSHA512(input, key).toString();
   }
 
+  /** Generic HMAC over any supported algorithm; key as UTF-8 text or raw hex bytes. */
+  static hmac(input: string, key: string, algorithm: string, keyFormat: 'utf8' | 'hex' = 'utf8'): string {
+    let keyWA: ReturnType<typeof CryptoJS.enc.Hex.parse> | string = key;
+    if (keyFormat === 'hex') {
+      const clean = key.replace(/[\s,:;\-\r\n]+/g, '').replace(/0x/gi, '');
+      if (!/^(?:[a-f\d]{2})+$/i.test(clean)) throw new Error('HMAC hex key must contain complete hexadecimal bytes');
+      keyWA = CryptoJS.enc.Hex.parse(clean);
+    }
+    switch (algorithm) {
+      case 'SHA-1': return CryptoJS.HmacSHA1(input, keyWA).toString();
+      case 'SHA-224': {
+        const fn = (CryptoJS as unknown as { HmacSHA224?: (m: string, k: ReturnType<typeof CryptoJS.enc.Hex.parse> | string) => { toString(): string } }).HmacSHA224;
+        if (!fn) throw new Error('SHA-224 HMAC is not available in this build');
+        return fn(input, keyWA).toString();
+      }
+      case 'SHA-256': return CryptoJS.HmacSHA256(input, keyWA).toString();
+      case 'SHA-384': return CryptoJS.HmacSHA384(input, keyWA).toString();
+      case 'SHA-512': return CryptoJS.HmacSHA512(input, keyWA).toString();
+      case 'MD5': return CryptoJS.HmacMD5(input, keyWA).toString();
+      default: throw new Error(`Unsupported HMAC algorithm: ${algorithm}`);
+    }
+  }
+
   // PBKDF2
   static pbkdf2(
     password: string,

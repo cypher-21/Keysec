@@ -6,7 +6,6 @@
 import { Tool, Category } from './types';
 
 // Toolkit category imports
-import { aiCategory } from '@/toolkits/ai';
 import { encodingCategory } from '@/toolkits/encoding';
 import { developerCategory } from '@/toolkits/developer';
 import { forensicsCategory } from '@/toolkits/forensics';
@@ -16,7 +15,6 @@ import { textCategory } from '@/toolkits/text';
 import { networkingCategory } from '@/toolkits/networking';
 import { cipherCategory } from '@/toolkits/cipher';
 import { generatorsCategory } from '@/toolkits/generators';
-import { colorCategory } from '@/toolkits/color';
 import { blockchainCategory } from '@/toolkits/blockchain';
 import { passwordHashingCategory } from '@/toolkits/password-hashing';
 import { compressionCategory } from '@/toolkits/compression';
@@ -24,8 +22,6 @@ import { certificatesCategory } from '@/toolkits/certificates';
 import { parsersCategory } from '@/toolkits/parsers';
 import { jwtCategory } from '@/toolkits/jwt';
 import { securityCategory } from '@/toolkits/security';
-import { convertersCategory } from '@/toolkits/converters';
-import { imageCategory } from '@/toolkits/image';
 
 /**
  * All registered categories
@@ -42,14 +38,10 @@ export const categories: Category[] = [
     passwordHashingCategory,
     certificatesCategory,
     blockchainCategory,
-    colorCategory,
     developerCategory,
     mathCategory,
-    convertersCategory,
-    imageCategory,
     networkingCategory,
     textCategory,
-    aiCategory,
     forensicsCategory,
     securityCategory,
 ];

@@ -11,15 +11,11 @@ import { inspectUUID, UUIDGeneratorData } from './uuid-inspector';
 import { analyzeEntropy } from './entropy-analyzer';
 import { generateCryptographicKey } from './key-generator-engine';
 import { generatePasswordWithAnalysis } from './password-generator-engine';
-import { generateSlugWithAnalysis } from './slug-generator-engine';
-import { generateLoremIpsumWithAnalysis } from './lorem-ipsum-engine';
 import { generateTOTPWithAnalysis } from './totp-generator-engine';
-import { generateFakeDataWithAnalysis, FakeDataType } from './fake-data-generator-engine';
 import { generateCUID2WithAnalysis } from './cuid2-generator-engine';
 import { generateSnowflakeWithAnalysis, SnowflakeEpochPreset } from './snowflake-generator-engine';
 import { generateApiKeyWithAnalysis, ApiKeyFormat } from './api-key-generator-engine';
 import { generateQRCodeWithAnalysis, ErrorCorrectionLevel } from './qr-generator-engine';
-import { generateBarcodeWithAnalysis, BarcodeSymbology } from './barcode-generator-engine';
 
 export const generatorsTools: Tool[] = [
     {
@@ -345,109 +341,6 @@ export const generatorsTools: Tool[] = [
         },
     },
     {
-        primaryInput: 'text', inputKind: 'text',
-        execution: 'worker',
-        id: 'slug-generator',
-        name: 'Slug Generator',
-        description: 'Generate URL-safe slugs from text with SEO analysis and format variants',
-        category: 'generators',
-        keywords: ['slug', 'url', 'safe', 'generate', 'seo', 'kebab', 'permalink'],
-        inputs: [
-            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'My Awesome Article Title!', required: true, validation: { maxLength: 10000 } },
-            {
-                name: 'separator', type: 'select', label: 'Separator', defaultValue: '-', options: [
-                    { label: 'Hyphen (-)', value: '-' },
-                    { label: 'Underscore (_)', value: '_' },
-                    { label: 'Dot (.)', value: '.' },
-                    { label: 'Slash (/)', value: '/' },
-                ]
-            },
-            {
-                name: 'casing', type: 'select', label: 'Casing', defaultValue: 'lower', options: [
-                    { label: 'Lowercase', value: 'lower' },
-                    { label: 'Uppercase', value: 'upper' },
-                    { label: 'Preserve Case', value: 'preserve' },
-                ]
-            },
-            { name: 'removeStopwords', type: 'checkbox', label: 'Remove Stop Words (SEO Clean)', defaultValue: false },
-            { name: 'maxLength', type: 'number', label: 'Max Length (0 = Unlimited)', defaultValue: 0, min: 0, max: 200, validation: { min: 0, max: 200, type: 'number' } },
-        ],
-        execute: async (inputs) => {
-            try {
-                const res = generateSlugWithAnalysis({
-                    text: S(inputs.text),
-                    separator: S(inputs.separator, '-'),
-                    casing: S(inputs.casing, 'lower') as 'lower' | 'upper' | 'preserve',
-                    removeStopwords: inputs.removeStopwords === true,
-                    maxLength: N(inputs.maxLength, 0),
-                });
-                return {
-                    success: true,
-                    output: res.output,
-                    metadata: {
-                        slugData: res.data,
-                    },
-                };
-            } catch (err: unknown) {
-                return {
-                    success: false,
-                    error: err instanceof Error ? err.message : 'Slug generation failed',
-                };
-            }
-        },
-    },
-    {
-        execution: 'worker',
-        id: 'lorem-ipsum',
-        manualByDefault: true,
-        name: 'Lorem Ipsum Generator',
-        description: 'Generate classical Latin placeholder text with typesetting and readability analysis',
-        category: 'generators',
-        keywords: ['lorem', 'ipsum', 'placeholder', 'dummy', 'text', 'typesetting', 'cicero'],
-        inputs: [
-            {
-                name: 'unit', type: 'select', label: 'Generation Unit', defaultValue: 'paragraphs', options: [
-                    { label: 'Paragraphs', value: 'paragraphs' },
-                    { label: 'Sentences', value: 'sentences' },
-                    { label: 'Words', value: 'words' },
-                    { label: 'Bytes', value: 'bytes' },
-                ]
-            },
-            { name: 'count', type: 'number', label: 'Count (Quantity)', defaultValue: 3, min: 1, max: 1000, required: true, validation: { min: 1, max: 1000, type: 'number', required: true } },
-            { name: 'startWithLorem', type: 'checkbox', label: 'Start with "Lorem ipsum..."', defaultValue: true },
-            {
-                name: 'format', type: 'select', label: 'Output Format', defaultValue: 'plain', options: [
-                    { label: 'Plain Text', value: 'plain' },
-                    { label: 'HTML Paragraphs (<p>)', value: 'html' },
-                    { label: 'Markdown', value: 'markdown' },
-                    { label: 'JSON Array', value: 'json' },
-                ]
-            },
-        ],
-        execute: async (inputs) => {
-            try {
-                const res = generateLoremIpsumWithAnalysis({
-                    unit: S(inputs.unit, 'paragraphs') as 'paragraphs' | 'sentences' | 'words' | 'bytes',
-                    count: N(inputs.count, 3),
-                    startWithLorem: inputs.startWithLorem !== false,
-                    format: S(inputs.format, 'plain') as 'plain' | 'html' | 'markdown' | 'json',
-                });
-                return {
-                    success: true,
-                    output: res.output,
-                    metadata: {
-                        loremData: res.data,
-                    },
-                };
-            } catch (err: unknown) {
-                return {
-                    success: false,
-                    error: err instanceof Error ? err.message : 'Lorem Ipsum generation failed',
-                };
-            }
-        },
-    },
-    {
         primaryInput: 'secret', inputKind: 'text',
         execution: 'worker',
         id: 'totp-generator',
@@ -500,112 +393,7 @@ export const generatorsTools: Tool[] = [
             }
         },
     },
-    {
-        execution: 'worker',
-        id: 'fake-data-generator',
-        manualByDefault: true,
-        name: 'Fake Data Generator',
-        description: 'Generate realistic test data (names, emails, addresses, etc.)',
-        category: 'generators',
-        keywords: ['fake', 'data', 'mock', 'test', 'name', 'email', 'address', 'phone', 'faker'],
-        inputs: [
-            {
-                name: 'type', type: 'select', label: 'Data Type', defaultValue: 'person', options: [
-                    { label: 'Full Person', value: 'person' },
-                    { label: 'Names Only', value: 'names' },
-                    { label: 'Emails Only', value: 'emails' },
-                    { label: 'Addresses Only', value: 'addresses' },
-                    { label: 'Phone Numbers', value: 'phones' },
-                    { label: 'Credit Cards (Fake)', value: 'cards' },
-                    { label: 'Companies', value: 'companies' },
-                    { label: 'Dates', value: 'dates' },
-                ]
-            },
-            { name: 'count', type: 'number', label: 'Count', defaultValue: 5, min: 1, max: 50, validation: { min: 1, max: 50, type: 'number' } },
-        ],
-        execute: async (inputs) => {
-            try {
-                const type = S(inputs.type, 'person') as FakeDataType;
-                const count = Math.max(1, Math.min(50, N(inputs.count, 5)));
-                const res = generateFakeDataWithAnalysis({ type, count });
-                return {
-                    success: true,
-                    output: res.output,
-                    metadata: {
-                        fakeData: res.data,
-                    },
-                };
-            } catch (err: unknown) {
-                return {
-                    success: false,
-                    error: err instanceof Error ? err.message : 'Fake data generation failed',
-                };
-            }
-        },
-    },
     // ==================== BARCODE GENERATOR ====================
-    {
-        primaryInput: 'data', inputKind: 'text',
-        execution: 'worker',
-        id: 'barcode-generator',
-        name: 'Barcode Generator',
-        description: 'Generate Code 128, EAN-13, UPC-A, Code 39, and ITF-14 barcodes with check digit validation',
-        category: 'generators',
-        keywords: ['barcode', 'code128', 'ean', 'ean13', 'upc', 'upca', 'code39', 'itf14', 'symbology', 'gtin'],
-        inputs: [
-            { name: 'data', type: 'text', label: 'Barcode Payload Data', placeholder: 'Enter numbers or text to encode...', defaultValue: 'Keyora-2026', required: true, validation: { maxLength: 100 } },
-            {
-                name: 'symbology',
-                type: 'select',
-                label: 'Symbology Standard',
-                defaultValue: 'code128',
-                options: [
-                    { label: 'Code 128 (ISO/IEC 15417 - Alphanumeric with Modulo 103)', value: 'code128' },
-                    { label: 'EAN-13 (ISO/IEC 15420 - 12-13 Digits with Modulo 10)', value: 'ean13' },
-                    { label: 'UPC-A (Universal Product Code - 11-12 Digits Retail)', value: 'upca' },
-                    { label: 'Code 39 (ISO/IEC 16388 - 3 of 9 Industrial Alphanumeric)', value: 'code39' },
-                    { label: 'ITF-14 (Interleaved 2 of 5 - GS1 Outer Packaging)', value: 'itf14' },
-                ],
-            },
-            { name: 'barHeight', type: 'number', label: 'Bar Height (px)', defaultValue: 100, min: 40, max: 250, validation: { min: 40, max: 250, type: 'number' } },
-            { name: 'barWidth', type: 'number', label: 'Module Width (px)', defaultValue: 2, min: 1, max: 5, validation: { min: 1, max: 5, type: 'number' } },
-            { name: 'showText', type: 'checkbox', label: 'Show Human-Readable Text', defaultValue: true },
-            { name: 'darkColor', type: 'color', label: 'Bar Color', defaultValue: '#000000' },
-            { name: 'lightColor', type: 'color', label: 'Background Color', defaultValue: '#ffffff' },
-        ],
-        execute: async (inputs) => {
-            try {
-                const data = S(inputs.data);
-                if (!data.trim()) {
-                    return { success: false, error: 'Barcode input data cannot be empty' };
-                }
-                const res = await generateBarcodeWithAnalysis({
-                    data,
-                    symbology: (S(inputs.symbology, 'code128') as BarcodeSymbology),
-                    barHeight: N(inputs.barHeight, 100),
-                    barWidth: N(inputs.barWidth, 2),
-                    showText: inputs.showText !== false,
-                    darkColor: S(inputs.darkColor, '#000000'),
-                    lightColor: S(inputs.lightColor, '#ffffff'),
-                });
-                return {
-                    success: true,
-                    output: res.output,
-                    metadata: {
-                        barcodeData: res.data,
-                        image: { dataUrl: res.data.dataUrl, filename: 'barcode.svg' },
-                        isImage: true,
-                        preview: `${res.data.symbology.toUpperCase()}: ${res.data.displayText}`,
-                    },
-                };
-            } catch (err: unknown) {
-                return {
-                    success: false,
-                    error: err instanceof Error ? err.message : 'Barcode generation failed',
-                };
-            }
-        },
-    },
     // ==================== API KEY GENERATOR ====================
     {
         primaryInput: 'prefix', inputKind: 'text',

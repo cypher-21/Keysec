@@ -14,12 +14,13 @@ import {
     minifyCSS,
     minifyHTML,
     beautifyCode,
-    csvToMarkdownTable,
-    arrayToMarkdownTable,
     validateJSONSchema,
     explainRegex,
     generateULIDs,
     extractULIDTimestamp,
+    validateLuhn,
+    validateIban,
+    parseDateTime,
 } from './utils';
 
 
@@ -158,78 +159,6 @@ export const developerTools: Tool[] = [
     },
 
     // ==================== MARKDOWN TABLE GENERATOR ====================
-    {
-        primaryInput: 'data', inputKind: 'text',
-        execution: 'worker',
-        id: 'markdown-table',
-        outputFormat: 'markdown',
-        name: 'Markdown Table Generator',
-        description: 'Convert CSV or JSON data into Markdown tables',
-        category: 'developer',
-        keywords: ['markdown', 'table', 'csv', 'json', 'convert', 'generate'],
-        inputs: [
-            {
-                name: 'data',
-                type: 'textarea',
-                label: 'Input Data',
-                placeholder: 'CSV: Name,Age,City\\nAlice,30,NYC\\n\\nJSON: [{"name":"Alice","age":30}]',
-                required: true,
-                validation: { maxLength: 100000 }
-            },
-            {
-                name: 'format',
-                type: 'select',
-                label: 'Input Format',
-                defaultValue: 'csv',
-                options: [
-                    { label: 'CSV', value: 'csv' },
-                    { label: 'JSON Array', value: 'json' },
-                ],
-            },
-            {
-                name: 'hasHeader',
-                type: 'checkbox',
-                label: 'First Row is Header (CSV only)',
-                defaultValue: true,
-            },
-            {
-                name: 'alignment',
-                type: 'select',
-                label: 'Column Alignment',
-                defaultValue: 'left',
-                options: [
-                    { label: 'Left', value: 'left' },
-                    { label: 'Center', value: 'center' },
-                    { label: 'Right', value: 'right' },
-                ],
-            },
-        ],
-        execute: async (inputs) => {
-            return wrapTool(() => {
-                const data = S(inputs.data);
-                const format = S(inputs.format, 'csv');
-                const hasHeader = Boolean(inputs.hasHeader);
-                const alignment = S(inputs.alignment, 'left') as 'left' | 'center' | 'right';
-
-                let table = '';
-
-                if (format === 'csv') {
-                    table = csvToMarkdownTable(data, { hasHeader, alignment });
-                } else if (format === 'json') {
-                    const jsonData = JSON.parse(data);
-                    if (!Array.isArray(jsonData)) {
-                        throw new Error('JSON must be an array of objects');
-                    }
-                    table = arrayToMarkdownTable(jsonData, undefined, alignment);
-                }
-
-                return `${table}`;
-            }, {
-                timeoutMs: 3000,
-                label: 'Generate Table',
-            });
-        },
-    },
 
     // ==================== JSON SCHEMA VALIDATOR ====================
     {
@@ -659,6 +588,60 @@ export const developerTools: Tool[] = [
                 keywordCase: inputs.uppercase === false ? 'preserve' : 'upper',
             });
         }, { timeoutMs: 5000, label: 'SQL Format' }),
+    },
+    {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
+        id: 'luhn-validator',
+        name: 'Credit Card (Luhn) Validator',
+        description: 'Validate a payment-card number with the Luhn checksum and detect its brand (format check only, no network authorization)',
+        category: 'developer',
+        keywords: ['luhn', 'credit card', 'card', 'visa', 'mastercard', 'amex', 'validate', 'checksum'],
+        recipeCompatible: false,
+        inputs: [{ sensitive: true, name: 'text', type: 'text', label: 'Card Number', placeholder: '4111 1111 1111 1111', required: true, validation: { maxLength: 32 } }],
+        execute: async (inputs) => wrapTool(() => {
+            const result = validateLuhn(S(inputs.text));
+            return result.valid
+                ? reportResult('Valid card number', { Brand: result.brand })
+                : reportResult('Invalid card number', { Brand: result.brand, Reason: result.reason ?? 'Checksum failed' });
+        }, { timeoutMs: 5000, label: 'Luhn Validator' }),
+    },
+    {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
+        id: 'iban-validator',
+        name: 'IBAN Validator',
+        description: 'Validate IBAN structure, country length, and MOD-97 checksum (format check only, account existence is not checked)',
+        category: 'developer',
+        keywords: ['iban', 'bank', 'swift', 'mod97', 'validate', 'account'],
+        recipeCompatible: false,
+        inputs: [{ sensitive: true, name: 'text', type: 'text', label: 'IBAN', placeholder: 'GB29 NWBK 6016 1331 9268 19', required: true, validation: { maxLength: 46 } }],
+        execute: async (inputs) => wrapTool(() => {
+            const result = validateIban(S(inputs.text));
+            return result.valid
+                ? reportResult('Valid IBAN', { Country: result.country, ...(result.expectedLength ? { 'Expected Length': result.expectedLength } : {}) })
+                : reportResult('Invalid IBAN', { Country: result.country, ...(result.expectedLength ? { 'Expected Length': result.expectedLength } : {}), Reason: result.reason ?? 'Checksum failed' });
+        }, { timeoutMs: 5000, label: 'IBAN Validator' }),
+    },
+    {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
+        id: 'datetime-parser',
+        name: 'Date/Time Parser',
+        description: 'Parse a human date/time string (ISO 8601, RFC 2822, log formats, slash dates — interpreted as UTC) into epoch and ISO forms',
+        category: 'developer',
+        keywords: ['date', 'time', 'datetime', 'epoch', 'timestamp', 'parse', 'log', 'rfc2822'],
+        inputs: [{ name: 'text', type: 'text', label: 'Date/Time String', placeholder: '2024-01-15T10:30:00Z or 15/Jan/2024:10:30:00', required: true, validation: { maxLength: 200 } }],
+        execute: async (inputs) => wrapTool(() => {
+            const result = parseDateTime(S(inputs.text));
+            return reportResult('Parsed date/time (UTC)', {
+                'Matched Format': result.format,
+                'Unix (seconds)': result.epochSeconds,
+                'Unix (milliseconds)': result.epochMs,
+                'ISO 8601 (UTC)': result.iso,
+                'RFC 2822 (UTC)': result.rfc2822,
+            });
+        }, { timeoutMs: 5000, label: 'Date/Time Parser' }),
     },
 ];
 

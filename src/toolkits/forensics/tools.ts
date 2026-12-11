@@ -20,8 +20,11 @@ import {
     parsePEHeader,
     parseELFHeader,
     parseMachOHeader,
+    analyzeLog,
+    LOG_PATTERNS,
+    generateYARARule,
 } from './utils';
-import { convertImageFormat, imageFilename, loadImage } from '@/toolkits/image/utils';
+import { convertImageFormat, imageFilename, loadImage, extractColors, getImageInfo, formatBytes } from '@/toolkits/image/utils';
 
 const getFile = (input: unknown): FileInfo => {
     if (!input || typeof input !== 'object') {
@@ -1015,5 +1018,204 @@ export const forensicsTools: Tool[] = [
                 Description: signature.description,
             });
         }, { timeoutMs: 2000, label: 'File Signature Lookup' }),
+    },
+
+    // ==================== COLOR PALETTE EXTRACTOR (moved from Image toolkit) ====================
+    {
+        execution: 'main',
+        id: 'image-color-extractor',
+        name: 'Color Palette Extractor',
+        description: 'Extract dominant colors from an image',
+        category: 'forensics',
+        keywords: ['image', 'color', 'palette', 'extract', 'dominant', 'picker'],
+        recipeCompatible: false,
+        inputs: [
+            { name: 'file', type: 'file', label: 'Image File', required: true, accept: 'image/*', maxSize: 20 * 1024 * 1024 },
+            { name: 'numColors', type: 'number', label: 'Number of Colors', defaultValue: 6, min: 2, max: 16, validation: { required: true, type: 'number', min: 2, max: 16 } },
+        ],
+        execute: async (inputs) => wrapTool(async () => {
+            const file = inputs.file as File;
+            if (!file) throw new Error('Please select an image file');
+
+            const numColors = N(inputs.numColors, 6);
+            const palette = await extractColors(file, numColors);
+            if (!palette.length) throw new Error('The image has no sufficiently opaque pixels to sample');
+            return artifactResult(palette.map(color => color.hex.toUpperCase()).join('\n'), 'Color palette',
+                Object.fromEntries(palette.map((color, i) => [`Color ${i + 1}`, `${color.hex.toUpperCase()} · ${color.rgb}`])));
+        }, { timeoutMs: 30000, label: 'Color Extract' }),
+    },
+
+    // ==================== IMAGE INFO (moved from Image toolkit) ====================
+    {
+        execution: 'main',
+        id: 'image-info',
+        name: 'Image Information',
+        description: 'Get detailed information about an image (dimensions, size, type)',
+        category: 'forensics',
+        keywords: ['image', 'info', 'information', 'dimensions', 'size', 'metadata'],
+        recipeCompatible: false,
+        inputs: [
+            { name: 'file', type: 'file', label: 'Image File', required: true, accept: 'image/*', maxSize: 50 * 1024 * 1024 },
+        ],
+        execute: async (inputs) => wrapTool(async () => {
+            const file = inputs.file as File;
+            if (!file) throw new Error('Please select an image file');
+
+            const info = await getImageInfo(file);
+
+            return reportResult('Image information', {
+              'File name': info.name, 'Declared file type': info.type || 'Unknown', 'File size': formatBytes(info.size),
+              Dimensions: `${info.width} × ${info.height} pixels`, 'Aspect ratio': info.aspectRatio,
+              'Total pixels': info.width * info.height,
+            });
+        }, { timeoutMs: 10000, label: 'Image Info' }),
+    },
+
+    // ==================== LOG ANALYZER (moved from AI toolkit) ====================
+    {
+        primaryInput: 'log', inputKind: 'text',
+        execution: 'worker',
+        id: 'log-analyzer',
+        outputFormat: 'code',
+        outputLanguage: 'json',
+        name: 'Log Analyzer',
+        description: 'Analyze logs using regex patterns (extract IPs, timestamps, errors, URLs)',
+        category: 'forensics',
+        keywords: ['log', 'analyze', 'regex', 'pattern', 'parse', 'error', 'ip', 'timestamp'],
+        recipeCompatible: true,
+        inputs: [
+            {
+                name: 'log',
+                type: 'textarea',
+                label: 'Log Text',
+                placeholder: 'Paste your log file contents here...',
+                required: true,
+                validation: { maxLength: 500000 }
+            },
+            {
+                name: 'patterns',
+                type: 'select',
+                label: 'Analysis Type',
+                defaultValue: 'all',
+                options: [
+                    { label: 'All Patterns', value: 'all' },
+                    { label: 'IPv4 Addresses Only', value: 'ipv4' },
+                    { label: 'Timestamps Only', value: 'timestamp' },
+                    { label: 'HTTP Status Codes', value: 'httpStatus' },
+                    { label: 'URLs Only', value: 'url' },
+                    { label: 'Emails Only', value: 'email' },
+                    { label: 'Error Keywords', value: 'errorKeyword' },
+                ],
+            },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const log = S(inputs.log);
+            const patternType = S(inputs.patterns, 'all');
+
+            const results = analyzeLog(log, patternType === 'all' ? 'all' : [LOG_PATTERNS[patternType]]);
+
+            return artifactResult(JSON.stringify(results, null, 2), 'Log analysis', {
+                Matches: results.reduce((sum, result) => sum + result.count, 0),
+                'Omitted matches': results.reduce((sum, result) => sum + result.omittedMatches, 0),
+            });
+        }, {
+            timeoutMs: 8000,
+            label: 'Log Analysis',
+        }),
+    },
+
+    // ==================== YARA RULE HELPER (moved from AI toolkit) ====================
+    {
+        primaryInput: 'ruleName', inputKind: 'text',
+        execution: 'worker',
+        id: 'yara-helper',
+        outputFormat: 'code',
+        name: 'YARA Rule Helper',
+        description: 'Draft YARA detection rules from strings, hex bytes, and a condition',
+        category: 'forensics',
+        keywords: ['yara', 'rule', 'malware', 'scan', 'pattern', 'security', 'detection'],
+        recipeCompatible: false,
+        inputs: [
+            {
+                name: 'ruleName',
+                type: 'text',
+                label: 'Rule Name',
+                placeholder: 'MalwareDetector',
+                required: true,
+                validation: { maxLength: 128, required: true, type: 'string', pattern: '^[a-zA-Z_][a-zA-Z0-9_]*$' }
+            },
+            {
+                name: 'description',
+                type: 'text',
+                label: 'Description',
+                placeholder: 'Detects suspicious behavior...',
+                validation: { maxLength: 500 }
+            },
+            {
+                name: 'author',
+                type: 'text',
+                label: 'Author',
+                defaultValue: 'Security Team',
+                validation: { maxLength: 100 }
+            },
+            {
+                name: 'stringPatterns',
+                type: 'textarea',
+                label: 'String Patterns (one per line)',
+                placeholder: 'malware.exe\nsuspicious_function\nC:\\Windows\\Temp',
+                validation: { maxLength: 50000 }
+            },
+            {
+                name: 'hexPatterns',
+                type: 'textarea',
+                label: 'Hex Patterns (one per line)',
+                placeholder: '4D 5A ?? 00\nFF154C',
+                validation: { maxLength: 50000 }
+            },
+            {
+                name: 'condition',
+                type: 'text',
+                label: 'Condition',
+                defaultValue: 'any of them',
+                placeholder: 'any of them',
+                validation: { maxLength: 200 }
+            },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const ruleName = S(inputs.ruleName);
+            const description = S(inputs.description);
+            const author = S(inputs.author, 'Security Team');
+            const stringPatternsRaw = S(inputs.stringPatterns);
+            const hexPatternsRaw = S(inputs.hexPatterns);
+            const condition = S(inputs.condition, 'any of them');
+
+            const stringPatterns = stringPatternsRaw
+                .split('\n')
+                .map(s => s.trim())
+                .filter(s => s.length > 0);
+
+            const hexPatterns = hexPatternsRaw
+                .split('\n')
+                .map(s => s.trim())
+                .filter(s => s.length > 0);
+
+            if (stringPatterns.length === 0 && hexPatterns.length === 0) {
+                throw new Error('At least one string or hex pattern is required');
+            }
+
+            const rule = generateYARARule({
+                ruleName,
+                description,
+                author,
+                stringPatterns,
+                hexPatterns,
+                condition,
+            });
+
+            return rule;
+        }, {
+            timeoutMs: 3000,
+            label: 'YARA Generate',
+        }),
     },
 ];

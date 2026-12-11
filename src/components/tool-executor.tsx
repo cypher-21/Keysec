@@ -1,6 +1,6 @@
 "use client";
 
-import { normalizeHexColor } from '@/toolkits/color/utils';
+import { normalizeHexColor } from '@/lib/utils';
 import { defensiveGuidance } from '@/toolkits/security/defensive-guidance';
 import { SecurityCheatsheetDashboard } from '@/toolkits/security/security-cheatsheet-dashboard';
 import { executeTool } from '@/core/execution';
@@ -35,17 +35,12 @@ import { EntropyDashboard, EntropyData } from '@/toolkits/generators/entropy-das
 import { KeyGeneratorDashboard, KeyGeneratorData } from '@/toolkits/generators/key-generator-dashboard';
 import { PasswordGeneratorDashboard } from '@/toolkits/generators/password-generator-dashboard';
 import { PasswordGeneratorData } from '@/toolkits/generators/password-generator-engine';
-import { SlugGeneratorDashboard, SlugGeneratorData } from '@/toolkits/generators/slug-generator-dashboard';
-import { LoremIpsumDashboard, LoremIpsumData } from '@/toolkits/generators/lorem-ipsum-dashboard';
 import { TOTPDashboard, TOTPGeneratorData } from '@/toolkits/generators/totp-generator-dashboard';
-import { FakeDataDashboard, FakeDataGeneratorData } from '@/toolkits/generators/fake-data-dashboard';
 import { CUID2Dashboard, CUID2GeneratorData } from '@/toolkits/generators/cuid2-dashboard';
 import { SnowflakeDashboard, SnowflakeGeneratorData } from '@/toolkits/generators/snowflake-dashboard';
 import { ApiKeyDashboard, ApiKeyGeneratorData } from '@/toolkits/generators/api-key-dashboard';
 import { QRCodeDashboard } from '@/toolkits/generators/qr-generator-dashboard';
 import { QRCodeGeneratorData } from '@/toolkits/generators/qr-generator-engine';
-import { BarcodeDashboard } from '@/toolkits/generators/barcode-generator-dashboard';
-import { BarcodeGeneratorData } from '@/toolkits/generators/barcode-generator-engine';
 
 
 interface ColorInputProps {
@@ -1167,14 +1162,8 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
                     <KeyGeneratorDashboard data={outputMetadata.keyData as unknown as KeyGeneratorData} />
                   ) : outputMetadata?.passwordData && outputViewMode === 'visual' ? (
                     <PasswordGeneratorDashboard data={outputMetadata.passwordData as unknown as PasswordGeneratorData} />
-                  ) : outputMetadata?.slugData && outputViewMode === 'visual' ? (
-                    <SlugGeneratorDashboard data={outputMetadata.slugData as unknown as SlugGeneratorData} />
-                  ) : outputMetadata?.loremData && outputViewMode === 'visual' ? (
-                    <LoremIpsumDashboard data={outputMetadata.loremData as unknown as LoremIpsumData} />
                   ) : outputMetadata?.totpData && outputViewMode === 'visual' ? (
                     <TOTPDashboard data={outputMetadata.totpData as unknown as TOTPGeneratorData} />
-                  ) : outputMetadata?.fakeData && outputViewMode === 'visual' ? (
-                    <FakeDataDashboard data={outputMetadata.fakeData as unknown as FakeDataGeneratorData} />
                   ) : outputMetadata?.cuid2Data && outputViewMode === 'visual' ? (
                     <CUID2Dashboard data={outputMetadata.cuid2Data as unknown as CUID2GeneratorData} />
                   ) : outputMetadata?.snowflakeData && outputViewMode === 'visual' ? (
@@ -1183,8 +1172,6 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
                     <ApiKeyDashboard data={outputMetadata.apiKeyData as unknown as ApiKeyGeneratorData} />
                   ) : outputMetadata?.qrData && outputViewMode === 'visual' ? (
                     <QRCodeDashboard data={outputMetadata.qrData as unknown as QRCodeGeneratorData} />
-                  ) : outputMetadata?.barcodeData && outputViewMode === 'visual' ? (
-                    <BarcodeDashboard data={outputMetadata.barcodeData as unknown as BarcodeGeneratorData} />
                   ) : outputMetadata?.cheatsheet && outputViewMode === 'visual' ? (
                     <SecurityCheatsheetDashboard data={outputMetadata.cheatsheet as unknown as ResultCheatsheet} />
                   ) : (

@@ -20,11 +20,8 @@ const fixtures = [
     more:[['1'.repeat(33),/expected Base58 encoding of exactly 32 bytes/]]},
   {id:'wei-converter', label:'Value', value:'9007199254740993.000000001', expected:'9007199254740993000000001',
     more:[['0.0000000001',/fraction of one wei/],['1..2',/Enter a non-negative decimal amount/]]},
-  {id:'hd-wallet-derivation', label:'Derivation Path', value:"m/84'/0'/0'/0/0", expected:'BIP84 path convention',
-    more:[['m/2147483648',/Invalid child index/],['m/7/1', '7 (non-hardened)']]},
   {id:'mnemonic-validator', label:'Mnemonic Phrase', value:phrase, expected:'Valid BIP39 mnemonic',
     more:[[Array(21).fill('abandon').join(' '),'Invalid mnemonic']]},
-  {id:'eth-checksum', label:'Ethereum Address', value:eth.slice(2).toLowerCase(), expected:eth},
 ];
 
 for (const fixture of fixtures) {

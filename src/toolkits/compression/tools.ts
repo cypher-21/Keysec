@@ -97,40 +97,8 @@ export const compressionTools: Tool[] = [
     },
 
     // ==================== LZ COMPRESS ====================
-    {
-        primaryInput: 'text', inputKind: 'text',
-        execution: 'worker',
-        id: 'lz-compress',
-        name: 'LZ Compress',
-        description: 'Compress UTF-8 text to the Base64-encoded KeySec LZW format.',
-        category: 'compression',
-        keywords: ['lz', 'lzw', 'compress'],
-        recipeCompatible: true,
-        inputs: [
-            { name: 'text', type: 'textarea', label: 'Input Text', placeholder: 'Enter text to compress...', required: true, validation: { maxLength: 5000000 } },
-        ],
-        execute: async (inputs) => wrapTool(() => {
-            return Compress.lzCompress(S(inputs.text));
-        }, { label: 'LZ Compress' }),
-    },
 
     // ==================== LZ DECOMPRESS ====================
-    {
-        primaryInput: 'text', inputKind: 'text',
-        execution: 'worker',
-        id: 'lz-decompress',
-        name: 'LZ Decompress',
-        description: 'Decode current and legacy KeySec LZW streams from Base64.',
-        category: 'compression',
-        keywords: ['lz', 'lzw', 'decompress'],
-        recipeCompatible: true,
-        inputs: [
-            { name: 'text', type: 'textarea', label: 'Compressed Data (Base64)', placeholder: 'Enter Base64-encoded LZ data...', required: true, validation: { maxLength: 10000000 } },
-        ],
-        execute: async (inputs) => wrapTool(() => {
-            return Compress.lzDecompress(S(inputs.text));
-        }, { label: 'LZ Decompress' }),
-    },
 
     // ==================== RAW DEFLATE ====================
     {

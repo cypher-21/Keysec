@@ -224,6 +224,31 @@ export const hashTools: Tool[] = [
     {
         primaryInput: 'text', inputKind: 'text',
         execution: 'worker',
+        id: 'hmac',
+        name: 'HMAC (Any Algorithm)',
+        description: 'Generate HMAC with any supported algorithm (SHA-1/224/256/384/512, MD5) and UTF-8 or hex key',
+        category: 'hash',
+        keywords: ['hmac', 'mac', 'authentication', 'key', 'sha1', 'sha224', 'sha256', 'sha384', 'sha512', 'md5'],
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'Message', placeholder: 'Enter message...', required: true, validation: { maxLength: 500000 } },
+            { sensitive: true, name: 'key', type: 'text', label: 'Secret Key', placeholder: 'Enter secret key...', required: true, validation: { maxLength: 1024 } },
+            {
+                name: 'algorithm', type: 'select', label: 'Algorithm', defaultValue: 'SHA-256', options: [
+                    { label: 'SHA-1', value: 'SHA-1' },
+                    { label: 'SHA-224', value: 'SHA-224' },
+                    { label: 'SHA-256', value: 'SHA-256' },
+                    { label: 'SHA-384', value: 'SHA-384' },
+                    { label: 'SHA-512', value: 'SHA-512' },
+                    { label: 'MD5', value: 'MD5' },
+                ]
+            },
+            { name: 'keyFormat', type: 'select', label: 'Key Format', defaultValue: 'utf8', options: [{ label: 'Text', value: 'utf8' }, { label: 'Hex', value: 'hex' }] },
+        ],
+        execute: async (inputs) => wrapTool(() => HashFunctions.hmac(S(inputs.text), S(inputs.key), S(inputs.algorithm, 'SHA-256'), S(inputs.keyFormat, 'utf8') as 'hex' | 'utf8'), { label: 'HMAC' }),
+    },
+    {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
         id: 'hash-verify',
         name: 'Hash Verify',
         description: 'Verify if text matches a given hash',

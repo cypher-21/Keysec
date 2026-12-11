@@ -8,7 +8,7 @@
 ## 1. Project Identity & Invariants
 
 - **What it is:** **KeySec** (package name `keysec`, branded in UI as `KeySec`/`Keyora`) is a client-side cryptographic workbench and security analysis toolkit.
-- **Scale:** **327 tools** across **20 registered categories**. Source of truth: `src/core/registry.ts`.
+- **Scale:** **312 tools** across **16 registered categories**. Source of truth: `src/core/registry.ts`.
 - **Core Invariant 1 (Strict Client-Side Only):** All cryptographic hashing, encryption, parsing, and analysis MUST run in the user's browser. **Never add external network calls (`fetch`, telemetry beacons, third-party APIs) inside tool execution.**
 - **Core Invariant 2 (Deterministic Execution):** Tools are stateless functions accepting a key-value record of inputs and returning structured `ToolResult` objects.
 - **Core Invariant 3 (Static Generation):** The entire application pre-renders statically at build time (`generateStaticParams`). Dynamic server-side rendering is not used.
@@ -23,7 +23,7 @@ Keyora-main/
 ├── docs/                             # Deep technical specifications
 │   ├── architecture.md               # Data flow, routing, and component architecture
 │   ├── development.md                # Step-by-step tool authoring guide
-│   ├── toolkits.md                   # 327-tool catalog across 20 registered categories (+1 placeholder)
+│   ├── toolkits.md                   # 312-tool catalog across 16 registered categories (+1 placeholder)
 │   ├── security.md                   # Threat model, CSP headers, crypto audit
 │   ├── recipes.md                    # Recipe Engine & pipeline compatibility
 │   └── roadmap.md                    # Health audit and feature roadmap
@@ -35,7 +35,7 @@ Keyora-main/
 │   │   ├── recipes/page.tsx          # Multi-step Recipe Builder
 │   │   └── tools/
 │   │       ├── layout.tsx            # Persistent sidebar + Command Palette shell
-│   │       └── [id]/                 # Pre-rendered tool routes (327 tool pages)
+│   │       └── [id]/                 # Pre-rendered tool routes (312 tool pages)
 │   │           ├── page.tsx          # Static params & SEO metadata
 │   │           └── tool-page-client.tsx # Renders ToolExecutor or custom components
 │   │
@@ -48,33 +48,29 @@ Keyora-main/
 │   │
 │   ├── core/                         # Core Domain & Engine
 │   │   ├── types.ts                  # Central TypeScript definitions (Tool, Category, ToolInput)
-│   │   ├── registry.ts               # Tool registry aggregating 20 registered toolkits (`allTools`, 327 tools)
+│   │   ├── registry.ts               # Tool registry aggregating 20 registered toolkits (`allTools`, 312 tools)
 │   │   ├── helpers.ts                # Coercion helpers: S(), N(), B(), wrapTool()
 │   │   ├── smart-suggestions.ts      # Contextual tool recommendations graph
 │   │   ├── nlp-search.ts             # Natural language query parsing
 │   │   └── recipe/                   # Pipeline execution engine and compatibility rules (`engine.ts`, `compatibility.ts`)
 │   │
-│   ├── toolkits/                     # 20 registered toolkits (327 tools)
-│   │   ├── hash/                     # MD5, SHA-1/2/3, BLAKE2/3, Keccak, Whirlpool (29 tools)
+│   ├── toolkits/                     # 20 registered toolkits (312 tools)
+│   │   ├── hash/                     # MD5, SHA-1/2/3, BLAKE2/3, Keccak, Whirlpool (30 tools)
 │   │   ├── encoding/                 # Base64, Hex, URL, Morse, Base58Check/85/36 (44 tools)
-│   │   ├── cipher/                   # AES, DES, RC4, Caesar, Vigenère, Playfair, Hill, A1Z26 (28 tools)
+│   │   ├── cipher/                   # AES, DES, RC4, Caesar, Vigenère, Playfair, Hill, A1Z26 (34 tools)
 │   │   ├── jwt/                      # JWT debugger, encoder, JWK converters (7 tools)
 │   │   ├── forensics/                # Hex editor, strings, magic bytes, PE/ELF/Mach-O, investigation tools (22 tools)
 │   │   ├── generators/               # UUID, CUID2, Snowflake, Key, Password, TOTP (14 tools)
 │   │   ├── networking/               # CIDR, IP to binary, DNS, subnetting (21 tools)
 │   │   ├── text/                     # Case conversion, regex tester, analysis (15 tools)
-│   │   ├── parsers/                  # JSON/YAML/XML/CSV bi-directional parsers (13 tools)
-│   │   ├── developer/                # Diff viewer, minifiers, ULID, INI/ENV, timestamps (12 tools)
+│   │   ├── parsers/                  # JSON/YAML/XML/CSV/TOML bi-directional parsers (34 tools)
+│   │   ├── developer/                # Diff viewer, minifiers, ULID, INI/ENV, timestamps (14 tools)
 │   │   ├── security/                 # Injection & reverse shell cheatsheets (34 tools)
-│   │   ├── color/                    # HEX/RGB/HSL, contrast, palette builder (11 tools)
-│   │   ├── converters/               # Units, durations, Roman numerals, scientific notation (11 tools)
-│   │   ├── math/                     # Arbitrary precision bignum, RSA validator (10 tools)
-│   │   ├── compression/              # Gzip, Deflate, Brotli, Zlib (10 tools)
-│   │   ├── blockchain/               # BTC/ETH/SOL validators, BIP39, Wei converter (8 tools)
+│   │   ├── math/                     # Arbitrary precision bignum, RSA validator (7 tools)
+│   │   ├── compression/              # Gzip, Deflate, Brotli, Zlib (8 tools)
+│   │   ├── blockchain/               # BTC/ETH/SOL validators, BIP39, Wei converter (6 tools)
 │   │   ├── certificates/             # RSA/ECDSA/ECDH/Ed25519, X.509, ChaCha20 (17 tools)
-│   │   ├── image/                    # Resizer, compressor, color extractor (8 tools)
 │   │   ├── password-hashing/         # Argon2, bcrypt, scrypt, PBKDF2 (8 tools)
-│   │   ├── ai/                       # TOON/JSON, prompt cleaner, log analyzer, YARA helper (5 tools)
 │   │
 │   ├── hooks/                        # Custom React Hooks
 │   │   ├── use-favorites.ts          # LocalStorage pinned tool favorites
@@ -146,7 +142,7 @@ This runs TypeScript checking (`tsc --noEmit`), ESLint, and Next.js static build
 For complete technical specifications:
 - [docs/architecture.md](docs/architecture.md) — Comprehensive architectural specification and diagrams
 - [docs/development.md](docs/development.md) — Complete developer workflow and tool-authoring handbook
-- [docs/toolkits.md](docs/toolkits.md) — Exhaustive inventory of all 327 tools and 20 categories
+- [docs/toolkits.md](docs/toolkits.md) — Exhaustive inventory of all 312 tools and 16 categories
 - [docs/security.md](docs/security.md) — Zero-knowledge threat model, CSP headers, and cryptographic audit
 - [docs/recipes.md](docs/recipes.md) — Recipe builder pipeline engine and compatibility contract
 - [docs/roadmap.md](docs/roadmap.md) — Codebase health audit and future roadmap

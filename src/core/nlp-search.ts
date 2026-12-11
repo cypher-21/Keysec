@@ -89,7 +89,6 @@ const KEYWORD_TOOL_MAP: Record<string, string[]> = {
     'timestamp': ['timestamp-convert'],
     'time': ['timestamp-convert'],
     'date': ['timestamp-convert'],
-    'color': ['hex-to-rgb', 'rgb-to-hex'],
     'ip': ['ip-converter'],
     'regex': ['regex-tester'],
     'diff': ['text-diff'],

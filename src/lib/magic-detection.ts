@@ -54,7 +54,6 @@ function inferDelimiter(input: string): string {
     if (input.includes(',')) return ',';
     if (input.includes(';')) return ';';
     if (input.includes(':')) return ':';
-    if (input.includes('%')) return '%';
     if (input.includes('\r\n')) return '\r\n';
     if (input.includes('\n')) return '\n';
     // No delimiter found - continuous string
@@ -66,6 +65,9 @@ function inferDelimiter(input: string): string {
  * STRICT: Requires high printable ratio in decoded output
  */
 function detectHex(input: string): DetectionResult | null {
+    // Percent-encoded text (%XX) is URL encoding, never hex: %-stripped bytes decode
+    // to printable text by coincidence and must not outrank URL detection.
+    if (input.includes('%')) return null;
     // First, infer the delimiter from the raw input before cleaning
     const detectedDelimiter = inferDelimiter(input);
 
@@ -198,6 +200,24 @@ function detectUrlEncoding(input: string): DetectionResult | null {
             toolName: 'URL Decode',
             preview: decoded.slice(0, 100)
         };
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * Split a JWT into pretty-printed header/payload JSON plus the raw signature, for structured display.
+ */
+export function decodeJwtParts(input: string): { header: string; payload: string; signature: string } | null {
+    const parts = input.trim().split('.');
+    if (parts.length !== 3) return null;
+    try {
+        const decode = (segment: string) => {
+            const base64 = segment.replace(/-/g, '+').replace(/_/g, '/');
+            const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=');
+            return JSON.stringify(JSON.parse(atob(padded)), null, 2);
+        };
+        return { header: decode(parts[0]), payload: decode(parts[1]), signature: parts[2] };
     } catch {
         return null;
     }
@@ -847,8 +867,17 @@ function applyDecoding(input: string, encoding: string): string | null {
     try {
         switch (encoding) {
             case 'hex': {
-                const cleaned = input.replace(/[\s\n\r]/g, '');
-                return hexDecode(cleaned);
+                // Mirror detectHex cleaning so detection and chain decoding agree on delimiters/prefixes.
+                const delimiter = inferDelimiter(input);
+                let cleaned: string;
+                if (delimiter === '0x' || delimiter === '\\x') {
+                    cleaned = input.replace(new RegExp(delimiter.replace(/\\/g, '\\\\'), 'gi'), '');
+                } else if (delimiter) {
+                    cleaned = input.split(delimiter).join('');
+                } else {
+                    cleaned = input;
+                }
+                return hexDecode(cleaned.replace(/[\s\n\r]/g, ''));
             }
             case 'base64': {
                 const cleaned = input.replace(/[\s\n\r]/g, '');

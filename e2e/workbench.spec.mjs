@@ -9,22 +9,6 @@ async function open(page,id) {
   await page.goto('/tools/'+id);
   await page.waitForFunction(()=>document.documentElement.matches('.dark,.light'));
 }
-for (const id of ['image-format-converter','image-resizer','image-compressor','image-transform','image-grayscale','image-invert']) {
-  test(id+' exports a decodable image',async({page})=>{
-    await open(page,id);
-    await page.locator('input[type=file]').setInputFiles(image);
-    const preview=page.getByAltText('Processed image');
-    await expect(preview).toBeVisible();
-    const size=await preview.evaluate(async img=>{await img.decode();return [img.naturalWidth,img.naturalHeight]});
-    if(id!=='image-resizer') expect(size).toEqual([48,48]);
-    else expect(size[0]).toBeGreaterThan(48);
-    const pending=page.waitForEvent('download');
-    await page.getByRole('button',{name:'Download',exact:true}).click();
-    const bytes=await readFile(await (await pending).path());
-    const expected=Buffer.from((await preview.getAttribute('src')).split(',')[1],'base64');
-    expect(bytes.equals(expected)).toBe(true);
-  });
-}
 for(const [id,expected] of [['image-info','48 × 48 pixels'],['image-color-extractor','Color 1'],['qr-reader','KeySec fixture'],['barcode-reader','KeySec fixture']]) {
   test(id+' reads the fixture',async({page})=>{
     await open(page,id);
@@ -237,20 +221,6 @@ test('Base64 rejects invalid characters and decodes wrapped Unicode', async ({pa
   await expect(page.locator('pre').last()).toHaveText('Ω🙂');
 });
 
-test('legacy LZW output reopens without the extra NUL', async ({page}) => {
-  await open(page, 'lz-decompress');
-  await page.locator('textarea').first().fill('AAAAQQBCAQEBAw==');
-  await expect(page.locator('pre').last()).toHaveText('ABABABA');
-});
-test('a shared TOON recipe passes the artifact without headings or separators', async ({page}) => {
-  const recipe={schemaVersion:1,name:'TOON round trip',operations:[{toolId:'json-to-toon'},{toolId:'toon-to-json'}]};
-  await page.goto('/recipes#r='+Buffer.from(JSON.stringify(recipe)).toString('base64url'));
-  const toggle=page.getByRole('switch',{name:'Automatically run recipe'}).locator('visible=true');
-  if(await toggle.getAttribute('aria-checked')==='false') await toggle.click();
-  await page.getByPlaceholder(/Enter your input/).locator('visible=true').fill('{"name":"Alice"}');
-  await expect(page.locator('textarea[readonly]:visible')).toHaveValue(JSON.stringify({name:'Alice'},null,2));
-});
-
 test('export, import and edit a gzip recipe in a fresh browser context', async ({page,browser,baseURL}) => {
   const {input,expectedSha256}=JSON.parse(await readFile('docs/workflow-fixtures.json','utf8'))[2];
   const recipe={schemaVersion:1,name:'Independent gzip recipe',operations:[
@@ -282,14 +252,6 @@ test('export, import and edit a gzip recipe in a fresh browser context', async (
     await expect(imported.getByRole('alert').filter({hasText:/gzip decompress/i})).toBeVisible();
     await expect(result).toHaveValue('');
   } finally { await fresh.close(); }
-});
-test('TOON preview shows statistics and downloads only the artifact', async ({page}) => {
-  await open(page,'json-to-toon');
-  await page.locator('textarea').first().fill('{"name":"Alice"}');
-  await expect(page.getByText('JSON tokens (estimate)',{exact:true})).toBeVisible();
-  const pending=page.waitForEvent('download');
-  await page.getByRole('button',{name:'Download',exact:true}).click();
-  expect(await readFile(await (await pending).path(),'utf8')).toBe('name: Alice');
 });
 test('QR Reader preserves multiline content and clears an earlier scan', async ({page}) => {
   await open(page, 'qr-reader');

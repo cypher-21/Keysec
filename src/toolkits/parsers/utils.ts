@@ -5,7 +5,7 @@
 
 import { ParseUtils } from '@/lib/parse';
 import yaml from 'js-yaml';
-import { parse as parseToml } from 'smol-toml';
+import { parse as parseToml, stringify as stringifyToml } from 'smol-toml';
 import Papa from 'papaparse';
 import { XMLParser, XMLBuilder } from 'fast-xml-parser';
 
@@ -15,6 +15,11 @@ const reservedTypeNames = new Set((
   'implements interface let package private protected public static yield await ' +
   'any bigint boolean never number object string symbol unknown undefined'
 ).split(' '));
+
+export type ParserFormat = 'json' | 'yaml' | 'xml' | 'csv' | 'toml';
+
+export interface ParseOptions { hasHeader?: boolean; inferTypes?: boolean }
+export interface SerializeOptions { rootName?: string; includeHeader?: boolean }
 
 function jsonValue(_key: string, value: unknown) {
   if (typeof value === 'number' && !Number.isFinite(value)) throw new Error('JSON cannot represent a non-finite number');
@@ -168,6 +173,140 @@ export class FormatConverters {
       return JSON.stringify(parseToml(tomlString, { integersAsBigInt: 'asNeeded' }), jsonValue, 2);
     } catch (error) {
       throw new Error(`TOML parsing failed: ${(error as Error).message}`);
+    }
+  }
+
+  /** Parse any supported format into a plain JavaScript value (matrix conversions go through this). */
+  static parseValue(format: ParserFormat, text: string, options: ParseOptions = {}): unknown {
+    switch (format) {
+      case 'json':
+        return JSON.parse(text, jsonValue);
+      case 'yaml': {
+        if (text.split(/\r?\n/).every(line => /^\s*(?:#.*)?$/.test(line))) throw new Error('YAML contains no document value');
+        const value = yaml.load(text, { schema: yaml.CORE_SCHEMA });
+        if (value === undefined) throw new Error('YAML contains no document value');
+        return value;
+      }
+      case 'xml': {
+        const parser = new XMLParser({
+          preserveOrder: false,
+          ignoreAttributes: false,
+          attributeNamePrefix: '@_',
+          textNodeName: '#text',
+          parseAttributeValue: false,
+          parseTagValue: false,
+          trimValues: false
+        });
+        ParseUtils.parseXmlDocument(text);
+        return parser.parse(text);
+      }
+      case 'csv': {
+        const result = Papa.parse(text, {
+          header: options.hasHeader !== false,
+          skipEmptyLines: true,
+          dynamicTyping: options.inferTypes !== false
+        });
+        const error = result.errors.find(issue => issue.code !== 'UndetectableDelimiter');
+        if (error) throw new Error(error.message);
+        return result.data;
+      }
+      case 'toml':
+        return parseToml(text, { integersAsBigInt: 'asNeeded' });
+    }
+  }
+
+  /** Serialize a plain JavaScript value to any supported format. */
+  static serializeValue(format: ParserFormat, value: unknown, options: SerializeOptions = {}): string {
+    switch (format) {
+      case 'json':
+        return JSON.stringify(value, jsonValue, 2);
+      case 'yaml':
+        return yaml.dump(value, { indent: 2, lineWidth: -1 });
+      case 'xml': {
+        const rootName = options.rootName || 'root';
+        const builder = new XMLBuilder({ format: true, ignoreAttributes: false, suppressEmptyNode: true });
+        const keys = value && typeof value === 'object' && !Array.isArray(value) ? Object.keys(value) : [];
+        const useExistingRoot = rootName === 'root' && keys.length === 1 && !Array.isArray((value as Record<string, unknown>)[keys[0]])
+          && !keys[0].startsWith('@_') && keys[0] !== '#text';
+        const wrapped = useExistingRoot ? value : { [rootName]: Array.isArray(value) ? { item: value } : value };
+        // Arrays nested inside arrays (e.g. headerless CSV rows) would become invalid numeric tags; wrap them in a value element.
+        const clean = (val: unknown): unknown => {
+          if (Array.isArray(val)) return val.map(item => Array.isArray(item) ? clean({ value: item }) : clean(item));
+          if (val !== null && typeof val === 'object') return Object.fromEntries(Object.entries(val as Record<string, unknown>).map(([key, cell]) => [key, clean(cell)]));
+          return val;
+        };
+        const output = builder.build(clean(wrapped));
+        ParseUtils.parseXmlDocument(output);
+        return output;
+      }
+      case 'csv': {
+        let arrayData: unknown[] = value as unknown[];
+        if (!Array.isArray(value)) {
+          if (typeof value === 'object' && value !== null) arrayData = [value];
+          else throw new Error('CSV output requires an object or an array of objects');
+        }
+        if (!arrayData.every((row: unknown) => row !== null && typeof row === 'object' && !Array.isArray(row))) {
+          throw new Error('CSV rows must be objects');
+        }
+        const columns = [...new Set<string>(arrayData.flatMap((row) => Object.keys(row as object)))];
+        const rows = arrayData.map((row) => Object.fromEntries(
+          Object.entries(row as Record<string, unknown>).map(([key, cell]) => [key, cell !== null && typeof cell === 'object' ? JSON.stringify(cell) : cell])
+        ));
+        return Papa.unparse(rows, { columns: columns.length ? columns : undefined, header: options.includeHeader !== false, quotes: true });
+      }
+      case 'toml': {
+        // TOML needs a top-level table; wrap arrays as `rows` and scalars as `value` so nothing is silently dropped.
+        const table = Array.isArray(value) ? { rows: value }
+          : (value !== null && typeof value === 'object' && !(value instanceof Date)) ? value : { value };
+        return stringifyToml(table as Record<string, unknown>);
+      }
+    }
+  }
+
+  /** Convert between any two supported formats via a plain JavaScript value. */
+  static convertFormat(text: string, from: ParserFormat, to: ParserFormat, parseOptions: ParseOptions = {}, serializeOptions: SerializeOptions = {}): string {
+    try {
+      return FormatConverters.serializeValue(to, FormatConverters.parseValue(from, text, parseOptions), serializeOptions);
+    } catch (error) {
+      throw new Error(`${from.toUpperCase()} to ${to.toUpperCase()} conversion failed: ${(error as Error).message}`);
+    }
+  }
+
+  static validateYaml(yamlString: string): { valid: boolean; error?: string; formatted?: string } {
+    try {
+      const value = FormatConverters.parseValue('yaml', yamlString);
+      return { valid: true, formatted: yaml.dump(value, { indent: 2, lineWidth: -1 }) };
+    } catch (error) {
+      return { valid: false, error: (error as Error).message };
+    }
+  }
+
+  static validateToml(tomlString: string): { valid: boolean; error?: string; formatted?: string } {
+    try {
+      const value = parseToml(tomlString, { integersAsBigInt: 'asNeeded' });
+      return { valid: true, formatted: stringifyToml(value) };
+    } catch (error) {
+      return { valid: false, error: (error as Error).message };
+    }
+  }
+
+  static validateXml(xmlString: string): { valid: boolean; error?: string; formatted?: string } {
+    try {
+      return { valid: true, formatted: ParseUtils.formatXml(xmlString) };
+    } catch (error) {
+      return { valid: false, error: (error as Error).message };
+    }
+  }
+
+  static validateCsv(csvString: string): { valid: boolean; error?: string; formatted?: string } {
+    try {
+      const result = Papa.parse(csvString, { header: true, skipEmptyLines: true });
+      const error = result.errors.find(issue => issue.code !== 'UndetectableDelimiter');
+      if (error) throw new Error(error.message);
+      if (!result.meta.fields || result.meta.fields.length === 0) throw new Error('CSV contains no header row');
+      return { valid: true, formatted: Papa.unparse(result.data) };
+    } catch (error) {
+      return { valid: false, error: (error as Error).message };
     }
   }
 

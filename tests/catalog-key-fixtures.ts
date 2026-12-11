@@ -3,7 +3,6 @@ import { createHash, generateKeyPairSync, sign, publicEncrypt, constants, pbkdf2
 import { rootCertificates } from 'node:tls';
 import bcrypt from 'bcryptjs';
 import CryptoJS from 'crypto-js';
-import { Compress } from '@/toolkits/compression/utils';
 import { fixtureInputs } from './catalog-fixtures';
 import type { Tool } from '@/core/types';
 
@@ -22,8 +21,13 @@ export function fullFixture(tool:Tool):Record<string,unknown> {
   if(id==='vigenere-analyzer') inputs.text='LXFOPVEFRNHRLXFOPVEFRNHRLXFOPVEFRNHR';
   if(id==='rc4-decrypt') inputs.text=CryptoJS.RC4.encrypt(message,'KEY').toString();
   if(id==='totp-generator') inputs.secret='JBSWY3DPEHPK3PXP';
-  if(id==='lz-decompress') inputs.text=Compress.lzCompress(message);
   if(id==='bcrypt-verify') Object.assign(inputs,{password:message,hash:bcrypt.hashSync(message,4)});
+  if(id==='triple-des-encrypt') inputs.key='123456789012345678901234';
+  if(id==='triple-des-decrypt') { inputs.key='123456789012345678901234'; inputs.iv='0102030405060708'; inputs.text=ModernCiphers.tripleDesEncrypt(message,String(inputs.key),{mode:'CBC',iv:String(inputs.iv),outputFormat:'hex'}); }
+  if(id==='rabbit-encrypt') inputs.key='0123456789abcdef';
+  if(id==='rabbit-decrypt') { inputs.key='0123456789abcdef'; inputs.iv='0102030405060708'; inputs.text=ModernCiphers.rabbitEncrypt(message,String(inputs.key),{iv:String(inputs.iv),outputFormat:'base64'}); }
+  if(id==='openssl-encrypt') inputs.key='fixture-passphrase';
+  if(id==='openssl-decrypt') { inputs.key='fixture-passphrase'; inputs.text=CryptoJS.AES.encrypt(message,'fixture-passphrase').toString(); }
   const phcB64=(v:Buffer|string)=>Buffer.from(v).toString('base64').replace(/=+$/,'');
   if(id==='pbkdf2-verify') Object.assign(inputs,{password:message,hash:`$pbkdf2-sha256$i=1000,l=32$${phcB64('fixture-salt')}$${phcB64(pbkdf2Sync(message,'fixture-salt',1000,32,'sha256'))}`});
   if(id==='scrypt-verify') Object.assign(inputs,{password:message,hash:`$scrypt$ln=10,r=8,p=1$${phcB64('fixture-salt')}$${phcB64(scryptSync(message,'fixture-salt',32,{N:1024,r:8,p:1}))}`});
@@ -61,7 +65,7 @@ export function cipherFixture(id:string, inputs:Record<string,unknown>) {
  const options={mode:config.mode,padding:config.padding,iv,keyFormat:config.keyFormat,ivFormat:config.ivFormat,outputFormat:config.inputFormat==='base64'?'base64':'hex'} as EncryptionOptions;
  return {...config,text:id.endsWith('decrypt')?(aes?ModernCiphers.aesEncrypt(raw,key,options):ModernCiphers.desEncrypt(raw,key,options)):raw};
 }
-export function optionFixture(id:string, inputs:Record<string,unknown>, changedField?:string):Record<string,unknown> {
+export function optionFixture(id:string, inputs:Record<string,unknown>, _changedField?:string):Record<string,unknown> {
  const result=cipherFixture(id,inputs);
  if (id==='dns-record-parser') {
   const records:Record<string,string> = {
@@ -71,14 +75,18 @@ export function optionFixture(id:string, inputs:Record<string,unknown>, changedF
   };
   result.value=records[String(result.type)];
  }
- if (id==='unit-converter' && changedField==='from') result.to=result.from;
- if (id==='unit-converter' && changedField==='to') result.from=result.to;
  if (['code-minifier', 'code-beautifier'].includes(id)) {
   if (result.language === 'json') result.code = '{"name":"Alice"}';
   if (result.language === 'css') result.code = 'p { color: red; }';
   if (result.language === 'html') result.code = '<p>Hello</p><!-- Note -->';
  }
  if (id === 'hash-verify') result.hash=createHash(String(result.algorithm)).update(String(result.text)).digest('hex');
+  if(['protobuf-decode','cbor-decode','msgpack-decode','asn1-decode'].includes(id)) { const bytes=Buffer.from(String(result.text).replace(/\s/g,''),'hex'); result.text=result.inputFormat==='base64'?bytes.toString('base64'):bytes.toString('hex'); }
+  if(id==='triple-des-encrypt') result.key=result.keyFormat==='hex'?'ab'.repeat(24):'123456789012345678901234';
+  if(id==='triple-des-decrypt') { result.key=result.keyFormat==='hex'?'ab'.repeat(24):'123456789012345678901234'; result.iv='0102030405060708'; result.text=ModernCiphers.tripleDesEncrypt(message,String(result.key),{mode:String(result.mode),keyFormat:result.keyFormat==='hex'?'hex':'utf8',iv:String(result.iv),outputFormat:result.inputFormat==='base64'?'base64':'hex'}); }
+  if(id==='rabbit-encrypt') result.key=result.keyFormat==='hex'?'ab'.repeat(16):'0123456789abcdef';
+  if(id==='rabbit-decrypt') { result.key=result.keyFormat==='hex'?'ab'.repeat(16):'0123456789abcdef'; result.iv='0102030405060708'; result.text=ModernCiphers.rabbitEncrypt(message,String(result.key),{keyFormat:result.keyFormat==='hex'?'hex':'utf8',iv:String(result.iv),outputFormat:result.inputFormat==='hex'?'hex':'base64'}); }
+  if(id==='hmac') result.key=result.keyFormat==='hex'?'736563726574':'secret';
  const codeTokens:Record<string,string[]>={'hex-decode':['48','69'],'binary-decode':['01001000','01101001'],'ascii-decode':['72','105'],'decimal-decode':['72','105'],'octal-decode':['110','151']};
  if(codeTokens[id]) {
    const delimiter=String(result.delimiter ?? ' ').replace('\\n','\n').replace('\\r','\r');
@@ -95,15 +103,12 @@ export function optionFixture(id:string, inputs:Record<string,unknown>, changedF
    const separator=String(result.keyDelimiter || ' ').replace('\\n','\n').replace('\\r','\r');
    result.key=['75','69','89'].join(separator);
  }
- if(id==='barcode-generator' && ['ean13','upca','itf14'].includes(String(result.symbology))) result.data=result.symbology==='ean13'?'400638133393':result.symbology==='upca'?'03600029145':'1234567890123';
  if(['ecdsa-sign','ecdsa-verify','ecdh-derive'].includes(id)) {
   const curve=String(result.curve);const keys=generateKeyPairSync('ec',{namedCurve:curve==='P-384'?'secp384r1':curve==='P-521'?'secp521r1':'prime256v1',publicKeyEncoding:{type:'spki',format:'pem'},privateKeyEncoding:{type:'pkcs8',format:'pem'}});
   Object.assign(result,keys,{signature:sign(curve==='P-384'?'sha384':curve==='P-521'?'sha512':'sha256',Buffer.from(String(result.message)),{key:keys.privateKey,dsaEncoding:'ieee-p1363'}).toString('base64')});
  }
- if(id==='markdown-table'&&result.format==='json') result.data='[{"name":"Alice","age":30}]';
  if(id==='unix-timestamp'&&result.mode==='toTimestamp') result.input='2024-01-01T00:00:00Z';
  if(id==='number-base-converter'&&Number(result.fromBase)===2)result.text='11111111';
- if(id==='roman-numeral-converter'&&result.mode==='to-decimal')result.value='MMXXIV';
  return result;
 }
 

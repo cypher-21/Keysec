@@ -188,5 +188,52 @@
       "text": "8 5 12 12 15"
     },
     "output": "HELLO"
+  },
+  "triple-des-encrypt": {
+    "inputs": {
+      "text": "Cipher fixture Ic",
+      "key": "123456789012345678901234",
+      "iv": "0000000000000000"
+    },
+    "output": "ffbafbdc7359f6b657980a8eec8850874039607e664566fe"
+  },
+  "triple-des-decrypt": {
+    "inputs": {
+      "text": "ffbafbdc7359f6b657980a8eec8850874039607e664566fe",
+      "key": "123456789012345678901234",
+      "iv": "0000000000000000"
+    },
+    "output": "Cipher fixture Ic"
+  },
+  "rabbit-encrypt": {
+    "inputs": {
+      "text": "Cipher fixture Ic",
+      "key": "0123456789abcdef",
+      "iv": "0000000000000000"
+    },
+    "output": "xP2JZTv9UyccQDeqznqUYls="
+  },
+  "rabbit-decrypt": {
+    "inputs": {
+      "text": "xP2JZTv9UyccQDeqznqUYls=",
+      "key": "0123456789abcdef",
+      "iv": "0000000000000000"
+    },
+    "output": "Cipher fixture Ic"
+  },
+  "openssl-encrypt": {
+    "inputs": {
+      "text": "Cipher fixture Ic",
+      "key": "fixture-passphrase",
+      "salt": "0011223344556677"
+    },
+    "output": "U2FsdGVkX18AESIzRFVmd12eVS4O+QdUCuLAo6hi/Aht5quOFDif4vyJxJzzQCFm"
+  },
+  "openssl-decrypt": {
+    "inputs": {
+      "text": "U2FsdGVkX18AESIzRFVmd12eVS4O+QdUCuLAo6hi/Aht5quOFDif4vyJxJzzQCFm",
+      "key": "fixture-passphrase"
+    },
+    "output": "Cipher fixture Ic"
   }
 }

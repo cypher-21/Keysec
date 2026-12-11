@@ -54,7 +54,6 @@ for (const [encoder, decoder, compress, decompress] of formats) {
   });
 }
 
-const lzw = Buffer.from([255,255,0,65,0,66,1,0,1,2]).toString('base64');
 
 test('Compression review: Brotli reads multiple input chunks and rejects truncation', async ({page}) => {
   await open(page, 'brotli-decompress');
@@ -71,11 +70,3 @@ test('Compression review: Brotli reads multiple input chunks and rejects truncat
   await expect(page.getByText(/incomplete|unexpected end|truncated/i).first()).toBeVisible();
 });
 
-for (const [id, input, output] of [['lz-compress','ABABABA',lzw], ['lz-decompress',lzw,'ABABABA']]) {
-  test('Compression review: ' + id + ' matches the KeySec LZW fixture', async ({page}) => {
-    await open(page, id);
-    await page.locator('textarea').fill(input);
-    await expect(page.locator('pre').last()).toHaveText(output);
-    expect(await download(page)).toEqual(Buffer.from(output));
-  });
-}

@@ -5,7 +5,6 @@ import { applyPatch } from 'diff';
 const cases=[
   {id:'code-minifier',fields:{'Code to Minify':'const sample = "x  // y";\n// remove this\nconsole.log(sample);'},match:/const sample="x  \/\/ y";console\.log\(sample\);/},
   {id:'code-beautifier',fields:{'Code to Beautify':'let x={name:"a  b"};'},match:/name:\s*"a  b"/},
-  {id:'markdown-table',fields:{'Input Data':'Value,Value\nleft,right'},match:/\| Value \| Value \|\n\| :--- \| :--- \|\n\| left \| right \|/},
   {id:'json-schema-validator',fields:{'JSON Data':'{"age":"1"}','JSON Schema':'{"type":"object","properties":{"age":{"type":"integer"}}}'},match:/\/age: must be integer/},
   {id:'regex-explainer',fields:{'Regex Pattern':'(cat)','Test String (optional)':'A cat and another cat'},match:/Matches: 1\nMatch 1: "cat"/},
   {id:'ulid-generator',fields:{'Number of ULIDs':'3'},manual:true,match:/^(?:[0-7][0-9A-HJKMNP-TV-Z]{25}\n){2}[0-7][0-9A-HJKMNP-TV-Z]{25}$/},

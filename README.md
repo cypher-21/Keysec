@@ -5,7 +5,7 @@
 <h1 align="center">KeySec</h1>
 
 <p align="center">
-  A browser-local cryptography and developer workbench — <strong>327 tools, zero server-side processing</strong>.
+  A browser-local cryptography and developer workbench — <strong>312 tools, zero server-side processing</strong>.
 </p>
 
 <p align="center">
@@ -22,7 +22,7 @@
 
 KeySec is a client-side workbench for hashing, encoding, encryption, parsing, forensics, and security analysis. Every tool runs entirely in your browser: inputs are never sent to a server, there is no telemetry, no account system, and no third-party API calls during execution. The full application is pre-rendered as static pages, works offline after an opt-in download, and can be self-hosted with the included Dockerfile.
 
-The catalog is defined by a single registry (`src/core/registry.ts`) — **20 categories, 327 tools** — and every tool is a stateless function returning a structured result that stays valid as plain text for copy, download, and recipes.
+The catalog is defined by a single registry (`src/core/registry.ts`) — **16 categories, 312 tools** — and every tool is a stateless function returning a structured result that stays valid as plain text for copy, download, and recipes.
 
 ## Screenshots
 
@@ -30,7 +30,7 @@ The catalog is defined by a single registry (`src/core/registry.ts`) — **20 ca
   <img src="docs/images/home.jpg" width="900" alt="KeySec home page with search, category stats, and the open-source GitHub star prompt">
 </p>
 
-<p align="center"><em>Home — search 327 tools across 20 categories, or build a recipe.</em></p>
+<p align="center"><em>Home — paste anything into Magic, search 312 tools across 16 categories, or build a recipe.</em></p>
 
 <p align="center">
   <img src="docs/images/tool-base64.jpg" width="900" alt="Base64 Encode tool converting Hello, KeySec! to SGVsbG8sIEtleVNlYyE= with auto-run enabled">
@@ -46,7 +46,7 @@ The catalog is defined by a single registry (`src/core/registry.ts`) — **20 ca
 
 ## Features
 
-- **327 tools across 20 categories** — hashes, encodings, ciphers, compression, JWT, parsers, generators, password hashing, certificates, blockchain, color, developer utilities, math, converters, image tools, networking, text, AI helpers, forensics, and web-security cheatsheets.
+- **312 tools across 16 categories** — hashes, encodings, ciphers, compression, JWT, parsers, generators, password hashing, certificates, blockchain, color, developer utilities, math, converters, image tools, networking, text, AI helpers, forensics, and web-security cheatsheets.
 - **100% client-side execution** — tools run in dedicated Web Workers (with cancellation and deadlines); DOM-dependent image tools run on the main thread. Nothing is uploaded.
 - **Recipes** — chain tools into multi-step pipelines (decode layers, transform repeatedly) with live execution, auto-bake, shareable links, and JSON export/import. Source text, files, and secrets are excluded from sharing by default.
 - **Visual + plain-text output** — structured results (tables, reports, dashboards, cheat-sheet cards) render visually, with a plain-text view that remains safe for clipboard, downloads, and recipes.
@@ -59,24 +59,20 @@ The catalog is defined by a single registry (`src/core/registry.ts`) — **20 ca
 
 | Category | Tools | Highlights |
 |---|---:|---|
-| Hash Functions | 29 | SHA-1/2/3, MD4/5, BLAKE2/3, Keccak, Whirlpool, xxHash, CRC, HMAC, hash identification |
+| Hash Functions | 30 | SHA-1/2/3, MD4/5, BLAKE2/3, Keccak, Whirlpool, xxHash, CRC, HMAC (any algorithm), hash identification |
 | Encodings | 44 | Base64/32/36/58Check/85, Hex, URL, HTML, Binary, ASCII, Morse, Brainfuck, UUEncode, Quoted-Printable, Unicode, byte conversions |
-| Ciphers | 28 | Caesar/ROT, Atbash, Vigenère, Rail Fence, Playfair, Hill, XOR, AES, DES, RC4, brute-force & frequency analyzers |
+| Ciphers | 34 | Caesar/ROT, Atbash, Vigenère, Rail Fence, Playfair, Hill, XOR, AES, DES, Triple DES, RC4, Rabbit, OpenSSL enc, brute-force & frequency analyzers |
 | Compression | 10 | Gzip, Zlib, Raw Deflate, Brotli, LZ (paired compress/decompress) |
 | JWT | 7 | Interactive debugger, encoder, RS256/ES256 verification, JWK ⇄ PEM converters |
-| Parsers | 13 | JSON/YAML/XML/CSV/TOML conversion, formatting, validation, type detection |
+| Parsers | 34 | Full JSON/YAML/XML/CSV/TOML conversion matrix, validators, Protobuf/CBOR/MessagePack/ASN.1 decoders, type detection |
 | Generators | 14 | UUID, CUID2, Snowflake, ULID, passwords, API keys, QR/barcode, TOTP, fake data |
 | Password Hashing | 8 | bcrypt, Argon2id, scrypt, PBKDF2 — hash & verify, PHC-string output, OWASP-aligned defaults |
 | Certificates & Keys | 17 | RSA/ECDSA/ECDH/Ed25519 keygen, sign/verify, encrypt/decrypt, X.509 parsing, SSH keys, ChaCha20 |
 | Blockchain | 8 | Bitcoin/Ethereum/Solana validation, EIP-55, BIP39, HD-path info, Wei/Gwei/ETH conversion |
-| Color Tools | 11 | HEX/RGB/HSL/CMYK conversion, WCAG contrast, blending, lightness adjustment, palettes |
-| Developer Tools | 12 | Diff viewer, minifiers, beautifier, SQL formatter, JSON Schema validator, regex explainer, ULID, INI/ENV parsers, timestamps |
+| Developer Tools | 15 | Diff viewer, minifiers, beautifier, SQL formatter, JSON Schema validator, regex explainer, ULID, INI/ENV parsers, timestamps, Luhn/IBAN validators, date/time parser |
 | Math & Calculations | 10 | Big-number & modular arithmetic, matrix, bitwise, Boolean algebra, RSA validation |
-| Unit Converters | 11 | Temperature, length, weight, data size, duration, speed, area, volume, percentage, Roman numerals |
-| Image Tools | 8 | Format conversion, resize, compress, transform, grayscale/invert, color extraction, image info |
 | Networking | 21 | CIDR/subnetting, URL & HTTP builders, IP/MAC tools, DNS parsing, port/status/content-type lookups, TLS checker |
 | Text Utilities | 15 | Case conversion, analysis, regex tester, line tools, extractors, Levenshtein distance, charset detection |
-| AI Tools | 5 | TOON ⇄ JSON, prompt cleaner, log analyzer, YARA rule helper |
 | Forensics & Binary | 22 | Hex editor, magic bytes, strings, file hashes, entropy, PE/ELF/Mach-O parsers, EXIF, QR/barcode readers, investigation tools |
 | Security Testing | 34 | XSS, SQLi, NoSQL, GraphQL, LDAP, XPath, XXE, SSTI, SSRF, LFI, command injection, deserialization, prototype pollution, CORS, CSRF, clickjacking, host-header, file-upload, OAuth/OIDC, SAML, CSP, WAF, API BOLA/BFLA, race conditions, DOM clobbering, HPP, cache deception, session fixation, reverse shells — informational cheatsheets for authorized testing only |
 
@@ -145,13 +141,14 @@ New tools must be deterministic, client-side only, and follow the registry/toolk
 
 ## Documentation
 
-- [`docs/toolkits.md`](docs/toolkits.md) — complete 327-tool catalog by category
+- [`docs/toolkits.md`](docs/toolkits.md) — complete 312-tool catalog by category
 - [`docs/architecture.md`](docs/architecture.md) — routing, rendering, and component architecture
 - [`docs/development.md`](docs/development.md) — tool-authoring guide
 - [`docs/security.md`](docs/security.md) — threat model and privacy contracts
 - [`docs/recipes.md`](docs/recipes.md) — Recipe Builder engine and pipeline compatibility
 - [`docs/verification.md`](docs/verification.md) — what is verified, and what is not
 - [`docs/roadmap.md`](docs/roadmap.md) — product direction and deliberate limits
+- [`docs/competitive-roadmap.md`](docs/competitive-roadmap.md) — phased plan to compete on security-workflow depth (Magic-first UX, crypto parity, cleanup, format pack, PCAP)
 
 ## Contributing
 

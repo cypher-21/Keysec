@@ -23,3 +23,5 @@ See `implementation-plan.md` for acceptance gates and `verification.md` for comp
 Recruit a small group of learners, SOC analysts and developers. Observe them completing realistic decoding, indicator-extraction and file-triage tasks. Record completion, uncertainty, repeated use and missing steps without collecting tool input. Improve workflow evidence and explanations before adding more algorithms.
 
 Broader recipe interoperability, a headless library/CLI and full detection engines require demonstrated demand and their own implementation plans. Cloud AI, remote reputation services, account systems and active scanning remain deferred to preserve the local-processing model. Publishing, deployment operations and user recruitment are separate human follow-up tasks.
+
+The security-audience competitive plan (Magic-first workflow, crypto parity, cleanup/merges, format pack, RSA/JWT depth, payload UX, and staged PCAP parsing) is tracked in [competitive-roadmap.md](competitive-roadmap.md).

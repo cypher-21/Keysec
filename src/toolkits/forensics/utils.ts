@@ -1,3 +1,5 @@
+import { NetworkingUtils } from '@/toolkits/networking/utils';
+
 // Forensics and binary analysis utilities
 
 export interface FileInfo {
@@ -540,4 +542,147 @@ export function parseMachOHeader(data: ArrayBuffer): Record<string, unknown> {
         loadCommands: commandCount,
         fileType: fileType === 2 ? 'Executable' : fileType === 6 ? 'Dynamic library' : `Unknown (${fileType})`,
     };
+}
+
+// ==================== LOG ANALYSIS (moved from AI toolkit) ====================
+
+export interface LogPattern {
+    name: string;
+    regex: RegExp;
+    description: string;
+    capture?: number;
+    validate?: (value: string) => boolean;
+}
+
+export const LOG_PATTERNS: Record<string, LogPattern> = {
+    ipv4: {
+        name: 'IPv4 Address',
+        regex: /(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?!\d|\.\d)/g,
+        validate: value => NetworkingUtils.isValidIPv4(value),
+        description: 'IPv4 addresses',
+    },
+    timestamp: {
+        name: 'Timestamp',
+        regex: /\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d{3})?(?:Z|[+-]\d{2}:?\d{2})?/g,
+        description: 'ISO 8601 timestamps',
+    },
+    httpStatus: {
+        name: 'HTTP Status Code',
+        regex: /(?:\bHTTP\/\d(?:\.\d)?["']?\s+|["']?\b(?:http[_-]?)?status(?:[_-]?code)?["']?\s*[:=]\s*["']?)([1-5]\d{2})(?!\d)/gi,
+        capture: 1,
+        description: 'HTTP status codes identified by a protocol version or status field',
+    },
+    url: {
+        name: 'URL',
+        regex: /https?:\/\/[^\s"'>]+/g,
+        description: 'HTTP/HTTPS URLs',
+    },
+    email: {
+        name: 'Email',
+        regex: /[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?/gi,
+        validate: value => value.slice(value.lastIndexOf('@') + 1).includes('.') && NetworkingUtils.validateEmail(value).valid,
+        description: 'Email addresses',
+    },
+    errorKeyword: {
+        name: 'Error Keyword',
+        regex: /\b(error|fail|exception|fatal|critical|alert)\b/gi,
+        description: 'Common error keywords',
+    },
+};
+
+export function analyzeLog(
+    logText: string,
+    patterns: LogPattern[] | string = 'all'
+): {
+    pattern: string;
+    matches: Array<{ match: string; line: number }>;
+    omittedMatches: number;
+    count: number;
+}[] {
+    const selectedPatterns = patterns === 'all'
+        ? Object.values(LOG_PATTERNS)
+        : Array.isArray(patterns)
+            ? patterns
+            : [LOG_PATTERNS[patterns]].filter(Boolean);
+
+    const lines = logText.split(/\r\n|\n|\r/);
+    return selectedPatterns.map(pattern => {
+        const matches: Array<{ match: string; line: number }> = [];
+        let count = 0;
+        for (const [index, line] of lines.entries()) {
+            for (const entry of line.matchAll(pattern.regex)) {
+                const value = entry[pattern.capture ?? 0];
+                if (!value || (pattern.validate && !pattern.validate(value))) continue;
+                count++;
+                if (matches.length < 1000) matches.push({ match: value, line: index + 1 });
+            }
+        }
+        return { pattern: pattern.name, count, matches, omittedMatches: count - matches.length };
+    }).filter(result => result.count > 0);
+}
+
+// ==================== YARA RULES ====================
+
+export interface YARARuleOptions {
+    ruleName: string;
+    description?: string;
+    author?: string;
+    stringPatterns?: string[];
+    hexPatterns?: string[];
+    condition?: string;
+}
+
+export function generateYARARule(options: YARARuleOptions): string {
+    const {
+        ruleName,
+        description = '',
+        author = 'Security Team',
+        stringPatterns = [],
+        hexPatterns = [],
+        condition = 'any of them',
+    } = options;
+
+    const reserved = new Set('all and any ascii at base64 base64wide condition contains defined endswith entrypoint false filesize for fullword global icontains iendswith iequals import in include int16 int16be int32 int32be int8 int8be istartswith matches meta nocase none not of or private rule startswith strings them true uint16 uint16be uint32 uint32be uint8 uint8be wide xor'.split(' '));
+    if (!/^[a-zA-Z_][a-zA-Z0-9_]{0,127}$/.test(ruleName) || reserved.has(ruleName)) {
+        throw new Error('Enter a non-reserved YARA identifier of up to 128 characters');
+    }
+    if (!condition.trim() || /[\r\n\x00]/.test(condition)) throw new Error('Enter a single-line YARA condition');
+
+    let rule = `rule ${ruleName} {\n`;
+    rule += '    meta:\n';
+    if (description) {
+        rule += `        description = "${escapeString(description)}"\n`;
+    }
+    rule += `        author = "${escapeString(author)}"\n`;
+
+    if (stringPatterns.length > 0 || hexPatterns.length > 0) {
+        rule += '\n    strings:\n';
+        stringPatterns.forEach((pattern, idx) => {
+            rule += `        $str${idx + 1} = "${escapeString(pattern)}"\n`;
+        });
+        hexPatterns.forEach((pattern, idx) => {
+            const value = pattern.trim().replace(/^\{(.*)\}$/, '$1').trim();
+            const tokens = /\s/.test(value) ? value.split(/\s+/) : value.match(/.{1,2}/g) ?? [];
+            if (!tokens.length || tokens.some(token => !/^[0-9a-f?]{2}$/i.test(token))) {
+                throw new Error(`Hex pattern ${idx + 1} must contain whole hex bytes or nibble wildcards`);
+            }
+            rule += `        $hex${idx + 1} = { ${tokens.join(' ').toUpperCase()} }\n`;
+        });
+    }
+
+    rule += '\n    condition:\n';
+    rule += `        ${condition}\n`;
+    rule += '}\n';
+
+    return rule;
+}
+
+function escapeString(str: string): string {
+    return str
+        .replace(/\\/g, '\\\\')
+        .replace(/"/g, '\\"')
+        .replace(/\n/g, '\\n')
+        .replace(/\r/g, '\\r')
+        .replace(/\t/g, '\\t')
+        .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, char => '\\x' + char.charCodeAt(0).toString(16).padStart(2, '0'));
 }

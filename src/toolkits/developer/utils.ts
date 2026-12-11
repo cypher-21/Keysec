@@ -419,3 +419,137 @@ export function extractULIDTimestamp(ulidStr: string): {
     date: new Date(timestamp).toISOString(),
   };
 }
+
+/**
+ * Validate a payment-card number with the Luhn checksum (format check only;
+ * never an authorization or network check).
+ */
+export function validateLuhn(input: string): { valid: boolean; brand: string; reason?: string } {
+  const digits = input.replace(/[\s-]/g, '');
+  if (!/^\d+$/.test(digits)) return { valid: false, brand: 'Unknown', reason: 'Card number must contain digits only (spaces and dashes allowed)' };
+  if (digits.length < 12 || digits.length > 19) return { valid: false, brand: 'Unknown', reason: 'Card number must be 12 to 19 digits' };
+  let sum = 0;
+  let double = false;
+  for (let i = digits.length - 1; i >= 0; i--) {
+    let d = digits.charCodeAt(i) - 48;
+    if (double) {
+      d *= 2;
+      if (d > 9) d -= 9;
+    }
+    sum += d;
+    double = !double;
+  }
+  const brand = /^4/.test(digits) ? 'Visa'
+    : /^5[1-5]/.test(digits) || /^2[2-7]/.test(digits) ? 'Mastercard'
+    : /^3[47]/.test(digits) ? 'American Express'
+    : /^(6011|65|64[4-9])/.test(digits) ? 'Discover'
+    : 'Unknown';
+  return sum % 10 === 0
+    ? { valid: true, brand }
+    : { valid: false, brand, reason: 'Luhn checksum failed' };
+}
+
+const IBAN_LENGTHS: Record<string, number> = {
+  AL: 28, AD: 24, AT: 20, AZ: 28, BH: 22, BY: 28, BE: 16, BA: 20, BR: 29, BG: 22,
+  CR: 22, HR: 21, CY: 28, CZ: 24, DK: 18, DO: 28, EG: 29, EE: 20, FO: 18, FI: 18,
+  FR: 27, GE: 22, DE: 22, GI: 23, GR: 27, GL: 18, GT: 28, HU: 28, IS: 26, IQ: 23,
+  IE: 22, IL: 23, IT: 27, JO: 30, KZ: 20, XK: 20, KW: 30, LV: 21, LB: 28, LY: 25,
+  LI: 21, LT: 20, LU: 20, MT: 31, MR: 27, MU: 30, MD: 24, MC: 27, ME: 22, NL: 18,
+  MK: 19, NO: 15, PK: 24, PS: 29, PL: 28, PT: 25, QA: 29, RO: 24, LC: 32, SM: 27,
+  ST: 25, SA: 24, RS: 22, SK: 29, SI: 19, ES: 24, SE: 24, CH: 21, TL: 23, TN: 24,
+  TR: 26, UA: 29, AE: 23, GB: 22, VG: 24
+};
+
+/**
+ * Validate an IBAN structure and MOD-97 checksum (format check only;
+ * it does not prove the account exists).
+ */
+export function validateIban(input: string): { valid: boolean; country: string; expectedLength?: number; reason?: string } {
+  const compact = input.replace(/\s/g, '').toUpperCase();
+  if (!/^[A-Z]{2}\d{2}[A-Z0-9]+$/.test(compact)) {
+    return { valid: false, country: compact.slice(0, 2) || 'Unknown', reason: 'IBAN must start with a 2-letter country code and 2 check digits, followed by alphanumeric characters' };
+  }
+  const country = compact.slice(0, 2);
+  const expectedLength = IBAN_LENGTHS[country];
+  if (expectedLength !== undefined && compact.length !== expectedLength) {
+    return { valid: false, country, expectedLength, reason: `IBANs for ${country} must be ${expectedLength} characters` };
+  }
+  if (compact.length < 15 || compact.length > 34) {
+    return { valid: false, country, expectedLength, reason: 'IBAN length must be between 15 and 34 characters' };
+  }
+  const rearranged = compact.slice(4) + compact.slice(0, 4);
+  let numeric = '';
+  for (const ch of rearranged) numeric += ch >= 'A' && ch <= 'Z' ? String(ch.charCodeAt(0) - 55) : ch;
+  const remainder = BigInt(numeric) % 97n;
+  return remainder === 1n
+    ? { valid: true, country, expectedLength }
+    : { valid: false, country, expectedLength, reason: 'MOD-97 checksum failed' };
+}
+
+function utcMs(year: number, month1: number, day: number, hour: number, minute: number, second: number, ms: number): number {
+  if (hour > 23 || minute > 59 || second > 59) throw new Error('Invalid time of day');
+  const date = new Date(Date.UTC(year, month1 - 1, day, hour, minute, second, ms));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month1 - 1 || date.getUTCDate() !== day) {
+    throw new Error('Invalid calendar date');
+  }
+  return date.getTime();
+}
+
+const MONTHS: Record<string, number> = {
+  jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12
+};
+
+/**
+ * Parse a human date/time string in a supported log/RFC format (interpreted as UTC)
+ * into epoch values. Slash dates: a component over 12 decides day/month order;
+ * otherwise MM/DD is assumed and reported in the matched format name.
+ */
+export function parseDateTime(input: string): { format: string; epochSeconds: number; epochMs: number; iso: string; rfc2822: string } {
+  const text = input.trim();
+  const finish = (format: string, ms: number) => {
+    const date = new Date(ms);
+    return { format, epochSeconds: Math.floor(ms / 1000), epochMs: ms, iso: date.toISOString(), rfc2822: date.toUTCString() };
+  };
+
+  let match = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?\s*(Z|[+-]\d{2}:?\d{2})?)?$/.exec(text);
+  if (match) {
+    const [, y, mo, d, h = '0', mi = '0', s = '0', frac = '', zone] = match;
+    let ms = utcMs(Number(y), Number(mo), Number(d), Number(h), Number(mi), Number(s), Number((frac + '000').slice(0, 3) || 0));
+    if (zone && zone !== 'Z') {
+      const sign = zone.startsWith('-') ? -1 : 1;
+      const digits = zone.slice(1).replace(':', '');
+      const offsetHour = Number(digits.slice(0, 2));
+      const offsetMinute = Number(digits.slice(2));
+      if (offsetHour > 23 || offsetMinute > 59) throw new Error('Invalid UTC offset');
+      ms -= sign * (offsetHour * 60 + offsetMinute) * 60000;
+    }
+    return finish('ISO 8601', ms);
+  }
+
+  match = /^(\d{1,2})\/([A-Za-z]{3})\/(\d{4}):(\d{2}):(\d{2}):(\d{2})$/.exec(text);
+  if (match) {
+    const month = MONTHS[match[2].toLowerCase()];
+    if (!month) throw new Error(`Unknown month name: ${match[2]}`);
+    return finish('dd/MMM/yyyy:HH:mm:ss (log format)', utcMs(Number(match[3]), month, Number(match[1]), Number(match[4]), Number(match[5]), Number(match[6]), 0));
+  }
+
+  match = /^(\d{4})-(\d{1,2})-(\d{1,2})[ ](\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(text);
+  if (match) {
+    return finish('yyyy-MM-dd HH:mm:ss', utcMs(Number(match[1]), Number(match[2]), Number(match[3]), Number(match[4]), Number(match[5]), Number(match[6] ?? 0), 0));
+  }
+
+  match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[ ](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(text);
+  if (match) {
+    const a = Number(match[1]);
+    const b = Number(match[2]);
+    const dayFirst = a > 12;
+    const month = dayFirst ? b : a;
+    const day = dayFirst ? a : b;
+    return finish(dayFirst ? 'DD/MM/YYYY' : 'MM/DD/YYYY', utcMs(Number(match[3]), month, day, Number(match[4] ?? 0), Number(match[5] ?? 0), Number(match[6] ?? 0), 0));
+  }
+
+  const parsed = /^[A-Z][a-z]{2}, \d{1,2} [A-Z][a-z]{2} \d{4} /.test(text) ? Date.parse(text) : NaN;
+  if (!Number.isNaN(parsed)) return finish('RFC 2822', parsed);
+
+  throw new Error('Unsupported date/time format. Try ISO 8601, RFC 2822, dd/MMM/yyyy:HH:mm:ss, yyyy-MM-dd HH:mm:ss, or MM/DD/YYYY.');
+}

@@ -19,10 +19,7 @@ const cases=[
   {id:'http-status-lookup',fields:{'Status Code':'422'},visible:'422 Unprocessable Content',match:/Category: Client Error/},
   {id:'content-type-lookup',fields:{'File Extension':'.JS'},match:'text/javascript'},
   {id:'private-ip-check',fields:{'IPv4 Address':'172.31.255.255'},match:'Private IPv4 address (RFC 1918)'},
-  {id:'latency-calculator',fields:{'One-way signal path (km)':'1000','Network Hops':'1'},visible:'Latency estimate',match:/Round-trip time \(ms\): 13/},
-  {id:'network-speed-converter',fields:{Value:'100'},visible:'Network speed',match:/Ideal 1 GB transfer \(seconds\): 80/},
   {id:'cidr-expander',fields:{'CIDR Notation':'192.0.2.11/31'},match:'192.0.2.10\n192.0.2.11'},
-  {id:'tls-version-checker',fields:{},select:[/^TLS 1\.3$/,/^TLS 1\.1$/],visible:'DEPRECATED',match:/TLS 1\.1[\s\S]+Status: DEPRECATED/},
 ];
 
 async function choose(page,old,next) {
@@ -61,10 +58,6 @@ for (const fixture of cases) {
     if (fixture.id==='dns-record-parser') {
       await page.getByLabel('Record Value',{exact:true}).fill('256.0.0.1');
       await expect(page.getByText(/Invalid value for a A record/).first()).toBeVisible();
-    }
-    if (fixture.id==='network-speed-converter') {
-      await page.getByLabel('Value',{exact:true}).fill('0');
-      await expect(page.getByText('No transfer at zero throughput',{exact:true})).toBeVisible();
     }
   });
 }

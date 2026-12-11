@@ -7,6 +7,8 @@ import { artifactResult } from '@/core/presentation';
 import { Tool } from '@/core/types';
 import { S, wrapTool } from '@/core/helpers';
 import { FormatConverters } from './utils';
+import { decodeProtobuf, decodeCbor, decodeAsn1, parseBinaryInput, toJsonReadyValue } from './binary-formats';
+import { decode as msgpackDecode } from '@msgpack/msgpack';
 import { ParseUtils } from '@/lib/parse';
 
 export const parsersTools: Tool[] = [
@@ -145,6 +147,249 @@ export const parsersTools: Tool[] = [
             const toml = S(inputs.text);
             return FormatConverters.parseTOML(toml);
         }, { timeoutMs: 5000, label: 'TOML to JSON' }),
+    },
+    {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
+        id: 'json-to-toml',
+        name: 'JSON to TOML',
+        description: 'Convert JSON to TOML. Top-level arrays are stored under a rows array; scalars under a value key.',
+        category: 'parsers',
+        keywords: ['json', 'toml', 'convert', 'transform', 'config'],
+        inputs: [{ name: 'text', type: 'textarea', label: 'JSON Input', placeholder: 'Paste JSON here...', required: true, validation: { maxLength: 500000 } }],
+        execute: async (inputs) => wrapTool(() => FormatConverters.convertFormat(S(inputs.text), 'json', 'toml'), { timeoutMs: 5000, label: 'JSON to TOML' }),
+    },
+
+    // YAML <-> XML / CSV / TOML
+    {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
+        id: 'yaml-to-xml',
+        outputFormat: 'code', outputLanguage: 'xml',
+        name: 'YAML to XML',
+        description: 'Convert YAML data to XML format',
+        category: 'parsers',
+        keywords: ['yaml', 'yml', 'xml', 'convert', 'transform'],
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'YAML Input', placeholder: 'Paste YAML here...', required: true, validation: { maxLength: 500000 } },
+            { name: 'rootName', type: 'text', label: 'Root Element Name', placeholder: 'root', defaultValue: 'root' },
+        ],
+        execute: async (inputs) => wrapTool(() => FormatConverters.convertFormat(S(inputs.text), 'yaml', 'xml', {}, { rootName: S(inputs.rootName) || 'root' }), { timeoutMs: 5000, label: 'YAML to XML' }),
+    },
+    {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
+        id: 'xml-to-yaml',
+        outputFormat: 'code', outputLanguage: 'yaml',
+        name: 'XML to YAML',
+        description: 'Map XML elements to YAML. Attributes and text remain strings.',
+        category: 'parsers',
+        keywords: ['xml', 'yaml', 'yml', 'convert', 'transform'],
+        inputs: [{ name: 'text', type: 'textarea', label: 'XML Input', placeholder: 'Paste XML here...', required: true, validation: { maxLength: 500000 } }],
+        execute: async (inputs) => wrapTool(() => FormatConverters.convertFormat(S(inputs.text), 'xml', 'yaml'), { timeoutMs: 5000, label: 'XML to YAML' }),
+    },
+    {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
+        id: 'yaml-to-csv',
+        name: 'YAML to CSV',
+        description: 'Convert a YAML array of objects (or single object) to CSV format',
+        category: 'parsers',
+        keywords: ['yaml', 'yml', 'csv', 'convert', 'transform', 'spreadsheet'],
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'YAML Input', placeholder: 'Paste YAML here...', required: true, validation: { maxLength: 500000 } },
+            { name: 'includeHeader', type: 'checkbox', label: 'Include Header Row', defaultValue: true },
+        ],
+        execute: async (inputs) => wrapTool(() => FormatConverters.convertFormat(S(inputs.text), 'yaml', 'csv', {}, { includeHeader: inputs.includeHeader !== false }), { timeoutMs: 5000, label: 'YAML to CSV' }),
+    },
+    {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
+        id: 'csv-to-yaml',
+        outputFormat: 'code', outputLanguage: 'yaml',
+        name: 'CSV to YAML',
+        description: 'Convert CSV data to YAML format',
+        category: 'parsers',
+        keywords: ['csv', 'yaml', 'yml', 'convert', 'transform', 'spreadsheet'],
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'CSV Input', placeholder: 'Paste CSV here...', required: true, validation: { maxLength: 500000 } },
+            { name: 'hasHeader', type: 'checkbox', label: 'First Row is Header', defaultValue: true },
+            { name: 'inferTypes', type: 'checkbox', label: 'Infer numbers, booleans and dates', defaultValue: true },
+        ],
+        execute: async (inputs) => wrapTool(() => FormatConverters.convertFormat(S(inputs.text), 'csv', 'yaml', { hasHeader: inputs.hasHeader !== false, inferTypes: inputs.inferTypes !== false }), { timeoutMs: 5000, label: 'CSV to YAML' }),
+    },
+    {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
+        id: 'yaml-to-toml',
+        name: 'YAML to TOML',
+        description: 'Convert YAML data to TOML. Top-level arrays are stored under a rows array; scalars under a value key.',
+        category: 'parsers',
+        keywords: ['yaml', 'yml', 'toml', 'convert', 'transform', 'config'],
+        inputs: [{ name: 'text', type: 'textarea', label: 'YAML Input', placeholder: 'Paste YAML here...', required: true, validation: { maxLength: 500000 } }],
+        execute: async (inputs) => wrapTool(() => FormatConverters.convertFormat(S(inputs.text), 'yaml', 'toml'), { timeoutMs: 5000, label: 'YAML to TOML' }),
+    },
+    {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
+        id: 'toml-to-yaml',
+        outputFormat: 'code', outputLanguage: 'yaml',
+        name: 'TOML to YAML',
+        description: 'Convert TOML configuration to YAML format',
+        category: 'parsers',
+        keywords: ['toml', 'yaml', 'yml', 'convert', 'transform', 'config'],
+        inputs: [{ name: 'text', type: 'textarea', label: 'TOML Input', placeholder: 'Paste TOML content here...', required: true, validation: { maxLength: 200000 } }],
+        execute: async (inputs) => wrapTool(() => FormatConverters.convertFormat(S(inputs.text), 'toml', 'yaml'), { timeoutMs: 5000, label: 'TOML to YAML' }),
+    },
+    {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
+        id: 'xml-to-csv',
+        name: 'XML to CSV',
+        description: 'Convert XML data to CSV. The parsed object (or single row object) becomes CSV rows; nested values are JSON-encoded in cells.',
+        category: 'parsers',
+        keywords: ['xml', 'csv', 'convert', 'transform', 'spreadsheet'],
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'XML Input', placeholder: 'Paste XML here...', required: true, validation: { maxLength: 500000 } },
+            { name: 'includeHeader', type: 'checkbox', label: 'Include Header Row', defaultValue: true },
+        ],
+        execute: async (inputs) => wrapTool(() => FormatConverters.convertFormat(S(inputs.text), 'xml', 'csv', {}, { includeHeader: inputs.includeHeader !== false }), { timeoutMs: 5000, label: 'XML to CSV' }),
+    },
+    {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
+        id: 'csv-to-xml',
+        outputFormat: 'code', outputLanguage: 'xml',
+        name: 'CSV to XML',
+        description: 'Convert CSV rows to XML, one item element per row',
+        category: 'parsers',
+        keywords: ['csv', 'xml', 'convert', 'transform', 'spreadsheet'],
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'CSV Input', placeholder: 'Paste CSV here...', required: true, validation: { maxLength: 500000 } },
+            { name: 'hasHeader', type: 'checkbox', label: 'First Row is Header', defaultValue: true },
+            { name: 'inferTypes', type: 'checkbox', label: 'Infer numbers, booleans and dates', defaultValue: true },
+            { name: 'rootName', type: 'text', label: 'Root Element Name', placeholder: 'root', defaultValue: 'root' },
+        ],
+        execute: async (inputs) => wrapTool(() => FormatConverters.convertFormat(S(inputs.text), 'csv', 'xml', { hasHeader: inputs.hasHeader !== false, inferTypes: inputs.inferTypes !== false }, { rootName: S(inputs.rootName) || 'root' }), { timeoutMs: 5000, label: 'CSV to XML' }),
+    },
+    {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
+        id: 'xml-to-toml',
+        name: 'XML to TOML',
+        description: 'Convert XML data to TOML tables. Attributes and text remain strings.',
+        category: 'parsers',
+        keywords: ['xml', 'toml', 'convert', 'transform', 'config'],
+        inputs: [{ name: 'text', type: 'textarea', label: 'XML Input', placeholder: 'Paste XML here...', required: true, validation: { maxLength: 500000 } }],
+        execute: async (inputs) => wrapTool(() => FormatConverters.convertFormat(S(inputs.text), 'xml', 'toml'), { timeoutMs: 5000, label: 'XML to TOML' }),
+    },
+    {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
+        id: 'toml-to-xml',
+        outputFormat: 'code', outputLanguage: 'xml',
+        name: 'TOML to XML',
+        description: 'Convert TOML configuration to XML format',
+        category: 'parsers',
+        keywords: ['toml', 'xml', 'convert', 'transform', 'config'],
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'TOML Input', placeholder: 'Paste TOML content here...', required: true, validation: { maxLength: 200000 } },
+            { name: 'rootName', type: 'text', label: 'Root Element Name', placeholder: 'root', defaultValue: 'root' },
+        ],
+        execute: async (inputs) => wrapTool(() => FormatConverters.convertFormat(S(inputs.text), 'toml', 'xml', {}, { rootName: S(inputs.rootName) || 'root' }), { timeoutMs: 5000, label: 'TOML to XML' }),
+    },
+    {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
+        id: 'csv-to-toml',
+        name: 'CSV to TOML',
+        description: 'Convert CSV rows to a TOML rows array of tables',
+        category: 'parsers',
+        keywords: ['csv', 'toml', 'convert', 'transform', 'config', 'spreadsheet'],
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'CSV Input', placeholder: 'Paste CSV here...', required: true, validation: { maxLength: 500000 } },
+            { name: 'hasHeader', type: 'checkbox', label: 'First Row is Header', defaultValue: true },
+            { name: 'inferTypes', type: 'checkbox', label: 'Infer numbers, booleans and dates', defaultValue: true },
+        ],
+        execute: async (inputs) => wrapTool(() => FormatConverters.convertFormat(S(inputs.text), 'csv', 'toml', { hasHeader: inputs.hasHeader !== false, inferTypes: inputs.inferTypes !== false }), { timeoutMs: 5000, label: 'CSV to TOML' }),
+    },
+    {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
+        id: 'toml-to-csv',
+        name: 'TOML to CSV',
+        description: 'Convert TOML to CSV. The top-level object becomes a row (or array of rows becomes rows); nested values are JSON-encoded in cells.',
+        category: 'parsers',
+        keywords: ['toml', 'csv', 'convert', 'transform', 'config', 'spreadsheet'],
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'TOML Input', placeholder: 'Paste TOML content here...', required: true, validation: { maxLength: 200000 } },
+            { name: 'includeHeader', type: 'checkbox', label: 'Include Header Row', defaultValue: true },
+        ],
+        execute: async (inputs) => wrapTool(() => FormatConverters.convertFormat(S(inputs.text), 'toml', 'csv', {}, { includeHeader: inputs.includeHeader !== false }), { timeoutMs: 5000, label: 'TOML to CSV' }),
+    },
+
+    // Format validators (valid input returns normalized formatting, mirroring JSON Validator)
+    {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
+        id: 'yaml-validator',
+        outputFormat: 'code', outputLanguage: 'yaml',
+        name: 'YAML Validator',
+        description: 'Validate YAML syntax and return normalized YAML',
+        category: 'parsers',
+        keywords: ['yaml', 'yml', 'validate', 'check', 'syntax', 'lint'],
+        inputs: [{ name: 'text', type: 'textarea', label: 'YAML Input', placeholder: 'Paste YAML here...', required: true, validation: { maxLength: 500000 } }],
+        execute: async (inputs) => wrapTool(() => {
+            const result = FormatConverters.validateYaml(S(inputs.text));
+            if (result.valid) return result.formatted || S(inputs.text);
+            throw new Error(result.error || 'Invalid YAML');
+        }, { timeoutMs: 5000, label: 'YAML Validator' }),
+    },
+    {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
+        id: 'toml-validator',
+        name: 'TOML Validator',
+        description: 'Validate TOML syntax and return normalized TOML',
+        category: 'parsers',
+        keywords: ['toml', 'validate', 'check', 'syntax', 'lint', 'config'],
+        inputs: [{ name: 'text', type: 'textarea', label: 'TOML Input', placeholder: 'Paste TOML content here...', required: true, validation: { maxLength: 200000 } }],
+        execute: async (inputs) => wrapTool(() => {
+            const result = FormatConverters.validateToml(S(inputs.text));
+            if (result.valid) return result.formatted || S(inputs.text);
+            throw new Error(result.error || 'Invalid TOML');
+        }, { timeoutMs: 5000, label: 'TOML Validator' }),
+    },
+    {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
+        id: 'xml-validator',
+        outputFormat: 'code', outputLanguage: 'xml',
+        name: 'XML Validator',
+        description: 'Validate XML well-formedness and return formatted XML',
+        category: 'parsers',
+        keywords: ['xml', 'validate', 'check', 'syntax', 'lint'],
+        inputs: [{ name: 'text', type: 'textarea', label: 'XML Input', placeholder: 'Paste XML here...', required: true, validation: { maxLength: 500000 } }],
+        execute: async (inputs) => wrapTool(() => {
+            const result = FormatConverters.validateXml(S(inputs.text));
+            if (result.valid) return result.formatted || S(inputs.text);
+            throw new Error(result.error || 'Invalid XML');
+        }, { timeoutMs: 5000, label: 'XML Validator' }),
+    },
+    {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
+        id: 'csv-validator',
+        name: 'CSV Validator',
+        description: 'Validate headed CSV syntax (balanced quotes, consistent fields) and return normalized CSV',
+        category: 'parsers',
+        keywords: ['csv', 'validate', 'check', 'syntax', 'lint', 'spreadsheet'],
+        inputs: [{ name: 'text', type: 'textarea', label: 'CSV Input', placeholder: 'Paste CSV here...', required: true, validation: { maxLength: 500000 } }],
+        execute: async (inputs) => wrapTool(() => {
+            const result = FormatConverters.validateCsv(S(inputs.text));
+            if (result.valid) return result.formatted || S(inputs.text);
+            throw new Error(result.error || 'Invalid CSV');
+        }, { timeoutMs: 5000, label: 'CSV Validator' }),
     },
 
     // JSON utilities
@@ -409,5 +654,67 @@ export const parsersTools: Tool[] = [
                 'Candidates': detections.length,
             });
         }, { timeoutMs: 5000, label: 'Data Type Detection' }),
+    },
+
+    // Binary format decoders (schema-less)
+    {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
+        id: 'protobuf-decode',
+        outputFormat: 'code', outputLanguage: 'json',
+        name: 'Protobuf Decode',
+        description: 'Decode schema-less Protobuf wire format into a field tree (like protoc --decode_raw). Printable length-delimited values are shown as text, nested messages decoded recursively.',
+        category: 'parsers',
+        keywords: ['protobuf', 'proto', 'wire', 'varint', 'decode', 'binary'],
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'Protobuf Input', placeholder: 'Paste hex or base64 protobuf bytes...', required: true, validation: { maxLength: 500000 } },
+            { name: 'inputFormat', type: 'select', label: 'Input Format', defaultValue: 'hex', options: [{ label: 'Hex', value: 'hex' }, { label: 'Base64', value: 'base64' }] },
+        ],
+        execute: async (inputs) => wrapTool(() => JSON.stringify(decodeProtobuf(parseBinaryInput(S(inputs.text), S(inputs.inputFormat, 'hex') as 'hex' | 'base64')), null, 2), { timeoutMs: 5000, label: 'Protobuf Decode' }),
+    },
+    {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
+        id: 'cbor-decode',
+        outputFormat: 'code', outputLanguage: 'json',
+        name: 'CBOR Decode',
+        description: 'Decode a CBOR data item (RFC 8949) to JSON. Byte strings are shown as {"$bytes": hex}.',
+        category: 'parsers',
+        keywords: ['cbor', 'binary', 'decode', 'rfc8949'],
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'CBOR Input', placeholder: 'Paste hex or base64 CBOR bytes...', required: true, validation: { maxLength: 500000 } },
+            { name: 'inputFormat', type: 'select', label: 'Input Format', defaultValue: 'hex', options: [{ label: 'Hex', value: 'hex' }, { label: 'Base64', value: 'base64' }] },
+        ],
+        execute: async (inputs) => wrapTool(() => JSON.stringify(decodeCbor(parseBinaryInput(S(inputs.text), S(inputs.inputFormat, 'hex') as 'hex' | 'base64')), null, 2), { timeoutMs: 5000, label: 'CBOR Decode' }),
+    },
+    {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
+        id: 'msgpack-decode',
+        outputFormat: 'code', outputLanguage: 'json',
+        name: 'MessagePack Decode',
+        description: 'Decode a MessagePack value to JSON. Binary values are shown as {"$bytes": hex}, maps with non-string keys as {"$map": entries}.',
+        category: 'parsers',
+        keywords: ['msgpack', 'messagepack', 'binary', 'decode'],
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'MessagePack Input', placeholder: 'Paste hex or base64 MessagePack bytes...', required: true, validation: { maxLength: 500000 } },
+            { name: 'inputFormat', type: 'select', label: 'Input Format', defaultValue: 'hex', options: [{ label: 'Hex', value: 'hex' }, { label: 'Base64', value: 'base64' }] },
+        ],
+        execute: async (inputs) => wrapTool(() => JSON.stringify(toJsonReadyValue(msgpackDecode(parseBinaryInput(S(inputs.text), S(inputs.inputFormat, 'hex') as 'hex' | 'base64'))), null, 2), { timeoutMs: 5000, label: 'MessagePack Decode' }),
+    },
+    {
+        primaryInput: 'text', inputKind: 'text',
+        execution: 'worker',
+        id: 'asn1-decode',
+        outputFormat: 'code', outputLanguage: 'json',
+        name: 'ASN.1 DER Decode',
+        description: 'Decode one DER-encoded ASN.1 value into a tagged tree (integers, OIDs, strings, times, and nested constructed types).',
+        category: 'parsers',
+        keywords: ['asn1', 'asn.1', 'der', 'certificate', 'x509', 'oid', 'decode', 'binary'],
+        inputs: [
+            { name: 'text', type: 'textarea', label: 'ASN.1 Input', placeholder: 'Paste hex or base64 DER bytes...', required: true, validation: { maxLength: 500000 } },
+            { name: 'inputFormat', type: 'select', label: 'Input Format', defaultValue: 'hex', options: [{ label: 'Hex', value: 'hex' }, { label: 'Base64', value: 'base64' }] },
+        ],
+        execute: async (inputs) => wrapTool(() => JSON.stringify(decodeAsn1(parseBinaryInput(S(inputs.text), S(inputs.inputFormat, 'hex') as 'hex' | 'base64')), null, 2), { timeoutMs: 5000, label: 'ASN.1 DER Decode' }),
     },
 ];

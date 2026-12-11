@@ -2,8 +2,8 @@
 
 # KeySec Toolkits Inventory & Specification
 
-> **Comprehensive Catalog of All 20 Registered Toolkit Categories (327 Tools)**
-> **Total Registered Tools:** 327 | **Active Categories:** 20
+> **Comprehensive Catalog of All 16 Registered Toolkit Categories (312 Tools)**
+> **Total Registered Tools:** 312 | **Active Categories:** 16
 > **Source of truth:** `src/core/registry.ts` (`categories`, `allTools`) and `src/toolkits/<category>/tools.ts`. Counts below were verified against tool `id:` entries.
 
 ---
@@ -13,26 +13,22 @@
 | Category ID | Display Name | Tool Count | Primary Focus | UI Type |
 |---|---|---|---|---|
 | `encoding` | Encodings | **44** | Base64, Hex, URL, HTML, Binary, ASCII, Morse, Base32/58Check/85/36/Base-N, Unicode, Brainfuck, UUEncode, Quoted-Printable, Base64 image tools | Universal ToolExecutor |
-| `hash` | Hash Functions | **29** | SHA-1/2/3, MD4/5, BLAKE2/3, Keccak, Whirlpool, xxHash, CRC, HMAC | Universal ToolExecutor |
-| `cipher` | Ciphers | **28** | Caesar/ROT, Atbash, Vigenère, Rail Fence, Columnar Transposition, XOR, Playfair, AES, DES, RC4, Polybius, Hill, A1Z26, brute-force analyzers | Universal ToolExecutor |
+| `hash` | Hash Functions | **30** | SHA-1/2/3, MD4/5, BLAKE2/3, Keccak, Whirlpool, xxHash, CRC, HMAC | Universal ToolExecutor |
+| `cipher` | Ciphers | **34** | Caesar/ROT, Atbash, Vigenère, Rail Fence, Columnar Transposition, XOR, Playfair, AES, DES, RC4, Polybius, Hill, A1Z26, brute-force analyzers | Universal ToolExecutor |
 | `networking` | Networking | **21** | CIDR, Subnet, DNS, IPv6, MAC, URL Parser, TLS Checker | Universal ToolExecutor |
 | `text` | Text Utilities | **15** | Case transform, regex, flag extractor, string metrics | ToolExecutor + Visual Text Analysis |
 | `forensics` | Forensics & Binary | **22** | Hex editor, Magic Bytes, strings carver, file hashes, entropy heatmap, PE/ELF/Mach-O parsers, EXIF, QR/barcode readers, image-to-ASCII, investigation tools (guided decode, IOC extraction, email headers, HAR, file triage, Sigma checks) | Dedicated Hex Editor + ToolExecutor |
 | `generators` | Generators | **14** | UUID, CUID2, Snowflake, Key, Password, TOTP, Barcode, QR | ToolExecutor + 14 Visual Dashboards |
-| `parsers` | Parsers | **13** | JSON, YAML, XML, TOML, CSV conversion & validation | Universal ToolExecutor |
-| `developer` | Developer Tools | **12** | Diff viewer, minifiers, beautifiers, ULID, INI/ENV parsers, user-agent, unix timestamp, SQL formatter | Dedicated DiffViewer + ToolExecutor |
+| `parsers` | Parsers | **34** | Full JSON/YAML/XML/TOML/CSV conversion matrix (all directed pairs) & validators | Universal ToolExecutor |
+| `developer` | Developer Tools | **15** | Diff viewer, minifiers, beautifiers, ULID, INI/ENV parsers, user-agent, unix timestamp, SQL formatter | Dedicated DiffViewer + ToolExecutor |
 | `security` | Web Security Cheatsheets | **34** | XSS, SQLi, NoSQL, GraphQL, LDAP, XPath, deserialization, prototype pollution, SSRF, LFI, XXE, SSTI, reverse shell payload builders, HTTP smuggling, CORS, CSRF, clickjacking, host header, file upload, OAuth/OIDC, SAML, CSP, WAF, API BOLA/BFLA, race conditions, DOM clobbering, HPP, web cache deception, session fixation | Universal ToolExecutor + Cheatsheet Dashboard |
-| `converters` | Unit Converters | **11** | Temperature, length, weight, data sizes, durations, speed, area, volume, Roman numerals, percentage, scientific notation | Universal ToolExecutor |
-| `color` | Color Tools | **11** | HEX/RGB/HSL/CMYK conversion, WCAG contrast, palette builder | Universal ToolExecutor |
 | `math` | Math & Calculations | **10** | Arbitrary precision arithmetic, modular arithmetic, RSA validator | Universal ToolExecutor |
 | `compression` | Compression | **10** | Gzip, Zlib, Deflate, Brotli, LZ-string compress/decompress | Universal ToolExecutor |
 | `blockchain` | Blockchain | **8** | Bitcoin/Ethereum/Solana validators, BIP39 mnemonic generator/validator, Wei converter, HD wallet path info | Universal ToolExecutor |
 | `certificates` | Certificates & Keys | **17** | RSA/ECDSA/ECDH/Ed25519 keygen + sign/verify/encrypt/decrypt, X.509 parser, SSH keygen, ChaCha20 | Universal ToolExecutor |
-| `image` | Image Tools | **8** | Resizer, compressor, format converter, color extractor, SVG | Universal ToolExecutor |
 | `jwt` | JWT | **7** | JWT encode, decode, interactive debugger, RS256/ES256 verify, JWK converters | 2 Dedicated Custom UIs + ToolExecutor |
 | `password-hashing` | Password Hashing | **8** | Argon2, bcrypt, scrypt, PBKDF2 hash & verify (PHC) | Universal ToolExecutor |
-| `ai` | AI Tools | **5** | TOON↔JSON, prompt cleaner, log analyzer, YARA helper | Universal ToolExecutor |
-| **TOTAL (registered)** | | **327** | | |
+| **TOTAL (registered)** | | **312** | | |
 
 ---
 
@@ -120,44 +116,45 @@ export const allTools: Tool[] = categories.flatMap(c => c.tools);
 
 ## 4. In-Depth Category Catalog
 
-### 4.1 Encodings (`encoding` — 39 Tools)
+### 4.1 Encodings (`encoding` — 44 Tools)
 - **Data Encodings:** Base64 encode/decode, Hex, URL, HTML Entity, Binary, ASCII, Decimal, Octal, Base32, Base58Check, Base85, Base36, Base-N.
 - **Specialized Formats:** Morse Code, Brainfuck (encode/decode), Quoted-Printable, UUEncode, Unicode Escape, Unicode Normalize.
 - **Media:** Base64 Image Viewer, Image-to-Base64.
 
-### 4.2 Hash Functions (`hash` — 28 Tools)
+### 4.2 Hash Functions (`hash` — 30 Tools)
 - **Standard Hashes:** MD4, MD5, SHA-1, SHA-224, SHA-256, SHA-384, SHA-512, SHA-3 (224, 256, 384, 512), Keccak-256, RIPEMD-160, SM3.
 - **Fast Non-Cryptographic:** CRC16, CRC32, Adler-32, xxHash (32, 64, 128).
 - **Modern High-Performance:** BLAKE2b, BLAKE2s, BLAKE3, Whirlpool, SHAKE128, SHAKE256.
-- **Security & Analysis:** Hash Identifier, Hash Verifier, NTLM Hash, HMAC-SHA256, HMAC-MD5.
+- **Security & Analysis:** Hash Identifier, Hash Verifier, NTLM Hash, HMAC-SHA256, HMAC-MD5, HMAC (any algorithm: SHA-1/224/256/384/512, MD5; UTF-8 or hex key).
 
-### 4.3 Ciphers (`cipher` — 28 Tools)
+### 4.3 Ciphers (`cipher` — 34 Tools)
 - **Classic Ciphers:** Caesar, ROT (configurable), Atbash, Vigenère encrypt/decrypt, Playfair encrypt/decrypt, Rail Fence encrypt/decrypt, Columnar Transposition encrypt/decrypt, Polybius encode/decode, Hill Cipher encrypt/decrypt, A1Z26 encode/decode.
-- **Symmetric Ciphers:** AES encrypt/decrypt, DES encrypt/decrypt, RC4 encrypt/decrypt, XOR Cipher.
+- **Symmetric Ciphers:** AES encrypt/decrypt, DES encrypt/decrypt, Triple DES encrypt/decrypt, RC4 encrypt/decrypt, Rabbit encrypt/decrypt (raw 16-byte key, CyberChef-compatible), OpenSSL enc encrypt/decrypt (Salted__, AES-256-CBC), XOR Cipher.
 - **Cryptanalysis:** Caesar/ROT Brute-Force, XOR Single-Byte Brute-Force, Frequency Analysis, Vigenère Key Length Analyzer.
 
-### 4.4 Network Utilities (`networking` — 21 Tools)
+### 4.4 Network Utilities (`networking` — 18 Tools)
 - **IP & CIDR:** CIDR Calculator, Subnet Expander, IP to Binary, IP to Decimal, Private/Public IP Checker, IPv6 Validator/Converter.
 - **Lookups:** Port Lookup (common service ports), MAC Address Lookup & Converter, HTTP Status Code Lookup, Content-Type MIME Lookup.
 - **Web & DNS:** URL Parser, URL Builder, HTTP Request Builder, DNS Record Parser, User-Agent Parser.
-- **Network Diagnostics:** Latency Calculator, Bandwidth Speed Converter, TLS Version Checker.
 
-### 4.5 Forensics & Binary (`forensics` — 22 Tools)
+### 4.5 Forensics & Binary (`forensics` — 26 Tools)
 - **Binary Analysis:** Virtualized Hex Editor & Viewer, Magic Bytes File Identifier, File Signature Lookup, Printable Strings Extractor.
 - **Executable Parsers:** PE (Windows Portable Executable), ELF (Linux Executable and Linkable Format), Mach-O (macOS Executable).
 - **Metadata & Hashing:** EXIF Metadata Extractor & Remover, File Hash Calculator.
 - **Visualization & Signals:** Entropy Heatmap Visualizer, QR Code Reader, Barcode Reader, Image-to-ASCII.
 - **Investigation:** Guided Decode, Indicator Extractor, Defang/Refang, Forensic Timestamp Converter, Email Header Analyzer, HAR Inspector, Sigma Structure Check, File Triage Report.
+- **Moved from Image/AI toolkits:** Image Information, Color Palette Extractor, Log Analyzer, YARA Rule Helper.
 
-### 4.6 Generators (`generators` — 14 Tools)
+### 4.6 Generators (`generators` — 10 Tools)
 - **Identifiers:** UUID (v1, v4, v7), CUID2, Twitter Snowflake ID, ULID.
 - **Tokens & Credentials:** Cryptographic Random Key, API Key (with prefixes), TOTP Authenticator Generator, Passwords.
-- **Testing & Utility:** Realistic Fake Data (names, cards, addresses), Lorem Ipsum Generator, URL Slug Maker, Barcode (1D), QR Code (2D).
+- **Testing & Utility:** QR Code (2D).
 
-### 4.7 Developer Tools (`developer` — 12 Tools)
+### 4.7 Developer Tools (`developer` — 14 Tools)
 - **Code Utilities:** Advanced Side-by-Side Diff (`advanced-diff`), HTML/CSS/JS Minifier, Code Beautifier, SQL Formatter.
-- **Data & Config:** JSON Schema Validator, INI Parser, .ENV Parser, Markdown Table Generator.
+- **Data & Config:** JSON Schema Validator, INI Parser, .ENV Parser.
 - **IDs, Time & User-Agent:** ULID Generator, Unix Timestamp Converter (seconds, ms, ISO-8601), Random User-Agent Generator, Regex Explainer.
+- **Validators & Dates:** Credit Card (Luhn) Validator with brand detection, IBAN Validator (structure + MOD-97), multi-format Date/Time Parser (ISO 8601, RFC 2822, log and slash formats, interpreted as UTC).
 
 ### 4.8 Web Security Cheatsheets (`security` - 34 Tools)
 - **Injection Cheatsheets:** SQL Injection (MySQL, Postgres, MSSQL, Oracle, SQLite; auth bypass, fingerprinting, union, column enumeration, error/boolean/time, extraction, file read/write, OOB, privilege, WAF bypass, second-order), Cross-Site Scripting (basic, event, encoded, bypass, DOM, framework, polyglot, mXSS, CSP), Command Injection (separators, blind/time, OOB, argument injection, filter bypass, encodings), XML External Entity (classic, wrappers, SSRF, blind, local DTD, DOCX/XLSX/SVG, SAML/SOAP, error-based, DoS), Server-Side Template Injection (Jinja2, Django, Tornado, Mako, Twig, Smarty, Freemarker, Velocity, Thymeleaf, SpEL, Pebble, ERB, Liquid, Nunjucks, Handlebars, EJS, Pug, Go, Mustache).
@@ -176,48 +173,34 @@ export const allTools: Tool[] = categories.flatMap(c => c.tools);
 - **Transforms:** Case Converter (camelCase, snake_case, kebab-case, PascalCase, UPPERCASE, lowercase), Text Reverser, Line Sorter, Remove Duplicates, Remove Empty Lines, Add Line Numbers.
 - **Extraction:** Email Extractor, CTF Flag Extractor (common flag formats: `CTF{...}`, `flag{...}`, custom regex), Regex Tester, Find & Replace, Run-Length Encoding.
 
-### 4.10 Data Parsers & Converters (`parsers` — 13 Tools)
-- **Bi-directional Transpilers:** JSON <-> YAML, JSON <-> XML, JSON <-> CSV, TOML -> JSON.
+### 4.10 Data Parsers & Converters (`parsers` — 34 Tools)
+- **Full Conversion Matrix:** All 20 directed pairs across JSON, YAML, XML, CSV, and TOML (JSON↔YAML, JSON↔XML, JSON↔CSV, JSON↔TOML, YAML↔XML, YAML↔CSV, YAML↔TOML, XML↔CSV, XML↔TOML, CSV↔TOML). Conversions go through a plain JavaScript value; arrays/scalars targeting TOML are wrapped (`rows`/`value`), and CSV targets require row objects.
+- **Validators:** JSON, YAML, TOML, XML (well-formedness), and CSV (headed, balanced quotes, consistent fields) validators return normalized formatting on success.
 - **JSON Tooling:** JSON Formatter & Validator, JSON to TypeScript Interface Generator, JSON Escape/Unescape.
 - **Detection & Formatting:** Universal Data Type Detector, XML Formatter.
+- **Binary Decoders:** Protobuf Decode (schema-less wire format), CBOR Decode (RFC 8949), MessagePack Decode, ASN.1 DER Decode (tagged tree with OID/integer/string interpretation). Hex or base64 input.
 
 ### 4.11 Password Hashing (`password-hashing` — 8 Tools)
 - **Modern Standards:** Argon2 (Argon2id, Argon2i, Argon2d; hash + verify, OWASP-aligned defaults 19 MiB / t=2 / p=1), bcrypt (hash and verify with adjustable work factors).
 - **Legacy & PBKDF:** scrypt, PBKDF2 (SHA-1, SHA-256, SHA-384, SHA-512 with configurable salt and iterations; PBKDF2 default 600,000 iterations). PBKDF2, Argon2 and scrypt emit a PHC string alongside the JSON record; the matching `*-verify` tools accept PHC strings (Argon2 v19) or earlier KeySec JSON records.
 
-### 4.12 Blockchain (`blockchain` — 8 Tools)
-- **Address Validators:** Bitcoin Address Validator, Ethereum Address Validator, Solana Address Validator, ETH Checksum helper.
-- **Seed & Derivation:** BIP39 Mnemonic Generator, Mnemonic Validator, Wei/Gwei/ETH Converter, HD Wallet Path Info.
+### 4.12 Blockchain (`blockchain` — 6 Tools)
+- **Address Validators:** Bitcoin Address Validator, Ethereum Address Validator, Solana Address Validator.
+- **Seed & Derivation:** BIP39 Mnemonic Generator, Mnemonic Validator, Wei/Gwei/ETH Converter.
 
 ### 4.13 Certificates & Keys (`certificates` — 17 Tools)
 - **Asymmetric Keypairs:** RSA Key Generator, ECDSA Key Generator, ECDH Key Generator, Ed25519 Key Generator, SSH Key Generator.
 - **RSA/ECDSA/Ed25519 Operations:** RSA Encrypt/Decrypt, RSA Sign/Verify, ECDSA Sign/Verify, ECDH Derive Secret, Ed25519 Sign/Verify.
 - **Certificates & Symmetric:** X.509 Certificate Parser, ChaCha20 Encrypt/Decrypt.
 
-### 4.14 Unit Converters (`converters` — 11 Tools)
-- **Physical & Data Units:** Temperature, Length, Weight/Mass, Data Size, Time Duration, Speed, Area, Volume, Roman Numerals, Percentage Calculator, Scientific Notation.
-- **Note:** There is no universal multi-epoch timestamp converter in this category; timestamp handling lives in `developer/unix-timestamp`, `generators` (Snowflake/ULID/UUIDv1/v6), and EXIF/forensics metadata tools.
-
-### 4.15 Color Tools (`color` — 11 Tools)
-- HEX/RGB/HSL/CMYK conversion, WCAG contrast analyzer, palette builder.
-
-### 4.16 Math & Calculations (`math` — 10 Tools)
+### 4.14 Math & Calculations (`math` — 7 Tools)
 - Arbitrary-precision bignum arithmetic, modular arithmetic, RSA parameter validator, bitwise/base utilities.
 
-### 4.17 Compression (`compression` — 10 Tools)
-- Gzip, Zlib, Deflate, Brotli, LZ-string compress/decompress pairs.
+### 4.15 Compression (`compression` — 8 Tools)
+- Gzip, Zlib, Deflate, Brotli compress/decompress pairs.
 
-### 4.18 Image Tools (`image` — 8 Tools)
-- Resizer, compressor, format converter, color extractor, SVG optimizer, image info.
-
-### 4.19 JWT (`jwt` — 7 Tools)
+### 4.16 JWT (`jwt` — 7 Tools)
 - JWT Decode, JWT Encode (custom `jwt-encode` UI), Interactive Debugger (`jwt-interactive` UI), RS256/ES256 verifiers, JWK→PEM and PEM→JWK converters.
-
-### 4.20 AI Tools (`ai` — 5 Tools)
-- `toon-to-json`, `json-to-toon`, `prompt-cleaner`, `log-analyzer` (regex extraction of IPs/timestamps/errors/URLs), `yara-helper`.
-- **Note:** There is currently no LLM token-counter / cost-estimator tool in the registry; those remain roadmap items.
-
----
 
 ## 5. Adding a New Category
 

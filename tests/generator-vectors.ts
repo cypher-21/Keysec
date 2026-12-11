@@ -35,13 +35,6 @@ export async function checkGenerator(tool: Tool) {
     case 'password-strength':
       expect(JSON.parse(await run({password:'abc123'}))).toMatchObject({length:6, lowercaseCount:3, digitCount:3});
       break;
-    case 'slug-generator':
-      expect(await run({text:'中文 𐐀', casing:'preserve'})).toBe('中文-𐐀');
-      expect(await run({text:'The Café Guide', removeStopwords:true, separator:'_', casing:'upper'})).toBe('CAFE_GUIDE');
-      break;
-    case 'lorem-ipsum':
-      expect(await run({unit:'bytes', count:4})).toBe('Lore');
-      break;
     case 'totp-generator': {
       const secret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
       for (const algorithm of ['SHA-1','SHA-256','SHA-512']) {
@@ -55,18 +48,6 @@ export async function checkGenerator(tool: Tool) {
         expect(new URL(data.otpauthUri).searchParams.get('algorithm')).toBe(algorithm.replace('-', ''));
       }
       expect((await executeTool(tool,{secret:'A'})).success).toBe(false);
-      break;
-    }
-    case 'fake-data-generator': {
-      const people = JSON.parse(await run({count:2}));
-      expect(people).toHaveLength(2);
-      expect(people[0].fullName).toBe(people[0].title+' '+people[0].firstName+' '+people[0].lastName);
-      break;
-    }
-    case 'barcode-generator': {
-      const svg = await run({symbology:'ean13',data:'400638133393'});
-      expect(svg).toContain('>4006381333931</text>');
-      expect((await executeTool(tool,{symbology:'ean13', data:'4006381333930'})).success).toBe(false);
       break;
     }
     case 'api-key-generator':

@@ -6,6 +6,23 @@ const nextConfig: NextConfig = {
   experimental: {
     optimizePackageImports: ['lucide-react', 'framer-motion'],
   },
+  // Phase 3a cleanup (2026-12): removed filler/duplicate tools redirect to home (eth-checksum to its successor).
+  async redirects() {
+    const removed = [
+      'temperature-converter', 'length-converter', 'weight-converter', 'data-size-converter', 'time-duration-converter',
+      'speed-converter', 'area-converter', 'volume-converter', 'roman-numeral-converter', 'percentage-converter',
+      'scientific-notation-converter', 'hex-to-rgb', 'rgb-to-hex', 'hex-to-hsl', 'hsl-to-hex', 'rgb-to-cmyk',
+      'cmyk-to-rgb', 'wcag-contrast', 'color-adjust-lightness', 'color-blender', 'color-complementary', 'color-palette',
+      'image-format-converter', 'image-resizer', 'image-compressor', 'image-transform', 'image-grayscale', 'image-invert',
+      'toon-to-json', 'json-to-toon', 'prompt-cleaner', 'lorem-ipsum', 'slug-generator', 'fake-data-generator',
+      'barcode-generator', 'markdown-table', 'latency-calculator', 'network-speed-converter', 'tls-version-checker',
+      'lz-compress', 'lz-decompress', 'hd-wallet-derivation', 'percentage-calculator', 'scientific-notation', 'unit-converter',
+    ];
+    return [
+      { source: '/tools/eth-checksum', destination: '/tools/ethereum-validator', permanent: false },
+      ...removed.map((id) => ({ source: `/tools/${id}`, destination: '/', permanent: false })),
+    ];
+  },
   async headers() {
     const csp = [
       "default-src 'self'",
