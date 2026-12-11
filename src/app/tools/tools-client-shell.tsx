@@ -26,6 +26,9 @@ function ToolsLayoutInner({ children }: { children: React.ReactNode }) {
     // Derive the selected tool from the URL path
     const toolId = pathname.split('/').pop() || '';
     const selectedTool = useMemo(() => getToolById(toolId) || undefined, [toolId]);
+    // The /tools index is a standalone directory page (its own search + category filters);
+    // rendering the sidebar there would duplicate both. Tool pages keep the sidebar.
+    const isToolsIndex = pathname === '/tools';
 
     // All categories with tools
     const filteredCategories = useMemo(() => {
@@ -95,7 +98,7 @@ function ToolsLayoutInner({ children }: { children: React.ReactNode }) {
             {/* Animated background elements */}
 
             {/* Mobile Sidebar Overlay */}
-            {isSidebarOpen && (
+            {!isToolsIndex && isSidebarOpen && (
                 <div
                     className="fixed inset-0 bg-black/50 z-40 lg:hidden"
                     onClick={closeSidebar}
@@ -103,6 +106,7 @@ function ToolsLayoutInner({ children }: { children: React.ReactNode }) {
             )}
 
             {/* Sidebar container - animated collapse on desktop, slide-out drawer on mobile */}
+            {!isToolsIndex && (
             <aside
                 aria-label="Navigation sidebar"
                 className={`
@@ -125,6 +129,7 @@ function ToolsLayoutInner({ children }: { children: React.ReactNode }) {
                     />
                 </div>
             </aside>
+            )}
 
             {/* Main Content — animated transitions between tools */}
             <div className="flex-1 flex flex-col min-w-0 relative h-full">

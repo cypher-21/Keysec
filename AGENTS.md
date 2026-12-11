@@ -48,20 +48,20 @@ Keyora-main/
 │   │
 │   ├── core/                         # Core Domain & Engine
 │   │   ├── types.ts                  # Central TypeScript definitions (Tool, Category, ToolInput)
-│   │   ├── registry.ts               # Tool registry aggregating 20 registered toolkits (`allTools`, 312 tools)
+│   │   ├── registry.ts               # Tool registry aggregating 16 registered toolkits (`allTools`, 312 tools)
 │   │   ├── helpers.ts                # Coercion helpers: S(), N(), B(), wrapTool()
 │   │   ├── smart-suggestions.ts      # Contextual tool recommendations graph
 │   │   ├── nlp-search.ts             # Natural language query parsing
 │   │   └── recipe/                   # Pipeline execution engine and compatibility rules (`engine.ts`, `compatibility.ts`)
 │   │
-│   ├── toolkits/                     # 20 registered toolkits (312 tools)
+│   ├── toolkits/                     # 16 registered toolkits (312 tools)
 │   │   ├── hash/                     # MD5, SHA-1/2/3, BLAKE2/3, Keccak, Whirlpool (30 tools)
 │   │   ├── encoding/                 # Base64, Hex, URL, Morse, Base58Check/85/36 (44 tools)
 │   │   ├── cipher/                   # AES, DES, RC4, Caesar, Vigenère, Playfair, Hill, A1Z26 (34 tools)
 │   │   ├── jwt/                      # JWT debugger, encoder, JWK converters (7 tools)
-│   │   ├── forensics/                # Hex editor, strings, magic bytes, PE/ELF/Mach-O, investigation tools (22 tools)
-│   │   ├── generators/               # UUID, CUID2, Snowflake, Key, Password, TOTP (14 tools)
-│   │   ├── networking/               # CIDR, IP to binary, DNS, subnetting (21 tools)
+│   │   ├── forensics/                # Hex editor, strings, magic bytes, PE/ELF/Mach-O, investigation tools (26 tools)
+│   │   ├── generators/               # UUID, CUID2, Snowflake, Key, Password, TOTP (10 tools)
+│   │   ├── networking/               # CIDR, IP to binary, DNS, subnetting (18 tools)
 │   │   ├── text/                     # Case conversion, regex tester, analysis (15 tools)
 │   │   ├── parsers/                  # JSON/YAML/XML/CSV/TOML bi-directional parsers (34 tools)
 │   │   ├── developer/                # Diff viewer, minifiers, ULID, INI/ENV, timestamps (14 tools)
