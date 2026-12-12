@@ -515,7 +515,7 @@ export const cipherTools: Tool[] = [
         keywords: ['rabbit', 'encrypt', 'stream', 'cipher'],
         inputs: [
             { name: 'text', type: 'textarea', label: 'Plain Text', placeholder: 'Enter text to encrypt...', required: true, validation: { maxLength: 50000 } },
-            { sensitive: true, name: 'key', type: 'text', label: 'Key (16 bytes)', placeholder: 'Enter 16-byte key...', required: true, validation: { maxLength: 256 } },
+            { sensitive: true, name: 'key', type: 'text', label: 'Key', placeholder: 'Enter 16-byte key...', required: true, validation: { maxLength: 256 } },
             { name: 'keyFormat', type: 'select', label: 'Key Format', defaultValue: 'utf8', options: [{ label: 'Text', value: 'utf8' }, { label: 'Hex', value: 'hex' }] },
             { name: 'iv', type: 'text', label: 'IV (leave empty for auto)', placeholder: 'Initialization vector (hex, 8 bytes)...' },
             { name: 'outputFormat', type: 'select', label: 'Output Format', defaultValue: 'base64', options: [{ label: 'Base64', value: 'base64' }, { label: 'Hex', value: 'hex' }] },
@@ -536,7 +536,7 @@ export const cipherTools: Tool[] = [
         keywords: ['rabbit', 'decrypt', 'stream', 'cipher'],
         inputs: [
             { name: 'text', type: 'textarea', label: 'Cipher Text', placeholder: 'Enter ciphertext...', required: true, validation: { maxLength: 100000 } },
-            { sensitive: true, name: 'key', type: 'text', label: 'Key (16 bytes)', placeholder: 'Enter decryption key...', required: true, validation: { maxLength: 256 } },
+            { sensitive: true, name: 'key', type: 'text', label: 'Key', placeholder: 'Enter decryption key (16 bytes)...', required: true, validation: { maxLength: 256 } },
             { name: 'keyFormat', type: 'select', label: 'Key Format', defaultValue: 'utf8', options: [{ label: 'Text', value: 'utf8' }, { label: 'Hex', value: 'hex' }] },
             { name: 'iv', type: 'text', label: 'IV', placeholder: 'Initialization vector (hex, 8 bytes)...' },
             { name: 'inputFormat', type: 'select', label: 'Input Format', defaultValue: 'base64', options: [{ label: 'Base64', value: 'base64' }, { label: 'Auto-detect', value: 'raw' }, { label: 'Hex', value: 'hex' }] },

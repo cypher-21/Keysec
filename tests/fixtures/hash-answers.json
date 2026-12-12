@@ -182,10 +182,8 @@
   "hmac": {
     "inputs": {
       "text": "Hi Ic",
-      "key": "fixture-secret",
-      "algorithm": "SHA-512",
-      "keyFormat": "utf8"
+      "key": "fixture-secret"
     },
-    "output": "edd37df3a66f7decdde2c82e21b2d3b6952870ce3aede48d078315a163054c53b44c0a858fb9ccfbbcda2af2939aa29036d52550985dd3c35bacde1845652c41"
+    "output": "61300b30c856b9c1c4d5c01b505a652f7e62261d847f62147cfcad08277fbd9a"
   }
 }

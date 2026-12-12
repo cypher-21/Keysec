@@ -464,18 +464,23 @@ test('MD5 keeps the same output position while editing in Auto mode',async({page
 });
 
 const cipherAnswers = JSON.parse(await readFile('tests/fixtures/cipher-answers.json', 'utf8'));
-const manualCipherIds = new Set(['aes-encrypt', 'des-encrypt', 'rc4-encrypt']);
+const manualCipherIds = new Set(['aes-encrypt', 'des-encrypt', 'rc4-encrypt', 'triple-des-encrypt', 'rabbit-encrypt', 'openssl-encrypt']);
 for (const [id, fixture] of Object.entries(cipherAnswers)) {
   test('Cipher review: '+id+' previews and downloads its reference result', async ({page})=>{
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await open(page, id);
-    const {text, key, iv, matrix, keyFormat, showTop} = fixture.inputs;
+    const {text, key, iv, matrix, keyFormat, showTop, salt} = fixture.inputs;
     if (keyFormat === 'hex') {
       await page.getByRole('button', {name:'Legacy passphrase', exact:true}).click();
       await page.getByRole('option', {name:'Raw hex key', exact:true}).click();
     }
-    if (key) await page.getByLabel('Key', {exact:true}).fill(key);
+    if (key) {
+      const byKey = page.getByLabel('Key', {exact:true});
+      if (await byKey.count()) await byKey.fill(key);
+      else await page.getByLabel('Passphrase', {exact:true}).fill(key);
+    }
+    if (salt) await page.getByLabel(/^Salt/).fill(salt);
     if (iv) await page.getByLabel(/^IV(?: \(leave empty for auto\))?$/).fill(iv);
     if (showTop) await page.getByLabel('Show Top Results', {exact:true}).fill(String(showTop));
     await page.locator('textarea').first().fill(text);
