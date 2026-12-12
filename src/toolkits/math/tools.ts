@@ -15,7 +15,22 @@ import {
     calculateMatrix,
     evaluateBoolean,
     parseIntegerBase,
+    factorizeBigInt,
+    wienerAttack,
+    commonModulusAttack,
+    hastadBroadcast,
 } from './utils';
+
+function bigintPlaintextFields(value: bigint): Record<string, string> {
+    const hex = value.toString(16).padStart(value.toString(16).length % 2 ? 1 : 0, '0').padStart(2, '0');
+    const bytes = Uint8Array.from({ length: hex.length / 2 }, (_, i) => Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16));
+    let utf8 = 'Not printable UTF-8';
+    try {
+        const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+        if (/^[\t\n\r\x20-\x7e]*$/.test(text)) utf8 = text;
+    } catch { /* keep fallback label */ }
+    return { 'Plaintext (decimal)': value.toString(), 'Plaintext (hex)': '0x' + hex, 'Plaintext (UTF-8)': utf8 };
+}
 
 export const mathTools: Tool[] = [
     {
@@ -264,5 +279,98 @@ export const mathTools: Tool[] = [
             });
         }, { timeoutMs: 2000, label: 'Bitwise Calculator' }),
     },
-    // ==================== SCIENTIFIC NOTATION ====================
+    // ==================== RSA ATTACK HELPERS ====================
+    {
+        primaryInput: 'number', inputKind: 'text',
+        execution: 'worker',
+        manualByDefault: true,
+        id: 'factorize-number',
+        name: 'Factorize Number',
+        description: 'Factor a decimal integer (trial division, Fermat for close factors, Pollard rho). Practical for small/close factors; large random RSA moduli will report incomplete.',
+        category: 'math',
+        keywords: ['factor', 'factorize', 'pollard', 'fermat', 'prime', 'rsa', 'attack'],
+        recipeCompatible: false,
+        inputs: [
+            { name: 'number', type: 'text', label: 'Number (decimal)', placeholder: 'e.g. 323', required: true, validation: { required: true, maxLength: 1000, pattern: '^\\d+$', message: 'Enter a positive decimal integer' } },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const result = factorizeBigInt(S(inputs.number));
+            return reportResult(result.complete ? 'Factorization complete' : 'Factorization incomplete', {
+                Number: result.n,
+                Factors: result.factors.join(' × '),
+                'Factor Count': result.factors.length,
+                ...(!result.complete ? { Note: 'Remaining factor could not be fully factored within limits (treated as probable prime/composite)' } : {}),
+            });
+        }, { timeoutMs: 15000, label: 'Factorize Number' }),
+    },
+    {
+        primaryInput: 'n', inputKind: 'text',
+        execution: 'worker',
+        manualByDefault: true,
+        id: 'wiener-attack',
+        name: "Wiener's Attack",
+        description: "Recover a small RSA private exponent d (needs q < p < 2q and d < n^0.25/3) from the public key (n, e).",
+        category: 'math',
+        keywords: ['wiener', 'rsa', 'small d', 'attack', 'private exponent', 'continued fraction'],
+        recipeCompatible: false,
+        inputs: [
+            { name: 'n', type: 'text', label: 'Modulus n (decimal)', placeholder: '88579', defaultValue: '88579', required: true, validation: { required: true, maxLength: 1000, pattern: '^\\d+$', message: 'Enter n as a decimal integer' } },
+            { name: 'e', type: 'text', label: 'Public Exponent e', placeholder: '75415', defaultValue: '75415', required: true, validation: { required: true, maxLength: 1000, pattern: '^\\d+$', message: 'Enter e as a decimal integer' } },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const result = wienerAttack(S(inputs.n), S(inputs.e));
+            return reportResult('Private exponent recovered (Wiener)', {
+                d: result.d, p: result.p, q: result.q, phi: result.phi,
+            });
+        }, { timeoutMs: 10000, label: "Wiener's Attack" }),
+    },
+    {
+        primaryInput: 'n', inputKind: 'text',
+        execution: 'worker',
+        manualByDefault: true,
+        id: 'common-modulus-attack',
+        name: 'Common Modulus Attack',
+        description: 'Recover a plaintext encrypted under one modulus with two coprime exponents (textbook RSA, no padding).',
+        category: 'math',
+        keywords: ['common modulus', 'rsa', 'attack', 'bezout', 'coprime'],
+        recipeCompatible: false,
+        inputs: [
+            { name: 'n', type: 'text', label: 'Modulus n (decimal)', placeholder: '3233', defaultValue: '3233', required: true, validation: { required: true, maxLength: 1000, pattern: '^\\d+$', message: 'Enter n as a decimal integer' } },
+            { name: 'e1', type: 'text', label: 'Exponent e1', placeholder: '17', defaultValue: '17', required: true, validation: { required: true, maxLength: 1000, pattern: '^\\d+$', message: 'Enter e1 as a decimal integer' } },
+            { name: 'e2', type: 'text', label: 'Exponent e2', placeholder: '11', defaultValue: '11', required: true, validation: { required: true, maxLength: 1000, pattern: '^\\d+$', message: 'Enter e2 as a decimal integer' } },
+            { name: 'c1', type: 'text', label: 'Ciphertext c1', placeholder: '2790', defaultValue: '2790', required: true, validation: { required: true, maxLength: 1000, pattern: '^\\d+$', message: 'Enter c1 as a decimal integer' } },
+            { name: 'c2', type: 'text', label: 'Ciphertext c2', placeholder: '2811', defaultValue: '2811', required: true, validation: { required: true, maxLength: 1000, pattern: '^\\d+$', message: 'Enter c2 as a decimal integer' } },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const message = commonModulusAttack(S(inputs.n), S(inputs.e1), S(inputs.e2), S(inputs.c1), S(inputs.c2));
+            return reportResult('Plaintext recovered (common modulus)', bigintPlaintextFields(message));
+        }, { timeoutMs: 10000, label: 'Common Modulus Attack' }),
+    },
+    {
+        primaryInput: 'n1', inputKind: 'text',
+        execution: 'worker',
+        manualByDefault: true,
+        id: 'hastad-attack',
+        name: 'Håstad Broadcast Attack',
+        description: 'Recover a plaintext broadcast to 3+ recipients with exponent e=3 and pairwise coprime moduli (textbook RSA, no padding; needs an exact cube root).',
+        category: 'math',
+        keywords: ['hastad', 'broadcast', 'rsa', 'crt', 'attack', 'cube root'],
+        recipeCompatible: false,
+        inputs: [
+            { name: 'n1', type: 'text', label: 'Modulus n1', placeholder: '3233', defaultValue: '3233', required: true, validation: { required: true, maxLength: 1000, pattern: '^\\d+$', message: 'Enter n1 as a decimal integer' } },
+            { name: 'c1', type: 'text', label: 'Ciphertext c1', placeholder: '2962', defaultValue: '2962', required: true, validation: { required: true, maxLength: 1000, pattern: '^\\d+$', message: 'Enter c1 as a decimal integer' } },
+            { name: 'n2', type: 'text', label: 'Modulus n2', placeholder: '4757', defaultValue: '4757', required: true, validation: { required: true, maxLength: 1000, pattern: '^\\d+$', message: 'Enter n2 as a decimal integer' } },
+            { name: 'c2', type: 'text', label: 'Ciphertext c2', placeholder: '2733', defaultValue: '2733', required: true, validation: { required: true, maxLength: 1000, pattern: '^\\d+$', message: 'Enter c2 as a decimal integer' } },
+            { name: 'n3', type: 'text', label: 'Modulus n3', placeholder: '5767', defaultValue: '5767', required: true, validation: { required: true, maxLength: 1000, pattern: '^\\d+$', message: 'Enter n3 as a decimal integer' } },
+            { name: 'c3', type: 'text', label: 'Ciphertext c3', placeholder: '4884', defaultValue: '4884', required: true, validation: { required: true, maxLength: 1000, pattern: '^\\d+$', message: 'Enter c3 as a decimal integer' } },
+        ],
+        execute: async (inputs) => wrapTool(() => {
+            const message = hastadBroadcast([
+                { n: S(inputs.n1), c: S(inputs.c1) },
+                { n: S(inputs.n2), c: S(inputs.c2) },
+                { n: S(inputs.n3), c: S(inputs.c3) },
+            ]);
+            return reportResult('Plaintext recovered (Håstad broadcast)', bigintPlaintextFields(message));
+        }, { timeoutMs: 10000, label: 'Håstad Broadcast Attack' }),
+    },
 ];

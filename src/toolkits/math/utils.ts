@@ -626,3 +626,287 @@ function safeBigInt(val: string, name: string): bigint {
     }
     return BigInt(trimmed);
 }
+
+// ─── RSA attack helpers (BigInt) ────────────────────────────────────────────
+
+export function gcdBigInt(a: bigint, b: bigint): bigint {
+    a = a < 0n ? -a : a;
+    b = b < 0n ? -b : b;
+    while (b !== 0n) {
+        const t = a % b;
+        a = b;
+        b = t;
+    }
+    return a;
+}
+
+export function modPowBigInt(base: bigint, exponent: bigint, modulus: bigint): bigint {
+    if (modulus <= 0n) throw new Error('Modulus must be positive');
+    let result = 1n;
+    let b = ((base % modulus) + modulus) % modulus;
+    let e = exponent;
+    if (e < 0n) throw new Error('Exponent must be non-negative');
+    while (e > 0n) {
+        if ((e & 1n) === 1n) result = (result * b) % modulus;
+        b = (b * b) % modulus;
+        e >>= 1n;
+    }
+    return result;
+}
+
+/** Extended Euclidean inverse; returns null when gcd(a, m) != 1. */
+export function modInverseBigInt(a: bigint, modulus: bigint): bigint | null {
+    if (modulus <= 0n) throw new Error('Modulus must be positive');
+    let [r0, r1] = [((a % modulus) + modulus) % modulus, modulus];
+    let [s0, s1] = [1n, 0n];
+    while (r1 !== 0n) {
+        const q = r0 / r1;
+        [r0, r1] = [r1, r0 - q * r1];
+        [s0, s1] = [s1, s0 - q * s1];
+    }
+    return r0 === 1n ? ((s0 % modulus) + modulus) % modulus : null;
+}
+
+export function isqrtBigInt(n: bigint): bigint {
+    if (n < 0n) throw new Error('Square root of a negative number');
+    if (n < 2n) return n;
+    let x = 1n << BigInt(Math.ceil(n.toString(2).length / 2));
+    let y = (x + n / x) >> 1n;
+    while (y < x) {
+        x = y;
+        y = (x + n / x) >> 1n;
+    }
+    return x;
+}
+
+export function integerNthRoot(n: bigint, k: number): bigint {
+    if (n < 0n) throw new Error('Root of a negative number');
+    if (n < 2n || k === 1) return n;
+    const bk = BigInt(k);
+    let x = 1n << BigInt(Math.ceil(n.toString(2).length / k));
+    let y = ((bk - 1n) * x + n / x ** BigInt(k - 1)) / bk;
+    while (y < x) {
+        x = y;
+        y = ((bk - 1n) * x + n / x ** BigInt(k - 1)) / bk;
+    }
+    return x;
+}
+
+/** Strong probable-prime test with the first 12 prime bases (treat true as probable prime). */
+export function isProbablePrimeBigInt(n: bigint): boolean {
+    if (n < 2n) return false;
+    const small = [2n, 3n, 5n, 7n, 11n, 13n, 17n, 19n, 23n, 29n, 31n, 37n];
+    for (const p of small) {
+        if (n === p) return true;
+        if (n % p === 0n) return false;
+    }
+    let d = n - 1n;
+    let r = 0n;
+    while ((d & 1n) === 0n) {
+        d >>= 1n;
+        r++;
+    }
+    for (const a of small) {
+        let x = modPowBigInt(a, d, n);
+        if (x === 1n || x === n - 1n) continue;
+        let composite = true;
+        for (let i = 1n; i < r; i++) {
+            x = (x * x) % n;
+            if (x === n - 1n) {
+                composite = false;
+                break;
+            }
+        }
+        if (composite) return false;
+    }
+    return true;
+}
+
+const SMALL_PRIMES: bigint[] = (() => {
+    const limit = 1000;
+    const sieve = new Uint8Array(limit + 1).fill(1);
+    sieve[0] = sieve[1] = 0;
+    for (let i = 2; i * i <= limit; i++) if (sieve[i]) for (let j = i * i; j <= limit; j += i) sieve[j] = 0;
+    const primes: bigint[] = [];
+    for (let i = 2; i <= limit; i++) if (sieve[i]) primes.push(BigInt(i));
+    return primes;
+})();
+
+function pollardRho(n: bigint, maxIterations: number): bigint | null {
+    if (n % 2n === 0n) return 2n;
+    if (n % 3n === 0n) return 3n;
+    // Brent's variant with deterministic polynomials x^2 + c for c = 1, 2, ...
+    for (let c = 1n; c <= 64n; c++) {
+        let y = 2n;
+        let r = 1n;
+        let q = 1n;
+        let g = 1n;
+        let x = 0n;
+        let ys = 0n;
+        let iterations = 0;
+        while (g === 1n && iterations < maxIterations) {
+            x = y;
+            for (let i = 0n; i < r; i++) y = (y * y + c) % n;
+            let k = 0n;
+            while (k < r && g === 1n && iterations < maxIterations) {
+                ys = y;
+                const block = r - k > 128n ? 128n : r - k;
+                for (let i = 0n; i < block; i++) {
+                    y = (y * y + c) % n;
+                    q = (q * ((x > y ? x - y : y - x) % n)) % n;
+                    iterations++;
+                }
+                g = gcdBigInt(q, n);
+                k += block;
+            }
+            r <<= 1n;
+        }
+        if (g === n) {
+            g = 1n;
+            while (g === 1n && iterations < maxIterations) {
+                ys = (ys * ys + c) % n;
+                g = gcdBigInt(x > ys ? x - ys : ys - x, n);
+                iterations++;
+            }
+        }
+        if (g > 1n && g < n) return g;
+    }
+    return null;
+}
+
+function fermatFactor(n: bigint, maxIterations: number): bigint | null {
+    let x = isqrtBigInt(n);
+    if (x * x < n) x += 1n;
+    let y2 = x * x - n;
+    for (let i = 0; i < maxIterations; i++) {
+        const y = isqrtBigInt(y2);
+        if (y * y === y2 && y > 0n) return x - y;
+        y2 += 2n * x + 1n;
+        x += 1n;
+    }
+    return null;
+}
+
+/**
+ * Factor a decimal integer by trial division, Fermat (close factors), and Pollard rho (Brent).
+ * Honest limits: practical for small factors and close factors; large random semiprimes
+ * (real RSA moduli) will return the unfactored remainder with `complete: false`.
+ */
+export function factorizeBigInt(input: string): { n: string; factors: string[]; complete: boolean } {
+    let n = safeBigInt(input, 'number');
+    if (n < 0n) n = -n;
+    if (n < 2n) throw new Error('Number must be at least 2 to factorize');
+    const factors: bigint[] = [];
+    for (const p of SMALL_PRIMES) {
+        if (p * p > n) break;
+        while (n % p === 0n) {
+            factors.push(p);
+            n /= p;
+        }
+    }
+    const queue: bigint[] = n > 1n ? [n] : [];
+    const bits = n.toString(2).length;
+    const rhoBudget = bits > 128 ? 300_000 : 2_000_000;
+    while (queue.length > 0) {
+        const current = queue.pop()!;
+        if (current === 1n) continue;
+        const fermat = fermatFactor(current, 100_000);
+        const factor = fermat ?? pollardRho(current, rhoBudget);
+        if (factor === null || factor <= 1n || factor >= current) {
+            factors.push(current);
+            continue;
+        }
+        queue.push(factor, current / factor);
+    }
+    factors.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+    const complete = factors.every((f) => isProbablePrimeBigInt(f));
+    return { n: factors.reduce((acc, f) => acc * f, 1n).toString(), factors: factors.map(String), complete };
+}
+
+/** Wiener's attack: recover a small private exponent d when q < p < 2q and d < n^0.25 / 3. */
+export function wienerAttack(nInput: string, eInput: string): { d: string; p: string; q: string; phi: string } {
+    const n = safeBigInt(nInput, 'n');
+    const e = safeBigInt(eInput, 'e');
+    if (n <= 0n || e <= 0n || e >= n) throw new Error('Wiener attack expects 0 < e < n');
+    // Continued-fraction convergents k/d of e/n.
+    let [num, den] = [e, n];
+    let [kPrev2, kPrev1] = [0n, 1n];
+    let [dPrev2, dPrev1] = [1n, 0n];
+    while (den !== 0n) {
+        const a = num / den;
+        const k = a * kPrev1 + kPrev2;
+        const d = a * dPrev1 + dPrev2;
+        if (k !== 0n && (e * d - 1n) % k === 0n) {
+            const phi = (e * d - 1n) / k;
+            const s = n - phi + 1n;
+            const disc = s * s - 4n * n;
+            if (disc >= 0n) {
+                const t = isqrtBigInt(disc);
+                if (t * t === disc && ((s + t) & 1n) === 0n) {
+                    const p = (s + t) / 2n;
+                    const q = (s - t) / 2n;
+                    if (p > 1n && q > 1n && p * q === n) {
+                        return { d: d.toString(), p: p.toString(), q: q.toString(), phi: phi.toString() };
+                    }
+                }
+            }
+        }
+        [num, den] = [den, num - a * den];
+        [kPrev2, kPrev1] = [kPrev1, k];
+        [dPrev2, dPrev1] = [dPrev1, d];
+    }
+    throw new Error('Wiener attack failed: no small private exponent found for these parameters (needs q < p < 2q and a very small d)');
+}
+
+/** Common-modulus attack: same plaintext encrypted with coprime exponents under one modulus. */
+export function commonModulusAttack(nInput: string, e1Input: string, e2Input: string, c1Input: string, c2Input: string): bigint {
+    const n = safeBigInt(nInput, 'n');
+    const e1 = safeBigInt(e1Input, 'e1');
+    const e2 = safeBigInt(e2Input, 'e2');
+    const c1 = safeBigInt(c1Input, 'c1');
+    const c2 = safeBigInt(c2Input, 'c2');
+    if (n <= 0n) throw new Error('Modulus must be positive');
+    if (gcdBigInt(e1, e2) !== 1n) throw new Error('Exponents must be coprime (gcd(e1, e2) = 1) for the common-modulus attack');
+    // Bezout identity a*e1 + b*e2 = 1 via extended Euclid.
+    let [r0, r1] = [e1, e2];
+    let [s0, s1] = [1n, 0n];
+    let [t0, t1] = [0n, 1n];
+    while (r1 !== 0n) {
+        const q = r0 / r1;
+        [r0, r1] = [r1, r0 - q * r1];
+        [s0, s1] = [s1, s0 - q * s1];
+        [t0, t1] = [t1, t0 - q * t1];
+    }
+    const term = (c: bigint, exp: bigint) => {
+        if (exp >= 0n) return modPowBigInt(c, exp, n);
+        const inv = modInverseBigInt(c, n);
+        if (inv === null) throw new Error('Ciphertext is not coprime with the modulus; modular inverse does not exist');
+        return modPowBigInt(inv, -exp, n);
+    };
+    return (term(c1, s0) * term(c2, t0)) % n;
+}
+
+/** Håstad broadcast attack: exact e-th root of the CRT-combined ciphertexts (same plaintext, e=3, coprime moduli). */
+export function hastadBroadcast(pairs: Array<{ n: string; c: string }>, exponent = 3): bigint {
+    if (pairs.length < exponent) throw new Error(`Håstad broadcast needs at least ${exponent} ciphertext/modulus pairs for e=${exponent}`);
+    const parsed = pairs.map(({ n, c }) => ({ n: safeBigInt(n, 'modulus'), c: safeBigInt(c, 'ciphertext') }));
+    for (let i = 0; i < parsed.length; i++) {
+        for (let j = i + 1; j < parsed.length; j++) {
+            if (gcdBigInt(parsed[i].n, parsed[j].n) !== 1n) throw new Error('Moduli must be pairwise coprime for CRT reconstruction');
+        }
+    }
+    let combined = 0n;
+    let modulusProduct = 1n;
+    for (const { n } of parsed) modulusProduct *= n;
+    for (const { n, c } of parsed) {
+        const mi = modulusProduct / n;
+        const inv = modInverseBigInt(mi, n);
+        if (inv === null) throw new Error('Moduli must be pairwise coprime for CRT reconstruction');
+        combined = (combined + c * mi * inv) % modulusProduct;
+    }
+    const root = integerNthRoot(combined, exponent);
+    if (root ** BigInt(exponent) !== combined) {
+        throw new Error('No exact root found: plaintext padding differs per modulus (full Håstad needs partial-knowledge/Coppersmith attacks) or inputs are inconsistent');
+    }
+    return root;
+}

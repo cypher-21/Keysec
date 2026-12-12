@@ -1,5 +1,5 @@
 import { encryptChaCha } from '@/toolkits/certificates/chacha';
-import { createHash, generateKeyPairSync, sign, publicEncrypt, constants, pbkdf2Sync, scryptSync, argon2Sync } from 'node:crypto';
+import { createHash, generateKeyPairSync, sign, publicEncrypt, constants, pbkdf2Sync, scryptSync, argon2Sync, createPublicKey } from 'node:crypto';
 import { rootCertificates } from 'node:tls';
 import bcrypt from 'bcryptjs';
 import CryptoJS from 'crypto-js';
@@ -28,6 +28,8 @@ export function fullFixture(tool:Tool):Record<string,unknown> {
   if(id==='rabbit-decrypt') { inputs.key='0123456789abcdef'; inputs.iv='0102030405060708'; inputs.text=ModernCiphers.rabbitEncrypt(message,String(inputs.key),{iv:String(inputs.iv),outputFormat:'base64'}); }
   if(id==='openssl-encrypt') inputs.key='fixture-passphrase';
   if(id==='openssl-decrypt') { inputs.key='fixture-passphrase'; inputs.text=CryptoJS.AES.encrypt(message,'fixture-passphrase').toString(); }
+  if(id==='jwks-verify') { const jwk={...createPublicKey(rsa.publicKey).export({format:'jwk'})}; inputs.jwt=jwt('RS256',rsa.privateKey); inputs.jwks=JSON.stringify({keys:[jwk]}); }
+  if(id==='jwt-secret-dictionary') { const data=Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url')+'.'+Buffer.from(JSON.stringify({sub:'fixture'})).toString('base64url'); inputs.jwt=data+'.'+CryptoJS.HmacSHA256(data,'fixture-secret').toString(CryptoJS.enc.Base64).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); inputs.wordlist='password\nfixture-secret\nadmin'; }
   const phcB64=(v:Buffer|string)=>Buffer.from(v).toString('base64').replace(/=+$/,'');
   if(id==='pbkdf2-verify') Object.assign(inputs,{password:message,hash:`$pbkdf2-sha256$i=1000,l=32$${phcB64('fixture-salt')}$${phcB64(pbkdf2Sync(message,'fixture-salt',1000,32,'sha256'))}`});
   if(id==='scrypt-verify') Object.assign(inputs,{password:message,hash:`$scrypt$ln=10,r=8,p=1$${phcB64('fixture-salt')}$${phcB64(scryptSync(message,'fixture-salt',32,{N:1024,r:8,p:1}))}`});

@@ -71,9 +71,11 @@ Protobuf decode (wire-format → JSON tree), CBOR decode, MessagePack decode (de
 
 **Status:** implemented (executed before Phase 3 by design — additive before destructive). Decoders are scratch implementations in `src/toolkits/parsers/binary-formats.ts` (Protobuf wire format, RFC 8949 CBOR, DER TLV tree); MessagePack via the existing `@msgpack/msgpack` dependency. Luhn/IBAN/date-time are Developer validators. Tests: `tests/format-pack.test.ts`.
 
-## Phase 5 — Crypto-forensics and JWT depth (planned)
+## Phase 5 - Crypto-forensics and JWT depth (implemented)
 
 RSA attack helpers for CTF/forensics: Pollard-rho + Fermat factorization, Wiener's attack, common-modulus and Håstad broadcast (BigInt, bounded ranges, honest limits). JWT additions: JWKS paste-to-verify, offline HMAC secret dictionary check (capped wordlist input, no network). RSA helpers vs `node:crypto`/known-vector fixtures.
+
+**Status:** implemented. Math gains `factorize-number` (trial division + Fermat + Brent Pollard rho, probable-prime reporting), `wiener-attack`, `common-modulus-attack`, and `hastad-attack` (CRT + exact integer root, e=3). JWT gains `jwks-verify` (kid selection over RSA/EC keys, private components stripped) and `jwt-secret-dictionary` (offline HMAC check over the original signing input, 5,000-candidate cap). Tests: `tests/rsa-jwt-depth.test.ts`.
 
 ## Phase 6 — Payload UX for security cheatsheets (planned)
 

@@ -20,7 +20,7 @@ const text: Record<string,string> = {
   'csv-to-yaml':'name,age\nAlice,30','csv-to-xml':'name,age\nAlice,30','csv-to-toml':'name,age\nAlice,30','csv-validator':'name,age\nAlice,30',
   'toml-to-yaml':'name = "Alice"\nage = 30','toml-to-xml':'name = "Alice"\nage = 30','toml-to-csv':'name = "Alice"\nage = 30','toml-validator':'name = "Alice"\nage = 30',
   'protobuf-decode':'08960112026869','cbor-decode':'a161616162','msgpack-decode':'81a16101','asn1-decode':'300702012a0c026869',
-  'luhn-validator':'4111 1111 1111 1111','iban-validator':'GB29NWBK60161331926819','datetime-parser':'2024-01-15T10:30:00Z'};
+  'luhn-validator':'4111 1111 1111 1111','iban-validator':'GB29NWBK60161331926819','datetime-parser':'2024-01-15T10:30:00Z','factorize-number':'323'};
 const overrides:Record<string,Record<string,unknown>> = {
   'hash-verify':{text:'abc',hash:'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'},
   'base-n-encode':{number:'255'},'hill-cipher-encrypt':{text:'HELP',matrix:'3 3\n2 5'},'hill-cipher-decrypt':{text:'HIAT',matrix:'3 3\n2 5'},

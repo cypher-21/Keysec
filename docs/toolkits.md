@@ -2,8 +2,8 @@
 
 # KeySec Toolkits Inventory & Specification
 
-> **Comprehensive Catalog of All 16 Registered Toolkit Categories (312 Tools)**
-> **Total Registered Tools:** 312 | **Active Categories:** 16
+> **Comprehensive Catalog of All 16 Registered Toolkit Categories (318 Tools)**
+> **Total Registered Tools:** 318 | **Active Categories:** 16
 > **Source of truth:** `src/core/registry.ts` (`categories`, `allTools`) and `src/toolkits/<category>/tools.ts`. Counts below were verified against tool `id:` entries.
 
 ---
@@ -22,13 +22,13 @@
 | `parsers` | Parsers | **34** | Full JSON/YAML/XML/TOML/CSV conversion matrix (all directed pairs) & validators | Universal ToolExecutor |
 | `developer` | Developer Tools | **15** | Diff viewer, minifiers, beautifiers, ULID, INI/ENV parsers, user-agent, unix timestamp, SQL formatter | Dedicated DiffViewer + ToolExecutor |
 | `security` | Web Security Cheatsheets | **34** | XSS, SQLi, NoSQL, GraphQL, LDAP, XPath, deserialization, prototype pollution, SSRF, LFI, XXE, SSTI, reverse shell payload builders, HTTP smuggling, CORS, CSRF, clickjacking, host header, file upload, OAuth/OIDC, SAML, CSP, WAF, API BOLA/BFLA, race conditions, DOM clobbering, HPP, web cache deception, session fixation | Universal ToolExecutor + Cheatsheet Dashboard |
-| `math` | Math & Calculations | **10** | Arbitrary precision arithmetic, modular arithmetic, RSA validator | Universal ToolExecutor |
+| `math` | Math & Calculations | **11** | Arbitrary precision arithmetic, modular arithmetic, RSA validator & attack helpers (Wiener, common-modulus, Håstad, factorization) | Universal ToolExecutor |
 | `compression` | Compression | **10** | Gzip, Zlib, Deflate, Brotli, LZ-string compress/decompress | Universal ToolExecutor |
 | `blockchain` | Blockchain | **8** | Bitcoin/Ethereum/Solana validators, BIP39 mnemonic generator/validator, Wei converter, HD wallet path info | Universal ToolExecutor |
 | `certificates` | Certificates & Keys | **17** | RSA/ECDSA/ECDH/Ed25519 keygen + sign/verify/encrypt/decrypt, X.509 parser, SSH keygen, ChaCha20 | Universal ToolExecutor |
-| `jwt` | JWT | **7** | JWT encode, decode, interactive debugger, RS256/ES256 verify, JWK converters | 2 Dedicated Custom UIs + ToolExecutor |
+| `jwt` | JWT | **9** | JWT encode, decode, interactive debugger, RS256/ES256/JWKS verify, HMAC secret dictionary check, JWK converters | 2 Dedicated Custom UIs + ToolExecutor |
 | `password-hashing` | Password Hashing | **8** | Argon2, bcrypt, scrypt, PBKDF2 hash & verify (PHC) | Universal ToolExecutor |
-| **TOTAL (registered)** | | **312** | | |
+| **TOTAL (registered)** | | **318** | | |
 
 ---
 
@@ -193,14 +193,15 @@ export const allTools: Tool[] = categories.flatMap(c => c.tools);
 - **RSA/ECDSA/Ed25519 Operations:** RSA Encrypt/Decrypt, RSA Sign/Verify, ECDSA Sign/Verify, ECDH Derive Secret, Ed25519 Sign/Verify.
 - **Certificates & Symmetric:** X.509 Certificate Parser, ChaCha20 Encrypt/Decrypt.
 
-### 4.14 Math & Calculations (`math` — 7 Tools)
+### 4.14 Math & Calculations (`math` — 11 Tools)
 - Arbitrary-precision bignum arithmetic, modular arithmetic, RSA parameter validator, bitwise/base utilities.
+- **RSA Attack Helpers:** Number Factorization (trial division/Fermat/Pollard rho), Wiener's Attack (small private exponent), Common Modulus Attack, Håstad Broadcast Attack (CRT + exact cube root). Bounded, honest limits documented per tool.
 
 ### 4.15 Compression (`compression` — 8 Tools)
 - Gzip, Zlib, Deflate, Brotli compress/decompress pairs.
 
-### 4.16 JWT (`jwt` — 7 Tools)
-- JWT Decode, JWT Encode (custom `jwt-encode` UI), Interactive Debugger (`jwt-interactive` UI), RS256/ES256 verifiers, JWK→PEM and PEM→JWK converters.
+### 4.16 JWT (`jwt` — 9 Tools)
+- JWT Decode, JWT Encode (custom `jwt-encode` UI), Interactive Debugger (`jwt-interactive` UI), RS256/ES256 verifiers, JWKS Verify (kid selection, RS/ES families), HMAC Secret Dictionary Check (offline, max 5,000 candidates), JWK→PEM and PEM→JWK converters.
 
 ## 5. Adding a New Category
 

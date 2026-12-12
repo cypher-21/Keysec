@@ -3,6 +3,8 @@
  * All operations run strictly client-side via Web Crypto API.
  */
 
+import CryptoJS from 'crypto-js';
+
 const JSON_OBJECT_ERROR = 'Expected a JSON object';
 
 export function isJsonObject(value: unknown): value is Record<string, unknown> {
@@ -557,4 +559,41 @@ export function extractClaimStatus(payload: Record<string, unknown>, nowSec = Ma
     }
   }
   return fields;
+}
+
+const HMAC_BY_ALG = {
+  HS256: CryptoJS.HmacSHA256,
+  HS384: CryptoJS.HmacSHA384,
+  HS512: CryptoJS.HmacSHA512,
+} as const;
+
+/**
+ * Offline HMAC dictionary check: recompute the signature over the token's original
+ * `header.payload` segments for each candidate secret (no network, no re-encoding tricks).
+ */
+export async function findHmacSecret(
+  token: string,
+  candidates: string[],
+): Promise<{ found: string | null; tested: number; alg: string }> {
+  const decoded = decodeJwtDetailed(token);
+  const alg = decoded.header.alg;
+  if (typeof alg !== 'string' || !(alg in HMAC_BY_ALG)) {
+    throw new Error(`JWT secret dictionary check only supports HS256/HS384/HS512 tokens, got: ${String(alg ?? 'none')}`);
+  }
+  const hmacFn = HMAC_BY_ALG[alg as keyof typeof HMAC_BY_ALG];
+  const signingInput = `${decoded.headerB64}.${decoded.payloadB64}`;
+  let tested = 0;
+  for (const candidate of candidates) {
+    if (candidate.length === 0) continue;
+    tested++;
+    const signature = hmacFn(signingInput, candidate)
+      .toString(CryptoJS.enc.Base64)
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '');
+    if (signature === decoded.signatureB64) {
+      return { found: candidate, tested, alg };
+    }
+  }
+  return { found: null, tested, alg };
 }

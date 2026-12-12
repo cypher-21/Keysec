@@ -6,7 +6,7 @@
 
 import { Tool } from '@/core/types';
 import { S, wrapTool } from '@/core/helpers';
-import { artifactResult } from '@/core/presentation';
+import { artifactResult, reportResult } from '@/core/presentation';
 import {
     decodeJwtDetailed,
     extractClaimStatus,
@@ -15,6 +15,7 @@ import {
     pemToJwk,
     verifyEcJwt,
     verifyRsaJwt,
+    findHmacSecret,
 } from './utils';
 
 function buildVerifyResult(
@@ -191,6 +192,113 @@ export const jwtTools: Tool[] = [
             );
             return buildVerifyResult(valid, alg, keyFormat, 'ECDSA', payload);
         }, { timeoutMs: 10000, label: 'JWT ES256 Verify' }),
+    },
+    {
+        primaryInput: 'jwt',
+        inputKind: 'text',
+        execution: 'worker',
+        manualByDefault: true,
+        id: 'jwks-verify',
+        name: 'JWT JWKS Verify',
+        description: 'Verify a JWT signature against a JWKS document, selecting the key by kid (RS256/RS384/RS512 and ES256/ES384/ES512)',
+        category: 'jwt',
+        keywords: ['jwt', 'jwks', 'jwk', 'kid', 'verify', 'signature', 'rs256', 'es256'],
+        recipeCompatible: false,
+        inputs: [
+            {
+                name: 'jwt',
+                type: 'textarea',
+                label: 'JWT Token',
+                placeholder: 'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9...',
+                required: true,
+                validation: { maxLength: 50000 },
+            },
+            {
+                name: 'jwks',
+                type: 'textarea',
+                label: 'JWKS (JSON)',
+                placeholder: '{"keys":[{"kty":"RSA","kid":"...","n":"...","e":"AQAB"}]}',
+                required: true,
+                validation: { maxLength: 100000 },
+            },
+        ],
+        execute: async (inputs) => wrapTool(async () => {
+            const token = S(inputs.jwt);
+            const decoded = decodeJwtDetailed(token);
+            const alg = typeof decoded.header.alg === 'string' ? decoded.header.alg : '';
+            const kid = typeof decoded.header.kid === 'string' ? decoded.header.kid : undefined;
+            let parsed: unknown;
+            try {
+                parsed = JSON.parse(S(inputs.jwks));
+            } catch {
+                throw new Error('JWKS is not valid JSON');
+            }
+            if (!isJsonObject(parsed) || !Array.isArray(parsed.keys)) {
+                throw new Error('JWKS must be a JSON object with a "keys" array');
+            }
+            const keys = parsed.keys.filter(isJsonObject);
+            if (keys.length === 0) throw new Error('JWKS contains no keys');
+            const jwk = kid ? keys.find((k) => k.kid === kid) : (keys.length === 1 ? keys[0] : undefined);
+            if (!jwk) {
+                const available = keys.map((k) => String(k.kid ?? '(no kid)')).join(', ');
+                throw new Error(kid
+                    ? `No key with kid "${kid}" in JWKS (available: ${available})`
+                    : `JWT has no kid and JWKS contains ${keys.length} keys; use a token with kid or a single-key JWKS`);
+            }
+            // Strip private components before handing the key to WebCrypto verify helpers.
+            const publicJwk = Object.fromEntries(Object.entries(jwk).filter(([name]) => !['d', 'p', 'q', 'dp', 'dq', 'qi', 'k', 'oth'].includes(name)));
+            const keyJson = JSON.stringify(publicJwk);
+            if (publicJwk.kty === 'RSA') {
+                if (!['RS256', 'RS384', 'RS512'].includes(alg)) throw new Error(`RSA JWKS key cannot verify JWT algorithm: ${alg || 'none'}`);
+                const result = await verifyRsaJwt(token, keyJson, ['RS256', 'RS384', 'RS512']);
+                return buildVerifyResult(result.valid, result.alg, 'JWK', 'RSA', result.payload);
+            }
+            if (publicJwk.kty === 'EC') {
+                if (!['ES256', 'ES384', 'ES512'].includes(alg)) throw new Error(`EC JWKS key cannot verify JWT algorithm: ${alg || 'none'}`);
+                const result = await verifyEcJwt(token, keyJson, ['ES256', 'ES384', 'ES512']);
+                return buildVerifyResult(result.valid, result.alg, 'JWK', 'ECDSA', result.payload);
+            }
+            throw new Error(`Unsupported JWKS key type (kty: ${String(publicJwk.kty ?? 'unknown')}); RSA and EC keys are supported`);
+        }, { timeoutMs: 10000, label: 'JWT JWKS Verify' }),
+    },
+    {
+        primaryInput: 'jwt',
+        inputKind: 'text',
+        execution: 'worker',
+        manualByDefault: true,
+        heavy: true,
+        id: 'jwt-secret-dictionary',
+        name: 'JWT HMAC Secret Finder',
+        description: 'Offline dictionary check for HS256/HS384/HS512 tokens: tries each wordlist secret locally (max 5,000) until the signature matches. Only use on tokens you are authorized to test.',
+        category: 'jwt',
+        keywords: ['jwt', 'hmac', 'secret', 'dictionary', 'crack', 'bruteforce', 'hs256'],
+        recipeCompatible: false,
+        inputs: [
+            {
+                name: 'jwt',
+                type: 'textarea',
+                label: 'JWT Token',
+                placeholder: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...',
+                required: true,
+                validation: { maxLength: 50000 },
+            },
+            {
+                name: 'wordlist',
+                type: 'textarea',
+                label: 'Wordlist (one secret per line, max 5,000)',
+                placeholder: 'password\nletmein\nsupersecret',
+                required: true,
+                validation: { maxLength: 500000 },
+            },
+        ],
+        execute: async (inputs) => wrapTool(async () => {
+            const candidates = S(inputs.wordlist).split(/\r\n|\n|\r/);
+            if (candidates.length > 5000) throw new Error(`Wordlist has ${candidates.length} lines; the cap is 5,000 secrets per run`);
+            const { found, tested, alg } = await findHmacSecret(S(inputs.jwt), candidates);
+            return found !== null
+                ? reportResult('Secret found', { Secret: found, Algorithm: alg, 'Secrets Tested': tested, Position: tested })
+                : reportResult('Secret not found', { Algorithm: alg, 'Secrets Tested': tested });
+        }, { timeoutMs: 30000, label: 'JWT HMAC Secret Finder' }),
     },
     {
         primaryInput: 'jwk',
