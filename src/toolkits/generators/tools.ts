@@ -194,7 +194,7 @@ export const generatorsTools: Tool[] = [
         name: 'QR Code Generator',
         description: 'ISO/IEC 18004 QR code generator with Reed-Solomon error correction and matrix inspector',
         category: 'generators',
-        keywords: ['qr', 'qrcode', 'barcode', 'encode', 'matrix', 'reed-solomon', 'iso18004'],
+        keywords: ['qr', 'qrcode', 'encode', 'matrix', 'reed-solomon', 'iso18004'],
         inputs: [
             { name: 'text', type: 'textarea', label: 'Payload to Encode', placeholder: 'Enter URL, text message, WiFi credentials, vCard, or custom data...', defaultValue: 'https://keysec.in', required: true, validation: { maxLength: 7000 } },
             {
@@ -230,12 +230,15 @@ export const generatorsTools: Tool[] = [
                 });
                 return {
                     success: true,
-                    output: res.output,
+                    output: [
+                        `Payload: ${text}`,
+                        `Version: ${res.data.version}`,
+                        `Error correction: ${res.data.errorCorrectionLevel}`,
+                        `Size: ${N(inputs.size, 300)} x ${N(inputs.size, 300)}`,
+                    ].join('\n'),
                     metadata: {
                         qrData: res.data,
                         image: { dataUrl: res.data.dataUrl, filename: 'qr-code.png' },
-                        isImage: true,
-                        preview: text.length > 80 ? text.substring(0, 80) + '...' : text,
                     },
                 };
             } catch (err: unknown) {
@@ -259,9 +262,15 @@ export const generatorsTools: Tool[] = [
         execute: async (inputs) => {
             try {
                 const res = analyzeEntropy(S(inputs.text));
+                const d = res.data;
                 return {
                     success: true,
-                    output: res.output,
+                    output: [
+                        `Length: ${d.length} characters (${d.byteLength} bytes)`,
+                        `Shannon entropy: ${d.shannonEntropy.toFixed(2)} bits/character (${d.randomnessTier})`,
+                        `Total information: ${d.totalInformationBits.toFixed(1)} bits (min ${d.theoreticalMinBytes} bytes)`,
+                        `Unique characters: ${d.uniqueChars}`,
+                    ].join('\n'),
                     metadata: {
                         entropyData: res.data,
                     },
@@ -325,9 +334,16 @@ export const generatorsTools: Tool[] = [
         execute: async (inputs) => {
             try {
                 const res = analyzePasswordStrength(S(inputs.password));
+                const d = res.data;
                 return {
                     success: true,
-                    output: res.output,
+                    output: [
+                        `Grade: ${d.grade} (score ${d.score}/100)`,
+                        `Entropy: ${Math.round(d.entropyBits)} bits`,
+                        `Length: ${d.length} (lower ${d.lowercaseCount}, upper ${d.uppercaseCount}, digits ${d.digitCount}, symbols ${d.symbolCount})`,
+                        ...d.warnings.map((w) => `Warning: ${w}`),
+                        ...d.suggestions.map((s) => `Suggestion: ${s}`),
+                    ].join('\n'),
                     metadata: {
                         passwordStrength: res.data,
                     },
@@ -393,7 +409,6 @@ export const generatorsTools: Tool[] = [
             }
         },
     },
-    // ==================== BARCODE GENERATOR ====================
     // ==================== API KEY GENERATOR ====================
     {
         primaryInput: 'prefix', inputKind: 'text',

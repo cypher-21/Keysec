@@ -29,16 +29,6 @@ import { useKeyboardShortcuts, toolShortcuts } from '@/hooks/use-keyboard-shortc
 import { validateToolInput } from '@/lib/validation';
 import { generateShareableLink, shareableSourceField, exportAsMarkdown, copyToClipboardSafely, downloadFile } from '@/lib/export-utils';
 import { TextAnalysisDashboard, TextAnalysisData } from '@/toolkits/text/text-analysis-dashboard';
-import { PasswordStrengthDashboard, PasswordStrengthData } from '@/toolkits/generators/password-strength-dashboard';
-import { UUIDDashboard, UUIDGeneratorData } from '@/toolkits/generators/uuid-dashboard';
-import { EntropyDashboard, EntropyData } from '@/toolkits/generators/entropy-dashboard';
-import { KeyGeneratorDashboard, KeyGeneratorData } from '@/toolkits/generators/key-generator-dashboard';
-import { PasswordGeneratorDashboard } from '@/toolkits/generators/password-generator-dashboard';
-import { PasswordGeneratorData } from '@/toolkits/generators/password-generator-engine';
-import { TOTPDashboard, TOTPGeneratorData } from '@/toolkits/generators/totp-generator-dashboard';
-import { CUID2Dashboard, CUID2GeneratorData } from '@/toolkits/generators/cuid2-dashboard';
-import { SnowflakeDashboard, SnowflakeGeneratorData } from '@/toolkits/generators/snowflake-dashboard';
-import { ApiKeyDashboard, ApiKeyGeneratorData } from '@/toolkits/generators/api-key-dashboard';
 import { QRCodeDashboard } from '@/toolkits/generators/qr-generator-dashboard';
 import { QRCodeGeneratorData } from '@/toolkits/generators/qr-generator-engine';
 
@@ -937,7 +927,7 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
                 </div>
 
                 {/* Visual vs Plain Text Toggle (when visual dashboard metadata is present) */}
-                {!report && !imageAsset && Boolean(outputMetadata?.textAnalysis || outputMetadata?.passwordStrength || outputMetadata?.uuidData || outputMetadata?.entropyData || outputMetadata?.keyData || outputMetadata?.passwordData || outputMetadata?.slugData || outputMetadata?.loremData || outputMetadata?.totpData || outputMetadata?.fakeData || outputMetadata?.cuid2Data || outputMetadata?.snowflakeData || outputMetadata?.apiKeyData || outputMetadata?.qrData || outputMetadata?.barcodeData || outputMetadata?.cheatsheet) && output && (
+                {!report && Boolean(outputMetadata?.textAnalysis || outputMetadata?.qrData || outputMetadata?.cheatsheet) && output && (
                   <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/80 border border-border/70 text-xs">
                     <button
                       type="button"
@@ -1152,24 +1142,6 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
                     </section>
                   ) : outputMetadata?.textAnalysis && outputViewMode === 'visual' ? (
                     <TextAnalysisDashboard data={outputMetadata.textAnalysis as unknown as TextAnalysisData} />
-                  ) : outputMetadata?.passwordStrength && outputViewMode === 'visual' ? (
-                    <PasswordStrengthDashboard data={outputMetadata.passwordStrength as unknown as PasswordStrengthData} />
-                  ) : outputMetadata?.uuidData && outputViewMode === 'visual' ? (
-                    <UUIDDashboard data={outputMetadata.uuidData as unknown as UUIDGeneratorData} />
-                  ) : outputMetadata?.entropyData && outputViewMode === 'visual' ? (
-                    <EntropyDashboard data={outputMetadata.entropyData as unknown as EntropyData} />
-                  ) : outputMetadata?.keyData && outputViewMode === 'visual' ? (
-                    <KeyGeneratorDashboard data={outputMetadata.keyData as unknown as KeyGeneratorData} />
-                  ) : outputMetadata?.passwordData && outputViewMode === 'visual' ? (
-                    <PasswordGeneratorDashboard data={outputMetadata.passwordData as unknown as PasswordGeneratorData} />
-                  ) : outputMetadata?.totpData && outputViewMode === 'visual' ? (
-                    <TOTPDashboard data={outputMetadata.totpData as unknown as TOTPGeneratorData} />
-                  ) : outputMetadata?.cuid2Data && outputViewMode === 'visual' ? (
-                    <CUID2Dashboard data={outputMetadata.cuid2Data as unknown as CUID2GeneratorData} />
-                  ) : outputMetadata?.snowflakeData && outputViewMode === 'visual' ? (
-                    <SnowflakeDashboard data={outputMetadata.snowflakeData as unknown as SnowflakeGeneratorData} />
-                  ) : outputMetadata?.apiKeyData && outputViewMode === 'visual' ? (
-                    <ApiKeyDashboard data={outputMetadata.apiKeyData as unknown as ApiKeyGeneratorData} />
                   ) : outputMetadata?.qrData && outputViewMode === 'visual' ? (
                     <QRCodeDashboard data={outputMetadata.qrData as unknown as QRCodeGeneratorData} />
                   ) : outputMetadata?.cheatsheet && outputViewMode === 'visual' ? (

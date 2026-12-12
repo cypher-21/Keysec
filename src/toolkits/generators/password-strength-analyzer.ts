@@ -1,12 +1,10 @@
 /**
- * Password Strength & Entropy Analyzer
- * Computes character pool size, Shannon entropy with heuristic pattern penalties,
- * realistic crack times across 4 hardware/scenario tiers, and criteria checklist.
- * 
- * STRICT NO-EMOJI POLICY: Professional typography and Lucide SVG icons only.
+ * Password Strength Analyzer
+ * Computes character pool size, Shannon-style entropy with pattern penalties,
+ * a 0-100 score/grade, criteria checklist, warnings, and suggestions.
  */
 
-import { PasswordStrengthData, PasswordCriteriaItem, CrackTimeScenario } from './password-strength-dashboard';
+import { PasswordStrengthData, PasswordCriteriaItem } from './password-strength-dashboard';
 
 export function analyzePasswordStrength(password: string): { output: string; data: PasswordStrengthData } {
     const pwd = password || '';
@@ -34,17 +32,11 @@ export function analyzePasswordStrength(password: string): { output: string; dat
                 { id: 'no-repeat', label: 'No repetitive characters', met: false, description: 'No consecutive identical characters (3+)' },
                 { id: 'no-sequence', label: 'No sequential patterns', met: false, description: 'No predictable runs (e.g., abc, 123, qwerty)' },
             ],
-            crackTimes: [
-                { scenario: 'Online Throttled', description: 'Rate-limited web login', rate: '100 guesses/sec', timeDisplay: 'Instant (< 1s)', level: 'instant' },
-                { scenario: 'Online Fast', description: 'API without rate limiting', rate: '1,000 guesses/sec', timeDisplay: 'Instant (< 1s)', level: 'instant' },
-                { scenario: 'Offline Fast GPU', description: 'MD5/NTLM Hashcat cluster', rate: '100B hashes/sec', timeDisplay: 'Instant (< 1s)', level: 'instant' },
-                { scenario: 'Offline Slow KDF', description: 'Argon2id / bcrypt KDF', rate: '10,000 hashes/sec', timeDisplay: 'Instant (< 1s)', level: 'instant' },
-            ],
             warnings: ['No password entered.'],
             suggestions: ['Enter a password to inspect complexity, entropy, and crack resistance.'],
         };
 
-        return { output: JSON.stringify(emptyData, null, 2), data: emptyData };
+        return { output: '', data: emptyData };
     }
 
     const lowercaseCount = (pwd.match(/[a-z]/g) || []).length;
@@ -62,11 +54,9 @@ export function analyzePasswordStrength(password: string): { output: string; dat
     const uniqueChars = new Set(pwd).size;
     const uniquenessRatio = uniqueChars / Math.max(length, 1);
 
-    // Deduct repetitive consecutive characters (e.g. "aaa", "111")
     const repeatMatches = pwd.match(/(.)\1{2,}/gi) || [];
     const repeatPenalty = repeatMatches.reduce((acc, match) => acc + (match.length * 2.5), 0);
 
-    // Sequential runs and common keyboard walks
     let sequenceCount = 0;
     const lower = pwd.toLowerCase();
     for (let i = 0; i < lower.length - 2; i++) {
@@ -84,13 +74,11 @@ export function analyzePasswordStrength(password: string): { output: string; dat
         }
     }
 
-    // Shannon / Pool Entropy calculation: E = L * log2(R) * uniquenessAdjustment - penalties
     const rawEntropy = length * (Math.log2(poolSize) || 1);
     let effectiveEntropy = rawEntropy * Math.pow(uniquenessRatio, 0.35);
     effectiveEntropy = Math.max(0, effectiveEntropy - (repeatPenalty + sequenceCount * 3.5));
     const entropyBits = Math.round(effectiveEntropy * 10) / 10;
 
-    // Score (0-100) calibration
     let score = 0;
     if (entropyBits < 28) {
         score = Math.min(24, Math.max(5, Math.round((entropyBits / 28) * 24)));
@@ -104,7 +92,6 @@ export function analyzePasswordStrength(password: string): { output: string; dat
         score = Math.min(100, 90 + Math.round(((entropyBits - 85) / 35) * 10));
     }
 
-    // Security guardrails on score
     if (length < 8) score = Math.min(score, 24);
     else if (length < 12) score = Math.min(score, 74);
 
@@ -118,146 +105,30 @@ export function analyzePasswordStrength(password: string): { output: string; dat
     else if (score >= 25) grade = 'Weak';
     else grade = 'Very Weak';
 
-    // Crack time scenarios
-    const scenariosConfig = [
-        { scenario: 'Online Throttled', description: 'Rate-limited web login', rate: '100 guesses/sec', ratePerSec: 100 },
-        { scenario: 'Online Fast', description: 'API without rate limiting', rate: '1,000 guesses/sec', ratePerSec: 1000 },
-        { scenario: 'Offline Fast GPU', description: 'MD5/NTLM Hashcat cluster', rate: '100B hashes/sec', ratePerSec: 1e11 },
-        { scenario: 'Offline Slow KDF', description: 'Argon2id / bcrypt KDF', rate: '10,000 hashes/sec', ratePerSec: 10000 },
-    ];
-
-    const crackTimes: CrackTimeScenario[] = scenariosConfig.map(cfg => {
-        if (entropyBits <= 5) {
-            return { scenario: cfg.scenario, description: cfg.description, rate: cfg.rate, timeDisplay: 'Instant (< 1s)', level: 'instant' };
-        }
-        const log10Seconds = (entropyBits - 1) * Math.LOG10E * Math.LN2 - Math.log10(cfg.ratePerSec);
-        if (log10Seconds <= 0) {
-            return { scenario: cfg.scenario, description: cfg.description, rate: cfg.rate, timeDisplay: 'Instant (< 1s)', level: 'instant' };
-        }
-        if (log10Seconds > 18) {
-            return { scenario: cfg.scenario, description: cfg.description, rate: cfg.rate, timeDisplay: 'Centuries (> 1,000B yrs)', level: 'centuries' };
-        }
-        const seconds = Math.pow(10, log10Seconds);
-        if (seconds < 60) {
-            const s = Math.round(seconds);
-            return { scenario: cfg.scenario, description: cfg.description, rate: cfg.rate, timeDisplay: `${s} second${s === 1 ? '' : 's'}`, level: 'instant' };
-        }
-        if (seconds < 3600) {
-            const m = Math.round(seconds / 60);
-            return { scenario: cfg.scenario, description: cfg.description, rate: cfg.rate, timeDisplay: `${m} minute${m === 1 ? '' : 's'}`, level: 'fast' };
-        }
-        if (seconds < 86400) {
-            const h = Math.round(seconds / 3600);
-            return { scenario: cfg.scenario, description: cfg.description, rate: cfg.rate, timeDisplay: `${h} hour${h === 1 ? '' : 's'}`, level: 'fast' };
-        }
-        if (seconds < 31536000) {
-            const d = Math.round(seconds / 86400);
-            return { scenario: cfg.scenario, description: cfg.description, rate: cfg.rate, timeDisplay: `${d} day${d === 1 ? '' : 's'}`, level: 'moderate' };
-        }
-        const years = seconds / 31536000;
-        if (years < 100) {
-            const y = Math.round(years);
-            return { scenario: cfg.scenario, description: cfg.description, rate: cfg.rate, timeDisplay: `${y} year${y === 1 ? '' : 's'}`, level: y < 5 ? 'moderate' : 'slow' };
-        }
-        if (years < 1000) {
-            return { scenario: cfg.scenario, description: cfg.description, rate: cfg.rate, timeDisplay: `Centuries (${Math.round(years)} yrs)`, level: 'centuries' };
-        }
-        if (years < 1e6) {
-            return { scenario: cfg.scenario, description: cfg.description, rate: cfg.rate, timeDisplay: `${(years / 1e3).toFixed(1)}k years`, level: 'centuries' };
-        }
-        if (years < 1e9) {
-            return { scenario: cfg.scenario, description: cfg.description, rate: cfg.rate, timeDisplay: `${(years / 1e6).toFixed(1)}M years`, level: 'centuries' };
-        }
-        return { scenario: cfg.scenario, description: cfg.description, rate: cfg.rate, timeDisplay: `${(years / 1e9).toFixed(1)}B years`, level: 'centuries' };
-    });
-
-    // Criteria Checklist
     const criteria: PasswordCriteriaItem[] = [
-        {
-            id: 'length-8',
-            label: 'Minimum length (8+ chars)',
-            met: length >= 8,
-            description: 'Baseline defense against brute-force attacks',
-        },
-        {
-            id: 'length-12',
-            label: 'Standard length (12+ chars)',
-            met: length >= 12,
-            description: 'Recommended baseline for web accounts',
-        },
-        {
-            id: 'length-16',
-            label: 'Enterprise length (16+ chars)',
-            met: length >= 16,
-            description: 'High defense against offline GPU clusters',
-        },
-        {
-            id: 'has-lower',
-            label: 'Lowercase letters (a-z)',
-            met: lowercaseCount > 0,
-            description: 'Expands pool by 26 character variations',
-        },
-        {
-            id: 'has-upper',
-            label: 'Uppercase letters (A-Z)',
-            met: uppercaseCount > 0,
-            description: 'Expands pool by 26 character variations',
-        },
-        {
-            id: 'has-digit',
-            label: 'Numeric digits (0-9)',
-            met: digitCount > 0,
-            description: 'Expands pool by 10 numeric variations',
-        },
-        {
-            id: 'has-symbol',
-            label: 'Special symbols',
-            met: symbolCount > 0,
-            description: 'Adds punctuation and special symbols',
-        },
-        {
-            id: 'no-repeat',
-            label: 'No repetitive characters',
-            met: repeatMatches.length === 0,
-            description: 'No consecutive identical characters (3+)',
-        },
-        {
-            id: 'no-sequence',
-            label: 'No sequential patterns',
-            met: sequenceCount === 0,
-            description: 'No predictable runs (e.g., abc, 123, qwerty)',
-        },
+        { id: 'length-8', label: 'Minimum length (8+ chars)', met: length >= 8, description: 'Baseline defense against brute-force attacks' },
+        { id: 'length-12', label: 'Standard length (12+ chars)', met: length >= 12, description: 'Recommended baseline for web accounts' },
+        { id: 'length-16', label: 'Enterprise length (16+ chars)', met: length >= 16, description: 'High defense against offline GPU clusters' },
+        { id: 'has-lower', label: 'Lowercase letters (a-z)', met: lowercaseCount > 0, description: 'Expands pool by 26 character variations' },
+        { id: 'has-upper', label: 'Uppercase letters (A-Z)', met: uppercaseCount > 0, description: 'Expands pool by 26 character variations' },
+        { id: 'has-digit', label: 'Numeric digits (0-9)', met: digitCount > 0, description: 'Expands pool by 10 numeric variations' },
+        { id: 'has-symbol', label: 'Special symbols', met: symbolCount > 0, description: 'Adds punctuation and special symbols' },
+        { id: 'no-repeat', label: 'No repetitive characters', met: repeatMatches.length === 0, description: 'No consecutive identical characters (3+)' },
+        { id: 'no-sequence', label: 'No sequential patterns', met: sequenceCount === 0, description: 'No predictable runs (e.g., abc, 123, qwerty)' },
     ];
 
-    // Warnings & Suggestions
     const warnings: string[] = [];
     const suggestions: string[] = [];
 
-    if (length < 8) {
-        warnings.push('Password length is below the minimum 8-character baseline.');
-    }
-    if (varietiesCount < 3) {
-        warnings.push('Low character diversity increases vulnerability to dictionary masks.');
-    }
-    if (repeatMatches.length > 0) {
-        warnings.push('Repeated consecutive characters degrade effective entropy.');
-    }
-    if (sequenceCount > 0) {
-        warnings.push('Sequential runs or common keyboard walk patterns detected.');
-    }
+    if (length < 8) warnings.push('Password length is below the minimum 8-character baseline.');
+    if (varietiesCount < 3) warnings.push('Low character diversity increases vulnerability to dictionary masks.');
+    if (repeatMatches.length > 0) warnings.push('Repeated consecutive characters degrade effective entropy.');
+    if (sequenceCount > 0) warnings.push('Sequential runs or common keyboard walk patterns detected.');
 
-    if (length < 12) {
-        suggestions.push('Expand password length to at least 12 to 16 characters.');
-    }
-    if (symbolCount === 0) {
-        suggestions.push('Add special symbols (e.g. !@#$%) to maximize entropy.');
-    }
-    if (digitCount === 0) {
-        suggestions.push('Incorporate numbers to broaden character space.');
-    }
-    if (lowercaseCount === 0 || uppercaseCount === 0) {
-        suggestions.push('Combine both lowercase and uppercase letters.');
-    }
+    if (length < 12) suggestions.push('Expand password length to at least 12 to 16 characters.');
+    if (symbolCount === 0) suggestions.push('Add special symbols (e.g. !@#$%) to maximize entropy.');
+    if (digitCount === 0) suggestions.push('Incorporate numbers to broaden character space.');
+    if (lowercaseCount === 0 || uppercaseCount === 0) suggestions.push('Combine both lowercase and uppercase letters.');
 
     const data: PasswordStrengthData = {
         length,
@@ -270,10 +141,9 @@ export function analyzePasswordStrength(password: string): { output: string; dat
         digitCount,
         symbolCount,
         criteria,
-        crackTimes,
         warnings,
         suggestions,
     };
 
-    return { output: JSON.stringify(data, null, 2), data };
+    return { output: '', data };
 }

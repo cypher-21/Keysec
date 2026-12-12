@@ -1,23 +1,9 @@
 import { randomBytes, randomString } from '@/lib/secure-random';
-/**
- * API Key & Secret Token Generator Engine
- * Adheres strictly to zero-emoji policy, industry credential storage guidelines (PCI-DSS / SOC-2),
- * and standard token formats (Stripe prefixed, GitHub checksummed, Hex CSPRNG, Base62).
- */
-
-import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
 
-export type ApiKeyFormat = 'prefixed' | 'checksummed' | 'hex' | 'base62' | 'jwt_mock';
+/** API key generator: prefixed (Stripe-style), checksummed (GitHub-style), hex, base62, and mock-JWT formats. */
 
-export interface ApiKeyItem {
-  id: string;
-  index: number;
-  key: string;
-  maskedKey: string;
-  sha256Hash: string;
-  bearerHeader: string;
-}
+export type ApiKeyFormat = 'prefixed' | 'checksummed' | 'hex' | 'base62' | 'jwt_mock';
 
 export interface ApiKeyGeneratorOptions {
   format?: ApiKeyFormat;
@@ -27,28 +13,11 @@ export interface ApiKeyGeneratorOptions {
 }
 
 export interface ApiKeyGeneratorData {
-  primaryKey: string;
-  primaryMasked: string;
-  primaryHash: string;
-  primaryBearer: string;
   format: ApiKeyFormat;
   prefix: string;
   length: number;
   count: number;
   keys: string[];
-  items: ApiKeyItem[];
-  stats: {
-    entropyBits: number;
-    characterPoolSize: number;
-    securityTier: string;
-    recommendedStorage: string;
-  };
-  snippets: {
-    typescript: string;
-    python: string;
-    go: string;
-    sql: string;
-  };
 }
 
 export interface ApiKeyResult {
@@ -56,25 +25,17 @@ export interface ApiKeyResult {
   data: ApiKeyGeneratorData;
 }
 
-// ==========================================
-// CHARACTER SETS & PRNG
-// ==========================================
-
 const BASE62_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 
-const getRandomBytes = randomBytes;
-const getRandomBase62 = (length: number) => randomString(length, BASE62_CHARS);
-
-function getRandomHex(length: number): string {
-  const byteCount = Math.ceil(length / 2);
-  const bytes = getRandomBytes(byteCount);
-  return bytesToHex(bytes).slice(0, length);
+function getRandomBase62(length: number): string {
+  return randomString(length, BASE62_CHARS);
 }
 
-/**
- * Standard CRC-32 checksum calculation (used by GitHub / Slack for instant token validation).
- */
-export function crc32(str: string): number {
+function getRandomHex(length: number): string {
+  return bytesToHex(randomBytes(Math.ceil(length / 2))).slice(0, length);
+}
+
+function crc32(str: string): number {
   let crc = ~0;
   for (let i = 0; i < str.length; i++) {
     crc ^= str.charCodeAt(i);
@@ -95,263 +56,40 @@ function encodeCrc32Base62(num: number): string {
   return str.padStart(6, '0').slice(-6);
 }
 
-/**
- * Compute SHA-256 storage hash for database index.
- */
-export function computeStorageHash(key: string): string {
-  const encoder = new TextEncoder();
-  const data = encoder.encode(key);
-  const hashBytes = sha256(data);
-  return bytesToHex(hashBytes);
-}
-
-/**
- * Generate a masked display representation of an API key (e.g., sk_live_••••••••••••••••3aF9).
- */
-export function maskApiKey(key: string, prefix: string): string {
-  if (key.length <= 10) {
-    return '••••••••';
-  }
-  const last4 = key.slice(-4);
-  const cleanPrefix = prefix ? `${prefix}_` : '';
-  if (key.startsWith(cleanPrefix)) {
-    return `${cleanPrefix}••••••••••••••••${last4}`;
-  }
-  const first4 = key.slice(0, 4);
-  return `${first4}••••••••••••••••${last4}`;
-}
-
-/**
- * Generate a single token based on format and length.
- */
-export function generateSingleApiKey(
-  format: ApiKeyFormat,
-  prefix: string,
-  targetLength: number
-): { key: string; masked: string } {
-  let rawKey = '';
+function generateSingleApiKey(format: ApiKeyFormat, prefix: string, targetLength: number): string {
   const p = prefix.trim().replace(/_+$/, '');
 
   switch (format) {
     case 'prefixed': {
-      // Stripe style: prefix_base62
       const payloadLen = targetLength - (p.length ? p.length + 1 : 0);
       if (payloadLen < 16) throw new Error('Increase the key length or shorten the prefix to leave 16 random characters');
-      const payload = getRandomBase62(payloadLen);
-      rawKey = p ? `${p}_${payload}` : payload;
-      break;
+      return p ? `${p}_${getRandomBase62(payloadLen)}` : getRandomBase62(payloadLen);
     }
     case 'checksummed': {
-      // GitHub style: prefix_payloadChecksum
       const effectivePrefix = p || 'ghp';
-      const checksumLen = 6;
-      const payloadLen = targetLength - effectivePrefix.length - 1 - checksumLen;
+      const payloadLen = targetLength - effectivePrefix.length - 1 - 6;
       if (payloadLen < 16) throw new Error('Increase the key length or shorten the prefix to leave 16 random characters plus the checksum');
       const payload = getRandomBase62(payloadLen);
-      const check = encodeCrc32Base62(crc32(payload));
-      rawKey = `${effectivePrefix}_${payload}${check}`;
-      break;
+      return `${effectivePrefix}_${payload}${encodeCrc32Base62(crc32(payload))}`;
     }
-    case 'hex': {
-      // Pure CSPRNG hex bytes
-      rawKey = getRandomHex(targetLength);
-      break;
-    }
+    case 'hex':
+      return getRandomHex(targetLength);
     case 'jwt_mock': {
-      // Mock JWT structure (header.payload.sig)
       const randomLength = targetLength - 5;
       const partLength = Math.floor(randomLength / 3);
-      const header = getRandomBase62(partLength);
-      const payload = getRandomBase62(randomLength - 2 * partLength);
-      const sig = getRandomBase62(partLength);
-      rawKey = `eyJ${header}.${payload}.${sig}`;
-      break;
+      return `eyJ${getRandomBase62(partLength)}.${getRandomBase62(randomLength - 2 * partLength)}.${getRandomBase62(partLength)}`;
     }
     case 'base62':
-    default: {
-      rawKey = getRandomBase62(targetLength);
-      break;
-    }
+    default:
+      return getRandomBase62(targetLength);
   }
-
-  const masked = maskApiKey(rawKey, p);
-  return { key: rawKey, masked };
 }
 
-/**
- * Calculate information entropy and pool security metrics.
- */
-export function calculateEntropy(format: ApiKeyFormat, keyLength: number): {
-  entropyBits: number;
-  characterPoolSize: number;
-  securityTier: string;
-  recommendedStorage: string;
-} {
-  let pool = 62;
-  if (format === 'hex') {
-    pool = 16;
-  }
-
-  // E = L * log2(R)
-  const entropyBits = Math.round(keyLength * (Math.log2(pool)) * 10) / 10;
-
-  let securityTier = 'Enterprise Military-Grade';
-  if (entropyBits < 64) {
-    securityTier = 'Low (Legacy/Testing)';
-  } else if (entropyBits < 96) {
-    securityTier = 'Moderate (Internal Service)';
-  } else if (entropyBits < 128) {
-    securityTier = 'Strong (Standard API)';
-  }
-
-  return {
-    entropyBits,
-    characterPoolSize: pool,
-    securityTier,
-    recommendedStorage: 'SHA-256 Digest Index (Zero Plaintext)'
-  };
-}
-
-/**
- * Generate code implementation snippets for major backend languages.
- */
-function generateSnippets(_format: ApiKeyFormat, _prefix: string): {
-  typescript: string;
-  python: string;
-  go: string;
-  sql: string;
-} {
-  return {
-    typescript: `// Node.js / Express Authentication Middleware
-import { Request, Response, NextFunction } from 'express';
-import crypto from 'crypto';
-
-export function authenticateApiKey(req: Request, res: Response, next: NextFunction) {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({ error: 'Missing Bearer API token' });
-  }
-
-  const rawKey = authHeader.substring(7).trim();
-  // Never compare or query plaintext keys! Query the SHA-256 hash
-  const keyHash = crypto.createHash('sha256').update(rawKey).digest('hex');
-
-  // Verify key in database
-  // const user = await db.users.findUnique({ where: { apiKeyHash: keyHash } });
-  next();
-}`,
-
-    python: `# Python / FastAPI Bearer Token Authentication
-from fastapi import Security, HTTPException, status
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-import hashlib
-
-security = HTTPBearer()
-
-def verify_api_key(credentials: HTTPAuthorizationCredentials = Security(security)):
-    raw_key = credentials.credentials
-    # Compute SHA-256 digest
-    key_hash = hashlib.sha256(raw_key.encode()).hexdigest()
-    
-    # Query database using hashed key:
-    # user = db.query(User).filter(User.api_key_hash == key_hash).first()
-    # if not user:
-    #     raise HTTPException(status_code=401, detail="Invalid API Key")
-    return raw_key`,
-
-    go: `// Go API Key Authentication Handler
-package main
-
-import (
-    "crypto/sha256"
-    "encoding/hex"
-    "net/http"
-    "strings"
-)
-
-func AuthMiddleware(next http.Handler) http.Handler {
-    return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-        auth := r.Header.Get("Authorization")
-        if !strings.HasPrefix(auth, "Bearer ") {
-            http.Error(w, "Unauthorized", http.StatusUnauthorized)
-            return
-        }
-        token := strings.TrimPrefix(auth, "Bearer ")
-        h := sha256.Sum256([]byte(token))
-        keyHash := hex.EncodeToString(h[:])
-
-        // Lookup keyHash in database...
-        _ = keyHash
-        next.ServeHTTP(w, r)
-    })
-}`,
-
-    sql: `-- Secure Database Schema for API Keys (Zero Plaintext Storage)
-CREATE TABLE api_keys (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID NOT NULL,
-    -- Store only the SHA-256 hash for authentication lookups
-    api_key_hash CHAR(64) NOT NULL UNIQUE,
-    -- Store safe masked key for user dashboard display
-    masked_key VARCHAR(64) NOT NULL,
-    name VARCHAR(100) DEFAULT 'Default Secret Key',
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    last_used_at TIMESTAMP WITH TIME ZONE
-);
-
-CREATE INDEX idx_api_keys_hash ON api_keys(api_key_hash);`
-  };
-}
-
-/**
- * Main engine entrypoint: generate production API keys with storage hashing and security analysis.
- */
 export function generateApiKeyWithAnalysis(options: ApiKeyGeneratorOptions = {}): ApiKeyResult {
   const format = options.format || 'prefixed';
   const prefix = (options.prefix ?? 'sk_live').trim();
   const length = Math.max(16, Math.min(128, options.length ?? 32));
   const count = Math.max(1, Math.min(50, options.count ?? 1));
-
-  const items: ApiKeyItem[] = [];
-  const keys: string[] = [];
-
-  for (let i = 0; i < count; i++) {
-    const { key, masked } = generateSingleApiKey(format, prefix, length);
-    const sha256Hash = computeStorageHash(key);
-    const bearerHeader = `Authorization: Bearer ${key}`;
-    keys.push(key);
-    items.push({
-      id: `key_${i + 1}`,
-      index: i + 1,
-      key,
-      maskedKey: masked,
-      sha256Hash,
-      bearerHeader
-    });
-  }
-
-  const primaryItem = items[0];
-  const normalizedPrefix = prefix.replace(/_+$/, '');
-  const fixedLength = format === 'checksummed' ? (normalizedPrefix || 'ghp').length + 7
-    : format === 'prefixed' && normalizedPrefix ? normalizedPrefix.length + 1 : format === 'jwt_mock' ? 5 : 0;
-  const stats = calculateEntropy(format, primaryItem.key.length - fixedLength);
-  const snippets = generateSnippets(format, prefix);
-
-  return {
-    output: keys.join('\n'),
-    data: {
-      primaryKey: primaryItem.key,
-      primaryMasked: primaryItem.maskedKey,
-      primaryHash: primaryItem.sha256Hash,
-      primaryBearer: primaryItem.bearerHeader,
-      format,
-      prefix,
-      length,
-      count,
-      keys,
-      items,
-      stats,
-      snippets
-    }
-  };
+  const keys = Array.from({ length: count }, () => generateSingleApiKey(format, prefix, length));
+  return { output: keys.join('\n'), data: { format, prefix, length, count, keys } };
 }

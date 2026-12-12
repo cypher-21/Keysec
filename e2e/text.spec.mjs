@@ -15,7 +15,6 @@ const cases=[
   {id:'text-reverse',fields:{'Input Text':'A👩‍💻e\u0301'},output:'e\u0301👩‍💻A'},
   {id:'levenshtein-distance',fields:{'String 1':'👩‍💻a','String 2':'a'},visible:'50.00%',verify:output=>expect(output).toContain('Edit distance: 1')},
   {id:'run-length-encode',fields:{'Input Text':'11🙂🙂'},output:'{"runs":[["1",2],["🙂",2]]}'},
-  {id:'flag-extractor',fields:{'Input Text':'toy+{Red} toy+{red} '+Buffer.from('FLAG{demo-é}').toString('base64'),'Custom flag prefix (optional)':'toy+'},output:'toy+{Red}\ntoy+{red}\nFLAG{demo-é}'},
   {id:'find-replace',fields:{'Input Text':'cat cat',Find:'cat','Replace With':'$& $1'},output:'$& $1 $& $1'},
   {id:'charset-detect',fields:{'Input Text':'a🙂\n'},visible:'Unicode character analysis',verify:output=>expect(output).toContain('Code points: 3\nUTF-16 code units: 4\nBytes as UTF-8: 6')},
 ];

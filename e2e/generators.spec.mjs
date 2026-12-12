@@ -4,9 +4,9 @@ import { readFile } from 'node:fs/promises';
 const cases = [
   {id:'password-generator', manual:true, fields:{Length:'20','Quantity (Count)':'2'}, verify:s=>expect(s).toMatch(/^[^\s]{20}\n[^\s]{20}$/)},
   {id:'uuid-generator', manual:true, select:['v4 (Random - most common)','v5 (SHA-1 deterministic)'], fields:{'Name (for v3/v5 only)':'www.example.com'}, verify:s=>expect(s).toBe('2ed6657d-e927-568b-95e1-2665a8aea6a2')},
-  {id:'entropy-calculator', fields:{'Input Text':'🙂a🙂a'}, verify:s=>expect(JSON.parse(s)).toMatchObject({length:4,byteLength:10,shannonEntropy:1})},
+  {id:'entropy-calculator', fields:{'Input Text':'🙂a🙂a'}, verify:s=>expect(s).toContain('Length: 4 characters (10 bytes)')},
   {id:'random-key-generator', manual:true, verify:s=>expect(s).toMatch(/^[a-f0-9]{64}$/)},
-  {id:'password-strength', fields:{Password:'abc123'}, verify:s=>expect(JSON.parse(s)).toMatchObject({lowercaseCount:3,digitCount:3})},
+  {id:'password-strength', fields:{Password:'abc123'}, verify:s=>expect(s).toContain('lower 3, upper 0, digits 3')},
   {id:'totp-generator', manual:true, fields:{'Secret Key (Base32, leave empty to generate)':'JBSWY3DPEHPK3PXP'}, verify:s=>expect(s).toMatch(/^\d{6}$/)},
   {id:'api-key-generator', manual:true, verify:s=>expect(s).toMatch(/^sk_live_[A-Za-z0-9]{24}$/)},
   {id:'cuid2-generator', manual:true, verify:s=>expect(s).toMatch(/^[a-z][a-z0-9]{23}$/)},
@@ -32,8 +32,6 @@ for (const fixture of cases) {
     let preview;
     if (fixture.id!=='qr-encode') {
       await expect(download).toBeVisible();
-      const viewSwitch = page.getByRole('button',{name:'Visual',exact:true}).locator('..');
-      await viewSwitch.getByRole('button',{name:'Plain Text',exact:true}).click();
       preview = await page.locator('pre').last().textContent();
       fixture.verify(preview);
     }

@@ -14,7 +14,7 @@ KeySec is a 100% client-side security and cryptography workbench. A Next.js serv
 ### Core Architectural Principles
 1. **Local processing:** Tool execution makes no external requests. Explicit exports, clipboard actions and ordinary hosting requests have separate privacy boundaries; see `security.md`.
 2. **Stateless execution (random generators deliberately use a CSPRNG):** Core tool logic is isolated in stateless `execute()` functions taking a key-value record and returning structured `ToolResult` objects.
-3. **Static Generation (SSG):** All 318 tool routes are pre-rendered at build time via Next.js `generateStaticParams()`.
+3. **Static Generation (SSG):** All 317 tool routes are pre-rendered at build time via Next.js `generateStaticParams()`.
 4. **Dual UI Pipeline:** Universal generic runner (`ToolExecutor`) for standard inputs/outputs, paired with dedicated custom dashboards for complex interactions (Hex Editor, JWT Interactive, Visual Generators).
 5. **Composability:** Tools adhering to the string-transformation contract can be chained dynamically into multi-stage pipelines via the Recipe Engine.
 
@@ -30,7 +30,7 @@ src/
 │   ├── home-client.tsx               # Landing page UI (search, categories, favorites, quick run)
 │   ├── globals.css                   # Tailwind CSS 4 imports, theme CSS variables
 │   ├── robots.ts                     # SEO robots configuration
-│   ├── sitemap.ts                    # Dynamic XML sitemap generator (5 static + 318 tool routes = 323 URLs)
+│   ├── sitemap.ts                    # Dynamic XML sitemap generator (5 static + 317 tool routes = 322 URLs)
 │   ├── recipes/                      # Recipe Builder
 │   │   ├── layout.tsx                # Recipe layout wrapper
 │   │   └── page.tsx                  # Interactive pipeline composer
@@ -59,7 +59,7 @@ src/
 │
 ├── core/                             # Core Domain & Engine Logic
 │   ├── types.ts                      # Central TypeScript types (Tool, Category, ToolInput, etc.)
-│   ├── registry.ts               # Central registry combining 16 registered toolkits into `allTools` (318 tools)
+│   ├── registry.ts               # Central registry combining 16 registered toolkits into `allTools` (317 tools)
 │   ├── helpers.ts                    # Coercion (S, N, B), error wrappers (wrapTool)
 │   ├── data-pipeline.ts              # Low-level encoding/decoding conversions (hex, base64, bytes)
 │   ├── smart-suggestions.ts          # Related tool recommendations and graph mappings
@@ -70,7 +70,7 @@ src/
 │       ├── compatibility.ts          # Tool compatibility heuristics and filter rules
 │       └── samples.ts                # Built-in sample recipes (e.g., Defang URL, Base64+Hash)
 │
-├── toolkits/                         # 16 registered toolkits (318 tools)
+├── toolkits/                         # 16 registered toolkits (317 tools)
 │   ├── hash/                         # Cryptographic and checksum hash algorithms (30 tools)
 │   ├── encoding/                     # Base64, Hex, URL, HTML, ASCII, Base58Check, etc. (44 tools)
 │   ├── cipher/                       # Classic and modern symmetric ciphers (34 tools)
@@ -78,7 +78,7 @@ src/
 │   ├── developer/                    # Diff viewer, minifiers, ULID, INI/ENV parsers, timestamps (14 tools)
 │   ├── forensics/                    # Hex editor, file carving, EXIF metadata, strings extractor, investigation tools (26 tools)
 │   ├── generators/                   # UUID, CUID2, Snowflake, Key, Password, TOTP, QR (10 tools)
-│   ├── text/                         # Text transforms, regex tester, string metrics, text analysis (15 tools)
+│   ├── text/                         # Text transforms, regex tester, string metrics, text analysis (14 tools)
 │   ├── networking/                   # IP subnet calculators, CIDR, DNS, URL parsing (18 tools)
 │   ├── math/                         # Bignum / modular arithmetic, RSA validator (11 tools)
 │   ├── certificates/                 # RSA/ECDSA/ECDH/Ed25519 keygen + ops, X.509 parser, ChaCha20 (17 tools)
@@ -182,23 +182,10 @@ Managed at `src/app/tools/[id]/tool-page-client.tsx`. When a tool has a `customC
 | `hex-editor` | `hex-editor` | `src/toolkits/forensics/hex-editor-dashboard.tsx` | Binary file viewer/editor with byte inspector, chunk navigation, and offset jumping |
 
 ### 4.2 Embedded Visual Dashboards (via ToolExecutor)
-15 tools run their standard `execute()` logic but return enriched structured data in `result.metadata`. `ToolExecutor` detects this metadata and renders an interactive visual dashboard toggle (`[Visual] | [Plain Text]`):
+2 tools run their standard `execute()` logic but return enriched structured data in `result.metadata`. `ToolExecutor` detects this metadata and renders an interactive visual dashboard toggle (`[Visual] | [Plain Text]`):
 
 1. **Text Analysis:** `outputMetadata.textAnalysis` -> `TextAnalysisDashboard`
-2. **Password Strength:** `outputMetadata.passwordStrength` -> `PasswordStrengthDashboard`
-3. **Entropy Analyzer:** `outputMetadata.entropyData` -> `EntropyDashboard`
-4. **UUID Generator:** `outputMetadata.uuidData` -> `UUIDDashboard`
-5. **Key Generator:** `outputMetadata.keyData` -> `KeyGeneratorDashboard`
-6. **Password Generator:** `outputMetadata.passwordData` -> `PasswordGeneratorDashboard`
-7. **Slug Generator:** `outputMetadata.slugData` -> `SlugGeneratorDashboard`
-8. **Lorem Ipsum Generator:** `outputMetadata.loremData` -> `LoremIpsumDashboard`
-9. **TOTP Generator:** `outputMetadata.totpData` -> `TOTPDashboard`
-10. **Fake Data Generator:** `outputMetadata.fakeData` -> `FakeDataDashboard`
-11. **CUID2 Generator:** `outputMetadata.cuid2Data` -> `CUID2Dashboard`
-12. **Snowflake Generator:** `outputMetadata.snowflakeData` -> `SnowflakeDashboard`
-13. **API Key Generator:** `outputMetadata.apiKeyData` -> `ApiKeyDashboard`
-14. **QR Code Generator:** `outputMetadata.qrData` -> `QRCodeDashboard`
-15. **Barcode Generator:** `outputMetadata.barcodeData` -> `BarcodeDashboard`
+2. **QR Code Generator:** `outputMetadata.qrData` -> `QRCodeDashboard`
 
 ---
 

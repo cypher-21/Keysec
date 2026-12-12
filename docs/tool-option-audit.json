@@ -80,6 +80,61 @@
     ]
   },
   {
+    "id": "hmac",
+    "checks": [
+      {
+        "field": "text",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "key",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "algorithm",
+        "variant": "SHA-1",
+        "success": true
+      },
+      {
+        "field": "algorithm",
+        "variant": "SHA-224",
+        "success": true
+      },
+      {
+        "field": "algorithm",
+        "variant": "SHA-256",
+        "success": true
+      },
+      {
+        "field": "algorithm",
+        "variant": "SHA-384",
+        "success": true
+      },
+      {
+        "field": "algorithm",
+        "variant": "SHA-512",
+        "success": true
+      },
+      {
+        "field": "algorithm",
+        "variant": "MD5",
+        "success": true
+      },
+      {
+        "field": "keyFormat",
+        "variant": "utf8",
+        "success": true
+      },
+      {
+        "field": "keyFormat",
+        "variant": "hex",
+        "success": true
+      }
+    ]
+  },
+  {
     "id": "hash-verify",
     "checks": [
       {
@@ -2240,6 +2295,206 @@
     ]
   },
   {
+    "id": "triple-des-encrypt",
+    "checks": [
+      {
+        "field": "text",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "key",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "mode",
+        "variant": "CBC",
+        "success": true
+      },
+      {
+        "field": "mode",
+        "variant": "ECB",
+        "success": true
+      },
+      {
+        "field": "keyFormat",
+        "variant": "utf8",
+        "success": true
+      },
+      {
+        "field": "keyFormat",
+        "variant": "hex",
+        "success": true
+      },
+      {
+        "field": "outputFormat",
+        "variant": "hex",
+        "success": true
+      },
+      {
+        "field": "outputFormat",
+        "variant": "base64",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "triple-des-decrypt",
+    "checks": [
+      {
+        "field": "text",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "key",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "mode",
+        "variant": "CBC",
+        "success": true
+      },
+      {
+        "field": "mode",
+        "variant": "ECB",
+        "success": true
+      },
+      {
+        "field": "keyFormat",
+        "variant": "utf8",
+        "success": true
+      },
+      {
+        "field": "keyFormat",
+        "variant": "hex",
+        "success": true
+      },
+      {
+        "field": "inputFormat",
+        "variant": "raw",
+        "success": true
+      },
+      {
+        "field": "inputFormat",
+        "variant": "hex",
+        "success": true
+      },
+      {
+        "field": "inputFormat",
+        "variant": "base64",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "rabbit-encrypt",
+    "checks": [
+      {
+        "field": "text",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "key",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "keyFormat",
+        "variant": "utf8",
+        "success": true
+      },
+      {
+        "field": "keyFormat",
+        "variant": "hex",
+        "success": true
+      },
+      {
+        "field": "outputFormat",
+        "variant": "base64",
+        "success": true
+      },
+      {
+        "field": "outputFormat",
+        "variant": "hex",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "rabbit-decrypt",
+    "checks": [
+      {
+        "field": "text",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "key",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "keyFormat",
+        "variant": "utf8",
+        "success": true
+      },
+      {
+        "field": "keyFormat",
+        "variant": "hex",
+        "success": true
+      },
+      {
+        "field": "inputFormat",
+        "variant": "base64",
+        "success": true
+      },
+      {
+        "field": "inputFormat",
+        "variant": "raw",
+        "success": true
+      },
+      {
+        "field": "inputFormat",
+        "variant": "hex",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "openssl-encrypt",
+    "checks": [
+      {
+        "field": "text",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "key",
+        "variant": "missing required",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "openssl-decrypt",
+    "checks": [
+      {
+        "field": "text",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "key",
+        "variant": "missing required",
+        "success": true
+      }
+    ]
+  },
+  {
     "id": "caesar-brute-force",
     "checks": [
       {
@@ -2520,26 +2775,6 @@
     ]
   },
   {
-    "id": "lz-compress",
-    "checks": [
-      {
-        "field": "text",
-        "variant": "missing required",
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "lz-decompress",
-    "checks": [
-      {
-        "field": "text",
-        "variant": "missing required",
-        "success": true
-      }
-    ]
-  },
-  {
     "id": "raw-deflate",
     "checks": [
       {
@@ -2642,6 +2877,36 @@
       },
       {
         "field": "publicKey",
+        "variant": "missing required",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "jwks-verify",
+    "checks": [
+      {
+        "field": "jwt",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "jwks",
+        "variant": "missing required",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "jwt-secret-dictionary",
+    "checks": [
+      {
+        "field": "jwt",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "wordlist",
         "variant": "missing required",
         "success": true
       }
@@ -2808,6 +3073,266 @@
     ]
   },
   {
+    "id": "json-to-toml",
+    "checks": [
+      {
+        "field": "text",
+        "variant": "missing required",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "yaml-to-xml",
+    "checks": [
+      {
+        "field": "text",
+        "variant": "missing required",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "xml-to-yaml",
+    "checks": [
+      {
+        "field": "text",
+        "variant": "missing required",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "yaml-to-csv",
+    "checks": [
+      {
+        "field": "text",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "includeHeader",
+        "variant": true,
+        "success": true
+      },
+      {
+        "field": "includeHeader",
+        "variant": false,
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "csv-to-yaml",
+    "checks": [
+      {
+        "field": "text",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "hasHeader",
+        "variant": true,
+        "success": true
+      },
+      {
+        "field": "hasHeader",
+        "variant": false,
+        "success": true
+      },
+      {
+        "field": "inferTypes",
+        "variant": true,
+        "success": true
+      },
+      {
+        "field": "inferTypes",
+        "variant": false,
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "yaml-to-toml",
+    "checks": [
+      {
+        "field": "text",
+        "variant": "missing required",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "toml-to-yaml",
+    "checks": [
+      {
+        "field": "text",
+        "variant": "missing required",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "xml-to-csv",
+    "checks": [
+      {
+        "field": "text",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "includeHeader",
+        "variant": true,
+        "success": true
+      },
+      {
+        "field": "includeHeader",
+        "variant": false,
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "csv-to-xml",
+    "checks": [
+      {
+        "field": "text",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "hasHeader",
+        "variant": true,
+        "success": true
+      },
+      {
+        "field": "hasHeader",
+        "variant": false,
+        "success": true
+      },
+      {
+        "field": "inferTypes",
+        "variant": true,
+        "success": true
+      },
+      {
+        "field": "inferTypes",
+        "variant": false,
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "xml-to-toml",
+    "checks": [
+      {
+        "field": "text",
+        "variant": "missing required",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "toml-to-xml",
+    "checks": [
+      {
+        "field": "text",
+        "variant": "missing required",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "csv-to-toml",
+    "checks": [
+      {
+        "field": "text",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "hasHeader",
+        "variant": true,
+        "success": true
+      },
+      {
+        "field": "hasHeader",
+        "variant": false,
+        "success": true
+      },
+      {
+        "field": "inferTypes",
+        "variant": true,
+        "success": true
+      },
+      {
+        "field": "inferTypes",
+        "variant": false,
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "toml-to-csv",
+    "checks": [
+      {
+        "field": "text",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "includeHeader",
+        "variant": true,
+        "success": true
+      },
+      {
+        "field": "includeHeader",
+        "variant": false,
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "yaml-validator",
+    "checks": [
+      {
+        "field": "text",
+        "variant": "missing required",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "toml-validator",
+    "checks": [
+      {
+        "field": "text",
+        "variant": "missing required",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "xml-validator",
+    "checks": [
+      {
+        "field": "text",
+        "variant": "missing required",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "csv-validator",
+    "checks": [
+      {
+        "field": "text",
+        "variant": "missing required",
+        "success": true
+      }
+    ]
+  },
+  {
     "id": "json-formatter",
     "checks": [
       {
@@ -2898,6 +3423,86 @@
       {
         "field": "text",
         "variant": "missing required",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "protobuf-decode",
+    "checks": [
+      {
+        "field": "text",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "inputFormat",
+        "variant": "hex",
+        "success": true
+      },
+      {
+        "field": "inputFormat",
+        "variant": "base64",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "cbor-decode",
+    "checks": [
+      {
+        "field": "text",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "inputFormat",
+        "variant": "hex",
+        "success": true
+      },
+      {
+        "field": "inputFormat",
+        "variant": "base64",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "msgpack-decode",
+    "checks": [
+      {
+        "field": "text",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "inputFormat",
+        "variant": "hex",
+        "success": true
+      },
+      {
+        "field": "inputFormat",
+        "variant": "base64",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "asn1-decode",
+    "checks": [
+      {
+        "field": "text",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "inputFormat",
+        "variant": "hex",
+        "success": true
+      },
+      {
+        "field": "inputFormat",
+        "variant": "base64",
         "success": true
       }
     ]
@@ -3118,131 +3723,6 @@
     ]
   },
   {
-    "id": "slug-generator",
-    "checks": [
-      {
-        "field": "text",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "separator",
-        "variant": "-",
-        "success": true
-      },
-      {
-        "field": "separator",
-        "variant": "_",
-        "success": true
-      },
-      {
-        "field": "separator",
-        "variant": ".",
-        "success": true
-      },
-      {
-        "field": "separator",
-        "variant": "/",
-        "success": true
-      },
-      {
-        "field": "casing",
-        "variant": "lower",
-        "success": true
-      },
-      {
-        "field": "casing",
-        "variant": "upper",
-        "success": true
-      },
-      {
-        "field": "casing",
-        "variant": "preserve",
-        "success": true
-      },
-      {
-        "field": "removeStopwords",
-        "variant": true,
-        "success": true
-      },
-      {
-        "field": "removeStopwords",
-        "variant": false,
-        "success": true
-      },
-      {
-        "field": "maxLength",
-        "variant": "NaN rejected",
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "lorem-ipsum",
-    "checks": [
-      {
-        "field": "unit",
-        "variant": "paragraphs",
-        "success": true
-      },
-      {
-        "field": "unit",
-        "variant": "sentences",
-        "success": true
-      },
-      {
-        "field": "unit",
-        "variant": "words",
-        "success": true
-      },
-      {
-        "field": "unit",
-        "variant": "bytes",
-        "success": true
-      },
-      {
-        "field": "count",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "count",
-        "variant": "NaN rejected",
-        "success": true
-      },
-      {
-        "field": "startWithLorem",
-        "variant": true,
-        "success": true
-      },
-      {
-        "field": "startWithLorem",
-        "variant": false,
-        "success": true
-      },
-      {
-        "field": "format",
-        "variant": "plain",
-        "success": true
-      },
-      {
-        "field": "format",
-        "variant": "html",
-        "success": true
-      },
-      {
-        "field": "format",
-        "variant": "markdown",
-        "success": true
-      },
-      {
-        "field": "format",
-        "variant": "json",
-        "success": true
-      }
-    ]
-  },
-  {
     "id": "totp-generator",
     "checks": [
       {
@@ -3273,111 +3753,6 @@
       {
         "field": "period",
         "variant": "NaN rejected",
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "fake-data-generator",
-    "checks": [
-      {
-        "field": "type",
-        "variant": "person",
-        "success": true
-      },
-      {
-        "field": "type",
-        "variant": "names",
-        "success": true
-      },
-      {
-        "field": "type",
-        "variant": "emails",
-        "success": true
-      },
-      {
-        "field": "type",
-        "variant": "addresses",
-        "success": true
-      },
-      {
-        "field": "type",
-        "variant": "phones",
-        "success": true
-      },
-      {
-        "field": "type",
-        "variant": "cards",
-        "success": true
-      },
-      {
-        "field": "type",
-        "variant": "companies",
-        "success": true
-      },
-      {
-        "field": "type",
-        "variant": "dates",
-        "success": true
-      },
-      {
-        "field": "count",
-        "variant": "NaN rejected",
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "barcode-generator",
-    "checks": [
-      {
-        "field": "data",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "symbology",
-        "variant": "code128",
-        "success": true
-      },
-      {
-        "field": "symbology",
-        "variant": "ean13",
-        "success": true
-      },
-      {
-        "field": "symbology",
-        "variant": "upca",
-        "success": true
-      },
-      {
-        "field": "symbology",
-        "variant": "code39",
-        "success": true
-      },
-      {
-        "field": "symbology",
-        "variant": "itf14",
-        "success": true
-      },
-      {
-        "field": "barHeight",
-        "variant": "NaN rejected",
-        "success": true
-      },
-      {
-        "field": "barWidth",
-        "variant": "NaN rejected",
-        "success": true
-      },
-      {
-        "field": "showText",
-        "variant": true,
-        "success": true
-      },
-      {
-        "field": "showText",
-        "variant": false,
         "success": true
       }
     ]
@@ -3598,6 +3973,51 @@
       {
         "field": "p",
         "variant": "NaN rejected",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "pbkdf2-verify",
+    "checks": [
+      {
+        "field": "password",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "hash",
+        "variant": "missing required",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "argon2-verify",
+    "checks": [
+      {
+        "field": "password",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "hash",
+        "variant": "missing required",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "scrypt-verify",
+    "checks": [
+      {
+        "field": "password",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "hash",
+        "variant": "missing required",
         "success": true
       }
     ]
@@ -4027,321 +4447,11 @@
     ]
   },
   {
-    "id": "hd-wallet-derivation",
-    "checks": [
-      {
-        "field": "preset",
-        "variant": "custom",
-        "success": true
-      },
-      {
-        "field": "preset",
-        "variant": "m/44'/60'/0'/0/0",
-        "success": true
-      },
-      {
-        "field": "preset",
-        "variant": "m/84'/0'/0'/0/0",
-        "success": true
-      },
-      {
-        "field": "preset",
-        "variant": "m/44'/501'/0'/0'",
-        "success": true
-      },
-      {
-        "field": "preset",
-        "variant": "m/44'/118'/0'/0/0",
-        "success": true
-      }
-    ]
-  },
-  {
     "id": "mnemonic-validator",
     "checks": [
       {
         "field": "mnemonic",
         "variant": "missing required",
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "eth-checksum",
-    "checks": [
-      {
-        "field": "address",
-        "variant": "missing required",
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "hex-to-rgb",
-    "checks": [
-      {
-        "field": "hex",
-        "variant": "missing required",
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "rgb-to-hex",
-    "checks": [
-      {
-        "field": "r",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "r",
-        "variant": "NaN rejected",
-        "success": true
-      },
-      {
-        "field": "g",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "g",
-        "variant": "NaN rejected",
-        "success": true
-      },
-      {
-        "field": "b",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "b",
-        "variant": "NaN rejected",
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "hex-to-hsl",
-    "checks": [
-      {
-        "field": "hex",
-        "variant": "missing required",
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "hsl-to-hex",
-    "checks": [
-      {
-        "field": "h",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "h",
-        "variant": "NaN rejected",
-        "success": true
-      },
-      {
-        "field": "s",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "s",
-        "variant": "NaN rejected",
-        "success": true
-      },
-      {
-        "field": "l",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "l",
-        "variant": "NaN rejected",
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "rgb-to-cmyk",
-    "checks": [
-      {
-        "field": "r",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "r",
-        "variant": "NaN rejected",
-        "success": true
-      },
-      {
-        "field": "g",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "g",
-        "variant": "NaN rejected",
-        "success": true
-      },
-      {
-        "field": "b",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "b",
-        "variant": "NaN rejected",
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "cmyk-to-rgb",
-    "checks": [
-      {
-        "field": "c",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "c",
-        "variant": "NaN rejected",
-        "success": true
-      },
-      {
-        "field": "m",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "m",
-        "variant": "NaN rejected",
-        "success": true
-      },
-      {
-        "field": "y",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "y",
-        "variant": "NaN rejected",
-        "success": true
-      },
-      {
-        "field": "k",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "k",
-        "variant": "NaN rejected",
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "wcag-contrast",
-    "checks": [
-      {
-        "field": "color1",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "color2",
-        "variant": "missing required",
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "color-adjust-lightness",
-    "checks": [
-      {
-        "field": "hex",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "percent",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "percent",
-        "variant": "NaN rejected",
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "color-blender",
-    "checks": [
-      {
-        "field": "color1",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "color2",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "ratio",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "ratio",
-        "variant": "NaN rejected",
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "color-complementary",
-    "checks": [
-      {
-        "field": "hex",
-        "variant": "missing required",
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "color-palette",
-    "checks": [
-      {
-        "field": "hex",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "mode",
-        "variant": "triadic",
-        "success": true
-      },
-      {
-        "field": "mode",
-        "variant": "analogous",
-        "success": true
-      },
-      {
-        "field": "mode",
-        "variant": "shades",
-        "success": true
-      },
-      {
-        "field": "mode",
-        "variant": "tints",
         "success": true
       }
     ]
@@ -4416,51 +4526,6 @@
       {
         "field": "indentSize",
         "variant": "tab",
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "markdown-table",
-    "checks": [
-      {
-        "field": "data",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "format",
-        "variant": "csv",
-        "success": true
-      },
-      {
-        "field": "format",
-        "variant": "json",
-        "success": true
-      },
-      {
-        "field": "hasHeader",
-        "variant": true,
-        "success": true
-      },
-      {
-        "field": "hasHeader",
-        "variant": false,
-        "success": true
-      },
-      {
-        "field": "alignment",
-        "variant": "left",
-        "success": true
-      },
-      {
-        "field": "alignment",
-        "variant": "center",
-        "success": true
-      },
-      {
-        "field": "alignment",
-        "variant": "right",
         "success": true
       }
     ]
@@ -4666,6 +4731,36 @@
     ]
   },
   {
+    "id": "luhn-validator",
+    "checks": [
+      {
+        "field": "text",
+        "variant": "missing required",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "iban-validator",
+    "checks": [
+      {
+        "field": "text",
+        "variant": "missing required",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "datetime-parser",
+    "checks": [
+      {
+        "field": "text",
+        "variant": "missing required",
+        "success": true
+      }
+    ]
+  },
+  {
     "id": "big-number-calculator",
     "checks": [
       {
@@ -4821,646 +4916,6 @@
     ]
   },
   {
-    "id": "percentage-calculator",
-    "checks": [
-      {
-        "field": "operation",
-        "variant": "percentOf",
-        "success": true
-      },
-      {
-        "field": "operation",
-        "variant": "whatPercent",
-        "success": true
-      },
-      {
-        "field": "operation",
-        "variant": "change",
-        "success": true
-      },
-      {
-        "field": "operation",
-        "variant": "increase",
-        "success": true
-      },
-      {
-        "field": "operation",
-        "variant": "decrease",
-        "success": true
-      },
-      {
-        "field": "operation",
-        "variant": "percentOfPercent",
-        "success": true
-      },
-      {
-        "field": "x",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "x",
-        "variant": "NaN rejected",
-        "success": true
-      },
-      {
-        "field": "y",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "y",
-        "variant": "NaN rejected",
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "unit-converter",
-    "checks": [
-      {
-        "field": "value",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "value",
-        "variant": "NaN rejected",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "m",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "km",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "cm",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "mm",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "mi",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "yd",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "ft",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "in",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "kg",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "g",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "mg",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "lb",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "oz",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "c",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "f",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "k",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "square-meter",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "square-kilometer",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "square-centimeter",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "hectare",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "acre",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "square-foot",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "square-yard",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "square-mile",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "liter",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "milliliter",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "cubic-meter",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "gallon-us",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "gallon-uk",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "quart",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "pint",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "cup",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "fluid-ounce",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "tablespoon",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "teaspoon",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "meter-per-second",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "kilometer-per-hour",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "mile-per-hour",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "knot",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "foot-per-second",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "b",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "kb",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "mb",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "gb",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "tb",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "kib",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "mib",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "gib",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "tib",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "millisecond",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "second",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "minute",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "hour",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "day",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "week",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "month",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "year",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "m",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "km",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "cm",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "mm",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "mi",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "yd",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "ft",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "in",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "kg",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "g",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "mg",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "lb",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "oz",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "c",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "f",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "k",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "square-meter",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "square-kilometer",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "square-centimeter",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "hectare",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "acre",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "square-foot",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "square-yard",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "square-mile",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "liter",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "milliliter",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "cubic-meter",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "gallon-us",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "gallon-uk",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "quart",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "pint",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "cup",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "fluid-ounce",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "tablespoon",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "teaspoon",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "meter-per-second",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "kilometer-per-hour",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "mile-per-hour",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "knot",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "foot-per-second",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "b",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "kb",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "mb",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "gb",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "tb",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "kib",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "mib",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "gib",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "tib",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "millisecond",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "second",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "minute",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "hour",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "day",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "week",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "month",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "year",
-        "success": true
-      }
-    ]
-  },
-  {
     "id": "number-base-converter",
     "checks": [
       {
@@ -5541,975 +4996,90 @@
     ]
   },
   {
-    "id": "scientific-notation",
+    "id": "factorize-number",
     "checks": [
       {
-        "field": "text",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "precision",
-        "variant": "2",
-        "success": true
-      },
-      {
-        "field": "precision",
-        "variant": "4",
-        "success": true
-      },
-      {
-        "field": "precision",
-        "variant": "6",
-        "success": true
-      },
-      {
-        "field": "precision",
-        "variant": "8",
-        "success": true
-      },
-      {
-        "field": "precision",
-        "variant": "10",
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "temperature-converter",
-    "checks": [
-      {
-        "field": "value",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "value",
-        "variant": "NaN rejected",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "celsius",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "fahrenheit",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "kelvin",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "celsius",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "fahrenheit",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "kelvin",
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "length-converter",
-    "checks": [
-      {
-        "field": "value",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "value",
-        "variant": "NaN rejected",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "meter",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "kilometer",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "centimeter",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "millimeter",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "mile",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "yard",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "foot",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "inch",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "nautical-mile",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "meter",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "kilometer",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "centimeter",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "millimeter",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "mile",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "yard",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "foot",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "inch",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "nautical-mile",
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "weight-converter",
-    "checks": [
-      {
-        "field": "value",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "value",
-        "variant": "NaN rejected",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "kilogram",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "gram",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "milligram",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "metric-ton",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "pound",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "ounce",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "stone",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "kilogram",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "gram",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "milligram",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "metric-ton",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "pound",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "ounce",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "stone",
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "data-size-converter",
-    "checks": [
-      {
-        "field": "value",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "value",
-        "variant": "NaN rejected",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "bit",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "byte",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "kilobyte",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "megabyte",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "gigabyte",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "terabyte",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "kibibyte",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "mebibyte",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "gibibyte",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "tebibyte",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "bit",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "byte",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "kilobyte",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "megabyte",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "gigabyte",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "terabyte",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "kibibyte",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "mebibyte",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "gibibyte",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "tebibyte",
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "time-duration-converter",
-    "checks": [
-      {
-        "field": "value",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "value",
-        "variant": "NaN rejected",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "millisecond",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "second",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "minute",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "hour",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "day",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "week",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "month",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "year",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "millisecond",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "second",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "minute",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "hour",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "day",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "week",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "month",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "year",
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "speed-converter",
-    "checks": [
-      {
-        "field": "value",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "value",
-        "variant": "NaN rejected",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "meter-per-second",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "kilometer-per-hour",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "mile-per-hour",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "knot",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "foot-per-second",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "meter-per-second",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "kilometer-per-hour",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "mile-per-hour",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "knot",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "foot-per-second",
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "area-converter",
-    "checks": [
-      {
-        "field": "value",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "value",
-        "variant": "NaN rejected",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "square-meter",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "square-kilometer",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "square-centimeter",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "hectare",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "acre",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "square-foot",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "square-yard",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "square-mile",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "square-meter",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "square-kilometer",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "square-centimeter",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "hectare",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "acre",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "square-foot",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "square-yard",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "square-mile",
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "volume-converter",
-    "checks": [
-      {
-        "field": "value",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "value",
-        "variant": "NaN rejected",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "liter",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "milliliter",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "cubic-meter",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "gallon-us",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "gallon-uk",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "quart",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "pint",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "cup",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "fluid-ounce",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "tablespoon",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "teaspoon",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "liter",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "milliliter",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "cubic-meter",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "gallon-us",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "gallon-uk",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "quart",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "pint",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "cup",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "fluid-ounce",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "tablespoon",
-        "success": true
-      },
-      {
-        "field": "to",
-        "variant": "teaspoon",
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "roman-numeral-converter",
-    "checks": [
-      {
-        "field": "value",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "mode",
-        "variant": "auto",
-        "success": true
-      },
-      {
-        "field": "mode",
-        "variant": "to-roman",
-        "success": true
-      },
-      {
-        "field": "mode",
-        "variant": "to-decimal",
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "percentage-converter",
-    "checks": [
-      {
-        "field": "mode",
-        "variant": "of",
-        "success": true
-      },
-      {
-        "field": "mode",
-        "variant": "is-what",
-        "success": true
-      },
-      {
-        "field": "mode",
-        "variant": "change",
-        "success": true
-      },
-      {
-        "field": "value1",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "value1",
-        "variant": "NaN rejected",
-        "success": true
-      },
-      {
-        "field": "value2",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "value2",
-        "variant": "NaN rejected",
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "scientific-notation-converter",
-    "checks": [
-      {
-        "field": "value",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "mode",
-        "variant": "auto",
-        "success": true
-      },
-      {
-        "field": "mode",
-        "variant": "to-scientific",
-        "success": true
-      },
-      {
-        "field": "mode",
-        "variant": "to-standard",
-        "success": true
-      },
-      {
-        "field": "precision",
-        "variant": "NaN rejected",
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "image-format-converter",
-    "checks": [
-      {
-        "field": "file",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "quality",
-        "variant": "NaN rejected",
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "image-resizer",
-    "checks": [
-      {
-        "field": "file",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "width",
-        "variant": "NaN rejected",
-        "success": true
-      },
-      {
-        "field": "height",
-        "variant": "NaN rejected",
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "image-compressor",
-    "checks": [
-      {
-        "field": "file",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "quality",
-        "variant": "NaN rejected",
-        "success": true
-      },
-      {
-        "field": "maxWidth",
-        "variant": "NaN rejected",
-        "success": true
-      },
-      {
-        "field": "maxHeight",
-        "variant": "NaN rejected",
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "image-transform",
-    "checks": [
-      {
-        "field": "file",
+        "field": "number",
         "variant": "missing required",
         "success": true
       }
     ]
   },
   {
-    "id": "image-color-extractor",
+    "id": "wiener-attack",
     "checks": [
       {
-        "field": "file",
+        "field": "n",
         "variant": "missing required",
         "success": true
       },
       {
-        "field": "numColors",
-        "variant": "NaN rejected",
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "image-info",
-    "checks": [
-      {
-        "field": "file",
+        "field": "e",
         "variant": "missing required",
         "success": true
       }
     ]
   },
   {
-    "id": "image-grayscale",
+    "id": "common-modulus-attack",
     "checks": [
       {
-        "field": "file",
+        "field": "n",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "e1",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "e2",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "c1",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "c2",
         "variant": "missing required",
         "success": true
       }
     ]
   },
   {
-    "id": "image-invert",
+    "id": "hastad-attack",
     "checks": [
       {
-        "field": "file",
+        "field": "n1",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "c1",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "n2",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "c2",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "n3",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "c3",
         "variant": "missing required",
         "success": true
       }
@@ -6796,106 +5366,6 @@
     ]
   },
   {
-    "id": "latency-calculator",
-    "checks": [
-      {
-        "field": "distance",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "distance",
-        "variant": "NaN rejected",
-        "success": true
-      },
-      {
-        "field": "medium",
-        "variant": "fiber",
-        "success": true
-      },
-      {
-        "field": "medium",
-        "variant": "copper",
-        "success": true
-      },
-      {
-        "field": "medium",
-        "variant": "leo",
-        "success": true
-      },
-      {
-        "field": "medium",
-        "variant": "geo",
-        "success": true
-      },
-      {
-        "field": "medium",
-        "variant": "wireless",
-        "success": true
-      },
-      {
-        "field": "hops",
-        "variant": "NaN rejected",
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "network-speed-converter",
-    "checks": [
-      {
-        "field": "value",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "value",
-        "variant": "NaN rejected",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "bps",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "kbps",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "mbps",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "gbps",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "Bps",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "KBps",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "MBps",
-        "success": true
-      },
-      {
-        "field": "from",
-        "variant": "GBps",
-        "success": true
-      }
-    ]
-  },
-  {
     "id": "cidr-expander",
     "checks": [
       {
@@ -6916,41 +5386,6 @@
       {
         "field": "verbose",
         "variant": false,
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "tls-version-checker",
-    "checks": [
-      {
-        "field": "version",
-        "variant": "ssl2",
-        "success": true
-      },
-      {
-        "field": "version",
-        "variant": "ssl3",
-        "success": true
-      },
-      {
-        "field": "version",
-        "variant": "tls10",
-        "success": true
-      },
-      {
-        "field": "version",
-        "variant": "tls11",
-        "success": true
-      },
-      {
-        "field": "version",
-        "variant": "tls12",
-        "success": true
-      },
-      {
-        "field": "version",
-        "variant": "tls13",
         "success": true
       }
     ]
@@ -7196,16 +5631,6 @@
     ]
   },
   {
-    "id": "flag-extractor",
-    "checks": [
-      {
-        "field": "text",
-        "variant": "missing required",
-        "success": true
-      }
-    ]
-  },
-  {
     "id": "find-replace",
     "checks": [
       {
@@ -7255,101 +5680,6 @@
     "checks": [
       {
         "field": "text",
-        "variant": "missing required",
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "toon-to-json",
-    "checks": [
-      {
-        "field": "toon",
-        "variant": "missing required",
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "json-to-toon",
-    "checks": [
-      {
-        "field": "json",
-        "variant": "missing required",
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "prompt-cleaner",
-    "checks": [
-      {
-        "field": "prompt",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "preserveCodeBlocks",
-        "variant": true,
-        "success": true
-      },
-      {
-        "field": "preserveCodeBlocks",
-        "variant": false,
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "log-analyzer",
-    "checks": [
-      {
-        "field": "log",
-        "variant": "missing required",
-        "success": true
-      },
-      {
-        "field": "patterns",
-        "variant": "all",
-        "success": true
-      },
-      {
-        "field": "patterns",
-        "variant": "ipv4",
-        "success": true
-      },
-      {
-        "field": "patterns",
-        "variant": "timestamp",
-        "success": true
-      },
-      {
-        "field": "patterns",
-        "variant": "httpStatus",
-        "success": true
-      },
-      {
-        "field": "patterns",
-        "variant": "url",
-        "success": true
-      },
-      {
-        "field": "patterns",
-        "variant": "email",
-        "success": true
-      },
-      {
-        "field": "patterns",
-        "variant": "errorKeyword",
-        "success": true
-      }
-    ]
-  },
-  {
-    "id": "yara-helper",
-    "checks": [
-      {
-        "field": "ruleName",
         "variant": "missing required",
         "success": true
       }
@@ -7820,6 +6150,86 @@
     ]
   },
   {
+    "id": "image-color-extractor",
+    "checks": [
+      {
+        "field": "file",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "numColors",
+        "variant": "NaN rejected",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "image-info",
+    "checks": [
+      {
+        "field": "file",
+        "variant": "missing required",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "log-analyzer",
+    "checks": [
+      {
+        "field": "log",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "patterns",
+        "variant": "all",
+        "success": true
+      },
+      {
+        "field": "patterns",
+        "variant": "ipv4",
+        "success": true
+      },
+      {
+        "field": "patterns",
+        "variant": "timestamp",
+        "success": true
+      },
+      {
+        "field": "patterns",
+        "variant": "httpStatus",
+        "success": true
+      },
+      {
+        "field": "patterns",
+        "variant": "url",
+        "success": true
+      },
+      {
+        "field": "patterns",
+        "variant": "email",
+        "success": true
+      },
+      {
+        "field": "patterns",
+        "variant": "errorKeyword",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "yara-helper",
+    "checks": [
+      {
+        "field": "ruleName",
+        "variant": "missing required",
+        "success": true
+      }
+    ]
+  },
+  {
     "id": "ioc-extractor",
     "checks": [
       {
@@ -7971,62 +6381,1636 @@
   },
   {
     "id": "xss-payload-generator",
-    "checks": [],
-    "reason": "Generation excluded from defensive audit"
+    "checks": [
+      {
+        "field": "type",
+        "variant": "basic",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "event",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "encoded",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "bypass",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "dom",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "framework",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "polyglot",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "mxss",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "csp",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "all",
+        "success": true
+      }
+    ]
   },
   {
     "id": "sqli-cheatsheet",
-    "checks": [],
-    "reason": "Generation excluded from defensive audit"
+    "checks": [
+      {
+        "field": "dbType",
+        "variant": "generic",
+        "success": true
+      },
+      {
+        "field": "dbType",
+        "variant": "mysql",
+        "success": true
+      },
+      {
+        "field": "dbType",
+        "variant": "postgres",
+        "success": true
+      },
+      {
+        "field": "dbType",
+        "variant": "mssql",
+        "success": true
+      },
+      {
+        "field": "dbType",
+        "variant": "oracle",
+        "success": true
+      },
+      {
+        "field": "dbType",
+        "variant": "sqlite",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "auth-bypass",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "fingerprint",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "union",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "columns",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "error",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "boolean",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "time",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "extract",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "file",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "oob",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "privilege",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "waf",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "second-order",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "comments",
+        "success": true
+      }
+    ]
   },
   {
     "id": "reverse-shell-generator",
-    "checks": [],
-    "reason": "Generation excluded from defensive audit"
+    "checks": [
+      {
+        "field": "ip",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "port",
+        "variant": "missing required",
+        "success": true
+      },
+      {
+        "field": "port",
+        "variant": "NaN rejected",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "all",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "bash",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "python",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "nc",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "powershell",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "php",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "ruby",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "perl",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "java",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "nodejs",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "golang",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "c",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "csharp",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "rust",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "dart",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "kotlin",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "swift",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "socat",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "awk",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "lua",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "telnet",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "openssl",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "mshta",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "cradle",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "lolbin",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "webshell",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "bind",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "tunnel",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "listeners",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "tty",
+        "success": true
+      }
+    ]
   },
   {
     "id": "ssrf-url-generator",
-    "checks": [],
-    "reason": "Generation excluded from defensive audit"
+    "checks": [
+      {
+        "field": "type",
+        "variant": "localhost",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "cloud",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "internal",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "dns",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "parser",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "gopher",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "protocol",
+        "success": true
+      },
+      {
+        "field": "type",
+        "variant": "all",
+        "success": true
+      }
+    ]
   },
   {
     "id": "unicode-confusables",
-    "checks": [],
-    "reason": "Generation excluded from defensive audit"
+    "checks": [
+      {
+        "field": "text",
+        "variant": "missing required",
+        "success": true
+      }
+    ]
   },
   {
     "id": "command-injection-cheatsheet",
-    "checks": [],
-    "reason": "Generation excluded from defensive audit"
+    "checks": [
+      {
+        "field": "os",
+        "variant": "linux",
+        "success": true
+      },
+      {
+        "field": "os",
+        "variant": "windows",
+        "success": true
+      },
+      {
+        "field": "os",
+        "variant": "both",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "basic",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "blind",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "oob",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "argument",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "filter",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "encoded",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "all",
+        "success": true
+      }
+    ]
   },
   {
     "id": "lfi-path-traversal",
-    "checks": [],
-    "reason": "Generation excluded from defensive audit"
+    "checks": [
+      {
+        "field": "os",
+        "variant": "linux",
+        "success": true
+      },
+      {
+        "field": "os",
+        "variant": "windows",
+        "success": true
+      },
+      {
+        "field": "os",
+        "variant": "both",
+        "success": true
+      },
+      {
+        "field": "depth",
+        "variant": "NaN rejected",
+        "success": true
+      }
+    ]
   },
   {
     "id": "xxe-payload-generator",
-    "checks": [],
-    "reason": "Generation excluded from defensive audit"
+    "checks": []
   },
   {
     "id": "ssti-payload-generator",
-    "checks": [],
-    "reason": "Generation excluded from defensive audit"
+    "checks": [
+      {
+        "field": "engine",
+        "variant": "all",
+        "success": true
+      },
+      {
+        "field": "engine",
+        "variant": "jinja2",
+        "success": true
+      },
+      {
+        "field": "engine",
+        "variant": "django",
+        "success": true
+      },
+      {
+        "field": "engine",
+        "variant": "tornado",
+        "success": true
+      },
+      {
+        "field": "engine",
+        "variant": "mako",
+        "success": true
+      },
+      {
+        "field": "engine",
+        "variant": "twig",
+        "success": true
+      },
+      {
+        "field": "engine",
+        "variant": "smarty",
+        "success": true
+      },
+      {
+        "field": "engine",
+        "variant": "freemarker",
+        "success": true
+      },
+      {
+        "field": "engine",
+        "variant": "velocity",
+        "success": true
+      },
+      {
+        "field": "engine",
+        "variant": "thymeleaf",
+        "success": true
+      },
+      {
+        "field": "engine",
+        "variant": "spel",
+        "success": true
+      },
+      {
+        "field": "engine",
+        "variant": "pebble",
+        "success": true
+      },
+      {
+        "field": "engine",
+        "variant": "erb",
+        "success": true
+      },
+      {
+        "field": "engine",
+        "variant": "liquid",
+        "success": true
+      },
+      {
+        "field": "engine",
+        "variant": "nunjucks",
+        "success": true
+      },
+      {
+        "field": "engine",
+        "variant": "handlebars",
+        "success": true
+      },
+      {
+        "field": "engine",
+        "variant": "ejs",
+        "success": true
+      },
+      {
+        "field": "engine",
+        "variant": "jade",
+        "success": true
+      },
+      {
+        "field": "engine",
+        "variant": "go",
+        "success": true
+      },
+      {
+        "field": "engine",
+        "variant": "mustache",
+        "success": true
+      }
+    ]
   },
   {
     "id": "open-redirect-cheatsheet",
-    "checks": [],
-    "reason": "Generation excluded from defensive audit"
+    "checks": [
+      {
+        "field": "category",
+        "variant": "all",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "basic",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "encoding",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "domain",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "oauth",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "params",
+        "success": true
+      }
+    ]
   },
   {
     "id": "crlf-injection-cheatsheet",
-    "checks": [],
-    "reason": "Generation excluded from defensive audit"
+    "checks": [
+      {
+        "field": "category",
+        "variant": "all",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "basic",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "headers",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "splitting",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "encoded",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "smuggling",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "points",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "impact",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "http2",
+        "success": true
+      }
+    ]
   },
   {
     "id": "idor-cheatsheet",
-    "checks": [],
-    "reason": "Generation excluded from defensive audit"
+    "checks": [
+      {
+        "field": "category",
+        "variant": "all",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "numeric",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "encoded",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "pollution",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "http",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "path",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "headers",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "graphql",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "mass",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "forced",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "objects",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "params",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "checklist",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "nosql-injection-cheatsheet",
+    "checks": [
+      {
+        "field": "dbType",
+        "variant": "generic",
+        "success": true
+      },
+      {
+        "field": "dbType",
+        "variant": "mongodb",
+        "success": true
+      },
+      {
+        "field": "dbType",
+        "variant": "couchdb",
+        "success": true
+      },
+      {
+        "field": "dbType",
+        "variant": "redis",
+        "success": true
+      },
+      {
+        "field": "dbType",
+        "variant": "cassandra",
+        "success": true
+      },
+      {
+        "field": "dbType",
+        "variant": "elasticsearch",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "all",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "auth",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "operator",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "javascript",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "blind",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "enum",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "graphql-security-cheatsheet",
+    "checks": [
+      {
+        "field": "category",
+        "variant": "all",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "introspection",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "enumeration",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "auth",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "injection",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "batching",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "csrf",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "ldap-injection-cheatsheet",
+    "checks": [
+      {
+        "field": "category",
+        "variant": "all",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "auth",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "filter",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "blind",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "ad",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "encoding",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "xpath-injection-cheatsheet",
+    "checks": [
+      {
+        "field": "category",
+        "variant": "all",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "auth",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "boolean",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "extraction",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "blind",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "advanced",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "deserialization-cheatsheet",
+    "checks": [
+      {
+        "field": "platform",
+        "variant": "all",
+        "success": true
+      },
+      {
+        "field": "platform",
+        "variant": "java",
+        "success": true
+      },
+      {
+        "field": "platform",
+        "variant": "php",
+        "success": true
+      },
+      {
+        "field": "platform",
+        "variant": "python",
+        "success": true
+      },
+      {
+        "field": "platform",
+        "variant": "dotnet",
+        "success": true
+      },
+      {
+        "field": "platform",
+        "variant": "node",
+        "success": true
+      },
+      {
+        "field": "platform",
+        "variant": "ruby",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "all",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "detection",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "exploitation",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "tools",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "prototype-pollution-cheatsheet",
+    "checks": [
+      {
+        "field": "category",
+        "variant": "all",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "payloads",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "bypass",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "sinks",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "detection",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "gadgets",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "http-request-smuggling-cheatsheet",
+    "checks": [
+      {
+        "field": "technique",
+        "variant": "all",
+        "success": true
+      },
+      {
+        "field": "technique",
+        "variant": "clte",
+        "success": true
+      },
+      {
+        "field": "technique",
+        "variant": "tecl",
+        "success": true
+      },
+      {
+        "field": "technique",
+        "variant": "tete",
+        "success": true
+      },
+      {
+        "field": "technique",
+        "variant": "h2",
+        "success": true
+      },
+      {
+        "field": "technique",
+        "variant": "detection",
+        "success": true
+      },
+      {
+        "field": "technique",
+        "variant": "tools",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "cors-misconfiguration-cheatsheet",
+    "checks": [
+      {
+        "field": "category",
+        "variant": "all",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "origin",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "nullOrigin",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "subdomain",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "regex",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "credentials",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "preflight",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "detection",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "csrf-cheatsheet",
+    "checks": [
+      {
+        "field": "category",
+        "variant": "all",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "form",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "get",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "json",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "token",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "samesite",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "detection",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "clickjacking-cheatsheet",
+    "checks": [
+      {
+        "field": "category",
+        "variant": "all",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "overlay",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "transparent",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "double",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "bypass",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "detection",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "host-header-injection-cheatsheet",
+    "checks": [
+      {
+        "field": "category",
+        "variant": "all",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "direct",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "forwarded",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "absolute",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "reset",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "cache",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "detection",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "file-upload-bypass-cheatsheet",
+    "checks": [
+      {
+        "field": "category",
+        "variant": "all",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "extension",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "mime",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "magic",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "path",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "config",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "detection",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "oauth-oidc-cheatsheet",
+    "checks": [
+      {
+        "field": "category",
+        "variant": "all",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "redirect",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "state",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "token",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "grant",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "oidc",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "detection",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "saml-injection-cheatsheet",
+    "checks": [
+      {
+        "field": "category",
+        "variant": "all",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "xsw",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "xxe",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "assertion",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "replay",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "detection",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "csp-bypass-cheatsheet",
+    "checks": [
+      {
+        "field": "category",
+        "variant": "all",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "allowlist",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "jsonp",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "nonce",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "strict",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "dangling",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "detection",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "waf-bypass-cheatsheet",
+    "checks": [
+      {
+        "field": "category",
+        "variant": "all",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "encoding",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "case",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "comments",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "keywords",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "parser",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "detection",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "api-bola-bfla-cheatsheet",
+    "checks": [
+      {
+        "field": "category",
+        "variant": "all",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "bola",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "bfla",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "identifier",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "authz",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "tests",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "detection",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "race-conditions-cheatsheet",
+    "checks": [
+      {
+        "field": "category",
+        "variant": "all",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "limit",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "checks",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "hidden",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "multi",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "single",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "partial",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "techniques",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "detection",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "dom-clobbering-cheatsheet",
+    "checks": [
+      {
+        "field": "category",
+        "variant": "all",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "payloads",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "targets",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "depth",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "sanitizers",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "detection",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "hpp-cheatsheet",
+    "checks": [
+      {
+        "field": "category",
+        "variant": "all",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "duplicate",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "arrays",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "encoded",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "server",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "contexts",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "detection",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "web-cache-deception-cheatsheet",
+    "checks": [
+      {
+        "field": "category",
+        "variant": "all",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "payloads",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "extension",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "delimiters",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "normalization",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "directory",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "detection",
+        "success": true
+      }
+    ]
+  },
+  {
+    "id": "session-fixation-cheatsheet",
+    "checks": [
+      {
+        "field": "category",
+        "variant": "all",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "payloads",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "ids",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "flow",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "rotation",
+        "success": true
+      },
+      {
+        "field": "category",
+        "variant": "detection",
+        "success": true
+      }
+    ]
   }
 ]

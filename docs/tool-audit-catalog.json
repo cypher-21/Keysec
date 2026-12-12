@@ -191,6 +191,89 @@
     }
   },
   {
+    "id": "hmac",
+    "category": "hash",
+    "name": "HMAC (Any Algorithm)",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "text",
+        "type": "textarea",
+        "label": "Message",
+        "placeholder": "Enter message...",
+        "required": true,
+        "validation": {
+          "maxLength": 500000
+        }
+      },
+      {
+        "sensitive": true,
+        "name": "key",
+        "type": "text",
+        "label": "Secret Key",
+        "placeholder": "Enter secret key...",
+        "required": true,
+        "validation": {
+          "maxLength": 1024
+        }
+      },
+      {
+        "name": "algorithm",
+        "type": "select",
+        "label": "Algorithm",
+        "defaultValue": "SHA-256",
+        "options": [
+          {
+            "label": "SHA-1",
+            "value": "SHA-1"
+          },
+          {
+            "label": "SHA-224",
+            "value": "SHA-224"
+          },
+          {
+            "label": "SHA-256",
+            "value": "SHA-256"
+          },
+          {
+            "label": "SHA-384",
+            "value": "SHA-384"
+          },
+          {
+            "label": "SHA-512",
+            "value": "SHA-512"
+          },
+          {
+            "label": "MD5",
+            "value": "MD5"
+          }
+        ]
+      },
+      {
+        "name": "keyFormat",
+        "type": "select",
+        "label": "Key Format",
+        "defaultValue": "utf8",
+        "options": [
+          {
+            "label": "Text",
+            "value": "utf8"
+          },
+          {
+            "label": "Hex",
+            "value": "hex"
+          }
+        ]
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
     "id": "hash-verify",
     "category": "hash",
     "name": "Hash Verify",
@@ -3810,6 +3893,417 @@
     }
   },
   {
+    "id": "triple-des-encrypt",
+    "category": "cipher",
+    "name": "Triple DES Encrypt",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "text",
+        "type": "textarea",
+        "label": "Plain Text",
+        "placeholder": "Enter text to encrypt...",
+        "required": true,
+        "validation": {
+          "maxLength": 50000
+        }
+      },
+      {
+        "sensitive": true,
+        "name": "key",
+        "type": "text",
+        "label": "Key",
+        "placeholder": "Enter 24-byte key...",
+        "required": true,
+        "validation": {
+          "maxLength": 256
+        }
+      },
+      {
+        "name": "mode",
+        "type": "select",
+        "label": "Mode",
+        "defaultValue": "CBC",
+        "options": [
+          {
+            "label": "CBC",
+            "value": "CBC"
+          },
+          {
+            "label": "ECB",
+            "value": "ECB"
+          }
+        ]
+      },
+      {
+        "name": "keyFormat",
+        "type": "select",
+        "label": "Key Format",
+        "defaultValue": "utf8",
+        "options": [
+          {
+            "label": "Text",
+            "value": "utf8"
+          },
+          {
+            "label": "Hex",
+            "value": "hex"
+          }
+        ]
+      },
+      {
+        "name": "iv",
+        "type": "text",
+        "label": "IV (leave empty for auto)",
+        "placeholder": "Initialization vector (hex)..."
+      },
+      {
+        "name": "outputFormat",
+        "type": "select",
+        "label": "Output Format",
+        "defaultValue": "hex",
+        "options": [
+          {
+            "label": "Hex",
+            "value": "hex"
+          },
+          {
+            "label": "Base64",
+            "value": "base64"
+          }
+        ]
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "triple-des-decrypt",
+    "category": "cipher",
+    "name": "Triple DES Decrypt",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "text",
+        "type": "textarea",
+        "label": "Cipher Text",
+        "placeholder": "Enter ciphertext...",
+        "required": true,
+        "validation": {
+          "maxLength": 100000
+        }
+      },
+      {
+        "sensitive": true,
+        "name": "key",
+        "type": "text",
+        "label": "Key",
+        "placeholder": "Enter decryption key...",
+        "required": true,
+        "validation": {
+          "maxLength": 256
+        }
+      },
+      {
+        "name": "mode",
+        "type": "select",
+        "label": "Mode",
+        "defaultValue": "CBC",
+        "options": [
+          {
+            "label": "CBC",
+            "value": "CBC"
+          },
+          {
+            "label": "ECB",
+            "value": "ECB"
+          }
+        ]
+      },
+      {
+        "name": "keyFormat",
+        "type": "select",
+        "label": "Key Format",
+        "defaultValue": "utf8",
+        "options": [
+          {
+            "label": "Text",
+            "value": "utf8"
+          },
+          {
+            "label": "Hex",
+            "value": "hex"
+          }
+        ]
+      },
+      {
+        "name": "iv",
+        "type": "text",
+        "label": "IV",
+        "placeholder": "Initialization vector (hex)..."
+      },
+      {
+        "name": "inputFormat",
+        "type": "select",
+        "label": "Input Format",
+        "defaultValue": "raw",
+        "options": [
+          {
+            "label": "Auto-detect",
+            "value": "raw"
+          },
+          {
+            "label": "Hex",
+            "value": "hex"
+          },
+          {
+            "label": "Base64",
+            "value": "base64"
+          }
+        ]
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "rabbit-encrypt",
+    "category": "cipher",
+    "name": "Rabbit Encrypt",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "text",
+        "type": "textarea",
+        "label": "Plain Text",
+        "placeholder": "Enter text to encrypt...",
+        "required": true,
+        "validation": {
+          "maxLength": 50000
+        }
+      },
+      {
+        "sensitive": true,
+        "name": "key",
+        "type": "text",
+        "label": "Key",
+        "placeholder": "Enter 16-byte key...",
+        "required": true,
+        "validation": {
+          "maxLength": 256
+        }
+      },
+      {
+        "name": "keyFormat",
+        "type": "select",
+        "label": "Key Format",
+        "defaultValue": "utf8",
+        "options": [
+          {
+            "label": "Text",
+            "value": "utf8"
+          },
+          {
+            "label": "Hex",
+            "value": "hex"
+          }
+        ]
+      },
+      {
+        "name": "iv",
+        "type": "text",
+        "label": "IV (leave empty for auto)",
+        "placeholder": "Initialization vector (hex, 8 bytes)..."
+      },
+      {
+        "name": "outputFormat",
+        "type": "select",
+        "label": "Output Format",
+        "defaultValue": "base64",
+        "options": [
+          {
+            "label": "Base64",
+            "value": "base64"
+          },
+          {
+            "label": "Hex",
+            "value": "hex"
+          }
+        ]
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "rabbit-decrypt",
+    "category": "cipher",
+    "name": "Rabbit Decrypt",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "text",
+        "type": "textarea",
+        "label": "Cipher Text",
+        "placeholder": "Enter ciphertext...",
+        "required": true,
+        "validation": {
+          "maxLength": 100000
+        }
+      },
+      {
+        "sensitive": true,
+        "name": "key",
+        "type": "text",
+        "label": "Key",
+        "placeholder": "Enter decryption key (16 bytes)...",
+        "required": true,
+        "validation": {
+          "maxLength": 256
+        }
+      },
+      {
+        "name": "keyFormat",
+        "type": "select",
+        "label": "Key Format",
+        "defaultValue": "utf8",
+        "options": [
+          {
+            "label": "Text",
+            "value": "utf8"
+          },
+          {
+            "label": "Hex",
+            "value": "hex"
+          }
+        ]
+      },
+      {
+        "name": "iv",
+        "type": "text",
+        "label": "IV",
+        "placeholder": "Initialization vector (hex, 8 bytes)..."
+      },
+      {
+        "name": "inputFormat",
+        "type": "select",
+        "label": "Input Format",
+        "defaultValue": "base64",
+        "options": [
+          {
+            "label": "Base64",
+            "value": "base64"
+          },
+          {
+            "label": "Auto-detect",
+            "value": "raw"
+          },
+          {
+            "label": "Hex",
+            "value": "hex"
+          }
+        ]
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "openssl-encrypt",
+    "category": "cipher",
+    "name": "OpenSSL Encrypt",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "text",
+        "type": "textarea",
+        "label": "Plain Text",
+        "placeholder": "Enter text to encrypt...",
+        "required": true,
+        "validation": {
+          "maxLength": 50000
+        }
+      },
+      {
+        "sensitive": true,
+        "name": "key",
+        "type": "text",
+        "label": "Passphrase",
+        "placeholder": "Enter passphrase...",
+        "required": true,
+        "validation": {
+          "maxLength": 256
+        }
+      },
+      {
+        "name": "salt",
+        "type": "text",
+        "label": "Salt (hex, leave empty for random)",
+        "placeholder": "8-byte salt as hex...",
+        "validation": {
+          "maxLength": 64
+        }
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "openssl-decrypt",
+    "category": "cipher",
+    "name": "OpenSSL Decrypt",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "text",
+        "type": "textarea",
+        "label": "Cipher Text (Base64)",
+        "placeholder": "Enter base64 OpenSSL ciphertext...",
+        "required": true,
+        "validation": {
+          "maxLength": 100000
+        }
+      },
+      {
+        "sensitive": true,
+        "name": "key",
+        "type": "text",
+        "label": "Passphrase",
+        "placeholder": "Enter passphrase...",
+        "required": true,
+        "validation": {
+          "maxLength": 256
+        }
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
     "id": "caesar-brute-force",
     "category": "cipher",
     "name": "Caesar/ROT Brute Force",
@@ -4340,54 +4834,6 @@
     }
   },
   {
-    "id": "lz-compress",
-    "category": "compression",
-    "name": "LZ Compress",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "text",
-        "type": "textarea",
-        "label": "Input Text",
-        "placeholder": "Enter text to compress...",
-        "required": true,
-        "validation": {
-          "maxLength": 5000000
-        }
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "lz-decompress",
-    "category": "compression",
-    "name": "LZ Decompress",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "text",
-        "type": "textarea",
-        "label": "Compressed Data (Base64)",
-        "placeholder": "Enter Base64-encoded LZ data...",
-        "required": true,
-        "validation": {
-          "maxLength": 10000000
-        }
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
     "id": "raw-deflate",
     "category": "compression",
     "name": "Raw Deflate",
@@ -4625,6 +5071,74 @@
         "required": true,
         "validation": {
           "maxLength": 10000
+        }
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "jwks-verify",
+    "category": "jwt",
+    "name": "JWT JWKS Verify",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "jwt",
+        "type": "textarea",
+        "label": "JWT Token",
+        "placeholder": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9...",
+        "required": true,
+        "validation": {
+          "maxLength": 50000
+        }
+      },
+      {
+        "name": "jwks",
+        "type": "textarea",
+        "label": "JWKS (JSON)",
+        "placeholder": "{\"keys\":[{\"kty\":\"RSA\",\"kid\":\"...\",\"n\":\"...\",\"e\":\"AQAB\"}]}",
+        "required": true,
+        "validation": {
+          "maxLength": 100000
+        }
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "jwt-secret-dictionary",
+    "category": "jwt",
+    "name": "JWT HMAC Secret Finder",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "jwt",
+        "type": "textarea",
+        "label": "JWT Token",
+        "placeholder": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+        "required": true,
+        "validation": {
+          "maxLength": 50000
+        }
+      },
+      {
+        "name": "wordlist",
+        "type": "textarea",
+        "label": "Wordlist (one secret per line, max 5,000)",
+        "placeholder": "password\nletmein\nsupersecret",
+        "required": true,
+        "validation": {
+          "maxLength": 500000
         }
       }
     ],
@@ -4903,6 +5417,489 @@
     }
   },
   {
+    "id": "json-to-toml",
+    "category": "parsers",
+    "name": "JSON to TOML",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "text",
+        "type": "textarea",
+        "label": "JSON Input",
+        "placeholder": "Paste JSON here...",
+        "required": true,
+        "validation": {
+          "maxLength": 500000
+        }
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "yaml-to-xml",
+    "category": "parsers",
+    "name": "YAML to XML",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "text",
+        "type": "textarea",
+        "label": "YAML Input",
+        "placeholder": "Paste YAML here...",
+        "required": true,
+        "validation": {
+          "maxLength": 500000
+        }
+      },
+      {
+        "name": "rootName",
+        "type": "text",
+        "label": "Root Element Name",
+        "placeholder": "root",
+        "defaultValue": "root"
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "xml-to-yaml",
+    "category": "parsers",
+    "name": "XML to YAML",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "text",
+        "type": "textarea",
+        "label": "XML Input",
+        "placeholder": "Paste XML here...",
+        "required": true,
+        "validation": {
+          "maxLength": 500000
+        }
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "yaml-to-csv",
+    "category": "parsers",
+    "name": "YAML to CSV",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "text",
+        "type": "textarea",
+        "label": "YAML Input",
+        "placeholder": "Paste YAML here...",
+        "required": true,
+        "validation": {
+          "maxLength": 500000
+        }
+      },
+      {
+        "name": "includeHeader",
+        "type": "checkbox",
+        "label": "Include Header Row",
+        "defaultValue": true
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "csv-to-yaml",
+    "category": "parsers",
+    "name": "CSV to YAML",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "text",
+        "type": "textarea",
+        "label": "CSV Input",
+        "placeholder": "Paste CSV here...",
+        "required": true,
+        "validation": {
+          "maxLength": 500000
+        }
+      },
+      {
+        "name": "hasHeader",
+        "type": "checkbox",
+        "label": "First Row is Header",
+        "defaultValue": true
+      },
+      {
+        "name": "inferTypes",
+        "type": "checkbox",
+        "label": "Infer numbers, booleans and dates",
+        "defaultValue": true
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "yaml-to-toml",
+    "category": "parsers",
+    "name": "YAML to TOML",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "text",
+        "type": "textarea",
+        "label": "YAML Input",
+        "placeholder": "Paste YAML here...",
+        "required": true,
+        "validation": {
+          "maxLength": 500000
+        }
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "toml-to-yaml",
+    "category": "parsers",
+    "name": "TOML to YAML",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "text",
+        "type": "textarea",
+        "label": "TOML Input",
+        "placeholder": "Paste TOML content here...",
+        "required": true,
+        "validation": {
+          "maxLength": 200000
+        }
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "xml-to-csv",
+    "category": "parsers",
+    "name": "XML to CSV",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "text",
+        "type": "textarea",
+        "label": "XML Input",
+        "placeholder": "Paste XML here...",
+        "required": true,
+        "validation": {
+          "maxLength": 500000
+        }
+      },
+      {
+        "name": "includeHeader",
+        "type": "checkbox",
+        "label": "Include Header Row",
+        "defaultValue": true
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "csv-to-xml",
+    "category": "parsers",
+    "name": "CSV to XML",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "text",
+        "type": "textarea",
+        "label": "CSV Input",
+        "placeholder": "Paste CSV here...",
+        "required": true,
+        "validation": {
+          "maxLength": 500000
+        }
+      },
+      {
+        "name": "hasHeader",
+        "type": "checkbox",
+        "label": "First Row is Header",
+        "defaultValue": true
+      },
+      {
+        "name": "inferTypes",
+        "type": "checkbox",
+        "label": "Infer numbers, booleans and dates",
+        "defaultValue": true
+      },
+      {
+        "name": "rootName",
+        "type": "text",
+        "label": "Root Element Name",
+        "placeholder": "root",
+        "defaultValue": "root"
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "xml-to-toml",
+    "category": "parsers",
+    "name": "XML to TOML",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "text",
+        "type": "textarea",
+        "label": "XML Input",
+        "placeholder": "Paste XML here...",
+        "required": true,
+        "validation": {
+          "maxLength": 500000
+        }
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "toml-to-xml",
+    "category": "parsers",
+    "name": "TOML to XML",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "text",
+        "type": "textarea",
+        "label": "TOML Input",
+        "placeholder": "Paste TOML content here...",
+        "required": true,
+        "validation": {
+          "maxLength": 200000
+        }
+      },
+      {
+        "name": "rootName",
+        "type": "text",
+        "label": "Root Element Name",
+        "placeholder": "root",
+        "defaultValue": "root"
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "csv-to-toml",
+    "category": "parsers",
+    "name": "CSV to TOML",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "text",
+        "type": "textarea",
+        "label": "CSV Input",
+        "placeholder": "Paste CSV here...",
+        "required": true,
+        "validation": {
+          "maxLength": 500000
+        }
+      },
+      {
+        "name": "hasHeader",
+        "type": "checkbox",
+        "label": "First Row is Header",
+        "defaultValue": true
+      },
+      {
+        "name": "inferTypes",
+        "type": "checkbox",
+        "label": "Infer numbers, booleans and dates",
+        "defaultValue": true
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "toml-to-csv",
+    "category": "parsers",
+    "name": "TOML to CSV",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "text",
+        "type": "textarea",
+        "label": "TOML Input",
+        "placeholder": "Paste TOML content here...",
+        "required": true,
+        "validation": {
+          "maxLength": 200000
+        }
+      },
+      {
+        "name": "includeHeader",
+        "type": "checkbox",
+        "label": "Include Header Row",
+        "defaultValue": true
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "yaml-validator",
+    "category": "parsers",
+    "name": "YAML Validator",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "text",
+        "type": "textarea",
+        "label": "YAML Input",
+        "placeholder": "Paste YAML here...",
+        "required": true,
+        "validation": {
+          "maxLength": 500000
+        }
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "toml-validator",
+    "category": "parsers",
+    "name": "TOML Validator",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "text",
+        "type": "textarea",
+        "label": "TOML Input",
+        "placeholder": "Paste TOML content here...",
+        "required": true,
+        "validation": {
+          "maxLength": 200000
+        }
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "xml-validator",
+    "category": "parsers",
+    "name": "XML Validator",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "text",
+        "type": "textarea",
+        "label": "XML Input",
+        "placeholder": "Paste XML here...",
+        "required": true,
+        "validation": {
+          "maxLength": 500000
+        }
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "csv-validator",
+    "category": "parsers",
+    "name": "CSV Validator",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "text",
+        "type": "textarea",
+        "label": "CSV Input",
+        "placeholder": "Paste CSV here...",
+        "required": true,
+        "validation": {
+          "maxLength": 500000
+        }
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
     "id": "json-formatter",
     "category": "parsers",
     "name": "JSON Formatter",
@@ -5086,6 +6083,166 @@
         "validation": {
           "maxLength": 100000
         }
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "protobuf-decode",
+    "category": "parsers",
+    "name": "Protobuf Decode",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "text",
+        "type": "textarea",
+        "label": "Protobuf Input",
+        "placeholder": "Paste hex or base64 protobuf bytes...",
+        "required": true,
+        "validation": {
+          "maxLength": 500000
+        }
+      },
+      {
+        "name": "inputFormat",
+        "type": "select",
+        "label": "Input Format",
+        "defaultValue": "hex",
+        "options": [
+          {
+            "label": "Hex",
+            "value": "hex"
+          },
+          {
+            "label": "Base64",
+            "value": "base64"
+          }
+        ]
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "cbor-decode",
+    "category": "parsers",
+    "name": "CBOR Decode",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "text",
+        "type": "textarea",
+        "label": "CBOR Input",
+        "placeholder": "Paste hex or base64 CBOR bytes...",
+        "required": true,
+        "validation": {
+          "maxLength": 500000
+        }
+      },
+      {
+        "name": "inputFormat",
+        "type": "select",
+        "label": "Input Format",
+        "defaultValue": "hex",
+        "options": [
+          {
+            "label": "Hex",
+            "value": "hex"
+          },
+          {
+            "label": "Base64",
+            "value": "base64"
+          }
+        ]
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "msgpack-decode",
+    "category": "parsers",
+    "name": "MessagePack Decode",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "text",
+        "type": "textarea",
+        "label": "MessagePack Input",
+        "placeholder": "Paste hex or base64 MessagePack bytes...",
+        "required": true,
+        "validation": {
+          "maxLength": 500000
+        }
+      },
+      {
+        "name": "inputFormat",
+        "type": "select",
+        "label": "Input Format",
+        "defaultValue": "hex",
+        "options": [
+          {
+            "label": "Hex",
+            "value": "hex"
+          },
+          {
+            "label": "Base64",
+            "value": "base64"
+          }
+        ]
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "asn1-decode",
+    "category": "parsers",
+    "name": "ASN.1 DER Decode",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "text",
+        "type": "textarea",
+        "label": "ASN.1 Input",
+        "placeholder": "Paste hex or base64 DER bytes...",
+        "required": true,
+        "validation": {
+          "maxLength": 500000
+        }
+      },
+      {
+        "name": "inputFormat",
+        "type": "select",
+        "label": "Input Format",
+        "defaultValue": "hex",
+        "options": [
+          {
+            "label": "Hex",
+            "value": "hex"
+          },
+          {
+            "label": "Base64",
+            "value": "base64"
+          }
+        ]
       }
     ],
     "verification": {
@@ -5450,176 +6607,6 @@
     }
   },
   {
-    "id": "slug-generator",
-    "category": "generators",
-    "name": "Slug Generator",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "text",
-        "type": "textarea",
-        "label": "Input Text",
-        "placeholder": "My Awesome Article Title!",
-        "required": true,
-        "validation": {
-          "maxLength": 10000
-        }
-      },
-      {
-        "name": "separator",
-        "type": "select",
-        "label": "Separator",
-        "defaultValue": "-",
-        "options": [
-          {
-            "label": "Hyphen (-)",
-            "value": "-"
-          },
-          {
-            "label": "Underscore (_)",
-            "value": "_"
-          },
-          {
-            "label": "Dot (.)",
-            "value": "."
-          },
-          {
-            "label": "Slash (/)",
-            "value": "/"
-          }
-        ]
-      },
-      {
-        "name": "casing",
-        "type": "select",
-        "label": "Casing",
-        "defaultValue": "lower",
-        "options": [
-          {
-            "label": "Lowercase",
-            "value": "lower"
-          },
-          {
-            "label": "Uppercase",
-            "value": "upper"
-          },
-          {
-            "label": "Preserve Case",
-            "value": "preserve"
-          }
-        ]
-      },
-      {
-        "name": "removeStopwords",
-        "type": "checkbox",
-        "label": "Remove Stop Words (SEO Clean)",
-        "defaultValue": false
-      },
-      {
-        "name": "maxLength",
-        "type": "number",
-        "label": "Max Length (0 = Unlimited)",
-        "defaultValue": 0,
-        "min": 0,
-        "max": 200,
-        "validation": {
-          "min": 0,
-          "max": 200,
-          "type": "number"
-        }
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "lorem-ipsum",
-    "category": "generators",
-    "name": "Lorem Ipsum Generator",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "unit",
-        "type": "select",
-        "label": "Generation Unit",
-        "defaultValue": "paragraphs",
-        "options": [
-          {
-            "label": "Paragraphs",
-            "value": "paragraphs"
-          },
-          {
-            "label": "Sentences",
-            "value": "sentences"
-          },
-          {
-            "label": "Words",
-            "value": "words"
-          },
-          {
-            "label": "Bytes",
-            "value": "bytes"
-          }
-        ]
-      },
-      {
-        "name": "count",
-        "type": "number",
-        "label": "Count (Quantity)",
-        "defaultValue": 3,
-        "min": 1,
-        "max": 1000,
-        "required": true,
-        "validation": {
-          "min": 1,
-          "max": 1000,
-          "type": "number",
-          "required": true
-        }
-      },
-      {
-        "name": "startWithLorem",
-        "type": "checkbox",
-        "label": "Start with \"Lorem ipsum...\"",
-        "defaultValue": true
-      },
-      {
-        "name": "format",
-        "type": "select",
-        "label": "Output Format",
-        "defaultValue": "plain",
-        "options": [
-          {
-            "label": "Plain Text",
-            "value": "plain"
-          },
-          {
-            "label": "HTML Paragraphs (<p>)",
-            "value": "html"
-          },
-          {
-            "label": "Markdown",
-            "value": "markdown"
-          },
-          {
-            "label": "JSON Array",
-            "value": "json"
-          }
-        ]
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
     "id": "totp-generator",
     "category": "generators",
     "name": "TOTP Generator",
@@ -5694,170 +6681,6 @@
         "label": "Account Name / Email",
         "defaultValue": "user@example.com",
         "placeholder": "user@example.com"
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "fake-data-generator",
-    "category": "generators",
-    "name": "Fake Data Generator",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "type",
-        "type": "select",
-        "label": "Data Type",
-        "defaultValue": "person",
-        "options": [
-          {
-            "label": "Full Person",
-            "value": "person"
-          },
-          {
-            "label": "Names Only",
-            "value": "names"
-          },
-          {
-            "label": "Emails Only",
-            "value": "emails"
-          },
-          {
-            "label": "Addresses Only",
-            "value": "addresses"
-          },
-          {
-            "label": "Phone Numbers",
-            "value": "phones"
-          },
-          {
-            "label": "Credit Cards (Fake)",
-            "value": "cards"
-          },
-          {
-            "label": "Companies",
-            "value": "companies"
-          },
-          {
-            "label": "Dates",
-            "value": "dates"
-          }
-        ]
-      },
-      {
-        "name": "count",
-        "type": "number",
-        "label": "Count",
-        "defaultValue": 5,
-        "min": 1,
-        "max": 50,
-        "validation": {
-          "min": 1,
-          "max": 50,
-          "type": "number"
-        }
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "barcode-generator",
-    "category": "generators",
-    "name": "Barcode Generator",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "data",
-        "type": "text",
-        "label": "Barcode Payload Data",
-        "placeholder": "Enter numbers or text to encode...",
-        "defaultValue": "Keyora-2026",
-        "required": true,
-        "validation": {
-          "maxLength": 100
-        }
-      },
-      {
-        "name": "symbology",
-        "type": "select",
-        "label": "Symbology Standard",
-        "defaultValue": "code128",
-        "options": [
-          {
-            "label": "Code 128 (ISO/IEC 15417 - Alphanumeric with Modulo 103)",
-            "value": "code128"
-          },
-          {
-            "label": "EAN-13 (ISO/IEC 15420 - 12-13 Digits with Modulo 10)",
-            "value": "ean13"
-          },
-          {
-            "label": "UPC-A (Universal Product Code - 11-12 Digits Retail)",
-            "value": "upca"
-          },
-          {
-            "label": "Code 39 (ISO/IEC 16388 - 3 of 9 Industrial Alphanumeric)",
-            "value": "code39"
-          },
-          {
-            "label": "ITF-14 (Interleaved 2 of 5 - GS1 Outer Packaging)",
-            "value": "itf14"
-          }
-        ]
-      },
-      {
-        "name": "barHeight",
-        "type": "number",
-        "label": "Bar Height (px)",
-        "defaultValue": 100,
-        "min": 40,
-        "max": 250,
-        "validation": {
-          "min": 40,
-          "max": 250,
-          "type": "number"
-        }
-      },
-      {
-        "name": "barWidth",
-        "type": "number",
-        "label": "Module Width (px)",
-        "defaultValue": 2,
-        "min": 1,
-        "max": 5,
-        "validation": {
-          "min": 1,
-          "max": 5,
-          "type": "number"
-        }
-      },
-      {
-        "name": "showText",
-        "type": "checkbox",
-        "label": "Show Human-Readable Text",
-        "defaultValue": true
-      },
-      {
-        "name": "darkColor",
-        "type": "color",
-        "label": "Bar Color",
-        "defaultValue": "#000000"
-      },
-      {
-        "name": "lightColor",
-        "type": "color",
-        "label": "Background Color",
-        "defaultValue": "#ffffff"
       }
     ],
     "verification": {
@@ -6164,7 +6987,7 @@
         "name": "iterations",
         "type": "number",
         "label": "Iterations",
-        "defaultValue": 100000,
+        "defaultValue": 600000,
         "min": 1000,
         "max": 1000000,
         "validation": {
@@ -6250,7 +7073,7 @@
         "name": "iterations",
         "type": "number",
         "label": "Time Cost",
-        "defaultValue": 3,
+        "defaultValue": 2,
         "min": 1,
         "max": 10,
         "validation": {
@@ -6264,7 +7087,7 @@
         "name": "memory",
         "type": "number",
         "label": "Memory Cost (KiB)",
-        "defaultValue": 4096,
+        "defaultValue": 19456,
         "min": 1024,
         "max": 65536,
         "validation": {
@@ -6362,6 +7185,111 @@
           "type": "number",
           "min": 1,
           "max": 4
+        }
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "pbkdf2-verify",
+    "category": "password-hashing",
+    "name": "PBKDF2 Verify",
+    "execution": "worker",
+    "inputs": [
+      {
+        "sensitive": true,
+        "name": "password",
+        "type": "text",
+        "label": "Password",
+        "placeholder": "Enter password...",
+        "required": true,
+        "validation": {
+          "maxLength": 1000
+        }
+      },
+      {
+        "name": "hash",
+        "type": "textarea",
+        "label": "Stored Hash (PHC or JSON)",
+        "placeholder": "$pbkdf2-sha256$i=600000,l=32$...$...",
+        "required": true,
+        "validation": {
+          "maxLength": 10000
+        }
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "argon2-verify",
+    "category": "password-hashing",
+    "name": "Argon2 Verify",
+    "execution": "worker",
+    "inputs": [
+      {
+        "sensitive": true,
+        "name": "password",
+        "type": "text",
+        "label": "Password",
+        "placeholder": "Enter password...",
+        "required": true,
+        "validation": {
+          "maxLength": 1000
+        }
+      },
+      {
+        "name": "hash",
+        "type": "textarea",
+        "label": "Stored Hash (PHC or JSON)",
+        "placeholder": "$argon2id$v=19$m=19456,t=2,p=1$...$...",
+        "required": true,
+        "validation": {
+          "maxLength": 10000
+        }
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "scrypt-verify",
+    "category": "password-hashing",
+    "name": "scrypt Verify",
+    "execution": "worker",
+    "inputs": [
+      {
+        "sensitive": true,
+        "name": "password",
+        "type": "text",
+        "label": "Password",
+        "placeholder": "Enter password...",
+        "required": true,
+        "validation": {
+          "maxLength": 1000
+        }
+      },
+      {
+        "name": "hash",
+        "type": "textarea",
+        "label": "Stored Hash (PHC or JSON)",
+        "placeholder": "$scrypt$ln=14,r=8,p=1$...$...",
+        "required": true,
+        "validation": {
+          "maxLength": 10000
         }
       }
     ],
@@ -7206,58 +8134,6 @@
     }
   },
   {
-    "id": "hd-wallet-derivation",
-    "category": "blockchain",
-    "name": "HD Wallet Path Info",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "path",
-        "type": "text",
-        "label": "Derivation Path",
-        "placeholder": "m/44'/60'/0'/0/0",
-        "defaultValue": "m/44'/60'/0'/0/0",
-        "validation": {
-          "maxLength": 100
-        }
-      },
-      {
-        "name": "preset",
-        "type": "select",
-        "label": "Preset Paths",
-        "defaultValue": "custom",
-        "options": [
-          {
-            "label": "Custom",
-            "value": "custom"
-          },
-          {
-            "label": "Ethereum (BIP44)",
-            "value": "m/44'/60'/0'/0/0"
-          },
-          {
-            "label": "Bitcoin SegWit (BIP84)",
-            "value": "m/84'/0'/0'/0/0"
-          },
-          {
-            "label": "Solana",
-            "value": "m/44'/501'/0'/0'"
-          },
-          {
-            "label": "Cosmos",
-            "value": "m/44'/118'/0'/0/0"
-          }
-        ]
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
     "id": "mnemonic-validator",
     "category": "blockchain",
     "name": "Mnemonic Validator",
@@ -7273,555 +8149,6 @@
         "validation": {
           "maxLength": 500
         }
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "eth-checksum",
-    "category": "blockchain",
-    "name": "ETH Address Checksummer",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "address",
-        "type": "text",
-        "label": "Ethereum Address",
-        "placeholder": "0x742d35cc6634c0532925a3b844bc9e7595f0beb",
-        "required": true,
-        "validation": {
-          "maxLength": 42,
-          "pattern": "^(?:0[xX])?[0-9a-fA-F]{40}$",
-          "message": "Enter 40 hex characters with an optional 0x prefix"
-        }
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "hex-to-rgb",
-    "category": "color",
-    "name": "HEX to RGB",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "hex",
-        "type": "color",
-        "label": "HEX Color",
-        "placeholder": "#FF5733",
-        "defaultValue": "#FF5733",
-        "required": true,
-        "validation": {
-          "maxLength": 7,
-          "pattern": "^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$",
-          "message": "Invalid HEX color (e.g. #FF5733)"
-        }
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "rgb-to-hex",
-    "category": "color",
-    "name": "RGB to HEX",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "r",
-        "type": "number",
-        "label": "Red",
-        "min": 0,
-        "max": 255,
-        "defaultValue": 255,
-        "required": true,
-        "validation": {
-          "min": 0,
-          "max": 255,
-          "type": "number",
-          "required": true
-        }
-      },
-      {
-        "name": "g",
-        "type": "number",
-        "label": "Green",
-        "min": 0,
-        "max": 255,
-        "defaultValue": 87,
-        "required": true,
-        "validation": {
-          "min": 0,
-          "max": 255,
-          "type": "number",
-          "required": true
-        }
-      },
-      {
-        "name": "b",
-        "type": "number",
-        "label": "Blue",
-        "min": 0,
-        "max": 255,
-        "defaultValue": 51,
-        "required": true,
-        "validation": {
-          "min": 0,
-          "max": 255,
-          "type": "number",
-          "required": true
-        }
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "hex-to-hsl",
-    "category": "color",
-    "name": "HEX to HSL",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "hex",
-        "type": "color",
-        "label": "HEX Color",
-        "placeholder": "#FF5733",
-        "defaultValue": "#FF5733",
-        "required": true,
-        "validation": {
-          "maxLength": 7,
-          "pattern": "^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$",
-          "message": "Invalid HEX color (e.g. #FF5733)"
-        }
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "hsl-to-hex",
-    "category": "color",
-    "name": "HSL to HEX",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "h",
-        "type": "number",
-        "label": "Hue (0-360)",
-        "step": 0.01,
-        "min": 0,
-        "max": 360,
-        "defaultValue": 11,
-        "required": true,
-        "validation": {
-          "min": 0,
-          "max": 360,
-          "type": "number",
-          "required": true
-        }
-      },
-      {
-        "name": "s",
-        "type": "number",
-        "label": "Saturation (0-100)",
-        "step": 0.01,
-        "min": 0,
-        "max": 100,
-        "defaultValue": 100,
-        "required": true,
-        "validation": {
-          "min": 0,
-          "max": 100,
-          "type": "number",
-          "required": true
-        }
-      },
-      {
-        "name": "l",
-        "type": "number",
-        "label": "Lightness (0-100)",
-        "step": 0.01,
-        "min": 0,
-        "max": 100,
-        "defaultValue": 60,
-        "required": true,
-        "validation": {
-          "min": 0,
-          "max": 100,
-          "type": "number",
-          "required": true
-        }
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "rgb-to-cmyk",
-    "category": "color",
-    "name": "RGB to CMYK",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "r",
-        "type": "number",
-        "label": "Red",
-        "min": 0,
-        "max": 255,
-        "defaultValue": 255,
-        "required": true,
-        "validation": {
-          "min": 0,
-          "max": 255,
-          "type": "number",
-          "required": true
-        }
-      },
-      {
-        "name": "g",
-        "type": "number",
-        "label": "Green",
-        "min": 0,
-        "max": 255,
-        "defaultValue": 87,
-        "required": true,
-        "validation": {
-          "min": 0,
-          "max": 255,
-          "type": "number",
-          "required": true
-        }
-      },
-      {
-        "name": "b",
-        "type": "number",
-        "label": "Blue",
-        "min": 0,
-        "max": 255,
-        "defaultValue": 51,
-        "required": true,
-        "validation": {
-          "min": 0,
-          "max": 255,
-          "type": "number",
-          "required": true
-        }
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "cmyk-to-rgb",
-    "category": "color",
-    "name": "CMYK to RGB",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "c",
-        "type": "number",
-        "label": "Cyan (0-100)",
-        "min": 0,
-        "max": 100,
-        "defaultValue": 0,
-        "required": true,
-        "validation": {
-          "min": 0,
-          "max": 100,
-          "type": "number",
-          "required": true
-        }
-      },
-      {
-        "name": "m",
-        "type": "number",
-        "label": "Magenta (0-100)",
-        "min": 0,
-        "max": 100,
-        "defaultValue": 66,
-        "required": true,
-        "validation": {
-          "min": 0,
-          "max": 100,
-          "type": "number",
-          "required": true
-        }
-      },
-      {
-        "name": "y",
-        "type": "number",
-        "label": "Yellow (0-100)",
-        "min": 0,
-        "max": 100,
-        "defaultValue": 80,
-        "required": true,
-        "validation": {
-          "min": 0,
-          "max": 100,
-          "type": "number",
-          "required": true
-        }
-      },
-      {
-        "name": "k",
-        "type": "number",
-        "label": "Key/Black (0-100)",
-        "min": 0,
-        "max": 100,
-        "defaultValue": 0,
-        "required": true,
-        "validation": {
-          "min": 0,
-          "max": 100,
-          "type": "number",
-          "required": true
-        }
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "wcag-contrast",
-    "category": "color",
-    "name": "WCAG Contrast Checker",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "color1",
-        "type": "color",
-        "label": "Foreground (HEX)",
-        "placeholder": "#000000",
-        "defaultValue": "#000000",
-        "required": true,
-        "validation": {
-          "maxLength": 7,
-          "pattern": "^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$",
-          "message": "Invalid HEX color (e.g. #FF5733)"
-        }
-      },
-      {
-        "name": "color2",
-        "type": "color",
-        "label": "Background (HEX)",
-        "placeholder": "#FFFFFF",
-        "defaultValue": "#FFFFFF",
-        "required": true,
-        "validation": {
-          "maxLength": 7,
-          "pattern": "^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$",
-          "message": "Invalid HEX color (e.g. #FF5733)"
-        }
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "color-adjust-lightness",
-    "category": "color",
-    "name": "Lighten/Darken Color",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "hex",
-        "type": "color",
-        "label": "HEX Color",
-        "placeholder": "#FF5733",
-        "defaultValue": "#FF5733",
-        "required": true,
-        "validation": {
-          "maxLength": 7,
-          "pattern": "^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$",
-          "message": "Invalid HEX color (e.g. #FF5733)"
-        }
-      },
-      {
-        "name": "percent",
-        "type": "number",
-        "label": "Adjustment (%)",
-        "defaultValue": 20,
-        "min": -100,
-        "max": 100,
-        "required": true,
-        "validation": {
-          "min": -100,
-          "max": 100,
-          "type": "number",
-          "required": true
-        }
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "color-blender",
-    "category": "color",
-    "name": "Color Blender",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "color1",
-        "type": "color",
-        "label": "Color 1 (HEX)",
-        "placeholder": "#FF0000",
-        "defaultValue": "#FF0000",
-        "required": true,
-        "validation": {
-          "maxLength": 7,
-          "pattern": "^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$",
-          "message": "Invalid HEX color (e.g. #FF5733)"
-        }
-      },
-      {
-        "name": "color2",
-        "type": "color",
-        "label": "Color 2 (HEX)",
-        "placeholder": "#0000FF",
-        "defaultValue": "#0000FF",
-        "required": true,
-        "validation": {
-          "maxLength": 7,
-          "pattern": "^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$",
-          "message": "Invalid HEX color (e.g. #FF5733)"
-        }
-      },
-      {
-        "name": "ratio",
-        "type": "number",
-        "label": "Color 2 weight (%)",
-        "defaultValue": 50,
-        "min": 0,
-        "max": 100,
-        "required": true,
-        "validation": {
-          "min": 0,
-          "max": 100,
-          "type": "number",
-          "required": true
-        }
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "color-complementary",
-    "category": "color",
-    "name": "Complementary Color",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "hex",
-        "type": "color",
-        "label": "HEX Color",
-        "placeholder": "#FF5733",
-        "defaultValue": "#FF5733",
-        "required": true,
-        "validation": {
-          "maxLength": 7,
-          "pattern": "^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$",
-          "message": "Invalid HEX color (e.g. #FF5733)"
-        }
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "color-palette",
-    "category": "color",
-    "name": "Color Palette Generator",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "hex",
-        "type": "color",
-        "label": "Base HEX Color",
-        "placeholder": "#FF5733",
-        "defaultValue": "#FF5733",
-        "required": true,
-        "validation": {
-          "maxLength": 7,
-          "pattern": "^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$",
-          "message": "Invalid HEX color (e.g. #FF5733)"
-        }
-      },
-      {
-        "name": "mode",
-        "type": "select",
-        "label": "Palette Type",
-        "defaultValue": "triadic",
-        "options": [
-          {
-            "label": "Triadic (3 colors, 120° apart)",
-            "value": "triadic"
-          },
-          {
-            "label": "Analogous (5 colors, 30° apart)",
-            "value": "analogous"
-          },
-          {
-            "label": "Shades (5 darker versions)",
-            "value": "shades"
-          },
-          {
-            "label": "Tints (5 lighter versions)",
-            "value": "tints"
-          }
-        ]
       }
     ],
     "verification": {
@@ -7946,72 +8273,6 @@
           {
             "label": "Tab",
             "value": "tab"
-          }
-        ]
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "markdown-table",
-    "category": "developer",
-    "name": "Markdown Table Generator",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "data",
-        "type": "textarea",
-        "label": "Input Data",
-        "placeholder": "CSV: Name,Age,City\\nAlice,30,NYC\\n\\nJSON: [{\"name\":\"Alice\",\"age\":30}]",
-        "required": true,
-        "validation": {
-          "maxLength": 100000
-        }
-      },
-      {
-        "name": "format",
-        "type": "select",
-        "label": "Input Format",
-        "defaultValue": "csv",
-        "options": [
-          {
-            "label": "CSV",
-            "value": "csv"
-          },
-          {
-            "label": "JSON Array",
-            "value": "json"
-          }
-        ]
-      },
-      {
-        "name": "hasHeader",
-        "type": "checkbox",
-        "label": "First Row is Header (CSV only)",
-        "defaultValue": true
-      },
-      {
-        "name": "alignment",
-        "type": "select",
-        "label": "Column Alignment",
-        "defaultValue": "left",
-        "options": [
-          {
-            "label": "Left",
-            "value": "left"
-          },
-          {
-            "label": "Center",
-            "value": "center"
-          },
-          {
-            "label": "Right",
-            "value": "right"
           }
         ]
       }
@@ -8372,6 +8633,80 @@
     }
   },
   {
+    "id": "luhn-validator",
+    "category": "developer",
+    "name": "Credit Card (Luhn) Validator",
+    "execution": "worker",
+    "inputs": [
+      {
+        "sensitive": true,
+        "name": "text",
+        "type": "text",
+        "label": "Card Number",
+        "placeholder": "4111 1111 1111 1111",
+        "required": true,
+        "validation": {
+          "maxLength": 32
+        }
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "iban-validator",
+    "category": "developer",
+    "name": "IBAN Validator",
+    "execution": "worker",
+    "inputs": [
+      {
+        "sensitive": true,
+        "name": "text",
+        "type": "text",
+        "label": "IBAN",
+        "placeholder": "GB29 NWBK 6016 1331 9268 19",
+        "required": true,
+        "validation": {
+          "maxLength": 46
+        }
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "datetime-parser",
+    "category": "developer",
+    "name": "Date/Time Parser",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "text",
+        "type": "text",
+        "label": "Date/Time String",
+        "placeholder": "2024-01-15T10:30:00Z or 15/Jan/2024:10:30:00",
+        "required": true,
+        "validation": {
+          "maxLength": 200
+        }
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
     "id": "big-number-calculator",
     "category": "math",
     "name": "Big Number Calculator",
@@ -8641,583 +8976,6 @@
     }
   },
   {
-    "id": "percentage-calculator",
-    "category": "math",
-    "name": "Percentage Calculator",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "operation",
-        "type": "select",
-        "label": "Operation",
-        "defaultValue": "whatPercent",
-        "options": [
-          {
-            "label": "What is X% of Y?",
-            "value": "percentOf"
-          },
-          {
-            "label": "X is what % of Y?",
-            "value": "whatPercent"
-          },
-          {
-            "label": "Percent Change (X to Y)",
-            "value": "change"
-          },
-          {
-            "label": "Increase X by Y%",
-            "value": "increase"
-          },
-          {
-            "label": "Decrease X by Y%",
-            "value": "decrease"
-          },
-          {
-            "label": "X% of Y% is?",
-            "value": "percentOfPercent"
-          }
-        ]
-      },
-      {
-        "name": "x",
-        "type": "number",
-        "label": "Value X",
-        "placeholder": "Enter X",
-        "required": true,
-        "min": -1000000000000000,
-        "max": 1000000000000000,
-        "validation": {
-          "required": true,
-          "type": "number",
-          "min": -1000000000000000,
-          "max": 1000000000000000
-        }
-      },
-      {
-        "name": "y",
-        "type": "number",
-        "label": "Value Y",
-        "placeholder": "Enter Y",
-        "required": true,
-        "min": -1000000000000000,
-        "max": 1000000000000000,
-        "validation": {
-          "required": true,
-          "type": "number",
-          "min": -1000000000000000,
-          "max": 1000000000000000
-        }
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "unit-converter",
-    "category": "math",
-    "name": "Unit Converter",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "value",
-        "type": "number",
-        "label": "Value",
-        "placeholder": "Enter value",
-        "required": true,
-        "min": -1000000000000000,
-        "max": 1000000000000000,
-        "validation": {
-          "required": true,
-          "type": "number",
-          "min": -1000000000000000,
-          "max": 1000000000000000
-        }
-      },
-      {
-        "name": "from",
-        "type": "select",
-        "label": "From",
-        "defaultValue": "m",
-        "options": [
-          {
-            "value": "m",
-            "label": "m (Length)"
-          },
-          {
-            "value": "km",
-            "label": "km (Length)"
-          },
-          {
-            "value": "cm",
-            "label": "cm (Length)"
-          },
-          {
-            "value": "mm",
-            "label": "mm (Length)"
-          },
-          {
-            "value": "mi",
-            "label": "mi (Length)"
-          },
-          {
-            "value": "yd",
-            "label": "yd (Length)"
-          },
-          {
-            "value": "ft",
-            "label": "ft (Length)"
-          },
-          {
-            "value": "in",
-            "label": "in (Length)"
-          },
-          {
-            "value": "kg",
-            "label": "kg (Mass)"
-          },
-          {
-            "value": "g",
-            "label": "g (Mass)"
-          },
-          {
-            "value": "mg",
-            "label": "mg (Mass)"
-          },
-          {
-            "value": "lb",
-            "label": "lb (Mass)"
-          },
-          {
-            "value": "oz",
-            "label": "oz (Mass)"
-          },
-          {
-            "value": "c",
-            "label": "Celsius (Temperature)"
-          },
-          {
-            "value": "f",
-            "label": "Fahrenheit (Temperature)"
-          },
-          {
-            "value": "k",
-            "label": "Kelvin (Temperature)"
-          },
-          {
-            "value": "square-meter",
-            "label": "square meter (Area)"
-          },
-          {
-            "value": "square-kilometer",
-            "label": "square kilometer (Area)"
-          },
-          {
-            "value": "square-centimeter",
-            "label": "square centimeter (Area)"
-          },
-          {
-            "value": "hectare",
-            "label": "hectare (Area)"
-          },
-          {
-            "value": "acre",
-            "label": "acre (Area)"
-          },
-          {
-            "value": "square-foot",
-            "label": "square foot (Area)"
-          },
-          {
-            "value": "square-yard",
-            "label": "square yard (Area)"
-          },
-          {
-            "value": "square-mile",
-            "label": "square mile (Area)"
-          },
-          {
-            "value": "liter",
-            "label": "liter (Volume)"
-          },
-          {
-            "value": "milliliter",
-            "label": "milliliter (Volume)"
-          },
-          {
-            "value": "cubic-meter",
-            "label": "cubic meter (Volume)"
-          },
-          {
-            "value": "gallon-us",
-            "label": "gallon us (Volume)"
-          },
-          {
-            "value": "gallon-uk",
-            "label": "gallon uk (Volume)"
-          },
-          {
-            "value": "quart",
-            "label": "quart (Volume)"
-          },
-          {
-            "value": "pint",
-            "label": "pint (Volume)"
-          },
-          {
-            "value": "cup",
-            "label": "cup (Volume)"
-          },
-          {
-            "value": "fluid-ounce",
-            "label": "fluid ounce (Volume)"
-          },
-          {
-            "value": "tablespoon",
-            "label": "tablespoon (Volume)"
-          },
-          {
-            "value": "teaspoon",
-            "label": "teaspoon (Volume)"
-          },
-          {
-            "value": "meter-per-second",
-            "label": "meter per second (Speed)"
-          },
-          {
-            "value": "kilometer-per-hour",
-            "label": "kilometer per hour (Speed)"
-          },
-          {
-            "value": "mile-per-hour",
-            "label": "mile per hour (Speed)"
-          },
-          {
-            "value": "knot",
-            "label": "knot (Speed)"
-          },
-          {
-            "value": "foot-per-second",
-            "label": "foot per second (Speed)"
-          },
-          {
-            "value": "b",
-            "label": "B (Data)"
-          },
-          {
-            "value": "kb",
-            "label": "KB (Data)"
-          },
-          {
-            "value": "mb",
-            "label": "MB (Data)"
-          },
-          {
-            "value": "gb",
-            "label": "GB (Data)"
-          },
-          {
-            "value": "tb",
-            "label": "TB (Data)"
-          },
-          {
-            "value": "kib",
-            "label": "KiB (Data)"
-          },
-          {
-            "value": "mib",
-            "label": "MiB (Data)"
-          },
-          {
-            "value": "gib",
-            "label": "GiB (Data)"
-          },
-          {
-            "value": "tib",
-            "label": "TiB (Data)"
-          },
-          {
-            "value": "millisecond",
-            "label": "millisecond (Time)"
-          },
-          {
-            "value": "second",
-            "label": "second (Time)"
-          },
-          {
-            "value": "minute",
-            "label": "minute (Time)"
-          },
-          {
-            "value": "hour",
-            "label": "hour (Time)"
-          },
-          {
-            "value": "day",
-            "label": "day (Time)"
-          },
-          {
-            "value": "week",
-            "label": "week (Time)"
-          },
-          {
-            "value": "month",
-            "label": "month (Time)"
-          },
-          {
-            "value": "year",
-            "label": "year (Time)"
-          }
-        ]
-      },
-      {
-        "name": "to",
-        "type": "select",
-        "label": "To",
-        "defaultValue": "ft",
-        "options": [
-          {
-            "value": "m",
-            "label": "m (Length)"
-          },
-          {
-            "value": "km",
-            "label": "km (Length)"
-          },
-          {
-            "value": "cm",
-            "label": "cm (Length)"
-          },
-          {
-            "value": "mm",
-            "label": "mm (Length)"
-          },
-          {
-            "value": "mi",
-            "label": "mi (Length)"
-          },
-          {
-            "value": "yd",
-            "label": "yd (Length)"
-          },
-          {
-            "value": "ft",
-            "label": "ft (Length)"
-          },
-          {
-            "value": "in",
-            "label": "in (Length)"
-          },
-          {
-            "value": "kg",
-            "label": "kg (Mass)"
-          },
-          {
-            "value": "g",
-            "label": "g (Mass)"
-          },
-          {
-            "value": "mg",
-            "label": "mg (Mass)"
-          },
-          {
-            "value": "lb",
-            "label": "lb (Mass)"
-          },
-          {
-            "value": "oz",
-            "label": "oz (Mass)"
-          },
-          {
-            "value": "c",
-            "label": "Celsius (Temperature)"
-          },
-          {
-            "value": "f",
-            "label": "Fahrenheit (Temperature)"
-          },
-          {
-            "value": "k",
-            "label": "Kelvin (Temperature)"
-          },
-          {
-            "value": "square-meter",
-            "label": "square meter (Area)"
-          },
-          {
-            "value": "square-kilometer",
-            "label": "square kilometer (Area)"
-          },
-          {
-            "value": "square-centimeter",
-            "label": "square centimeter (Area)"
-          },
-          {
-            "value": "hectare",
-            "label": "hectare (Area)"
-          },
-          {
-            "value": "acre",
-            "label": "acre (Area)"
-          },
-          {
-            "value": "square-foot",
-            "label": "square foot (Area)"
-          },
-          {
-            "value": "square-yard",
-            "label": "square yard (Area)"
-          },
-          {
-            "value": "square-mile",
-            "label": "square mile (Area)"
-          },
-          {
-            "value": "liter",
-            "label": "liter (Volume)"
-          },
-          {
-            "value": "milliliter",
-            "label": "milliliter (Volume)"
-          },
-          {
-            "value": "cubic-meter",
-            "label": "cubic meter (Volume)"
-          },
-          {
-            "value": "gallon-us",
-            "label": "gallon us (Volume)"
-          },
-          {
-            "value": "gallon-uk",
-            "label": "gallon uk (Volume)"
-          },
-          {
-            "value": "quart",
-            "label": "quart (Volume)"
-          },
-          {
-            "value": "pint",
-            "label": "pint (Volume)"
-          },
-          {
-            "value": "cup",
-            "label": "cup (Volume)"
-          },
-          {
-            "value": "fluid-ounce",
-            "label": "fluid ounce (Volume)"
-          },
-          {
-            "value": "tablespoon",
-            "label": "tablespoon (Volume)"
-          },
-          {
-            "value": "teaspoon",
-            "label": "teaspoon (Volume)"
-          },
-          {
-            "value": "meter-per-second",
-            "label": "meter per second (Speed)"
-          },
-          {
-            "value": "kilometer-per-hour",
-            "label": "kilometer per hour (Speed)"
-          },
-          {
-            "value": "mile-per-hour",
-            "label": "mile per hour (Speed)"
-          },
-          {
-            "value": "knot",
-            "label": "knot (Speed)"
-          },
-          {
-            "value": "foot-per-second",
-            "label": "foot per second (Speed)"
-          },
-          {
-            "value": "b",
-            "label": "B (Data)"
-          },
-          {
-            "value": "kb",
-            "label": "KB (Data)"
-          },
-          {
-            "value": "mb",
-            "label": "MB (Data)"
-          },
-          {
-            "value": "gb",
-            "label": "GB (Data)"
-          },
-          {
-            "value": "tb",
-            "label": "TB (Data)"
-          },
-          {
-            "value": "kib",
-            "label": "KiB (Data)"
-          },
-          {
-            "value": "mib",
-            "label": "MiB (Data)"
-          },
-          {
-            "value": "gib",
-            "label": "GiB (Data)"
-          },
-          {
-            "value": "tib",
-            "label": "TiB (Data)"
-          },
-          {
-            "value": "millisecond",
-            "label": "millisecond (Time)"
-          },
-          {
-            "value": "second",
-            "label": "second (Time)"
-          },
-          {
-            "value": "minute",
-            "label": "minute (Time)"
-          },
-          {
-            "value": "hour",
-            "label": "hour (Time)"
-          },
-          {
-            "value": "day",
-            "label": "day (Time)"
-          },
-          {
-            "value": "week",
-            "label": "week (Time)"
-          },
-          {
-            "value": "month",
-            "label": "month (Time)"
-          },
-          {
-            "value": "year",
-            "label": "year (Time)"
-          }
-        ]
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
     "id": "number-base-converter",
     "category": "math",
     "name": "Number Base Converter",
@@ -9339,48 +9097,23 @@
     }
   },
   {
-    "id": "scientific-notation",
+    "id": "factorize-number",
     "category": "math",
-    "name": "Scientific Notation Converter",
+    "name": "Factorize Number",
     "execution": "worker",
     "inputs": [
       {
-        "name": "text",
+        "name": "number",
         "type": "text",
-        "label": "Number",
-        "placeholder": "1.23e10 or 12300000000",
+        "label": "Number (decimal)",
+        "placeholder": "e.g. 323",
         "required": true,
         "validation": {
-          "maxLength": 100
+          "required": true,
+          "maxLength": 1000,
+          "pattern": "^\\d+$",
+          "message": "Enter a positive decimal integer"
         }
-      },
-      {
-        "name": "precision",
-        "type": "select",
-        "label": "Precision",
-        "defaultValue": "6",
-        "options": [
-          {
-            "label": "2 decimal places",
-            "value": "2"
-          },
-          {
-            "label": "4 decimal places",
-            "value": "4"
-          },
-          {
-            "label": "6 decimal places",
-            "value": "6"
-          },
-          {
-            "label": "8 decimal places",
-            "value": "8"
-          },
-          {
-            "label": "10 decimal places",
-            "value": "10"
-          }
-        ]
       }
     ],
     "verification": {
@@ -9391,1067 +9124,37 @@
     }
   },
   {
-    "id": "temperature-converter",
-    "category": "converters",
-    "name": "Temperature Converter",
+    "id": "wiener-attack",
+    "category": "math",
+    "name": "Wiener's Attack",
     "execution": "worker",
     "inputs": [
       {
-        "name": "value",
-        "type": "number",
-        "label": "Value",
-        "placeholder": "100",
-        "required": true,
-        "min": -1000000000,
-        "max": 1000000000,
-        "validation": {
-          "min": -1000000000,
-          "max": 1000000000,
-          "type": "number",
-          "required": true
-        }
-      },
-      {
-        "name": "from",
-        "type": "select",
-        "label": "From",
-        "defaultValue": "celsius",
-        "options": [
-          {
-            "label": "Celsius",
-            "value": "celsius"
-          },
-          {
-            "label": "Fahrenheit",
-            "value": "fahrenheit"
-          },
-          {
-            "label": "Kelvin",
-            "value": "kelvin"
-          }
-        ]
-      },
-      {
-        "name": "to",
-        "type": "select",
-        "label": "To",
-        "defaultValue": "fahrenheit",
-        "options": [
-          {
-            "label": "Celsius",
-            "value": "celsius"
-          },
-          {
-            "label": "Fahrenheit",
-            "value": "fahrenheit"
-          },
-          {
-            "label": "Kelvin",
-            "value": "kelvin"
-          }
-        ]
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "length-converter",
-    "category": "converters",
-    "name": "Length Converter",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "value",
-        "type": "number",
-        "label": "Value",
-        "placeholder": "100",
-        "required": true,
-        "min": 0,
-        "max": 1000000000000000,
-        "validation": {
-          "min": 0,
-          "max": 1000000000000000,
-          "type": "number",
-          "required": true
-        }
-      },
-      {
-        "name": "from",
-        "type": "select",
-        "label": "From",
-        "defaultValue": "meter",
-        "options": [
-          {
-            "label": "Meter",
-            "value": "meter"
-          },
-          {
-            "label": "Kilometer",
-            "value": "kilometer"
-          },
-          {
-            "label": "Centimeter",
-            "value": "centimeter"
-          },
-          {
-            "label": "Millimeter",
-            "value": "millimeter"
-          },
-          {
-            "label": "Mile",
-            "value": "mile"
-          },
-          {
-            "label": "Yard",
-            "value": "yard"
-          },
-          {
-            "label": "Foot",
-            "value": "foot"
-          },
-          {
-            "label": "Inch",
-            "value": "inch"
-          },
-          {
-            "label": "Nautical Mile",
-            "value": "nautical-mile"
-          }
-        ]
-      },
-      {
-        "name": "to",
-        "type": "select",
-        "label": "To",
-        "defaultValue": "foot",
-        "options": [
-          {
-            "label": "Meter",
-            "value": "meter"
-          },
-          {
-            "label": "Kilometer",
-            "value": "kilometer"
-          },
-          {
-            "label": "Centimeter",
-            "value": "centimeter"
-          },
-          {
-            "label": "Millimeter",
-            "value": "millimeter"
-          },
-          {
-            "label": "Mile",
-            "value": "mile"
-          },
-          {
-            "label": "Yard",
-            "value": "yard"
-          },
-          {
-            "label": "Foot",
-            "value": "foot"
-          },
-          {
-            "label": "Inch",
-            "value": "inch"
-          },
-          {
-            "label": "Nautical Mile",
-            "value": "nautical-mile"
-          }
-        ]
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "weight-converter",
-    "category": "converters",
-    "name": "Weight/Mass Converter",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "value",
-        "type": "number",
-        "label": "Value",
-        "placeholder": "100",
-        "required": true,
-        "min": 0,
-        "max": 1000000000000000,
-        "validation": {
-          "min": 0,
-          "max": 1000000000000000,
-          "type": "number",
-          "required": true
-        }
-      },
-      {
-        "name": "from",
-        "type": "select",
-        "label": "From",
-        "defaultValue": "kilogram",
-        "options": [
-          {
-            "label": "Kilogram",
-            "value": "kilogram"
-          },
-          {
-            "label": "Gram",
-            "value": "gram"
-          },
-          {
-            "label": "Milligram",
-            "value": "milligram"
-          },
-          {
-            "label": "Metric Ton",
-            "value": "metric-ton"
-          },
-          {
-            "label": "Pound",
-            "value": "pound"
-          },
-          {
-            "label": "Ounce",
-            "value": "ounce"
-          },
-          {
-            "label": "Stone",
-            "value": "stone"
-          }
-        ]
-      },
-      {
-        "name": "to",
-        "type": "select",
-        "label": "To",
-        "defaultValue": "pound",
-        "options": [
-          {
-            "label": "Kilogram",
-            "value": "kilogram"
-          },
-          {
-            "label": "Gram",
-            "value": "gram"
-          },
-          {
-            "label": "Milligram",
-            "value": "milligram"
-          },
-          {
-            "label": "Metric Ton",
-            "value": "metric-ton"
-          },
-          {
-            "label": "Pound",
-            "value": "pound"
-          },
-          {
-            "label": "Ounce",
-            "value": "ounce"
-          },
-          {
-            "label": "Stone",
-            "value": "stone"
-          }
-        ]
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "data-size-converter",
-    "category": "converters",
-    "name": "Data Size Converter",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "value",
-        "type": "number",
-        "label": "Value",
-        "placeholder": "1024",
-        "required": true,
-        "min": 0,
-        "max": 1000000000000000,
-        "validation": {
-          "min": 0,
-          "max": 1000000000000000,
-          "type": "number",
-          "required": true
-        }
-      },
-      {
-        "name": "from",
-        "type": "select",
-        "label": "From",
-        "defaultValue": "megabyte",
-        "options": [
-          {
-            "label": "Bit",
-            "value": "bit"
-          },
-          {
-            "label": "Byte",
-            "value": "byte"
-          },
-          {
-            "label": "Kilobyte (KB)",
-            "value": "kilobyte"
-          },
-          {
-            "label": "Megabyte (MB)",
-            "value": "megabyte"
-          },
-          {
-            "label": "Gigabyte (GB)",
-            "value": "gigabyte"
-          },
-          {
-            "label": "Terabyte (TB)",
-            "value": "terabyte"
-          },
-          {
-            "label": "Kibibyte (KiB)",
-            "value": "kibibyte"
-          },
-          {
-            "label": "Mebibyte (MiB)",
-            "value": "mebibyte"
-          },
-          {
-            "label": "Gibibyte (GiB)",
-            "value": "gibibyte"
-          },
-          {
-            "label": "Tebibyte (TiB)",
-            "value": "tebibyte"
-          }
-        ]
-      },
-      {
-        "name": "to",
-        "type": "select",
-        "label": "To",
-        "defaultValue": "gigabyte",
-        "options": [
-          {
-            "label": "Bit",
-            "value": "bit"
-          },
-          {
-            "label": "Byte",
-            "value": "byte"
-          },
-          {
-            "label": "Kilobyte (KB)",
-            "value": "kilobyte"
-          },
-          {
-            "label": "Megabyte (MB)",
-            "value": "megabyte"
-          },
-          {
-            "label": "Gigabyte (GB)",
-            "value": "gigabyte"
-          },
-          {
-            "label": "Terabyte (TB)",
-            "value": "terabyte"
-          },
-          {
-            "label": "Kibibyte (KiB)",
-            "value": "kibibyte"
-          },
-          {
-            "label": "Mebibyte (MiB)",
-            "value": "mebibyte"
-          },
-          {
-            "label": "Gibibyte (GiB)",
-            "value": "gibibyte"
-          },
-          {
-            "label": "Tebibyte (TiB)",
-            "value": "tebibyte"
-          }
-        ]
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "time-duration-converter",
-    "category": "converters",
-    "name": "Time Duration Converter",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "value",
-        "type": "number",
-        "label": "Value",
-        "placeholder": "60",
-        "required": true,
-        "min": 0,
-        "max": 1000000000000,
-        "validation": {
-          "min": 0,
-          "max": 1000000000000,
-          "type": "number",
-          "required": true
-        }
-      },
-      {
-        "name": "from",
-        "type": "select",
-        "label": "From",
-        "defaultValue": "minute",
-        "options": [
-          {
-            "label": "Millisecond",
-            "value": "millisecond"
-          },
-          {
-            "label": "Second",
-            "value": "second"
-          },
-          {
-            "label": "Minute",
-            "value": "minute"
-          },
-          {
-            "label": "Hour",
-            "value": "hour"
-          },
-          {
-            "label": "Day",
-            "value": "day"
-          },
-          {
-            "label": "Week",
-            "value": "week"
-          },
-          {
-            "label": "Month (average)",
-            "value": "month"
-          },
-          {
-            "label": "Year (average)",
-            "value": "year"
-          }
-        ]
-      },
-      {
-        "name": "to",
-        "type": "select",
-        "label": "To",
-        "defaultValue": "hour",
-        "options": [
-          {
-            "label": "Millisecond",
-            "value": "millisecond"
-          },
-          {
-            "label": "Second",
-            "value": "second"
-          },
-          {
-            "label": "Minute",
-            "value": "minute"
-          },
-          {
-            "label": "Hour",
-            "value": "hour"
-          },
-          {
-            "label": "Day",
-            "value": "day"
-          },
-          {
-            "label": "Week",
-            "value": "week"
-          },
-          {
-            "label": "Month (average)",
-            "value": "month"
-          },
-          {
-            "label": "Year (average)",
-            "value": "year"
-          }
-        ]
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "speed-converter",
-    "category": "converters",
-    "name": "Speed Converter",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "value",
-        "type": "number",
-        "label": "Value",
-        "placeholder": "100",
-        "required": true,
-        "min": 0,
-        "max": 300000000,
-        "validation": {
-          "min": 0,
-          "max": 300000000,
-          "type": "number",
-          "required": true
-        }
-      },
-      {
-        "name": "from",
-        "type": "select",
-        "label": "From",
-        "defaultValue": "kilometer-per-hour",
-        "options": [
-          {
-            "label": "Meter Per Second",
-            "value": "meter-per-second"
-          },
-          {
-            "label": "Kilometer Per Hour",
-            "value": "kilometer-per-hour"
-          },
-          {
-            "label": "Mile Per Hour",
-            "value": "mile-per-hour"
-          },
-          {
-            "label": "Knot",
-            "value": "knot"
-          },
-          {
-            "label": "Foot Per Second",
-            "value": "foot-per-second"
-          }
-        ]
-      },
-      {
-        "name": "to",
-        "type": "select",
-        "label": "To",
-        "defaultValue": "mile-per-hour",
-        "options": [
-          {
-            "label": "Meter Per Second",
-            "value": "meter-per-second"
-          },
-          {
-            "label": "Kilometer Per Hour",
-            "value": "kilometer-per-hour"
-          },
-          {
-            "label": "Mile Per Hour",
-            "value": "mile-per-hour"
-          },
-          {
-            "label": "Knot",
-            "value": "knot"
-          },
-          {
-            "label": "Foot Per Second",
-            "value": "foot-per-second"
-          }
-        ]
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "area-converter",
-    "category": "converters",
-    "name": "Area Converter",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "value",
-        "type": "number",
-        "label": "Value",
-        "placeholder": "100",
-        "required": true,
-        "min": 0,
-        "max": 1000000000000000,
-        "validation": {
-          "min": 0,
-          "max": 1000000000000000,
-          "type": "number",
-          "required": true
-        }
-      },
-      {
-        "name": "from",
-        "type": "select",
-        "label": "From",
-        "defaultValue": "square-meter",
-        "options": [
-          {
-            "label": "Square Meter",
-            "value": "square-meter"
-          },
-          {
-            "label": "Square Kilometer",
-            "value": "square-kilometer"
-          },
-          {
-            "label": "Square Centimeter",
-            "value": "square-centimeter"
-          },
-          {
-            "label": "Hectare",
-            "value": "hectare"
-          },
-          {
-            "label": "Acre",
-            "value": "acre"
-          },
-          {
-            "label": "Square Foot",
-            "value": "square-foot"
-          },
-          {
-            "label": "Square Yard",
-            "value": "square-yard"
-          },
-          {
-            "label": "Square Mile",
-            "value": "square-mile"
-          }
-        ]
-      },
-      {
-        "name": "to",
-        "type": "select",
-        "label": "To",
-        "defaultValue": "square-foot",
-        "options": [
-          {
-            "label": "Square Meter",
-            "value": "square-meter"
-          },
-          {
-            "label": "Square Kilometer",
-            "value": "square-kilometer"
-          },
-          {
-            "label": "Square Centimeter",
-            "value": "square-centimeter"
-          },
-          {
-            "label": "Hectare",
-            "value": "hectare"
-          },
-          {
-            "label": "Acre",
-            "value": "acre"
-          },
-          {
-            "label": "Square Foot",
-            "value": "square-foot"
-          },
-          {
-            "label": "Square Yard",
-            "value": "square-yard"
-          },
-          {
-            "label": "Square Mile",
-            "value": "square-mile"
-          }
-        ]
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "volume-converter",
-    "category": "converters",
-    "name": "Volume Converter",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "value",
-        "type": "number",
-        "label": "Value",
-        "placeholder": "100",
-        "required": true,
-        "min": 0,
-        "max": 1000000000000000,
-        "validation": {
-          "min": 0,
-          "max": 1000000000000000,
-          "type": "number",
-          "required": true
-        }
-      },
-      {
-        "name": "from",
-        "type": "select",
-        "label": "From",
-        "defaultValue": "liter",
-        "options": [
-          {
-            "label": "Liter",
-            "value": "liter"
-          },
-          {
-            "label": "Milliliter",
-            "value": "milliliter"
-          },
-          {
-            "label": "Cubic Meter",
-            "value": "cubic-meter"
-          },
-          {
-            "label": "US gallon",
-            "value": "gallon-us"
-          },
-          {
-            "label": "Imperial gallon",
-            "value": "gallon-uk"
-          },
-          {
-            "label": "US liquid quart",
-            "value": "quart"
-          },
-          {
-            "label": "US liquid pint",
-            "value": "pint"
-          },
-          {
-            "label": "US customary cup",
-            "value": "cup"
-          },
-          {
-            "label": "US fluid ounce",
-            "value": "fluid-ounce"
-          },
-          {
-            "label": "US tablespoon",
-            "value": "tablespoon"
-          },
-          {
-            "label": "US teaspoon",
-            "value": "teaspoon"
-          }
-        ]
-      },
-      {
-        "name": "to",
-        "type": "select",
-        "label": "To",
-        "defaultValue": "gallon-us",
-        "options": [
-          {
-            "label": "Liter",
-            "value": "liter"
-          },
-          {
-            "label": "Milliliter",
-            "value": "milliliter"
-          },
-          {
-            "label": "Cubic Meter",
-            "value": "cubic-meter"
-          },
-          {
-            "label": "US gallon",
-            "value": "gallon-us"
-          },
-          {
-            "label": "Imperial gallon",
-            "value": "gallon-uk"
-          },
-          {
-            "label": "US liquid quart",
-            "value": "quart"
-          },
-          {
-            "label": "US liquid pint",
-            "value": "pint"
-          },
-          {
-            "label": "US customary cup",
-            "value": "cup"
-          },
-          {
-            "label": "US fluid ounce",
-            "value": "fluid-ounce"
-          },
-          {
-            "label": "US tablespoon",
-            "value": "tablespoon"
-          },
-          {
-            "label": "US teaspoon",
-            "value": "teaspoon"
-          }
-        ]
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "roman-numeral-converter",
-    "category": "converters",
-    "name": "Roman Numeral Converter",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "value",
+        "name": "n",
         "type": "text",
-        "label": "Value",
-        "placeholder": "2024 or MMXXIV",
+        "label": "Modulus n (decimal)",
+        "placeholder": "88579",
+        "defaultValue": "88579",
         "required": true,
         "validation": {
-          "maxLength": 50
+          "required": true,
+          "maxLength": 1000,
+          "pattern": "^\\d+$",
+          "message": "Enter n as a decimal integer"
         }
       },
       {
-        "name": "mode",
-        "type": "select",
-        "label": "Mode",
-        "defaultValue": "auto",
-        "options": [
-          {
-            "label": "Auto Detect",
-            "value": "auto"
-          },
-          {
-            "label": "Decimal → Roman",
-            "value": "to-roman"
-          },
-          {
-            "label": "Roman → Decimal",
-            "value": "to-decimal"
-          }
-        ]
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "percentage-converter",
-    "category": "converters",
-    "name": "Percentage Calculator",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "mode",
-        "type": "select",
-        "label": "Calculation Type",
-        "defaultValue": "of",
-        "options": [
-          {
-            "label": "What is X% of Y?",
-            "value": "of"
-          },
-          {
-            "label": "X is what % of Y?",
-            "value": "is-what"
-          },
-          {
-            "label": "% change from X to Y",
-            "value": "change"
-          }
-        ]
-      },
-      {
-        "name": "value1",
-        "type": "number",
-        "label": "X",
-        "placeholder": "25",
-        "required": true,
-        "min": -1000000000000000,
-        "max": 1000000000000000,
-        "validation": {
-          "min": -1000000000000000,
-          "max": 1000000000000000,
-          "type": "number",
-          "required": true
-        }
-      },
-      {
-        "name": "value2",
-        "type": "number",
-        "label": "Y",
-        "placeholder": "200",
-        "required": true,
-        "min": -1000000000000000,
-        "max": 1000000000000000,
-        "validation": {
-          "min": -1000000000000000,
-          "max": 1000000000000000,
-          "type": "number",
-          "required": true
-        }
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "scientific-notation-converter",
-    "category": "converters",
-    "name": "Scientific Notation Converter",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "value",
+        "name": "e",
         "type": "text",
-        "label": "Value",
-        "placeholder": "1500000 or 1.5e6",
+        "label": "Public Exponent e",
+        "placeholder": "75415",
+        "defaultValue": "75415",
         "required": true,
-        "validation": {
-          "maxLength": 100,
-          "pattern": "^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?$",
-          "message": "Must be a valid decimal or scientific number"
-        }
-      },
-      {
-        "name": "mode",
-        "type": "select",
-        "label": "Mode",
-        "defaultValue": "auto",
-        "options": [
-          {
-            "label": "Auto Detect",
-            "value": "auto"
-          },
-          {
-            "label": "To Scientific",
-            "value": "to-scientific"
-          },
-          {
-            "label": "To Standard",
-            "value": "to-standard"
-          }
-        ]
-      },
-      {
-        "name": "precision",
-        "type": "number",
-        "label": "Significant digits",
-        "defaultValue": 6,
-        "min": 1,
-        "max": 15,
-        "validation": {
-          "min": 1,
-          "max": 15,
-          "type": "number"
-        }
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "image-format-converter",
-    "category": "image",
-    "name": "Image Format Converter",
-    "execution": "main",
-    "inputs": [
-      {
-        "name": "file",
-        "type": "file",
-        "label": "Image File",
-        "required": true,
-        "accept": "image/*",
-        "maxSize": 20971520
-      },
-      {
-        "name": "format",
-        "type": "select",
-        "label": "Output Format",
-        "defaultValue": "png",
-        "options": [
-          {
-            "label": "PNG",
-            "value": "png"
-          },
-          {
-            "label": "JPEG",
-            "value": "jpeg"
-          },
-          {
-            "label": "WebP",
-            "value": "webp"
-          }
-        ]
-      },
-      {
-        "name": "quality",
-        "type": "number",
-        "label": "Quality (1-100)",
-        "placeholder": "Used for JPEG and WebP",
-        "defaultValue": 92,
-        "min": 1,
-        "max": 100,
         "validation": {
           "required": true,
-          "type": "number",
-          "min": 1,
-          "max": 100
+          "maxLength": 1000,
+          "pattern": "^\\d+$",
+          "message": "Enter e as a decimal integer"
         }
       }
     ],
@@ -10463,239 +9166,79 @@
     }
   },
   {
-    "id": "image-resizer",
-    "category": "image",
-    "name": "Image Resizer",
-    "execution": "main",
+    "id": "common-modulus-attack",
+    "category": "math",
+    "name": "Common Modulus Attack",
+    "execution": "worker",
     "inputs": [
       {
-        "name": "file",
-        "type": "file",
-        "label": "Image File",
+        "name": "n",
+        "type": "text",
+        "label": "Modulus n (decimal)",
+        "placeholder": "3233",
+        "defaultValue": "3233",
         "required": true,
-        "accept": "image/*",
-        "maxSize": 20971520
-      },
-      {
-        "name": "width",
-        "type": "number",
-        "label": "Width (px)",
-        "defaultValue": 800,
-        "min": 1,
-        "max": 10000,
         "validation": {
           "required": true,
-          "type": "number",
-          "min": 1,
-          "max": 10000
+          "maxLength": 1000,
+          "pattern": "^\\d+$",
+          "message": "Enter n as a decimal integer"
         }
       },
       {
-        "name": "height",
-        "type": "number",
-        "label": "Height (px)",
-        "defaultValue": 600,
-        "min": 1,
-        "max": 10000,
+        "name": "e1",
+        "type": "text",
+        "label": "Exponent e1",
+        "placeholder": "17",
+        "defaultValue": "17",
+        "required": true,
         "validation": {
           "required": true,
-          "type": "number",
-          "min": 1,
-          "max": 10000
+          "maxLength": 1000,
+          "pattern": "^\\d+$",
+          "message": "Enter e1 as a decimal integer"
         }
       },
       {
-        "name": "maintainAspect",
-        "type": "checkbox",
-        "label": "Maintain Aspect Ratio",
-        "defaultValue": true
-      },
-      {
-        "name": "format",
-        "type": "select",
-        "label": "Output Format",
-        "defaultValue": "png",
-        "options": [
-          {
-            "label": "PNG",
-            "value": "png"
-          },
-          {
-            "label": "JPEG",
-            "value": "jpeg"
-          },
-          {
-            "label": "WebP",
-            "value": "webp"
-          }
-        ]
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "image-compressor",
-    "category": "image",
-    "name": "Image Compressor",
-    "execution": "main",
-    "inputs": [
-      {
-        "name": "file",
-        "type": "file",
-        "label": "Image File",
+        "name": "e2",
+        "type": "text",
+        "label": "Exponent e2",
+        "placeholder": "11",
+        "defaultValue": "11",
         "required": true,
-        "accept": "image/*",
-        "maxSize": 20971520
-      },
-      {
-        "name": "quality",
-        "type": "number",
-        "label": "JPEG Quality (1-100)",
-        "defaultValue": 70,
-        "min": 1,
-        "max": 100,
         "validation": {
           "required": true,
-          "type": "number",
-          "min": 1,
-          "max": 100
+          "maxLength": 1000,
+          "pattern": "^\\d+$",
+          "message": "Enter e2 as a decimal integer"
         }
       },
       {
-        "name": "maxWidth",
-        "type": "number",
-        "label": "Max Width (optional)",
-        "placeholder": "Leave empty for no limit",
-        "min": 1,
-        "max": 10000,
-        "validation": {
-          "type": "number",
-          "min": 1,
-          "max": 10000
-        }
-      },
-      {
-        "name": "maxHeight",
-        "type": "number",
-        "label": "Max Height (optional)",
-        "placeholder": "Leave empty for no limit",
-        "min": 1,
-        "max": 10000,
-        "validation": {
-          "type": "number",
-          "min": 1,
-          "max": 10000
-        }
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "image-transform",
-    "category": "image",
-    "name": "Image Flip/Rotate",
-    "execution": "main",
-    "inputs": [
-      {
-        "name": "file",
-        "type": "file",
-        "label": "Image File",
+        "name": "c1",
+        "type": "text",
+        "label": "Ciphertext c1",
+        "placeholder": "2790",
+        "defaultValue": "2790",
         "required": true,
-        "accept": "image/*",
-        "maxSize": 20971520
-      },
-      {
-        "name": "operation",
-        "type": "select",
-        "label": "Operation",
-        "defaultValue": "rotate-90",
-        "options": [
-          {
-            "label": "Rotate 90° Clockwise",
-            "value": "rotate-90"
-          },
-          {
-            "label": "Rotate 180°",
-            "value": "rotate-180"
-          },
-          {
-            "label": "Rotate 270° Clockwise",
-            "value": "rotate-270"
-          },
-          {
-            "label": "Flip Horizontal (Mirror)",
-            "value": "flip-horizontal"
-          },
-          {
-            "label": "Flip Vertical",
-            "value": "flip-vertical"
-          }
-        ]
-      },
-      {
-        "name": "format",
-        "type": "select",
-        "label": "Output Format",
-        "defaultValue": "png",
-        "options": [
-          {
-            "label": "PNG",
-            "value": "png"
-          },
-          {
-            "label": "JPEG",
-            "value": "jpeg"
-          },
-          {
-            "label": "WebP",
-            "value": "webp"
-          }
-        ]
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "image-color-extractor",
-    "category": "image",
-    "name": "Color Palette Extractor",
-    "execution": "main",
-    "inputs": [
-      {
-        "name": "file",
-        "type": "file",
-        "label": "Image File",
-        "required": true,
-        "accept": "image/*",
-        "maxSize": 20971520
-      },
-      {
-        "name": "numColors",
-        "type": "number",
-        "label": "Number of Colors",
-        "defaultValue": 6,
-        "min": 2,
-        "max": 16,
         "validation": {
           "required": true,
-          "type": "number",
-          "min": 2,
-          "max": 16
+          "maxLength": 1000,
+          "pattern": "^\\d+$",
+          "message": "Enter c1 as a decimal integer"
+        }
+      },
+      {
+        "name": "c2",
+        "type": "text",
+        "label": "Ciphertext c2",
+        "placeholder": "2811",
+        "defaultValue": "2811",
+        "required": true,
+        "validation": {
+          "required": true,
+          "maxLength": 1000,
+          "pattern": "^\\d+$",
+          "message": "Enter c2 as a decimal integer"
         }
       }
     ],
@@ -10707,102 +9250,94 @@
     }
   },
   {
-    "id": "image-info",
-    "category": "image",
-    "name": "Image Information",
-    "execution": "main",
+    "id": "hastad-attack",
+    "category": "math",
+    "name": "Håstad Broadcast Attack",
+    "execution": "worker",
     "inputs": [
       {
-        "name": "file",
-        "type": "file",
-        "label": "Image File",
+        "name": "n1",
+        "type": "text",
+        "label": "Modulus n1",
+        "placeholder": "3233",
+        "defaultValue": "3233",
         "required": true,
-        "accept": "image/*",
-        "maxSize": 52428800
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "image-grayscale",
-    "category": "image",
-    "name": "Image to Grayscale",
-    "execution": "main",
-    "inputs": [
-      {
-        "name": "file",
-        "type": "file",
-        "label": "Image File",
-        "required": true,
-        "accept": "image/*",
-        "maxSize": 20971520
+        "validation": {
+          "required": true,
+          "maxLength": 1000,
+          "pattern": "^\\d+$",
+          "message": "Enter n1 as a decimal integer"
+        }
       },
       {
-        "name": "format",
-        "type": "select",
-        "label": "Output Format",
-        "defaultValue": "png",
-        "options": [
-          {
-            "label": "PNG",
-            "value": "png"
-          },
-          {
-            "label": "JPEG",
-            "value": "jpeg"
-          },
-          {
-            "label": "WebP",
-            "value": "webp"
-          }
-        ]
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "image-invert",
-    "category": "image",
-    "name": "Invert Image Colors",
-    "execution": "main",
-    "inputs": [
-      {
-        "name": "file",
-        "type": "file",
-        "label": "Image File",
+        "name": "c1",
+        "type": "text",
+        "label": "Ciphertext c1",
+        "placeholder": "2962",
+        "defaultValue": "2962",
         "required": true,
-        "accept": "image/*",
-        "maxSize": 20971520
+        "validation": {
+          "required": true,
+          "maxLength": 1000,
+          "pattern": "^\\d+$",
+          "message": "Enter c1 as a decimal integer"
+        }
       },
       {
-        "name": "format",
-        "type": "select",
-        "label": "Output Format",
-        "defaultValue": "png",
-        "options": [
-          {
-            "label": "PNG",
-            "value": "png"
-          },
-          {
-            "label": "JPEG",
-            "value": "jpeg"
-          },
-          {
-            "label": "WebP",
-            "value": "webp"
-          }
-        ]
+        "name": "n2",
+        "type": "text",
+        "label": "Modulus n2",
+        "placeholder": "4757",
+        "defaultValue": "4757",
+        "required": true,
+        "validation": {
+          "required": true,
+          "maxLength": 1000,
+          "pattern": "^\\d+$",
+          "message": "Enter n2 as a decimal integer"
+        }
+      },
+      {
+        "name": "c2",
+        "type": "text",
+        "label": "Ciphertext c2",
+        "placeholder": "2733",
+        "defaultValue": "2733",
+        "required": true,
+        "validation": {
+          "required": true,
+          "maxLength": 1000,
+          "pattern": "^\\d+$",
+          "message": "Enter c2 as a decimal integer"
+        }
+      },
+      {
+        "name": "n3",
+        "type": "text",
+        "label": "Modulus n3",
+        "placeholder": "5767",
+        "defaultValue": "5767",
+        "required": true,
+        "validation": {
+          "required": true,
+          "maxLength": 1000,
+          "pattern": "^\\d+$",
+          "message": "Enter n3 as a decimal integer"
+        }
+      },
+      {
+        "name": "c3",
+        "type": "text",
+        "label": "Ciphertext c3",
+        "placeholder": "4884",
+        "defaultValue": "4884",
+        "required": true,
+        "validation": {
+          "required": true,
+          "maxLength": 1000,
+          "pattern": "^\\d+$",
+          "message": "Enter c3 as a decimal integer"
+        }
       }
     ],
     "verification": {
@@ -11408,153 +9943,6 @@
     }
   },
   {
-    "id": "latency-calculator",
-    "category": "networking",
-    "name": "Ping/Latency Calculator",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "distance",
-        "type": "number",
-        "label": "One-way signal path (km)",
-        "placeholder": "1000",
-        "required": true,
-        "min": 0,
-        "max": 1000000000,
-        "validation": {
-          "required": true,
-          "type": "number",
-          "min": 0,
-          "max": 1000000000,
-          "pattern": "^[0-9]+(\\.[0-9]+)?$",
-          "message": "Must be a positive number"
-        }
-      },
-      {
-        "name": "medium",
-        "type": "select",
-        "label": "Medium",
-        "defaultValue": "fiber",
-        "options": [
-          {
-            "label": "Fiber Optic",
-            "value": "fiber"
-          },
-          {
-            "label": "Copper (Ethernet)",
-            "value": "copper"
-          },
-          {
-            "label": "Satellite (LEO)",
-            "value": "leo"
-          },
-          {
-            "label": "Satellite (GEO)",
-            "value": "geo"
-          },
-          {
-            "label": "Wireless (WiFi/4G)",
-            "value": "wireless"
-          }
-        ]
-      },
-      {
-        "name": "hops",
-        "type": "number",
-        "label": "Network Hops",
-        "placeholder": "10",
-        "defaultValue": 10,
-        "min": 1,
-        "max": 50,
-        "validation": {
-          "required": true,
-          "type": "number",
-          "min": 1,
-          "max": 50,
-          "pattern": "^[1-9][0-9]*$",
-          "message": "Must be an integer between 1 and 50"
-        }
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "network-speed-converter",
-    "category": "networking",
-    "name": "Network Speed Converter",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "value",
-        "type": "number",
-        "label": "Value",
-        "placeholder": "100",
-        "required": true,
-        "min": 0,
-        "max": 1000000000000000,
-        "validation": {
-          "required": true,
-          "type": "number",
-          "min": 0,
-          "max": 1000000000000000,
-          "pattern": "^[0-9]+(\\.[0-9]+)?$",
-          "message": "Must be a valid positive number"
-        }
-      },
-      {
-        "name": "from",
-        "type": "select",
-        "label": "From Unit",
-        "defaultValue": "mbps",
-        "options": [
-          {
-            "label": "bps (bits/sec)",
-            "value": "bps"
-          },
-          {
-            "label": "Kbps (kilobits/sec)",
-            "value": "kbps"
-          },
-          {
-            "label": "Mbps (megabits/sec)",
-            "value": "mbps"
-          },
-          {
-            "label": "Gbps (gigabits/sec)",
-            "value": "gbps"
-          },
-          {
-            "label": "Bps (bytes/sec)",
-            "value": "Bps"
-          },
-          {
-            "label": "KBps (kilobytes/sec)",
-            "value": "KBps"
-          },
-          {
-            "label": "MBps (megabytes/sec)",
-            "value": "MBps"
-          },
-          {
-            "label": "GBps (gigabytes/sec)",
-            "value": "GBps"
-          }
-        ]
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
     "id": "cidr-expander",
     "category": "networking",
     "name": "CIDR to IP List",
@@ -11590,52 +9978,6 @@
         "type": "checkbox",
         "label": "Show range summary",
         "defaultValue": false
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "tls-version-checker",
-    "category": "networking",
-    "name": "SSL/TLS Version Reference",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "version",
-        "type": "select",
-        "label": "Version",
-        "defaultValue": "tls13",
-        "options": [
-          {
-            "label": "SSL 2.0",
-            "value": "ssl2"
-          },
-          {
-            "label": "SSL 3.0",
-            "value": "ssl3"
-          },
-          {
-            "label": "TLS 1.0",
-            "value": "tls10"
-          },
-          {
-            "label": "TLS 1.1",
-            "value": "tls11"
-          },
-          {
-            "label": "TLS 1.2",
-            "value": "tls12"
-          },
-          {
-            "label": "TLS 1.3",
-            "value": "tls13"
-          }
-        ]
       }
     ],
     "verification": {
@@ -12086,36 +10428,6 @@
     }
   },
   {
-    "id": "flag-extractor",
-    "category": "text",
-    "name": "CTF Flag Extractor",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "text",
-        "type": "textarea",
-        "label": "Input Text",
-        "placeholder": "Paste text containing flags...",
-        "required": true,
-        "validation": {
-          "maxLength": 200000
-        }
-      },
-      {
-        "name": "customPattern",
-        "type": "text",
-        "label": "Custom flag prefix (optional)",
-        "placeholder": "CUSTOM{...}"
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
     "id": "find-replace",
     "category": "text",
     "name": "Find & Replace",
@@ -12191,217 +10503,6 @@
         "required": true,
         "validation": {
           "maxLength": 100000
-        }
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "toon-to-json",
-    "category": "ai",
-    "name": "TOON → JSON",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "toon",
-        "type": "textarea",
-        "label": "TOON Input",
-        "placeholder": "users[2]{id,name,email}:\n  1,Alice,alice@example.com\n  2,Bob,bob@example.com",
-        "required": true,
-        "validation": {
-          "maxLength": 200000
-        }
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "json-to-toon",
-    "category": "ai",
-    "name": "JSON → TOON",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "json",
-        "type": "textarea",
-        "label": "JSON Input",
-        "placeholder": "Enter JSON to convert to TOON format...",
-        "required": true,
-        "validation": {
-          "maxLength": 500000
-        }
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "prompt-cleaner",
-    "category": "ai",
-    "name": "Prompt Cleaner",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "prompt",
-        "type": "textarea",
-        "label": "Prompt Text",
-        "placeholder": "Enter messy prompt text to clean...",
-        "required": true,
-        "validation": {
-          "maxLength": 200000
-        }
-      },
-      {
-        "name": "preserveCodeBlocks",
-        "type": "checkbox",
-        "label": "Preserve Code Blocks",
-        "defaultValue": true
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "log-analyzer",
-    "category": "ai",
-    "name": "Log Analyzer",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "log",
-        "type": "textarea",
-        "label": "Log Text",
-        "placeholder": "Paste your log file contents here...",
-        "required": true,
-        "validation": {
-          "maxLength": 500000
-        }
-      },
-      {
-        "name": "patterns",
-        "type": "select",
-        "label": "Analysis Type",
-        "defaultValue": "all",
-        "options": [
-          {
-            "label": "All Patterns",
-            "value": "all"
-          },
-          {
-            "label": "IPv4 Addresses Only",
-            "value": "ipv4"
-          },
-          {
-            "label": "Timestamps Only",
-            "value": "timestamp"
-          },
-          {
-            "label": "HTTP Status Codes",
-            "value": "httpStatus"
-          },
-          {
-            "label": "URLs Only",
-            "value": "url"
-          },
-          {
-            "label": "Emails Only",
-            "value": "email"
-          },
-          {
-            "label": "Error Keywords",
-            "value": "errorKeyword"
-          }
-        ]
-      }
-    ],
-    "verification": {
-      "functionality": "pending",
-      "options": "pending",
-      "presentation": "pending",
-      "controls": "pending"
-    }
-  },
-  {
-    "id": "yara-helper",
-    "category": "ai",
-    "name": "YARA Rule Helper",
-    "execution": "worker",
-    "inputs": [
-      {
-        "name": "ruleName",
-        "type": "text",
-        "label": "Rule Name",
-        "placeholder": "MalwareDetector",
-        "required": true,
-        "validation": {
-          "maxLength": 128,
-          "required": true,
-          "type": "string",
-          "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$"
-        }
-      },
-      {
-        "name": "description",
-        "type": "text",
-        "label": "Description",
-        "placeholder": "Detects suspicious behavior...",
-        "validation": {
-          "maxLength": 500
-        }
-      },
-      {
-        "name": "author",
-        "type": "text",
-        "label": "Author",
-        "defaultValue": "Security Team",
-        "validation": {
-          "maxLength": 100
-        }
-      },
-      {
-        "name": "stringPatterns",
-        "type": "textarea",
-        "label": "String Patterns (one per line)",
-        "placeholder": "malware.exe\nsuspicious_function\nC:\\Windows\\Temp",
-        "validation": {
-          "maxLength": 50000
-        }
-      },
-      {
-        "name": "hexPatterns",
-        "type": "textarea",
-        "label": "Hex Patterns (one per line)",
-        "placeholder": "4D 5A ?? 00\nFF154C",
-        "validation": {
-          "maxLength": 50000
-        }
-      },
-      {
-        "name": "condition",
-        "type": "text",
-        "label": "Condition",
-        "defaultValue": "any of them",
-        "placeholder": "any of them",
-        "validation": {
-          "maxLength": 200
         }
       }
     ],
@@ -13055,6 +11156,197 @@
     }
   },
   {
+    "id": "image-color-extractor",
+    "category": "forensics",
+    "name": "Color Palette Extractor",
+    "execution": "main",
+    "inputs": [
+      {
+        "name": "file",
+        "type": "file",
+        "label": "Image File",
+        "required": true,
+        "accept": "image/*",
+        "maxSize": 20971520
+      },
+      {
+        "name": "numColors",
+        "type": "number",
+        "label": "Number of Colors",
+        "defaultValue": 6,
+        "min": 2,
+        "max": 16,
+        "validation": {
+          "required": true,
+          "type": "number",
+          "min": 2,
+          "max": 16
+        }
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "image-info",
+    "category": "forensics",
+    "name": "Image Information",
+    "execution": "main",
+    "inputs": [
+      {
+        "name": "file",
+        "type": "file",
+        "label": "Image File",
+        "required": true,
+        "accept": "image/*",
+        "maxSize": 52428800
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "log-analyzer",
+    "category": "forensics",
+    "name": "Log Analyzer",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "log",
+        "type": "textarea",
+        "label": "Log Text",
+        "placeholder": "Paste your log file contents here...",
+        "required": true,
+        "validation": {
+          "maxLength": 500000
+        }
+      },
+      {
+        "name": "patterns",
+        "type": "select",
+        "label": "Analysis Type",
+        "defaultValue": "all",
+        "options": [
+          {
+            "label": "All Patterns",
+            "value": "all"
+          },
+          {
+            "label": "IPv4 Addresses Only",
+            "value": "ipv4"
+          },
+          {
+            "label": "Timestamps Only",
+            "value": "timestamp"
+          },
+          {
+            "label": "HTTP Status Codes",
+            "value": "httpStatus"
+          },
+          {
+            "label": "URLs Only",
+            "value": "url"
+          },
+          {
+            "label": "Emails Only",
+            "value": "email"
+          },
+          {
+            "label": "Error Keywords",
+            "value": "errorKeyword"
+          }
+        ]
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "yara-helper",
+    "category": "forensics",
+    "name": "YARA Rule Helper",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "ruleName",
+        "type": "text",
+        "label": "Rule Name",
+        "placeholder": "MalwareDetector",
+        "required": true,
+        "validation": {
+          "maxLength": 128,
+          "required": true,
+          "type": "string",
+          "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$"
+        }
+      },
+      {
+        "name": "description",
+        "type": "text",
+        "label": "Description",
+        "placeholder": "Detects suspicious behavior...",
+        "validation": {
+          "maxLength": 500
+        }
+      },
+      {
+        "name": "author",
+        "type": "text",
+        "label": "Author",
+        "defaultValue": "Security Team",
+        "validation": {
+          "maxLength": 100
+        }
+      },
+      {
+        "name": "stringPatterns",
+        "type": "textarea",
+        "label": "String Patterns (one per line)",
+        "placeholder": "malware.exe\nsuspicious_function\nC:\\Windows\\Temp",
+        "validation": {
+          "maxLength": 50000
+        }
+      },
+      {
+        "name": "hexPatterns",
+        "type": "textarea",
+        "label": "Hex Patterns (one per line)",
+        "placeholder": "4D 5A ?? 00\nFF154C",
+        "validation": {
+          "maxLength": 50000
+        }
+      },
+      {
+        "name": "condition",
+        "type": "text",
+        "label": "Condition",
+        "defaultValue": "any of them",
+        "placeholder": "any of them",
+        "validation": {
+          "maxLength": 200
+        }
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
     "id": "ioc-extractor",
     "category": "forensics",
     "name": "Indicator Extractor",
@@ -13342,7 +11634,7 @@
             "value": "basic"
           },
           {
-            "label": "Event Handler",
+            "label": "Event Handlers",
             "value": "event"
           },
           {
@@ -13352,6 +11644,26 @@
           {
             "label": "Filter Bypass",
             "value": "bypass"
+          },
+          {
+            "label": "DOM XSS Sinks",
+            "value": "dom"
+          },
+          {
+            "label": "Framework Specific",
+            "value": "framework"
+          },
+          {
+            "label": "Polyglots",
+            "value": "polyglot"
+          },
+          {
+            "label": "Mutation XSS (mXSS)",
+            "value": "mxss"
+          },
+          {
+            "label": "CSP Bypass",
+            "value": "csp"
           },
           {
             "label": "All Types",
@@ -13416,8 +11728,16 @@
             "value": "auth-bypass"
           },
           {
+            "label": "Fingerprinting",
+            "value": "fingerprint"
+          },
+          {
             "label": "Union-Based",
             "value": "union"
+          },
+          {
+            "label": "Column Enumeration",
+            "value": "columns"
           },
           {
             "label": "Error-Based",
@@ -13430,6 +11750,30 @@
           {
             "label": "Time-Based Blind",
             "value": "time"
+          },
+          {
+            "label": "Data Extraction",
+            "value": "extract"
+          },
+          {
+            "label": "File Read / Write",
+            "value": "file"
+          },
+          {
+            "label": "Out-of-Band (OOB)",
+            "value": "oob"
+          },
+          {
+            "label": "Privilege Escalation",
+            "value": "privilege"
+          },
+          {
+            "label": "WAF Bypass",
+            "value": "waf"
+          },
+          {
+            "label": "Second-Order",
+            "value": "second-order"
           },
           {
             "label": "Comment Tricks",
@@ -13525,6 +11869,30 @@
             "value": "golang"
           },
           {
+            "label": "C",
+            "value": "c"
+          },
+          {
+            "label": "C#",
+            "value": "csharp"
+          },
+          {
+            "label": "Rust",
+            "value": "rust"
+          },
+          {
+            "label": "Dart",
+            "value": "dart"
+          },
+          {
+            "label": "Kotlin",
+            "value": "kotlin"
+          },
+          {
+            "label": "Swift",
+            "value": "swift"
+          },
+          {
             "label": "Socat",
             "value": "socat"
           },
@@ -13543,6 +11911,38 @@
           {
             "label": "OpenSSL",
             "value": "openssl"
+          },
+          {
+            "label": "MSHTA",
+            "value": "mshta"
+          },
+          {
+            "label": "Certutil / Download Cradles",
+            "value": "cradle"
+          },
+          {
+            "label": "WMIC / Regsvr32",
+            "value": "lolbin"
+          },
+          {
+            "label": "Web Shells",
+            "value": "webshell"
+          },
+          {
+            "label": "Bind Shells",
+            "value": "bind"
+          },
+          {
+            "label": "Tunnels (Chisel / Ligolo)",
+            "value": "tunnel"
+          },
+          {
+            "label": "Listeners",
+            "value": "listeners"
+          },
+          {
+            "label": "TTY Upgrade",
+            "value": "tty"
           }
         ]
       }
@@ -13577,6 +11977,18 @@
           {
             "label": "Internal Networks",
             "value": "internal"
+          },
+          {
+            "label": "DNS Rebinding / Allow-list Bypass",
+            "value": "dns"
+          },
+          {
+            "label": "URL Parser Confusion",
+            "value": "parser"
+          },
+          {
+            "label": "Gopher Chains",
+            "value": "gopher"
           },
           {
             "label": "Protocol Smuggling",
@@ -13640,6 +12052,42 @@
           {
             "label": "Both",
             "value": "both"
+          }
+        ]
+      },
+      {
+        "name": "category",
+        "type": "select",
+        "label": "Payload Category",
+        "defaultValue": "basic",
+        "options": [
+          {
+            "label": "Basic Separators",
+            "value": "basic"
+          },
+          {
+            "label": "Blind / Time-Based",
+            "value": "blind"
+          },
+          {
+            "label": "Out-of-Band (OOB)",
+            "value": "oob"
+          },
+          {
+            "label": "Argument Injection",
+            "value": "argument"
+          },
+          {
+            "label": "Filter Bypass",
+            "value": "filter"
+          },
+          {
+            "label": "Encoded Variants",
+            "value": "encoded"
+          },
+          {
+            "label": "All Categories",
+            "value": "all"
           }
         ]
       },
@@ -13754,8 +12202,24 @@
             "value": "jinja2"
           },
           {
+            "label": "Django (Python)",
+            "value": "django"
+          },
+          {
+            "label": "Tornado (Python)",
+            "value": "tornado"
+          },
+          {
+            "label": "Mako (Python)",
+            "value": "mako"
+          },
+          {
             "label": "Twig (PHP)",
             "value": "twig"
+          },
+          {
+            "label": "Smarty (PHP)",
+            "value": "smarty"
           },
           {
             "label": "Freemarker (Java)",
@@ -13766,24 +12230,48 @@
             "value": "velocity"
           },
           {
-            "label": "Smarty (PHP)",
-            "value": "smarty"
+            "label": "Thymeleaf (Java)",
+            "value": "thymeleaf"
           },
           {
-            "label": "Mako (Python)",
-            "value": "mako"
-          },
-          {
-            "label": "ERB (Ruby)",
-            "value": "erb"
+            "label": "Spring SpEL (Java)",
+            "value": "spel"
           },
           {
             "label": "Pebble (Java)",
             "value": "pebble"
           },
           {
-            "label": "Jade/Pug (Node)",
+            "label": "ERB (Ruby)",
+            "value": "erb"
+          },
+          {
+            "label": "Liquid (Ruby)",
+            "value": "liquid"
+          },
+          {
+            "label": "Nunjucks (Node)",
+            "value": "nunjucks"
+          },
+          {
+            "label": "Handlebars (Node)",
+            "value": "handlebars"
+          },
+          {
+            "label": "EJS (Node)",
+            "value": "ejs"
+          },
+          {
+            "label": "Pug (Node)",
             "value": "jade"
+          },
+          {
+            "label": "Go Templates",
+            "value": "go"
+          },
+          {
+            "label": "Mustache",
+            "value": "mustache"
           }
         ]
       }
@@ -13807,6 +12295,38 @@
         "label": "Redirect Target",
         "placeholder": "https://evil.com",
         "defaultValue": "https://evil.com"
+      },
+      {
+        "name": "category",
+        "type": "select",
+        "label": "Payload Category",
+        "defaultValue": "all",
+        "options": [
+          {
+            "label": "All Categories",
+            "value": "all"
+          },
+          {
+            "label": "Basic Bypasses",
+            "value": "basic"
+          },
+          {
+            "label": "Encoding Bypasses",
+            "value": "encoding"
+          },
+          {
+            "label": "Domain / Path Tricks",
+            "value": "domain"
+          },
+          {
+            "label": "OAuth redirect_uri",
+            "value": "oauth"
+          },
+          {
+            "label": "Common Parameters",
+            "value": "params"
+          }
+        ]
       }
     ],
     "verification": {
@@ -13851,6 +12371,18 @@
           {
             "label": "Request Smuggling",
             "value": "smuggling"
+          },
+          {
+            "label": "Injection Points",
+            "value": "points"
+          },
+          {
+            "label": "Impact / Exploitation",
+            "value": "impact"
+          },
+          {
+            "label": "HTTP/2 & HTTP/3",
+            "value": "http2"
           }
         ]
       }
@@ -13907,8 +12439,1160 @@
             "value": "graphql"
           },
           {
+            "label": "Mass Assignment",
+            "value": "mass"
+          },
+          {
+            "label": "Forced Browsing / Discovery",
+            "value": "forced"
+          },
+          {
+            "label": "Object Types",
+            "value": "objects"
+          },
+          {
             "label": "Vulnerable Parameters",
             "value": "params"
+          },
+          {
+            "label": "Testing Checklist",
+            "value": "checklist"
+          }
+        ]
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "nosql-injection-cheatsheet",
+    "category": "security",
+    "name": "NoSQL Injection Cheatsheet",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "dbType",
+        "type": "select",
+        "label": "Database",
+        "defaultValue": "generic",
+        "options": [
+          {
+            "label": "Generic / Unknown",
+            "value": "generic"
+          },
+          {
+            "label": "MongoDB",
+            "value": "mongodb"
+          },
+          {
+            "label": "CouchDB",
+            "value": "couchdb"
+          },
+          {
+            "label": "Redis",
+            "value": "redis"
+          },
+          {
+            "label": "Cassandra",
+            "value": "cassandra"
+          },
+          {
+            "label": "Elasticsearch",
+            "value": "elasticsearch"
+          }
+        ]
+      },
+      {
+        "name": "category",
+        "type": "select",
+        "label": "Payload Category",
+        "defaultValue": "all",
+        "options": [
+          {
+            "label": "All Categories",
+            "value": "all"
+          },
+          {
+            "label": "Authentication Bypass",
+            "value": "auth"
+          },
+          {
+            "label": "Operator Injection",
+            "value": "operator"
+          },
+          {
+            "label": "JavaScript Injection",
+            "value": "javascript"
+          },
+          {
+            "label": "Blind / Boolean",
+            "value": "blind"
+          },
+          {
+            "label": "Enumeration",
+            "value": "enum"
+          }
+        ]
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "graphql-security-cheatsheet",
+    "category": "security",
+    "name": "GraphQL Security Cheatsheet",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "category",
+        "type": "select",
+        "label": "Category",
+        "defaultValue": "all",
+        "options": [
+          {
+            "label": "All Categories",
+            "value": "all"
+          },
+          {
+            "label": "Introspection",
+            "value": "introspection"
+          },
+          {
+            "label": "Schema Enumeration",
+            "value": "enumeration"
+          },
+          {
+            "label": "Authorization / IDOR",
+            "value": "auth"
+          },
+          {
+            "label": "Injection",
+            "value": "injection"
+          },
+          {
+            "label": "Batching / DoS",
+            "value": "batching"
+          },
+          {
+            "label": "CSRF / Transport",
+            "value": "csrf"
+          }
+        ]
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "ldap-injection-cheatsheet",
+    "category": "security",
+    "name": "LDAP Injection Cheatsheet",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "category",
+        "type": "select",
+        "label": "Category",
+        "defaultValue": "all",
+        "options": [
+          {
+            "label": "All Categories",
+            "value": "all"
+          },
+          {
+            "label": "Authentication Bypass",
+            "value": "auth"
+          },
+          {
+            "label": "Filter Injection",
+            "value": "filter"
+          },
+          {
+            "label": "Blind / Boolean",
+            "value": "blind"
+          },
+          {
+            "label": "Active Directory",
+            "value": "ad"
+          },
+          {
+            "label": "Encoding",
+            "value": "encoding"
+          }
+        ]
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "xpath-injection-cheatsheet",
+    "category": "security",
+    "name": "XPath Injection Cheatsheet",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "category",
+        "type": "select",
+        "label": "Category",
+        "defaultValue": "all",
+        "options": [
+          {
+            "label": "All Categories",
+            "value": "all"
+          },
+          {
+            "label": "Authentication Bypass",
+            "value": "auth"
+          },
+          {
+            "label": "Boolean",
+            "value": "boolean"
+          },
+          {
+            "label": "Data Extraction",
+            "value": "extraction"
+          },
+          {
+            "label": "Blind",
+            "value": "blind"
+          },
+          {
+            "label": "Advanced / XPath 2.0",
+            "value": "advanced"
+          }
+        ]
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "deserialization-cheatsheet",
+    "category": "security",
+    "name": "Deserialization Cheatsheet",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "platform",
+        "type": "select",
+        "label": "Platform",
+        "defaultValue": "all",
+        "options": [
+          {
+            "label": "All Platforms",
+            "value": "all"
+          },
+          {
+            "label": "Java",
+            "value": "java"
+          },
+          {
+            "label": "PHP",
+            "value": "php"
+          },
+          {
+            "label": "Python",
+            "value": "python"
+          },
+          {
+            "label": ".NET",
+            "value": "dotnet"
+          },
+          {
+            "label": "Node.js",
+            "value": "node"
+          },
+          {
+            "label": "Ruby",
+            "value": "ruby"
+          }
+        ]
+      },
+      {
+        "name": "category",
+        "type": "select",
+        "label": "Category",
+        "defaultValue": "all",
+        "options": [
+          {
+            "label": "All Categories",
+            "value": "all"
+          },
+          {
+            "label": "Detection",
+            "value": "detection"
+          },
+          {
+            "label": "Exploitation Payloads",
+            "value": "exploitation"
+          },
+          {
+            "label": "Tools",
+            "value": "tools"
+          }
+        ]
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "prototype-pollution-cheatsheet",
+    "category": "security",
+    "name": "Prototype Pollution Cheatsheet",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "category",
+        "type": "select",
+        "label": "Category",
+        "defaultValue": "all",
+        "options": [
+          {
+            "label": "All Categories",
+            "value": "all"
+          },
+          {
+            "label": "Payloads",
+            "value": "payloads"
+          },
+          {
+            "label": "Filter Bypass",
+            "value": "bypass"
+          },
+          {
+            "label": "Sinks",
+            "value": "sinks"
+          },
+          {
+            "label": "Detection",
+            "value": "detection"
+          },
+          {
+            "label": "Gadget Chains",
+            "value": "gadgets"
+          }
+        ]
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "http-request-smuggling-cheatsheet",
+    "category": "security",
+    "name": "HTTP Request Smuggling Cheatsheet",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "technique",
+        "type": "select",
+        "label": "Technique",
+        "defaultValue": "all",
+        "options": [
+          {
+            "label": "All Techniques",
+            "value": "all"
+          },
+          {
+            "label": "CL.TE",
+            "value": "clte"
+          },
+          {
+            "label": "TE.CL",
+            "value": "tecl"
+          },
+          {
+            "label": "TE.TE Obfuscation",
+            "value": "tete"
+          },
+          {
+            "label": "HTTP/2 Downgrade",
+            "value": "h2"
+          },
+          {
+            "label": "Detection",
+            "value": "detection"
+          },
+          {
+            "label": "Tools",
+            "value": "tools"
+          }
+        ]
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "cors-misconfiguration-cheatsheet",
+    "category": "security",
+    "name": "CORS Misconfiguration Cheatsheet",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "category",
+        "type": "select",
+        "label": "Category",
+        "defaultValue": "all",
+        "options": [
+          {
+            "label": "All Categories",
+            "value": "all"
+          },
+          {
+            "label": "Origin Reflection",
+            "value": "origin"
+          },
+          {
+            "label": "Null Origin",
+            "value": "nullOrigin"
+          },
+          {
+            "label": "Subdomain / Suffix",
+            "value": "subdomain"
+          },
+          {
+            "label": "Regex Bypass",
+            "value": "regex"
+          },
+          {
+            "label": "Credentials & Wildcard",
+            "value": "credentials"
+          },
+          {
+            "label": "Preflight",
+            "value": "preflight"
+          },
+          {
+            "label": "Detection",
+            "value": "detection"
+          }
+        ]
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "csrf-cheatsheet",
+    "category": "security",
+    "name": "CSRF Cheatsheet",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "category",
+        "type": "select",
+        "label": "Category",
+        "defaultValue": "all",
+        "options": [
+          {
+            "label": "All Categories",
+            "value": "all"
+          },
+          {
+            "label": "HTML Form",
+            "value": "form"
+          },
+          {
+            "label": "GET / Resource",
+            "value": "get"
+          },
+          {
+            "label": "JSON / Method Override",
+            "value": "json"
+          },
+          {
+            "label": "Token Bypass",
+            "value": "token"
+          },
+          {
+            "label": "SameSite Bypass",
+            "value": "samesite"
+          },
+          {
+            "label": "Detection",
+            "value": "detection"
+          }
+        ]
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "clickjacking-cheatsheet",
+    "category": "security",
+    "name": "Clickjacking Cheatsheet",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "category",
+        "type": "select",
+        "label": "Category",
+        "defaultValue": "all",
+        "options": [
+          {
+            "label": "All Categories",
+            "value": "all"
+          },
+          {
+            "label": "Overlay",
+            "value": "overlay"
+          },
+          {
+            "label": "Transparent",
+            "value": "transparent"
+          },
+          {
+            "label": "Double Framing",
+            "value": "double"
+          },
+          {
+            "label": "Frame Busting Bypass",
+            "value": "bypass"
+          },
+          {
+            "label": "Detection",
+            "value": "detection"
+          }
+        ]
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "host-header-injection-cheatsheet",
+    "category": "security",
+    "name": "Host Header Injection Cheatsheet",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "category",
+        "type": "select",
+        "label": "Category",
+        "defaultValue": "all",
+        "options": [
+          {
+            "label": "All Categories",
+            "value": "all"
+          },
+          {
+            "label": "Direct Host",
+            "value": "direct"
+          },
+          {
+            "label": "Forwarded Headers",
+            "value": "forwarded"
+          },
+          {
+            "label": "Absolute URI / Duplicate",
+            "value": "absolute"
+          },
+          {
+            "label": "Password Reset",
+            "value": "reset"
+          },
+          {
+            "label": "Cache Poisoning",
+            "value": "cache"
+          },
+          {
+            "label": "Detection",
+            "value": "detection"
+          }
+        ]
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "file-upload-bypass-cheatsheet",
+    "category": "security",
+    "name": "File Upload Bypass Cheatsheet",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "category",
+        "type": "select",
+        "label": "Category",
+        "defaultValue": "all",
+        "options": [
+          {
+            "label": "All Categories",
+            "value": "all"
+          },
+          {
+            "label": "Extension",
+            "value": "extension"
+          },
+          {
+            "label": "MIME / Content-Type",
+            "value": "mime"
+          },
+          {
+            "label": "Magic Bytes / Polyglot",
+            "value": "magic"
+          },
+          {
+            "label": "Filename / Path",
+            "value": "path"
+          },
+          {
+            "label": "Config / Archive",
+            "value": "config"
+          },
+          {
+            "label": "Detection",
+            "value": "detection"
+          }
+        ]
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "oauth-oidc-cheatsheet",
+    "category": "security",
+    "name": "OAuth / OIDC Cheatsheet",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "category",
+        "type": "select",
+        "label": "Category",
+        "defaultValue": "all",
+        "options": [
+          {
+            "label": "All Categories",
+            "value": "all"
+          },
+          {
+            "label": "Redirect URI",
+            "value": "redirect"
+          },
+          {
+            "label": "State / CSRF",
+            "value": "state"
+          },
+          {
+            "label": "Token Leakage",
+            "value": "token"
+          },
+          {
+            "label": "Grant Type Abuse",
+            "value": "grant"
+          },
+          {
+            "label": "OIDC / JWT",
+            "value": "oidc"
+          },
+          {
+            "label": "Detection",
+            "value": "detection"
+          }
+        ]
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "saml-injection-cheatsheet",
+    "category": "security",
+    "name": "SAML Injection Cheatsheet",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "category",
+        "type": "select",
+        "label": "Category",
+        "defaultValue": "all",
+        "options": [
+          {
+            "label": "All Categories",
+            "value": "all"
+          },
+          {
+            "label": "XML Signature Wrapping",
+            "value": "xsw"
+          },
+          {
+            "label": "XXE",
+            "value": "xxe"
+          },
+          {
+            "label": "Assertion Manipulation",
+            "value": "assertion"
+          },
+          {
+            "label": "Replay",
+            "value": "replay"
+          },
+          {
+            "label": "Detection",
+            "value": "detection"
+          }
+        ]
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "csp-bypass-cheatsheet",
+    "category": "security",
+    "name": "CSP Bypass Cheatsheet",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "category",
+        "type": "select",
+        "label": "Category",
+        "defaultValue": "all",
+        "options": [
+          {
+            "label": "All Categories",
+            "value": "all"
+          },
+          {
+            "label": "Allowlist Bypass",
+            "value": "allowlist"
+          },
+          {
+            "label": "JSONP / CDN",
+            "value": "jsonp"
+          },
+          {
+            "label": "Nonce / Hash",
+            "value": "nonce"
+          },
+          {
+            "label": "strict-dynamic",
+            "value": "strict"
+          },
+          {
+            "label": "Base / Dangling Markup",
+            "value": "dangling"
+          },
+          {
+            "label": "Detection",
+            "value": "detection"
+          }
+        ]
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "waf-bypass-cheatsheet",
+    "category": "security",
+    "name": "WAF / Encoding Bypass Cheatsheet",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "category",
+        "type": "select",
+        "label": "Category",
+        "defaultValue": "all",
+        "options": [
+          {
+            "label": "All Categories",
+            "value": "all"
+          },
+          {
+            "label": "Encoding",
+            "value": "encoding"
+          },
+          {
+            "label": "Case & Whitespace",
+            "value": "case"
+          },
+          {
+            "label": "Comments & Separators",
+            "value": "comments"
+          },
+          {
+            "label": "Keyword Obfuscation",
+            "value": "keywords"
+          },
+          {
+            "label": "Protocol / Parser",
+            "value": "parser"
+          },
+          {
+            "label": "Detection",
+            "value": "detection"
+          }
+        ]
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "api-bola-bfla-cheatsheet",
+    "category": "security",
+    "name": "API BOLA / BFLA Cheatsheet",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "category",
+        "type": "select",
+        "label": "Category",
+        "defaultValue": "all",
+        "options": [
+          {
+            "label": "All Categories",
+            "value": "all"
+          },
+          {
+            "label": "BOLA — Object Level",
+            "value": "bola"
+          },
+          {
+            "label": "BFLA — Function Level",
+            "value": "bfla"
+          },
+          {
+            "label": "Object & Identifier Swaps",
+            "value": "identifier"
+          },
+          {
+            "label": "Authorization Context",
+            "value": "authz"
+          },
+          {
+            "label": "Testing Methodology",
+            "value": "tests"
+          },
+          {
+            "label": "Detection & Checklist",
+            "value": "detection"
+          }
+        ]
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "race-conditions-cheatsheet",
+    "category": "security",
+    "name": "Race Conditions Cheatsheet",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "category",
+        "type": "select",
+        "label": "Category",
+        "defaultValue": "all",
+        "options": [
+          {
+            "label": "All Categories",
+            "value": "all"
+          },
+          {
+            "label": "Limit Overrun",
+            "value": "limit"
+          },
+          {
+            "label": "Check-Then-Act / TOCTOU",
+            "value": "checks"
+          },
+          {
+            "label": "Hidden Multi-Step",
+            "value": "hidden"
+          },
+          {
+            "label": "Multi-Endpoint",
+            "value": "multi"
+          },
+          {
+            "label": "Single-Endpoint",
+            "value": "single"
+          },
+          {
+            "label": "Partial Construction",
+            "value": "partial"
+          },
+          {
+            "label": "Synchronization Techniques",
+            "value": "techniques"
+          },
+          {
+            "label": "Methodology & Checklist",
+            "value": "detection"
+          }
+        ]
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "dom-clobbering-cheatsheet",
+    "category": "security",
+    "name": "DOM Clobbering Cheatsheet",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "category",
+        "type": "select",
+        "label": "Category",
+        "defaultValue": "all",
+        "options": [
+          {
+            "label": "All Categories",
+            "value": "all"
+          },
+          {
+            "label": "Payloads",
+            "value": "payloads"
+          },
+          {
+            "label": "Common Targets & Gadgets",
+            "value": "targets"
+          },
+          {
+            "label": "Multi-Level & Collections",
+            "value": "depth"
+          },
+          {
+            "label": "Sanitizer & CSP",
+            "value": "sanitizers"
+          },
+          {
+            "label": "Detection & Checklist",
+            "value": "detection"
+          }
+        ]
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "hpp-cheatsheet",
+    "category": "security",
+    "name": "HTTP Parameter Pollution Cheatsheet",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "category",
+        "type": "select",
+        "label": "Category",
+        "defaultValue": "all",
+        "options": [
+          {
+            "label": "All Categories",
+            "value": "all"
+          },
+          {
+            "label": "Duplicate Parameters",
+            "value": "duplicate"
+          },
+          {
+            "label": "Array & Nested Injection",
+            "value": "arrays"
+          },
+          {
+            "label": "Encoded & Separator Variants",
+            "value": "encoded"
+          },
+          {
+            "label": "Server Parsing Differences",
+            "value": "server"
+          },
+          {
+            "label": "Injection Contexts",
+            "value": "contexts"
+          },
+          {
+            "label": "Detection & Checklist",
+            "value": "detection"
+          }
+        ]
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "web-cache-deception-cheatsheet",
+    "category": "security",
+    "name": "Web Cache Deception Cheatsheet",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "category",
+        "type": "select",
+        "label": "Category",
+        "defaultValue": "all",
+        "options": [
+          {
+            "label": "All Categories",
+            "value": "all"
+          },
+          {
+            "label": "Payloads",
+            "value": "payloads"
+          },
+          {
+            "label": "Static Extension",
+            "value": "extension"
+          },
+          {
+            "label": "Delimiter Discrepancies",
+            "value": "delimiters"
+          },
+          {
+            "label": "Normalization",
+            "value": "normalization"
+          },
+          {
+            "label": "Static Directory",
+            "value": "directory"
+          },
+          {
+            "label": "Detection & Checklist",
+            "value": "detection"
+          }
+        ]
+      }
+    ],
+    "verification": {
+      "functionality": "pending",
+      "options": "pending",
+      "presentation": "pending",
+      "controls": "pending"
+    }
+  },
+  {
+    "id": "session-fixation-cheatsheet",
+    "category": "security",
+    "name": "Session Fixation Cheatsheet",
+    "execution": "worker",
+    "inputs": [
+      {
+        "name": "category",
+        "type": "select",
+        "label": "Category",
+        "defaultValue": "all",
+        "options": [
+          {
+            "label": "All Categories",
+            "value": "all"
+          },
+          {
+            "label": "Fixation Vectors",
+            "value": "payloads"
+          },
+          {
+            "label": "Session IDs & Cookies",
+            "value": "ids"
+          },
+          {
+            "label": "Attack Flow",
+            "value": "flow"
+          },
+          {
+            "label": "Rotation & Framework Checks",
+            "value": "rotation"
+          },
+          {
+            "label": "Detection & Checklist",
+            "value": "detection"
           }
         ]
       }

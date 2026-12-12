@@ -12,8 +12,8 @@ import { matchCTFPatterns, getCTFToolSuggestions } from './patterns';
  */
 const TOOL_RELATIONSHIPS: Record<string, string[]> = {
     // Encoding relationships
-    'base64-encode': ['base64-decode', 'base64url-encode', 'base32-encode'],
-    'base64-decode': ['base64-encode', 'base64url-decode', 'base32-decode'],
+    'base64-encode': ['base64-decode', 'base32-encode'],
+    'base64-decode': ['base64-encode', 'base32-decode'],
     'hex-encode': ['hex-decode', 'binary-encode', 'octal-encode'],
     'hex-decode': ['hex-encode', 'binary-decode', 'octal-decode'],
     'url-encode': ['url-decode', 'html-encode'],

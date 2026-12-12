@@ -32,7 +32,7 @@ const KEYWORD_TOOL_MAP: Record<string, string[]> = {
     'base64': ['base64-encode', 'base64-decode'],
     'decode': ['base64-decode', 'hex-decode', 'url-decode', 'binary-decode'],
     'encode': ['base64-encode', 'hex-encode', 'url-encode', 'binary-encode'],
-    'hex': ['hex-encode', 'hex-decode', 'text-to-hex'],
+    'hex': ['hex-encode', 'hex-decode'],
     'hexadecimal': ['hex-encode', 'hex-decode'],
     'binary': ['binary-encode', 'binary-decode'],
     'url': ['url-encode', 'url-decode'],
@@ -40,11 +40,11 @@ const KEYWORD_TOOL_MAP: Record<string, string[]> = {
     'unicode': ['unicode-encode', 'unicode-decode'],
 
     // Hashing
-    'hash': ['md5-hash', 'sha1-hash', 'sha256-hash'],
-    'md5': ['md5-hash'],
-    'sha1': ['sha1-hash'],
-    'sha256': ['sha256-hash'],
-    'sha512': ['sha512-hash'],
+    'hash': ['md5', 'sha1', 'sha256'],
+    'md5': ['md5'],
+    'sha1': ['sha1'],
+    'sha256': ['sha256'],
+    'sha512': ['sha512'],
     'bcrypt': ['bcrypt-hash'],
 
     // Ciphers
@@ -52,46 +52,46 @@ const KEYWORD_TOOL_MAP: Record<string, string[]> = {
     'decrypt': ['aes-decrypt', 'xor-cipher', 'caesar-cipher'],
     'aes': ['aes-encrypt', 'aes-decrypt'],
     'caesar': ['caesar-cipher'],
-    'rot13': ['rot13'],
-    'rot': ['rot13', 'rot47'],
+    'rot13': ['rot-cipher'],
+    'rot': ['rot-cipher'],
     'xor': ['xor-cipher'],
-    'vigenere': ['vigenere-cipher'],
+    'vigenere': ['vigenere-encrypt', 'vigenere-decrypt'],
 
     // JSON
-    'json': ['json-beautify', 'json-minify', 'json-escape'],
-    'beautify': ['json-beautify', 'xml-beautify', 'css-beautify'],
-    'minify': ['json-minify', 'css-minify', 'js-minify'],
-    'format': ['json-beautify', 'xml-beautify'],
-    'pretty': ['json-beautify', 'xml-beautify'],
+    'json': ['json-formatter', 'json-validator', 'json-escape'],
+    'beautify': ['json-formatter', 'xml-format', 'code-beautifier'],
+    'minify': ['code-minifier', 'json-formatter'],
+    'format': ['json-formatter', 'xml-format', 'code-beautifier'],
+    'pretty': ['json-formatter', 'xml-format'],
 
     // Text
-    'uppercase': ['text-uppercase'],
-    'lowercase': ['text-lowercase'],
+    'uppercase': ['case-converter'],
+    'lowercase': ['case-converter'],
     'reverse': ['text-reverse'],
-    'count': ['count-characters', 'word-counter'],
-    'length': ['count-characters'],
+    'count': ['text-analyze'],
+    'length': ['text-analyze'],
 
     // Compression
-    'gzip': ['gzip', 'gunzip'],
-    'compress': ['gzip', 'deflate'],
-    'decompress': ['gunzip', 'inflate'],
-    'unzip': ['gunzip', 'inflate'],
+    'gzip': ['gzip-compress', 'gzip-decompress'],
+    'compress': ['gzip-compress', 'zlib-deflate', 'brotli-compress'],
+    'decompress': ['gzip-decompress', 'zlib-inflate', 'brotli-decompress'],
+    'unzip': ['gzip-decompress', 'zlib-inflate'],
 
     // JWT
     'jwt': ['jwt-decode', 'jwt-encode'],
     'token': ['jwt-decode'],
 
     // Other
-    'morse': ['morse-encode', 'morse-decode'],
+    'morse': ['morse-code-encode', 'morse-code-decode'],
     'brainfuck': ['brainfuck-encode', 'brainfuck-decode'],
-    'qr': ['qr-generate'],
-    'uuid': ['uuid-generate'],
-    'timestamp': ['timestamp-convert'],
-    'time': ['timestamp-convert'],
-    'date': ['timestamp-convert'],
-    'ip': ['ip-converter'],
+    'qr': ['qr-encode'],
+    'uuid': ['uuid-generator'],
+    'timestamp': ['unix-timestamp'],
+    'time': ['unix-timestamp'],
+    'date': ['unix-timestamp'],
+    'ip': ['cidr-calculator', 'ip-to-binary', 'ip-to-decimal'],
     'regex': ['regex-tester'],
-    'diff': ['text-diff'],
+    'diff': ['advanced-diff'],
 };
 
 /**

@@ -35,6 +35,11 @@
     "status": "executed"
   },
   {
+    "id": "hmac",
+    "referenceChecked": true,
+    "status": "executed"
+  },
+  {
     "id": "hash-verify",
     "referenceChecked": true,
     "status": "executed"
@@ -455,6 +460,36 @@
     "status": "executed"
   },
   {
+    "id": "triple-des-encrypt",
+    "referenceChecked": true,
+    "status": "executed"
+  },
+  {
+    "id": "triple-des-decrypt",
+    "referenceChecked": true,
+    "status": "executed"
+  },
+  {
+    "id": "rabbit-encrypt",
+    "referenceChecked": true,
+    "status": "executed"
+  },
+  {
+    "id": "rabbit-decrypt",
+    "referenceChecked": true,
+    "status": "executed"
+  },
+  {
+    "id": "openssl-encrypt",
+    "referenceChecked": true,
+    "status": "executed"
+  },
+  {
+    "id": "openssl-decrypt",
+    "referenceChecked": true,
+    "status": "executed"
+  },
+  {
     "id": "caesar-brute-force",
     "referenceChecked": true,
     "status": "executed"
@@ -525,16 +560,6 @@
     "status": "executed"
   },
   {
-    "id": "lz-compress",
-    "referenceChecked": true,
-    "status": "executed"
-  },
-  {
-    "id": "lz-decompress",
-    "referenceChecked": true,
-    "status": "executed"
-  },
-  {
     "id": "raw-deflate",
     "referenceChecked": true,
     "status": "executed"
@@ -577,6 +602,16 @@
   {
     "id": "jwt-es256-verify",
     "referenceChecked": true,
+    "status": "executed"
+  },
+  {
+    "id": "jwks-verify",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "jwt-secret-dictionary",
+    "referenceChecked": false,
     "status": "executed"
   },
   {
@@ -625,6 +660,91 @@
     "status": "executed"
   },
   {
+    "id": "json-to-toml",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "yaml-to-xml",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "xml-to-yaml",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "yaml-to-csv",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "csv-to-yaml",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "yaml-to-toml",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "toml-to-yaml",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "xml-to-csv",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "csv-to-xml",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "xml-to-toml",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "toml-to-xml",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "csv-to-toml",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "toml-to-csv",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "yaml-validator",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "toml-validator",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "xml-validator",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "csv-validator",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
     "id": "json-formatter",
     "referenceChecked": true,
     "status": "executed"
@@ -652,6 +772,26 @@
   {
     "id": "data-type-detect",
     "referenceChecked": true,
+    "status": "executed"
+  },
+  {
+    "id": "protobuf-decode",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "cbor-decode",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "msgpack-decode",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "asn1-decode",
+    "referenceChecked": false,
     "status": "executed"
   },
   {
@@ -685,27 +825,7 @@
     "status": "executed"
   },
   {
-    "id": "slug-generator",
-    "referenceChecked": true,
-    "status": "executed"
-  },
-  {
-    "id": "lorem-ipsum",
-    "referenceChecked": true,
-    "status": "executed"
-  },
-  {
     "id": "totp-generator",
-    "referenceChecked": true,
-    "status": "executed"
-  },
-  {
-    "id": "fake-data-generator",
-    "referenceChecked": true,
-    "status": "executed"
-  },
-  {
-    "id": "barcode-generator",
     "referenceChecked": true,
     "status": "executed"
   },
@@ -746,6 +866,21 @@
   },
   {
     "id": "scrypt",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "pbkdf2-verify",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "argon2-verify",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "scrypt-verify",
     "referenceChecked": false,
     "status": "executed"
   },
@@ -860,72 +995,7 @@
     "status": "executed"
   },
   {
-    "id": "hd-wallet-derivation",
-    "referenceChecked": false,
-    "status": "executed"
-  },
-  {
     "id": "mnemonic-validator",
-    "referenceChecked": false,
-    "status": "executed"
-  },
-  {
-    "id": "eth-checksum",
-    "referenceChecked": false,
-    "status": "executed"
-  },
-  {
-    "id": "hex-to-rgb",
-    "referenceChecked": true,
-    "status": "executed"
-  },
-  {
-    "id": "rgb-to-hex",
-    "referenceChecked": true,
-    "status": "executed"
-  },
-  {
-    "id": "hex-to-hsl",
-    "referenceChecked": true,
-    "status": "executed"
-  },
-  {
-    "id": "hsl-to-hex",
-    "referenceChecked": true,
-    "status": "executed"
-  },
-  {
-    "id": "rgb-to-cmyk",
-    "referenceChecked": true,
-    "status": "executed"
-  },
-  {
-    "id": "cmyk-to-rgb",
-    "referenceChecked": true,
-    "status": "executed"
-  },
-  {
-    "id": "wcag-contrast",
-    "referenceChecked": false,
-    "status": "executed"
-  },
-  {
-    "id": "color-adjust-lightness",
-    "referenceChecked": false,
-    "status": "executed"
-  },
-  {
-    "id": "color-blender",
-    "referenceChecked": false,
-    "status": "executed"
-  },
-  {
-    "id": "color-complementary",
-    "referenceChecked": false,
-    "status": "executed"
-  },
-  {
-    "id": "color-palette",
     "referenceChecked": false,
     "status": "executed"
   },
@@ -941,11 +1011,6 @@
   },
   {
     "id": "code-beautifier",
-    "referenceChecked": false,
-    "status": "executed"
-  },
-  {
-    "id": "markdown-table",
     "referenceChecked": false,
     "status": "executed"
   },
@@ -990,6 +1055,21 @@
     "status": "executed"
   },
   {
+    "id": "luhn-validator",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "iban-validator",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "datetime-parser",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
     "id": "big-number-calculator",
     "referenceChecked": false,
     "status": "executed"
@@ -1015,16 +1095,6 @@
     "status": "executed"
   },
   {
-    "id": "percentage-calculator",
-    "referenceChecked": false,
-    "status": "executed"
-  },
-  {
-    "id": "unit-converter",
-    "referenceChecked": false,
-    "status": "executed"
-  },
-  {
     "id": "number-base-converter",
     "referenceChecked": false,
     "status": "executed"
@@ -1035,104 +1105,24 @@
     "status": "executed"
   },
   {
-    "id": "scientific-notation",
+    "id": "factorize-number",
     "referenceChecked": false,
     "status": "executed"
   },
   {
-    "id": "temperature-converter",
-    "referenceChecked": true,
-    "status": "executed"
-  },
-  {
-    "id": "length-converter",
+    "id": "wiener-attack",
     "referenceChecked": false,
     "status": "executed"
   },
   {
-    "id": "weight-converter",
+    "id": "common-modulus-attack",
     "referenceChecked": false,
     "status": "executed"
   },
   {
-    "id": "data-size-converter",
+    "id": "hastad-attack",
     "referenceChecked": false,
     "status": "executed"
-  },
-  {
-    "id": "time-duration-converter",
-    "referenceChecked": true,
-    "status": "executed"
-  },
-  {
-    "id": "speed-converter",
-    "referenceChecked": false,
-    "status": "executed"
-  },
-  {
-    "id": "area-converter",
-    "referenceChecked": false,
-    "status": "executed"
-  },
-  {
-    "id": "volume-converter",
-    "referenceChecked": false,
-    "status": "executed"
-  },
-  {
-    "id": "roman-numeral-converter",
-    "referenceChecked": false,
-    "status": "executed"
-  },
-  {
-    "id": "percentage-converter",
-    "referenceChecked": false,
-    "status": "executed"
-  },
-  {
-    "id": "scientific-notation-converter",
-    "referenceChecked": false,
-    "status": "executed"
-  },
-  {
-    "id": "image-format-converter",
-    "status": "needs-fixture",
-    "reason": "browser required"
-  },
-  {
-    "id": "image-resizer",
-    "status": "needs-fixture",
-    "reason": "browser required"
-  },
-  {
-    "id": "image-compressor",
-    "status": "needs-fixture",
-    "reason": "browser required"
-  },
-  {
-    "id": "image-transform",
-    "status": "needs-fixture",
-    "reason": "browser required"
-  },
-  {
-    "id": "image-color-extractor",
-    "status": "needs-fixture",
-    "reason": "browser required"
-  },
-  {
-    "id": "image-info",
-    "status": "needs-fixture",
-    "reason": "browser required"
-  },
-  {
-    "id": "image-grayscale",
-    "status": "needs-fixture",
-    "reason": "browser required"
-  },
-  {
-    "id": "image-invert",
-    "status": "needs-fixture",
-    "reason": "browser required"
   },
   {
     "id": "url-parser",
@@ -1220,23 +1210,8 @@
     "status": "executed"
   },
   {
-    "id": "latency-calculator",
-    "referenceChecked": false,
-    "status": "executed"
-  },
-  {
-    "id": "network-speed-converter",
-    "referenceChecked": false,
-    "status": "executed"
-  },
-  {
     "id": "cidr-expander",
     "referenceChecked": true,
-    "status": "executed"
-  },
-  {
-    "id": "tls-version-checker",
-    "referenceChecked": false,
     "status": "executed"
   },
   {
@@ -1300,42 +1275,12 @@
     "status": "executed"
   },
   {
-    "id": "flag-extractor",
-    "referenceChecked": false,
-    "status": "executed"
-  },
-  {
     "id": "find-replace",
     "referenceChecked": false,
     "status": "executed"
   },
   {
     "id": "charset-detect",
-    "referenceChecked": false,
-    "status": "executed"
-  },
-  {
-    "id": "toon-to-json",
-    "referenceChecked": true,
-    "status": "executed"
-  },
-  {
-    "id": "json-to-toon",
-    "referenceChecked": true,
-    "status": "executed"
-  },
-  {
-    "id": "prompt-cleaner",
-    "referenceChecked": false,
-    "status": "executed"
-  },
-  {
-    "id": "log-analyzer",
-    "referenceChecked": false,
-    "status": "executed"
-  },
-  {
-    "id": "yara-helper",
     "referenceChecked": false,
     "status": "executed"
   },
@@ -1410,6 +1355,26 @@
     "status": "executed"
   },
   {
+    "id": "image-color-extractor",
+    "status": "needs-fixture",
+    "reason": "browser required"
+  },
+  {
+    "id": "image-info",
+    "status": "needs-fixture",
+    "reason": "browser required"
+  },
+  {
+    "id": "log-analyzer",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "yara-helper",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
     "id": "ioc-extractor",
     "referenceChecked": false,
     "status": "executed"
@@ -1451,62 +1416,172 @@
   },
   {
     "id": "xss-payload-generator",
-    "status": "needs-fixture",
-    "reason": "Generation excluded from defensive audit"
+    "referenceChecked": false,
+    "status": "executed"
   },
   {
     "id": "sqli-cheatsheet",
-    "status": "needs-fixture",
-    "reason": "Generation excluded from defensive audit"
+    "referenceChecked": false,
+    "status": "executed"
   },
   {
     "id": "reverse-shell-generator",
-    "status": "needs-fixture",
-    "reason": "Generation excluded from defensive audit"
+    "referenceChecked": false,
+    "status": "executed"
   },
   {
     "id": "ssrf-url-generator",
-    "status": "needs-fixture",
-    "reason": "Generation excluded from defensive audit"
+    "referenceChecked": false,
+    "status": "executed"
   },
   {
     "id": "unicode-confusables",
-    "status": "needs-fixture",
-    "reason": "Generation excluded from defensive audit"
+    "referenceChecked": false,
+    "status": "executed"
   },
   {
     "id": "command-injection-cheatsheet",
-    "status": "needs-fixture",
-    "reason": "Generation excluded from defensive audit"
+    "referenceChecked": false,
+    "status": "executed"
   },
   {
     "id": "lfi-path-traversal",
-    "status": "needs-fixture",
-    "reason": "Generation excluded from defensive audit"
+    "referenceChecked": false,
+    "status": "executed"
   },
   {
     "id": "xxe-payload-generator",
-    "status": "needs-fixture",
-    "reason": "Generation excluded from defensive audit"
+    "referenceChecked": false,
+    "status": "executed"
   },
   {
     "id": "ssti-payload-generator",
-    "status": "needs-fixture",
-    "reason": "Generation excluded from defensive audit"
+    "referenceChecked": false,
+    "status": "executed"
   },
   {
     "id": "open-redirect-cheatsheet",
-    "status": "needs-fixture",
-    "reason": "Generation excluded from defensive audit"
+    "referenceChecked": false,
+    "status": "executed"
   },
   {
     "id": "crlf-injection-cheatsheet",
-    "status": "needs-fixture",
-    "reason": "Generation excluded from defensive audit"
+    "referenceChecked": false,
+    "status": "executed"
   },
   {
     "id": "idor-cheatsheet",
-    "status": "needs-fixture",
-    "reason": "Generation excluded from defensive audit"
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "nosql-injection-cheatsheet",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "graphql-security-cheatsheet",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "ldap-injection-cheatsheet",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "xpath-injection-cheatsheet",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "deserialization-cheatsheet",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "prototype-pollution-cheatsheet",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "http-request-smuggling-cheatsheet",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "cors-misconfiguration-cheatsheet",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "csrf-cheatsheet",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "clickjacking-cheatsheet",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "host-header-injection-cheatsheet",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "file-upload-bypass-cheatsheet",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "oauth-oidc-cheatsheet",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "saml-injection-cheatsheet",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "csp-bypass-cheatsheet",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "waf-bypass-cheatsheet",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "api-bola-bfla-cheatsheet",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "race-conditions-cheatsheet",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "dom-clobbering-cheatsheet",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "hpp-cheatsheet",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "web-cache-deception-cheatsheet",
+    "referenceChecked": false,
+    "status": "executed"
+  },
+  {
+    "id": "session-fixation-cheatsheet",
+    "referenceChecked": false,
+    "status": "executed"
   }
 ]

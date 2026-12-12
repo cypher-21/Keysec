@@ -2,8 +2,8 @@
 
 # KeySec Toolkits Inventory & Specification
 
-> **Comprehensive Catalog of All 16 Registered Toolkit Categories (318 Tools)**
-> **Total Registered Tools:** 318 | **Active Categories:** 16
+> **Comprehensive Catalog of All 16 Registered Toolkit Categories (317 Tools)**
+> **Total Registered Tools:** 317 | **Active Categories:** 16
 > **Source of truth:** `src/core/registry.ts` (`categories`, `allTools`) and `src/toolkits/<category>/tools.ts`. Counts below were verified against tool `id:` entries.
 
 ---
@@ -16,9 +16,9 @@
 | `hash` | Hash Functions | **30** | SHA-1/2/3, MD4/5, BLAKE2/3, Keccak, Whirlpool, xxHash, CRC, HMAC | Universal ToolExecutor |
 | `cipher` | Ciphers | **34** | Caesar/ROT, Atbash, Vigenère, Rail Fence, Columnar Transposition, XOR, Playfair, AES, DES, RC4, Polybius, Hill, A1Z26, brute-force analyzers | Universal ToolExecutor |
 | `networking` | Networking | **21** | CIDR, Subnet, DNS, IPv6, MAC, URL Parser, TLS Checker | Universal ToolExecutor |
-| `text` | Text Utilities | **15** | Case transform, regex, flag extractor, string metrics | ToolExecutor + Visual Text Analysis |
+| `text` | Text Utilities | **14** | Case transform, regex, string metrics | ToolExecutor + Visual Text Analysis |
 | `forensics` | Forensics & Binary | **22** | Hex editor, Magic Bytes, strings carver, file hashes, entropy heatmap, PE/ELF/Mach-O parsers, EXIF, QR/barcode readers, image-to-ASCII, investigation tools (guided decode, IOC extraction, email headers, HAR, file triage, Sigma checks) | Dedicated Hex Editor + ToolExecutor |
-| `generators` | Generators | **14** | UUID, CUID2, Snowflake, Key, Password, TOTP, Barcode, QR | ToolExecutor + 14 Visual Dashboards |
+| `generators` | Generators | **10** | UUID, CUID2, Snowflake, Key, Password, TOTP, QR | ToolExecutor (QR visual dashboard only) |
 | `parsers` | Parsers | **34** | Full JSON/YAML/XML/TOML/CSV conversion matrix (all directed pairs) & validators | Universal ToolExecutor |
 | `developer` | Developer Tools | **15** | Diff viewer, minifiers, beautifiers, ULID, INI/ENV parsers, user-agent, unix timestamp, SQL formatter | Dedicated DiffViewer + ToolExecutor |
 | `security` | Web Security Cheatsheets | **34** | XSS, SQLi, NoSQL, GraphQL, LDAP, XPath, deserialization, prototype pollution, SSRF, LFI, XXE, SSTI, reverse shell payload builders, HTTP smuggling, CORS, CSRF, clickjacking, host header, file upload, OAuth/OIDC, SAML, CSP, WAF, API BOLA/BFLA, race conditions, DOM clobbering, HPP, web cache deception, session fixation | Universal ToolExecutor + Cheatsheet Dashboard |
@@ -28,7 +28,7 @@
 | `certificates` | Certificates & Keys | **17** | RSA/ECDSA/ECDH/Ed25519 keygen + sign/verify/encrypt/decrypt, X.509 parser, SSH keygen, ChaCha20 | Universal ToolExecutor |
 | `jwt` | JWT | **9** | JWT encode, decode, interactive debugger, RS256/ES256/JWKS verify, HMAC secret dictionary check, JWK converters | 2 Dedicated Custom UIs + ToolExecutor |
 | `password-hashing` | Password Hashing | **8** | Argon2, bcrypt, scrypt, PBKDF2 hash & verify (PHC) | Universal ToolExecutor |
-| **TOTAL (registered)** | | **318** | | |
+| **TOTAL (registered)** | | **317** | | |
 
 ---
 
@@ -52,26 +52,13 @@ Configured via `tool.customComponent` and routed dynamically in `src/app/tools/[
    - File: `src/toolkits/forensics/hex-editor-dashboard.tsx`
    - Features: Virtualized chunked byte rendering, ASCII inspector, byte overwrite/insert, file export, address jumping, endianness inspection.
 
-### 2.2 Embedded Visual Dashboards in ToolExecutor (15 Tools)
-These tools execute standard serverless/client-side algorithms and return structured `result.metadata`. `ToolExecutor` provides an interactive toggle between **Visual** and **Plain Text** output:
+### 2.2 Embedded Visual Dashboards in ToolExecutor (2 Tools)
+These tools execute standard serverless/client-side algorithms and return structured `result.metadata`. `ToolExecutor` provides an interactive toggle between **Visual** and **Plain Text** output only where the visual genuinely differs from the text:
 
 | Metadata Key | Tool ID | Dashboard Component | Features |
 |---|---|---|---|
 | `textAnalysis` | `text-analyze` | `TextAnalysisDashboard` | Character/word/sentence counts, reading time, readability score, letter frequency chart |
-| `passwordStrength` | `password-strength` | `PasswordStrengthDashboard` | Entropy bits, crack time estimation, score meter, rule warnings |
-| `uuidData` | `uuid-generator` | `UUIDDashboard` | Batch generation, version selection (v1, v4, v7), format options |
-| `entropyData` | `entropy-calculator` | `EntropyDashboard` | Shannon entropy gauge, metric interpretation, randomness score |
-| `keyData` | `random-key-generator` | `KeyGeneratorDashboard` | Hex, Base64, ASCII cryptographic key generation with strength indicator |
-| `passwordData` | `password-generator` | `PasswordGeneratorDashboard` | Character set toggles, pronunciation presets, instant copy |
-| `slugData` | `slug-generator` | `SlugGeneratorDashboard` | URL-safe slug generation with delimiter and case options |
-| `loremData` | `lorem-ipsum` | `LoremIpsumDashboard` | Words, sentences, and paragraphs generator with HTML tags toggle |
-| `totpData` | `totp-generator` | `TOTPDashboard` | Real-time TOTP countdown ring, secret key QR code, step configuration |
-| `fakeData` | `fake-data-generator` | `FakeDataDashboard` | Realistic user names, addresses, emails, cards, mock dataset export |
-| `cuid2Data` | `cuid2-generator` | `CUID2Dashboard` | Collision-resistant secure identifier batch generator |
-| `snowflakeData` | `snowflake-id-generator`| `SnowflakeDashboard` | Twitter Snowflake 64-bit unique ID generation with timestamp decoder |
-| `apiKeyData` | `api-key-generator` | `ApiKeyDashboard` | Prefixed API token generation (e.g. `sk_live_...`, `pk_test_...`) |
-| `qrData` | `qr-encode` | `QRCodeDashboard` | Interactive QR renderer, SVG/PNG export, error correction levels |
-| `barcodeData` | `barcode-generator` | `BarcodeDashboard` | CODE128, EAN, UPC, ITF-14 barcode SVG generator with print previews |
+| `qrData` | `qr-encode` | `QRCodeDashboard` | QR image renderer, SVG/PNG export |
 
 ---
 
@@ -145,7 +132,7 @@ export const allTools: Tool[] = categories.flatMap(c => c.tools);
 - **Investigation:** Guided Decode, Indicator Extractor, Defang/Refang, Forensic Timestamp Converter, Email Header Analyzer, HAR Inspector, Sigma Structure Check, File Triage Report.
 - **Moved from Image/AI toolkits:** Image Information, Color Palette Extractor, Log Analyzer, YARA Rule Helper.
 
-### 4.6 Generators (`generators` — 10 Tools)
+### 4.6 Generators (`generators` - 10 Tools)
 - **Identifiers:** UUID (v1, v4, v7), CUID2, Twitter Snowflake ID, ULID.
 - **Tokens & Credentials:** Cryptographic Random Key, API Key (with prefixes), TOTP Authenticator Generator, Passwords.
 - **Testing & Utility:** QR Code (2D).
@@ -168,7 +155,7 @@ export const allTools: Tool[] = categories.flatMap(c => c.tools);
 - **API Authorization:** API BOLA / BFLA (object-level, function-level, identifier swaps, tenant, GraphQL, batch, method/content-type), built on IDOR + mass assignment + GraphQL cross-links.
 - **Advanced Logic, Client & Session:** Race Conditions (limit overrun, check-then-act, hidden multi-step, multi-endpoint, partial construction, single-packet), DOM Clobbering (payloads, gadgets, sanitizer + CSP), HTTP Parameter Pollution (duplicate, array, encoded, server parsing), Web Cache Deception (extension, delimiter, normalization, directory, cache rules), Session Fixation (fixation vectors, session ids, rotation, framework checks).
 
-### 4.9 Text Utilities (`text` - 15 Tools)
+### 4.9 Text Utilities (`text` - 14 Tools)
 - **Analysis:** Text Analysis (metrics, reading time, grade level), Character Set Detector, Levenshtein Distance Calculator.
 - **Transforms:** Case Converter (camelCase, snake_case, kebab-case, PascalCase, UPPERCASE, lowercase), Text Reverser, Line Sorter, Remove Duplicates, Remove Empty Lines, Add Line Numbers.
 - **Extraction:** Email Extractor, CTF Flag Extractor (common flag formats: `CTF{...}`, `flag{...}`, custom regex), Regex Tester, Find & Replace, Run-Length Encoding.

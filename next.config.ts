@@ -17,6 +17,7 @@ const nextConfig: NextConfig = {
       'toon-to-json', 'json-to-toon', 'prompt-cleaner', 'lorem-ipsum', 'slug-generator', 'fake-data-generator',
       'barcode-generator', 'markdown-table', 'latency-calculator', 'network-speed-converter', 'tls-version-checker',
       'lz-compress', 'lz-decompress', 'hd-wallet-derivation', 'percentage-calculator', 'scientific-notation', 'unit-converter',
+      'flag-extractor',
     ];
     return [
       { source: '/tools/eth-checksum', destination: '/tools/ethereum-validator', permanent: false },

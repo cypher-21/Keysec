@@ -23,7 +23,7 @@ export async function checkGenerator(tool: Tool) {
       expect(await run({version:'v5', name:'www.example.com'})).toBe('2ed6657d-e927-568b-95e1-2665a8aea6a2');
       break;
     case 'entropy-calculator':
-      expect(JSON.parse(await run({text:'🙂a🙂a'}))).toMatchObject({length:4, uniqueChars:2, byteLength:10, shannonEntropy:1});
+      expect(await run({text:'🙂a🙂a'})).toContain('Length: 4 characters (10 bytes)');
       break;
     case 'random-key-generator': {
       const result = await executeTool(tool, {length:24, format:'alphanumeric'});
@@ -33,7 +33,7 @@ export async function checkGenerator(tool: Tool) {
       break;
     }
     case 'password-strength':
-      expect(JSON.parse(await run({password:'abc123'}))).toMatchObject({length:6, lowercaseCount:3, digitCount:3});
+      expect(await run({password:'abc123'})).toContain('Length: 6 (lower 3, upper 0, digits 3, symbols 0)');
       break;
     case 'totp-generator': {
       const secret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
@@ -63,6 +63,12 @@ export async function checkGenerator(tool: Tool) {
       const ids = (await run({count:4, workerId:19, datacenterId:5})).split('\n');
       expect(new Set(ids).size).toBe(4);
       for (const id of ids) expect((BigInt(id) >> 12n) & 1023n).toBe(5n * 32n + 19n);
+      break;
+    }
+    case 'qr-encode': {
+      const out = await run({ text: 'https://keysec.in' });
+      expect(out).toContain('Payload: https://keysec.in');
+      expect(out).not.toContain('data:image');
       break;
     }
     default: return false;
