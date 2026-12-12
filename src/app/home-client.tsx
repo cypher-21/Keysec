@@ -20,6 +20,11 @@ import {
 import { GITHUB_REPO_URL } from '@/lib/site';
 import { runMagicChain, detectEncoding, decodeJwtParts, type MagicResult, type DetectionResult } from '@/lib/magic-detection';
 
+function looksLikeHexDigest(value: string): boolean {
+    const text = value.trim();
+    return [32, 40, 56, 64, 96, 128].includes(text.length) && /^[a-f\d]+$/i.test(text);
+}
+
 export function HomeClient({ categories: allCategories }: { categories: DiscoveryCategory[] }) {
     const allTools = useMemo(() => allCategories.flatMap(category => category.tools), [allCategories]);
     const router = useRouter();
@@ -27,34 +32,34 @@ export function HomeClient({ categories: allCategories }: { categories: Discover
     const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [magicInput, setMagicInput] = useState('');
-    const [magicResult, setMagicResult] = useState<MagicResult | null>(null);
-    const [magicDetection, setMagicDetection] = useState<DetectionResult | null>(null);
-    const [magicError, setMagicError] = useState('');
+    const [magicRun, setMagicRun] = useState<{ input: string; result?: MagicResult; detection?: DetectionResult | null; error?: string }>();
     const [magicCopied, setMagicCopied] = useState(false);
+    const currentMagicRun = magicRun?.input === magicInput ? magicRun : undefined;
+    const magicResult = currentMagicRun?.result;
+    const magicDetection = currentMagicRun?.detection;
+    const magicError = currentMagicRun?.error;
+    const ambiguousDigest = looksLikeHexDigest(magicInput);
     const runMagicNow = (value: string) => {
         setMagicCopied(false);
         if (value.length > 200000) {
-            setMagicError('Input is too large for Magic detection (200,000 characters max).');
-            setMagicResult(null);
-            setMagicDetection(null);
+            setMagicRun({ input: value, error: 'Input is too large for Magic detection (200,000 characters max).' });
             return;
         }
-        setMagicError('');
+        if (looksLikeHexDigest(value)) {
+            setMagicRun({ input: value });
+            return;
+        }
         try {
-            setMagicDetection(detectEncoding(value));
-            setMagicResult(runMagicChain(value, 10));
+            setMagicRun({ input: value, detection: detectEncoding(value), result: runMagicChain(value, 10) });
         } catch {
-            setMagicError('Magic detection failed on this input.');
-            setMagicResult(null);
+            setMagicRun({ input: value, error: 'Magic detection failed on this input.' });
         }
     };
     // Same auto-detection as Recipe Builder: watch the input, detect live, then run the full chain inline.
     useEffect(() => {
         setMagicCopied(false);
         if (!magicInput.trim()) {
-            setMagicResult(null);
-            setMagicError('');
-            setMagicDetection(null);
+            setMagicRun(undefined);
             return;
         }
         const timer = setTimeout(() => runMagicNow(magicInput), 500);
@@ -397,7 +402,7 @@ export function HomeClient({ categories: allCategories }: { categories: Discover
                                             </p>
                                         </div>
                                     </div>
-                                    {magicDetection && (
+                                    {magicDetection && !ambiguousDigest && (
                                         <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/50 px-2.5 py-1 text-xs font-medium">
                                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                                             {magicDetection.toolName} detected · {Math.round(magicDetection.confidence * 100)}%
@@ -437,7 +442,11 @@ export function HomeClient({ categories: allCategories }: { categories: Discover
                                 {magicError && <p className="text-sm text-destructive">{magicError}</p>}
                                 {(magicInput.trim() || magicResult) && (
                                 <div className="space-y-4 border-t border-border/50 pt-4">
-                                {magicResult ? (magicResult.chain.length > 0 ? (
+                                {ambiguousDigest ? (
+                                    <p className="text-sm text-muted-foreground">
+                                        This could be a hash or hexadecimal data. The format alone can’t tell which.
+                                    </p>
+                                ) : magicResult ? (magicResult.chain.length > 0 ? (
                                     <div className="space-y-4">
                                         <div>
                                             <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground/80 mb-2.5">Detected pipeline</div>
@@ -494,12 +503,10 @@ export function HomeClient({ categories: allCategories }: { categories: Discover
                                     </div>
                                 ) : (
                                     <p className="text-sm text-muted-foreground">
-                                        No confident decoding detected. Try{' '}
-                                        <Link href="/tools/guided-decode" className="font-medium text-primary hover:underline">Guided Decode</Link>{' '}
-                                        for bounded candidate exploration.
+                                        No confident decoding detected.
                                     </p>
                                 )) : (
-                                    <p className="text-sm text-muted-foreground">Detecting…</p>
+                                    !magicError && <p className="text-sm text-muted-foreground">Detecting…</p>
                                 )}
                                 </div>
                                 )}

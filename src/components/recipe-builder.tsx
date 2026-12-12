@@ -380,6 +380,14 @@ export function RecipeBuilder({
     return execution;
   }, { delay: 100 });
 
+  const updateInput = (value: string) => {
+    debouncedExec.cancel();
+    manualRun.current?.abort();
+    setOutput('');
+    setCurrentExecution(null);
+    setInput(value);
+  };
+
   useEffect(() => {
     manualRun.current?.abort();
     if (autoBake && input.trim() && recipe.operations.length > 0) {
@@ -745,7 +753,7 @@ export function RecipeBuilder({
                 </div>
               </CardHeader>
               <CardContent className="flex-1 p-0 overflow-hidden">
-                <Textarea value={input} onChange={(e) => setInput(e.target.value)} placeholder="Enter your input..." className="h-full w-full resize-none border-0 rounded-none text-sm font-mono p-3 focus-visible:ring-0" />
+                <Textarea value={input} onChange={(e) => updateInput(e.target.value)} placeholder="Enter your input..." className="h-full w-full resize-none border-0 rounded-none text-sm font-mono p-3 focus-visible:ring-0" />
               </CardContent>
             </Card>
 
@@ -1291,7 +1299,7 @@ export function RecipeBuilder({
                 </div>
               </CardHeader>
               <CardContent className="flex-1 p-0 overflow-hidden">
-                <Textarea value={input} onChange={(e) => setInput(e.target.value)} placeholder="Enter your input data here..." className="h-full w-full resize-none border-0 rounded-none text-sm font-mono leading-relaxed p-3 focus-visible:ring-0 focus-visible:ring-offset-0 overflow-y-auto" />
+                <Textarea value={input} onChange={(e) => updateInput(e.target.value)} placeholder="Enter your input data here..." className="h-full w-full resize-none border-0 rounded-none text-sm font-mono leading-relaxed p-3 focus-visible:ring-0 focus-visible:ring-offset-0 overflow-y-auto" />
               </CardContent>
             </Card>
 

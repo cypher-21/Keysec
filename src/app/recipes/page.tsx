@@ -291,6 +291,27 @@ function RecipesPageContent() {
       </header>
 
       <div className="container mx-auto p-4 max-w-7xl pt-6">
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle>Decode &amp; Verify</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-sm text-muted-foreground">Open a sample Base64-wrapped gzip file and calculate SHA-256 over the decompressed bytes.</p>
+            <Button variant="outline" onClick={() => {
+              const recipe = engine.importRecipe(JSON.stringify({
+                schemaVersion: 1,
+                name: 'Decode & Verify',
+                operations: [
+                  { toolId: 'gzip-decompress', inputs: { outputMode: 'bytes' } },
+                  { toolId: 'sha256' },
+                ],
+              }));
+              setCurrentRecipe(recipe);
+              setSharedInput('H4sIAAAAAAAACmP43+AIALwChKUEAAAA');
+              setShowBuilder(true);
+            }}>Try Decode &amp; Verify</Button>
+          </CardContent>
+        </Card>
 
         {/* Search and filters */}
         <Card className="mb-6">

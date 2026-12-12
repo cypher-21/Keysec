@@ -399,13 +399,14 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
         document.body.removeChild(a);
       } else {
         // Download text
+        const json = tool.id === 'file-triage' && typeof rawOutput === 'string';
         const blob = typeof rawOutput === 'string'
-          ? new Blob([rawOutput], { type: 'text/plain;charset=utf-8' })
+          ? new Blob([rawOutput], { type: json ? 'application/json' : 'text/plain;charset=utf-8' })
           : new Blob([new Uint8Array(rawOutput)], { type: 'application/octet-stream' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `${tool.name.toLowerCase().replace(/\s+/g, '-')}-output.${typeof rawOutput === 'string' ? 'txt' : 'bin'}`;
+        a.download = json ? 'file-triage-report.json' : `${tool.name.toLowerCase().replace(/\s+/g, '-')}-output.${typeof rawOutput === 'string' ? 'txt' : 'bin'}`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -603,6 +604,12 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
       case 'file':
         return (
           <div className="space-y-2">
+            {tool.id === 'file-triage' && (
+              <Button type="button" variant="outline" size="sm" onClick={() => {
+                setFileInputVersion(version => version + 1);
+                handleInputChange(inputConfig.name, new File(['KeySec File Triage sample\n'], 'keysec-triage-sample.txt', { type: 'text/plain' }));
+              }}>Try sample file</Button>
+            )}
             <input
               key={fileInputVersion}
               type="file"
@@ -1136,7 +1143,15 @@ export function ToolExecutor({ tool, onResult, initialInput = '', initialInputs,
                       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
                         {report.fields.map(field => <div className="contents" key={field.label}>
                           <dt className="text-muted-foreground">{field.label}</dt>
-                          <dd className="min-w-0 break-words">{String(field.value)}</dd>
+                          <dd className="min-w-0 break-words">
+                            <span>{String(field.value)}</span>
+                            {tool.id === 'file-triage' && field.label === 'SHA-256' && (
+                              <Button type="button" variant="outline" size="sm" className="mt-1 block" onClick={async () => {
+                                const copied = await copyToClipboardSafely(String(field.value));
+                                toast({ title: copied ? 'SHA-256 copied' : 'Unable to copy SHA-256', variant: copied ? 'success' : 'destructive' });
+                              }}>Copy SHA-256</Button>
+                            )}
+                          </dd>
                         </div>)}
                       </dl>
                     </section>

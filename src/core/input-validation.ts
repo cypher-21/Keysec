@@ -14,7 +14,7 @@ export function prepareInputs(tool: Tool, supplied: Record<string, unknown>): Re
     if ((tool.inputKind === 'bytes' || (tool.inputKind === 'text-or-bytes' && value instanceof Uint8Array)) && field.name === tool.primaryInput) {
       if (typeof value === 'string' && /^(?:[\da-f]{2})*$/i.test(value)) value = Uint8Array.from(value.match(/../g) ?? [], byte => parseInt(byte, 16));
       if (!(value instanceof Uint8Array) || value.length > 32 * 1024 * 1024) throw new Error(`${field.label}: expected bytes or even-length hex (maximum 32 MiB)`);
-      if (field.required && value.length === 0) throw new Error(`${field.label}: input is required`);
+      if (field.required && tool.inputKind === 'bytes' && value.length === 0) throw new Error(`${field.label}: input is required`);
       inputs[field.name] = value;
       continue;
     }

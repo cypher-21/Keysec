@@ -1,5 +1,6 @@
 import type { Tool } from '@/core/types';
 import { S, N, B, wrapTool } from '@/core/helpers';
+import { artifactResult } from '@/core/presentation';
 import { extractIndicators, indicatorsCSV, defang, refang, guidedDecode, convertTimestamp, analyzeEmail, inspectHar, inspectSigma, triageFile, type Epoch } from './analysis';
 
 const textInput = { name: 'text', type: 'textarea' as const, label: 'Input', required: true, validation: { maxLength: 1_000_000 } };
@@ -31,5 +32,14 @@ export const analysisTools: Tool[] = [
   { ...base, id: 'sigma-structure-check', name: 'Sigma Structure Check', description: 'Check basic rule structure and explain selectors; no compilation or detection execution', keywords: ['sigma', 'rule', 'detection', 'yaml', 'soc'],
     inputs: [textInput], execute: async inputs => wrapTool(() => report(inspectSigma(S(inputs.text)))) },
   { category: 'forensics', execution: 'worker', recipeCompatible: false, id: 'file-triage', name: 'File Triage Report', description: 'Combine local SHA-256, signature, entropy and sampled strings into one report', keywords: ['file', 'triage', 'hash', 'entropy', 'strings', 'report'],
-    inputs: [{ name: 'file', type: 'file', label: 'File', required: true, maxSize: 20 * 1024 * 1024 }], execute: async inputs => wrapTool(async () => report(await triageFile(inputs.file as File))) },
+    outputLanguage: 'json',
+    inputs: [{ name: 'file', type: 'file', label: 'File', required: true, maxSize: 20 * 1024 * 1024 }],
+    execute: async inputs => wrapTool(async () => {
+      const result = await triageFile(inputs.file as File);
+      return artifactResult(JSON.stringify(result, null, 2), 'File triage report', {
+        File: result.name, Bytes: result.size, 'SHA-256': result.sha256,
+        Signature: result.signature.description, 'Entropy (bits per byte)': Number(result.entropyBitsPerByte.toFixed(4)),
+        'Sampled strings': result.strings.length,
+      });
+    }) },
 ];
